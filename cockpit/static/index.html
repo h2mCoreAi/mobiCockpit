@@ -111,7 +111,9 @@
 
   /* cockpit grid */
   #cockpit { display:grid; gap:12px; grid-template-columns:1fr 1.35fr 1fr; align-items:stretch; }
-  .panel { border:1px solid var(--line); border-radius:10px; background:linear-gradient(180deg,var(--panel2),var(--panel)); padding:10px 12px 12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) calc(var(--o,1)*100%),transparent),color-mix(in srgb,var(--panel) calc(var(--o,1)*100%),transparent)); padding:10px 12px 12px; }
+  .panel > .opc { display:none; position:absolute; top:6px; right:10px; align-items:center; gap:6px; font-size:10px; color:var(--dim); letter-spacing:.1em; text-transform:uppercase; }
+  .panel > .opc input { width:80px; accent-color:var(--cyan); } body.editing .panel > .opc { display:flex; } body.stacked .panel > .opc { display:none !important; }
   .panel > h3 { margin:0 0 10px; font-size:11px; letter-spacing:.24em; color:var(--dim); font-weight:normal; text-transform:uppercase; display:flex; gap:8px; align-items:center; }
   .panel > h3::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent); }
   #pfd { background:radial-gradient(420px 320px at 50% 38%, #0f2c3f 0%, var(--panel) 70%); box-shadow:inset 0 0 40px #35d0ee0d; }
@@ -720,7 +722,7 @@ function layoutNow() {
   const c = {};
   if (custom) {
     const s = W / custom._W;
-    for (const [id, r] of Object.entries(custom)) if (id !== "_W") c[id] = { x: snap(r.x * s), y: r.y, w: Math.max(MINW, snap(r.w * s)), h: r.h };
+    for (const [id, r] of Object.entries(custom)) if (id !== "_W") c[id] = { x: snap(r.x * s), y: r.y, w: Math.max(MINW, snap(r.w * s)), h: r.h, o: r.o };
   }
   return Object.assign(defaults(mode, W), c);
 }
@@ -729,6 +731,8 @@ function applyLayout() {
   const L = layoutNow(); let bottom = 0;
   for (const p of panels) {
     const r = L[p.id]; if (!r || !visible(p)) continue;
+    const o = Math.min(1, Math.max(.2, +r.o || 1)); p.style.setProperty("--o", o);
+    if (p._opc && +p._opc.value !== o) p._opc.value = o;
     p.style.left = r.x + "px"; p.style.top = r.y + "px"; p.style.width = r.w + "px"; p.style.height = r.h + "px";
     bottom = Math.max(bottom, r.y + r.h);
   }
@@ -755,13 +759,16 @@ panels.forEach(p => {
     const r0 = Object.assign({}, layoutNow()[p.id]), sx = e.clientX, sy = e.clientY; p.classList.add("drag");
     const move = ev => {
       const dx = ev.clientX - sx, dy = ev.clientY - sy;
-      const r = kind === "move" ? { x: Math.max(0, snap(r0.x + dx)), y: Math.max(0, snap(r0.y + dy)), w: r0.w, h: r0.h }
-                                : { x: r0.x, y: r0.y, w: Math.max(MINW, snap(r0.w + dx)), h: Math.max(MINH, snap(r0.h + dy)) };
+      const r = kind === "move" ? { ...r0, x: Math.max(0, snap(r0.x + dx)), y: Math.max(0, snap(r0.y + dy)) }
+                                : { ...r0, w: Math.max(MINW, snap(r0.w + dx)), h: Math.max(MINH, snap(r0.h + dy)) };
       commit(p.id, r);
     };
     const up = () => { p.classList.remove("drag"); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
+  const opc = el("label", "opc", "Opacity "), sl = el("input"); sl.type = "range"; sl.min = .2; sl.max = 1; sl.step = .05; sl.value = 1;
+  sl.title = "Card background opacity (text stays solid)"; opc.append(sl); p.append(opc); p._opc = sl;
+  sl.addEventListener("input", () => commit(p.id, { ...layoutNow()[p.id], o: +sl.value }));
   p.querySelector("h3").addEventListener("pointerdown", e => begin(e, "move"));
   rz.addEventListener("pointerdown", e => begin(e, "resize"));
 });

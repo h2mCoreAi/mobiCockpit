@@ -86,6 +86,14 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   notifications only, so it can be wrong after a restart mid-session if no notice follows (the log
   replay rebuilds it from the whole file, which covers the normal case). Python change needs a restart.
 
+- **M5 built (2026-12-01), uncommitted:** per-card opacity. Each layout entry may carry `o` (0.2-1.0,
+  default 1); an "Opacity" slider appears on every card in Edit layout mode; applied as the alpha of the
+  card background only (text and border stay solid) via the `--o` CSS variable. Saved per layout
+  (foot / per ship) and exported/imported with it (entries are copied whole); moving or resizing a card
+  keeps its `o`. Checked on :8751 at 1500 px: slider sets alpha, persists across reload, a move keeps it,
+  no other card changed. Not checked: Export/Import round trip with `o` (code path unchanged), touch use.
+  HTML only, a browser refresh is enough.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
