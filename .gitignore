@@ -4,3 +4,6 @@ logs/
 # derived from the game executable, per game version: regenerate with tools/extract_schema.py
 schema_dump.json
 cockpit/static/labels.json
+dist/
+build/
+*.spec

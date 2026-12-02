@@ -1,0 +1,5 @@
+# Native window (M6 spike). Browser-only mode needs just requirements.txt.
+-r requirements.txt
+pywebview>=6.2
+pystray>=0.19
+pyinstaller>=6.22   # build only

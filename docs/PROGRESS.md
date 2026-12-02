@@ -94,6 +94,19 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   no other card changed. Not checked: Export/Import round trip with `o` (code path unchanged), touch use.
   HTML only, a browser refresh is enough.
 
+- **M6 spike done (2026-12-01), uncommitted, owner report pending:** `cockpit/runner.py` (shared
+  startup, `python -m cockpit` behaves as before), `cockpit/app.py` (`python -m cockpit.app`:
+  pywebview/WebView2 window on the same page + pystray tray: Show/hide, Always on top, disabled
+  "Overlay edit / play mode (later)" placeholder, Quit; close button hides to tray; position/size/on-top
+  saved to `%APPDATA%\mobiCockpit\window.json`), `mobicockpit_window.py` (PyInstaller entry),
+  `requirements-window.txt`. Measured on :8751 (mock): from source, server ready 0.4 s, page loaded
+  3.4-4.8 s; PyInstaller one-folder exe (`--windowed`, index.html only, no labels/logs) is **52 MB**,
+  page loaded in **1.8 s**, exits cleanly, no leftover processes or port. Works on Python 3.14 with
+  pythonnet 3.2.1. Not verified: tray icon appearance/menu clicks (created without errors, not seen or
+  clicked), restoring position on a second monitor (a saved x was 2896, the move target was 120,90 so
+  multi-monitor coordinates need a look), `--lan`, running next to the real game. Not started: D5
+  (`/api/settings`, layouts out of localStorage) and the rest of M6.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
