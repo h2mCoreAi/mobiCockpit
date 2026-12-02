@@ -48,7 +48,6 @@ def tray_image():
 
 def main():
     ap = runner.make_parser("mobicockpit-window")
-    ap.add_argument("--settings-dir", help="folder for window.json (default %%APPDATA%%/mobiCockpit)")
     ap.add_argument("--report", help="with --selftest: also write the timings to this file")
     ap.add_argument("--selftest", type=float, metavar="SECS", help="open, report timings, quit after SECS")
     a = ap.parse_args()

@@ -1,11 +1,12 @@
 import json
 import pathlib
+from urllib.parse import urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STATIC = pathlib.Path(__file__).with_name("static")
 
 
-def make_server(host, port, state):
+def make_server(host, port, state, settings=None):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -18,8 +19,29 @@ def make_server(host, port, state):
             self.end_headers()
             self.wfile.write(body)
 
+        def _same_origin(self):
+            """Reject writes from other websites: a browser always sends Origin on cross-site POSTs."""
+            o = self.headers.get("Origin")
+            return o is None or urlparse(o).netloc == self.headers.get("Host")
+
+        def do_POST(self):
+            if self.path != "/api/settings" or settings is None:
+                return self._send(404, "text/plain", b"not found")
+            if not self._same_origin():
+                return self._send(403, "text/plain", b"cross-origin write refused")
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 1024 * 1024:
+                    raise ValueError("bad length")
+                changes = json.loads(self.rfile.read(n))
+                self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
+            except (ValueError, OSError) as e:
+                self._send(400, "text/plain", str(e).encode()[:200])
+
         def do_GET(self):
-            if self.path in ("/", "/index.html"):
+            if self.path == "/api/settings" and settings is not None:
+                self._send(200, "application/json", json.dumps(settings.get()).encode())
+            elif self.path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())
             elif self.path == "/labels.json":
                 f = STATIC / "labels.json"

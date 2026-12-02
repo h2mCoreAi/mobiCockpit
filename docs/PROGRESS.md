@@ -107,6 +107,18 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   multi-monitor coordinates need a look), `--lan`, running next to the real game. Not started: D5
   (`/api/settings`, layouts out of localStorage) and the rest of M6.
 
+- **D5 built (2026-12-01), uncommitted:** `cockpit/settings.py` + `GET/POST /api/settings`
+  (`%APPDATA%\mobiCockpit\settings.json`, or `--settings-dir`). Fixed key list (layouts, pins, labels,
+  sound, ui), 1 MB cap, atomic write, cross-origin POSTs refused (Origin must match Host). `index.html`
+  now loads settings from the server (synchronous request at start), saves debounced (300 ms, flushed on
+  page hide), falls back to localStorage if the server has no API, and **imports the browser's old
+  localStorage layouts once** (never overwriting server values; flag `_imported`). Export/Import
+  format unchanged. 5 new tests in `tests/test_settings.py`; checked on :8751 (import, slider save,
+  reload, reset, export). Note: layouts are now shared by every browser that opens the server, and with
+  `--lan` any device on the network can change them (no auth, same as everything else there). The
+  native window starts fine with it. Python change: owner must restart; the first page load after that
+  imports the layouts saved in the owner's browser on :8750.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location

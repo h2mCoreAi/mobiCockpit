@@ -5,6 +5,7 @@ import pathlib
 import threading
 
 from . import client, gamelog, logger, mock
+from .settings import Settings
 from .state import State
 from .web import make_server
 
@@ -20,6 +21,7 @@ def make_parser(prog="mobicockpit"):
     ap.add_argument("--log-dir", default=str(root / "logs"), help="where telemetry.log is written")
     ap.add_argument("--no-log", action="store_true", help="do not write the telemetry log file")
     ap.add_argument("--game-log", help="path to Game.log (default: look in common install folders)")
+    ap.add_argument("--settings-dir", help="folder for settings.json and window.json (default %%APPDATA%%/mobiCockpit)")
     ap.add_argument("--no-gamelog", action="store_true", help="do not read Game.log (no missions)")
     return ap
 
@@ -46,7 +48,7 @@ def start(a):
         threading.Thread(target=gamelog.run, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),
                          daemon=True).start()
     host = "0.0.0.0" if a.lan else "127.0.0.1"
-    srv = make_server(host, a.port, state)
+    srv = make_server(host, a.port, state, Settings(a.settings_dir))
     print("Dashboard: http://%s:%d  (telemetry: %s%s)" % (
         "<this-pc-ip>" if a.lan else "127.0.0.1", a.port, target, ", MOCK" if a.mock else ""))
     print("Log file: %s" % (log_path or "off (--no-log)"))

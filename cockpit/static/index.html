@@ -244,8 +244,32 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+// settings (layouts, pins, labels, sound) live on the server (/api/settings -> settings.json) so they follow the
+// user into the native window. localStorage is only the fallback when the server has no settings API, and the
+// source of a one-time import of layouts saved by older versions.
+const KEYRE = /^(layout-[\w:. -]{1,80}|pins|labels|sound|ui)$/;
+let cfg = {}, cfgOnline = false;
+try {
+  const x = new XMLHttpRequest(); x.open("GET", "/api/settings", false); x.send();
+  if (x.status === 200) { cfg = JSON.parse(x.responseText); cfgOnline = true; }
+} catch (e) {}
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsKeys = () => { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEYRE.test(k)) o.push(k); } } catch (e) {} return o; };
+let pend = {}, pendT = null;
+function flushCfg() {
+  pendT = null; const body = JSON.stringify(pend); pend = {};
+  fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => {});
+}
+const push = (k, v) => { pend[k] = v === undefined ? null : v; if (!pendT) pendT = setTimeout(flushCfg, 300); };
+const load = (k, d) => cfgOnline ? (cfg[k] ?? d) : (lsGet(k) ?? d);
+const save = (k, v) => { if (cfgOnline) { cfg[k] = v; push(k, v); } else { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const drop = k => { if (cfgOnline) { delete cfg[k]; push(k, null); } else { try { localStorage.removeItem(k); } catch (e) {} } };
+if (cfgOnline && !cfg._imported) {            // first run with this server: copy what older versions kept in this browser
+  const imp = { _imported: true };
+  for (const k of lsKeys()) if (!(k in cfg)) { const v = lsGet(k); if (v !== null) imp[k] = v; }
+  Object.assign(cfg, imp); fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(imp) }).catch(() => {});
+}
+window.addEventListener("pagehide", () => { if (pendT) { clearTimeout(pendT); try { navigator.sendBeacon("/api/settings", new Blob([JSON.stringify(pend)], { type: "application/json" })); } catch (e) { flushCfg(); } } });
 if (load("ui", 1) < 2) { save("pins", []); save("ui", 2); }
 let pins = load("pins", []), labels = load("labels", {}), fields = {}, schema = {};
 const hist = {};
@@ -777,10 +801,11 @@ $("editbtn").onclick = () => {
   $("editbtn").textContent = on ? "Done" : "Edit layout"; $("editbtn").classList.toggle("on", on);
   $("resetbtn").style.display = on ? "" : "none";
 };
-$("resetbtn").onclick = () => { custom = null; try { localStorage.removeItem("layout-" + curKey); } catch (e) {} applyLayout(); };
+$("resetbtn").onclick = () => { custom = null; drop("layout-" + curKey); applyLayout(); };
 $("exportbtn").onclick = () => {
   const data = {};
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(layout-|pins$|labels$)/.test(k)) data[k] = localStorage.getItem(k); } } catch (e) {}
+  const keys = cfgOnline ? Object.keys(cfg) : lsKeys();
+  for (const k of keys) if (/^(layout-|pins$|labels$)/.test(k)) data[k] = JSON.stringify(cfgOnline ? cfg[k] : lsGet(k));      // values are JSON strings, as in older exports
   const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ mobicockpit: 1, data }, null, 1)], { type: "application/json" }));
   a.download = "mobicockpit-layout.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
@@ -789,7 +814,8 @@ $("importfile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const j = JSON.parse(await f.text()); if (!j.mobicockpit || typeof j.data !== "object") throw 0;
-    for (const [k, v] of Object.entries(j.data)) if (/^(layout-[\w:. -]+|pins|labels)$/.test(k) && typeof v === "string") { JSON.parse(v); localStorage.setItem(k, v); }
+    for (const [k, v] of Object.entries(j.data)) if (/^(layout-[\w:. -]+|pins|labels)$/.test(k) && typeof v === "string") { save(k, JSON.parse(v)); }
+    if (pendT) { clearTimeout(pendT); await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pend) }); pend = {}; }
     location.reload();
   } catch (err) { alert("That is not a valid mobiCockpit layout file."); }
 };

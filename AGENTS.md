@@ -71,6 +71,8 @@ game gRPC :2942 --client.py--> wire.py (schema-less decode) --> State --+--> web
 | `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` page, `/labels.json`, `/api/state`, `/events` (SSE). |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup). |
 | `cockpit/gamelog.py` | Read-only `Game.log` tail (open-read-close), line parser, mission tracker -> `State.game`; writes `logs/missions.log`, `logs/unknown_events.log`. Args `--game-log`, `--no-gamelog`. Test: `tests/test_gamelog.py`. |
+| `cockpit/settings.py` | Layouts/pins/labels/sound in `settings.json` (`%APPDATA%\mobiCockpit`), served at `/api/settings`; index.html falls back to localStorage without it. Test: `tests/test_settings.py`. |
+| `cockpit/runner.py`, `cockpit/app.py` | Shared startup; `app.py` is the native window host (pywebview + tray, `python -m cockpit.app`, needs `requirements-window.txt`). |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game. |
 | `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN. |
 | `cockpit/static/labels.json` | Generated schema map (field path -> name/type/enum). Gitignore-d, per game version. |
@@ -93,7 +95,7 @@ game gRPC :2942 --client.py--> wire.py (schema-less decode) --> State --+--> web
 - One `fields` object holds the latest frame; `onState()` runs every update and calls
   the `update*` functions. Cards are `.panel` elements with ids `p-*`.
 - Cards are absolutely positioned on a 10 px grid inside `#board`; layouts are saved
-  in the browser's `localStorage` (`layout-foot`, `layout-ship:<class_name>`),
+  on the server (`/api/settings`; keys `layout-foot`, `layout-ship:<class_name>`),
   scale with window width (`_W`), and can be exported/imported.
 - `.ship` cards show only in a vehicle, `.foot` cards only on foot (`body.in-ship`).
 - Accent color = CSS var `--cyan`, overridden per manufacturer (`MFR` table, from the
