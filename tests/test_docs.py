@@ -50,7 +50,7 @@ def test_paths_named_in_agents_md_exist():
 
 
 def test_no_control_characters_in_text_files():
-    """Scripted edits once turned backslash sequences (\b, \r) into control characters; catch that."""
+    """Scripted edits once turned backslash-letter sequences into control characters; catch that."""
     bad = []
     skip = {".venv", ".git", "dist", "build", "__pycache__", "logs", "fixtures"}
     for p in ROOT.rglob("*"):
@@ -60,6 +60,19 @@ def test_no_control_characters_in_text_files():
         if any(c < 32 and c not in (9, 10, 13) for c in data):
             bad.append(p.relative_to(ROOT).as_posix())
     assert not bad, "control characters in: %s" % bad
+
+
+def test_handover_has_a_start_section_and_a_next_action():
+    """A fresh agent must know what to do first without being told: AGENTS.md says how to start and
+    docs/PROGRESS.md carries a real, self-contained Next action."""
+    assert "## 0. Start here" in AGENTS and "Next action" in AGENTS
+    progress = (ROOT / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
+    m = re.search(r"## Next action[^" + chr(10) + r"]*" + chr(10) + r"(.*?)" + chr(10) + r"## ", progress, re.S)
+    assert m, "docs/PROGRESS.md needs a '## Next action' section"
+    body = m.group(1)
+    assert len(body) > 600, "the Next action is too thin to start from"
+    for word in ("Steps", "Acceptance"):
+        assert word in body, "the Next action needs a '%s' part" % word
 
 
 if __name__ == "__main__":

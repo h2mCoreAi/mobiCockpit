@@ -13,6 +13,23 @@ Last full review: 2026-12-01, HEAD `90e9a3a` (+ doc overhaul).
 
 ---
 
+## 0. Start here (do this when a session begins, whatever the owner's first message says)
+
+1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the five test
+   files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
+   app may be running: leave it alone, and do not rebuild `dist\` while it runs).
+3. **Pick the task.**
+   - If the owner's message names a task, do that.
+   - If it is only "start", "continue" or a bare instruction to read this file, do the **Next action** in
+     `docs/PROGRESS.md` (top of the file). It is written to be self-contained: goal, steps, acceptance
+     criteria, files to touch. Do not wait to be told; do not ask the owner which task unless that section
+     says a decision is needed.
+4. **Report in 3-4 lines** what state you found and what you are about to do, then do it.
+5. **Finish properly:** tests pass, verified live where possible, docs updated (Handover protocol), then ask
+   the owner for the go-ahead to commit. After the commit, **rewrite the Next action** so the following
+   session starts at the right place.
+
 ## 1. What this is, in 60 seconds
 
 A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
@@ -67,8 +84,9 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
 Docs are part of the product. A fresh agent must be able to rely on them without reading git history.
 
 Before you commit (the commit may not be made until these are true):
-1. **`docs/PROGRESS.md`**: update "Current status" (date, HEAD, tests) and add/adjust the entry for what
-   changed. Describe what was **verified, how, and what was not verified**. Remove "uncommitted"
+1. **`docs/PROGRESS.md`**: update "Current status" (date, HEAD, tests), add/adjust the entry for what
+   changed, and **rewrite "Next action"** (what the next session should do first, self-contained). A
+   stale Next action is the most common way a handover goes wrong. Describe what was **verified, how, and what was not verified**. Remove "uncommitted"
    wording once committed; move finished items out of "Open work".
 2. **`AGENTS.md` (this file)**: if you added/removed/renamed a source, test or tool file, changed a
    command, a rule, a data location, a port, the UI structure or a gotcha, change the matching section
@@ -157,7 +175,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary (fixtures in `tests/fixtures/`) |
 | `tests/test_settings.py` | Settings store/API, origin and client guards, LAN URL, query-string serving |
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
-| `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters in text files |
+| `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
 | `requirements.txt`, `requirements-window.txt` | `grpcio`; window host adds pywebview, pystray, PyInstaller |
 

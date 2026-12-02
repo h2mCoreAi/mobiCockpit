@@ -4,12 +4,46 @@ Status and open work. Read `AGENTS.md` first (rules, architecture, commands). Ra
 `docs/DECISIONS.md`. API and log facts: `docs/TELEMETRY.md`, `docs/GAMELOG.md`. Update this file in the
 same commit as any change (see "Handover protocol" in `AGENTS.md`).
 
+## Next action (the next session starts here; rewrite this after every commit)
+
+**Task: release prep, part 1: make the packaged app safe to hand to another player.** The owner has not
+named a different priority; if their message does, do that instead and leave this section for later.
+
+Why first: the packaged exe currently writes `logs\` inside its own folder (`dist\mobiCockpit\_internal\logs`),
+which fails under Program Files, vanishes on every rebuild, and cannot be found by a player.
+
+Steps:
+1. **Logs go to user data when frozen.** In `cockpit/runner.py` (`make_parser`, the `--log-dir` default) use
+   `%APPDATA%\mobiCockpit\logs` when `getattr(sys, "frozen", False)`; keep `<project>\logs` for source runs.
+   Add a test in `tests/test_settings.py` (or a new test file, then list it in `AGENTS.md`) that the default
+   resolves correctly for both cases (monkeypatch `sys.frozen`). Update the "Where things live" table in
+   `AGENTS.md` and `README.md` (the "bug" wording goes away).
+2. **Version number.** Add `__version__ = "0.1.0"` to `cockpit/__init__.py`; show it in the page header (small,
+   dim), in the window title and the tray tooltip (`cockpit/app.py`), and in `/api/state` (so a bug report can
+   quote it). Add a test.
+3. **Player "start here" text.** Make `tools/build.ps1` copy a short `START-HERE.txt` (write it from the
+   README: what it is, first run, tablet, where data and logs live, "unofficial, read-only, use at your own
+   risk") into `dist\mobiCockpit\`; extend its safety check to expect it.
+4. **Rebuild and verify.** Close the owner's exe first (ask them; never kill it yourself), build, then run the
+   packaged exe with `--selftest` against a scratch settings dir: logs must appear under the scratch
+   `%APPDATA%` equivalent, not under `_internal`; version visible; `START-HERE.txt` present. Use port 8751.
+5. Run all five test files; update `docs/PROGRESS.md` (status, verified, open work: tick #1, keep #2 reduced
+   to the rest), `AGENTS.md` if files/commands/locations changed, `docs/DECISIONS.md` if you chose between
+   options. Ask the owner for the go-ahead to commit.
+
+Acceptance: every test passes; the packaged exe writes all three logs to user data; the version shows in the
+UI, window title and tray tooltip; `START-HERE.txt` ships; no CIG-derived data in the package (the build
+check still passes).
+
+Out of scope for this task (separate Next actions, in order after it): Settings panel (game folder, sound,
+tablet access), then M8a pop-out windows, then the overlay (read CIG's overlay policy first). See "Open work".
+
 ## Current status
 
 - **Date / HEAD:** 2026-12-01, `90e9a3a` plus the documentation overhaul commit that follows it.
 - **Working tree:** clean after the doc commit. No remote; nothing pushed.
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (6), `test_gamelog.py` (17),
-  `test_settings.py` (9), `test_schema.py` (5), `test_docs.py` (3).
+  `test_settings.py` (9), `test_schema.py` (5), `test_docs.py` (4).
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
 - **Build:** `dist\mobiCockpit` (51.1 MB) is current as of `90e9a3a`; rebuild after UI/Python changes.
