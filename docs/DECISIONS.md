@@ -106,3 +106,11 @@ The dashboard is always an HTTP page, so the window is a convenience, not a requ
 default browser. For a tablet the owner turns on "Tablet access" in the tray (or `--lan`); it is off by
 default and has no login, so it answers only non-public client addresses and the page cannot change the `lan`
 or `game_dir` settings. Revisit with real authentication before any wider use.
+
+## 2026-12-01: Studied Spooner Systems' UI from its local files; principles only
+Correction to the earlier "closed exe, no source" note: the beta folder on the owner's Desktop ships its UI as
+plain `app/index.html` + `style.css` + `js/*.js` and a readable `src/SpoonerSystems.cs`. Its LICENSE lets people
+read the source and run the app, but forbids sharing changed copies or presenting its code or design as one's
+own, and the beta files must not be re-shared. So: it was read statically (never run, never loaded in a browser,
+because it contacts its party server and a CDN), and only layout *principles* were taken (information
+architecture, sizes, patterns). No markup, CSS, icons, wording or colours are copied into mobiCockpit.
