@@ -181,11 +181,89 @@
   table { width:100%; border-collapse:collapse; margin-top:8px; }
   td { padding:3px 8px; border-bottom:1px solid #14222e; } td.path { color:var(--amber); width:42%; word-break:break-all; } td.act { width:1%; text-align:right; }
 
+
+  /* ===== tabbed layout (default). Classic freeform board = body without .tabbed. Per-device choices live in localStorage. ===== */
+  #tabs, #bottom, #lockbtn, #autobtn { display:none; }
+  body.tabbed #tabs { display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
+  body.tabbed #bottom { display:flex; }
+  body.tabbed #lockbtn, body.tabbed #autobtn { display:inline-block; }
+  body.tabbed #editbtn, body.tabbed #editonly { display:none !important; }
+  #tabs button { background:#08111a; border:1px solid var(--line); color:var(--dim); border-radius:8px; height:44px; padding:0 22px; font:inherit; font-size:15px;
+                 letter-spacing:.16em; text-transform:uppercase; cursor:pointer; }
+  #tabs button:hover { color:var(--text); border-color:color-mix(in srgb, var(--cyan) 50%, var(--line)); }
+  #tabs button.on { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 9%, #08111a); box-shadow:0 0 14px color-mix(in srgb, var(--cyan) 22%, transparent); }
+  body.bare header, body.bare #tabs, body.bare #banner { display:none !important; }
+  body.tabbed { padding-bottom:58px; }
+  body.tabbed #board { display:grid; gap:12px; height:auto !important; min-height:0; grid-template-columns:minmax(0,1fr); }
+  body.tabbed .panel { position:relative; left:auto !important; top:auto !important; width:auto !important; height:auto !important; overflow:auto; min-height:0; }
+  body.tabbed .panel > .rz, body.tabbed .panel > .opc { display:none !important; }
+  body.tabbed[data-tab] .panel { display:none !important; }
+  body.tabbed[data-tab="flight"] .panel[data-tabs~="flight"], body.tabbed[data-tab="foot"] .panel[data-tabs~="foot"],
+  body.tabbed[data-tab="missions"] .panel[data-tabs~="missions"] { display:block !important; }
+  body.tabbed[data-tab="debug"] #frame { display:none; }
+  body.tabbed:not([data-tab="debug"]) #dbg { display:none; }
+  body.tabbed #dbg { margin-top:0; }
+  /* alerts float over whatever tab is open, only while something is wrong */
+  body.tabbed[data-tab] #p-alerts { display:block !important; position:fixed; top:96px; left:50%; transform:translateX(-50%); width:min(640px,94vw) !important; z-index:300; }
+  /* grid areas */
+  #p-warn { grid-area:warn; } #p-power { grid-area:power; } #p-ifcs { grid-area:ifcs; } #p-flight { grid-area:flight; } #p-gear { grid-area:gear; }
+  #p-weapons { grid-area:weapons; } #p-cm { grid-area:cm; } #p-pilot { grid-area:pilot; } #p-status { grid-area:status; }
+  #p-ring { grid-area:ring; } #p-heart { grid-area:heart; } #p-env { grid-area:env; } #p-wallet { grid-area:wallet; } #p-loadout { grid-area:loadout; }
+  #p-missions { grid-area:missions; } #p-log { grid-area:log; }
+  body.tabbed[data-tab="flight"] #board { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);
+    grid-template-areas:"warn warn warn" "power flight weapons" "ifcs gear cm" "pilot pilot status"; }
+  body.tabbed[data-tab="foot"] #board { grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-areas:"ring ring heart" "env wallet loadout"; }
+  body.tabbed[data-tab="missions"] #board { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); grid-template-areas:"missions log"; }
+  /* on big screens the cards stretch to fill the height under the tab bar */
+  body.tabbed #frame { min-height:calc(100vh - 196px); display:flex; flex-direction:column; }
+  body.tabbed #board { flex:1; align-content:stretch; }
+  body.tabbed[data-tab="foot"] #board { grid-template-rows:minmax(0,1.2fr) minmax(0,1fr); }
+  body.tabbed[data-tab="missions"] #board { grid-template-rows:minmax(0,1fr); }
+  body.tabbed #hr canvas { height:110px; flex:none; }
+  body.tabbed #p-missions, body.tabbed #p-log { min-height:320px; }
+  @media (max-width:899px) {
+    body.tabbed[data-tab] #board { grid-template-rows:none !important; }
+    body.tabbed[data-tab="flight"] #board { grid-template-columns:repeat(2,minmax(0,1fr));
+      grid-template-areas:"warn warn" "flight flight" "gear gear" "power ifcs" "weapons cm" "pilot status"; }
+    body.tabbed[data-tab="foot"] #board { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"ring ring" "heart wallet" "env loadout"; }
+  }
+  @media (max-width:759px) {
+    body.tabbed[data-tab="flight"] #board { grid-template-columns:minmax(0,1fr); grid-template-areas:"warn" "flight" "gear" "power" "ifcs" "weapons" "cm" "pilot" "status"; }
+    body.tabbed[data-tab="foot"] #board { grid-template-columns:minmax(0,1fr); grid-template-areas:"ring" "heart" "env" "wallet" "loadout"; }
+    body.tabbed[data-tab="missions"] #board { grid-template-columns:minmax(0,1fr); grid-template-areas:"missions" "log"; }
+    #fl { grid-template-columns:1fr; }
+  }
+  /* touch: bigger targets on tablets and coarse pointers */
+  @media (pointer:coarse), (max-width:1100px) {
+    #tabs button { height:54px; font-size:17px; padding:0 24px; flex:1 1 auto; }
+    .hbtn { min-height:42px; font-size:14px; padding:4px 16px; }
+    body.tabbed { font-size:16px; }
+    .lg, .ms.fin, #loadbody { font-size:15px; }
+  }
+  /* cockpit lock: blocks stray touches; hold the lock button to release */
+  body.locked #tabs, body.locked #soundbtn, body.locked #viewbtn, body.locked #autobtn, body.locked .vit, body.locked .ring { pointer-events:none; opacity:.55; }
+  #lockbtn { position:relative; overflow:hidden; user-select:none; touch-action:none; }
+  #lockbtn.on { color:var(--amber); border-color:var(--amber); }
+  #lockbtn i { position:absolute; left:0; bottom:0; height:3px; width:0; background:var(--amber); }
+  #lockbtn.holding i { width:100%; transition:width .9s linear; }
+  /* bottom status strip */
+  #bottom { position:fixed; left:0; right:0; bottom:0; z-index:150; align-items:center; gap:16px; padding:0 18px; height:46px; font-size:13px; color:var(--dim);
+            letter-spacing:.12em; text-transform:uppercase; background:linear-gradient(180deg,#07101a,#050a10); border-top:1px solid var(--line); }
+  #bottom .sp { flex:1; } #bottom .sep { color:#223646; }
+  #overall { display:flex; align-items:center; gap:8px; color:var(--green); }
+  #overall .dot { background:var(--green); box-shadow:0 0 8px var(--green); }
+  #overall.l1 { color:var(--amber); } #overall.l1 .dot { background:var(--amber); box-shadow:0 0 8px var(--amber); }
+  #overall.l2 { color:var(--red); animation:pulse .8s infinite; } #overall.l2 .dot { background:var(--red); box-shadow:0 0 8px var(--red); }
+  #zonechips { display:flex; gap:8px; flex-wrap:nowrap; overflow:hidden; } #zonechips span { padding:2px 10px; border:1px solid var(--line); border-radius:999px; color:var(--text); white-space:nowrap; }
+  #lastlog { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:34vw; text-transform:none; letter-spacing:.04em; }
+  @media (max-width:759px) { #lastlog, #bottom .hide-s { display:none; } }
+
   @media (max-width:1000px) { #cockpit, #pilot { grid-template-columns:1fr; } #pfd { order:-1; } #vit { grid-template-columns:repeat(2,1fr); } }
   @media (max-width:560px) { #fl { grid-template-columns:1fr; } #compass { margin:0 auto; } }
 </style>
 </head>
-<body>
+<body class="tabbed">
 <header>
   <h1>mobiCockpit</h1>
   <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
@@ -193,6 +271,9 @@
   <span id="msg" style="color:var(--dim)"></span>
   <span id="mode"></span>
   <button id="soundbtn" class="hbtn">Sound off</button>
+  <button id="autobtn" class="hbtn on" title="Switch between Flight and On foot by itself when you board or leave a ship">Auto</button>
+  <button id="lockbtn" class="hbtn" title="Cockpit lock: blocks stray touches. Tap to lock, hold to unlock.">Lock<i></i></button>
+  <button id="viewbtn" class="hbtn" title="Switch between the tabbed layout and the free-form card board">Classic layout</button>
   <button id="editbtn" class="hbtn">Edit layout</button>
   <span id="editonly" style="display:none; gap:8px; align-items:center">
     <span id="layoutfor" style="color:var(--dim); font-size:12px"></span>
@@ -202,16 +283,17 @@
     <input id="importfile" type="file" accept="application/json,.json" style="display:none">
   </span>
 </header>
+<nav id="tabs"></nav>
 <div id="banner"></div>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
   <span id="setupnote" style="color:var(--dim)"></span></div>
 
 <div id="frame"><div id="board">
-  <div class="panel ship" id="p-warn"><h3>Status lights</h3><div id="warn"></div></div>
-  <div class="panel ship" id="p-power"><h3>Power</h3><div id="pwr"></div></div>
-  <div class="panel ship" id="p-ifcs"><h3>Flight computer</h3><div id="ifcs"></div></div>
-  <div class="panel ship" id="p-flight">
+  <div class="panel ship" id="p-warn" data-tabs="flight"><h3>Status lights</h3><div id="warn"></div></div>
+  <div class="panel ship" id="p-power" data-tabs="flight"><h3>Power</h3><div id="pwr"></div></div>
+  <div class="panel ship" id="p-ifcs" data-tabs="flight"><h3>Flight computer</h3><div id="ifcs"></div></div>
+  <div class="panel ship" id="p-flight" data-tabs="flight">
     <h3 id="shipname">Flight</h3>
     <div id="fl">
       <div>
@@ -225,22 +307,32 @@
       </div>
     </div>
   </div>
-  <div class="panel ship" id="p-gear"><h3>Ship state</h3><div id="gearrow"></div><div class="bars" id="bars"></div></div>
-  <div class="panel ship" id="p-weapons"><h3>Weapons</h3><div id="wpn"></div></div>
-  <div class="panel ship" id="p-cm"><h3>Countermeasures</h3><div class="cm" id="cm"></div></div>
-  <div class="panel ship" id="p-pilot"><h3>Pilot</h3><div id="vit"></div></div>
-  <div class="panel ship" id="p-status"><h3>Status</h3><div id="stats"></div></div>
-  <div class="panel foot" id="p-ring"><h3>Vitals</h3><div id="rings"></div></div>
-  <div class="panel foot" id="p-heart"><h3>Heart rate</h3><div id="hr"></div></div>
-  <div class="panel foot" id="p-env"><h3>Environment</h3><div id="env"></div></div>
-  <div class="panel foot" id="p-wallet"><h3>Wallet</h3><div id="wallet"></div></div>
-  <div class="panel" id="p-missions"><h3>Missions</h3><div id="missionbody"></div></div>
-  <div class="panel foot" id="p-loadout"><h3>Loadout</h3><div id="loadbody"></div><div id="loadnote">Raw item class names from Game.log, shown tidied.</div></div>
+  <div class="panel ship" id="p-gear" data-tabs="flight"><h3>Ship state</h3><div id="gearrow"></div><div class="bars" id="bars"></div></div>
+  <div class="panel ship" id="p-weapons" data-tabs="flight"><h3>Weapons</h3><div id="wpn"></div></div>
+  <div class="panel ship" id="p-cm" data-tabs="flight"><h3>Countermeasures</h3><div class="cm" id="cm"></div></div>
+  <div class="panel ship" id="p-pilot" data-tabs="flight"><h3>Pilot</h3><div id="vit"></div></div>
+  <div class="panel ship" id="p-status" data-tabs="flight"><h3>Status</h3><div id="stats"></div></div>
+  <div class="panel foot" id="p-ring" data-tabs="foot"><h3>Vitals</h3><div id="rings"></div></div>
+  <div class="panel foot" id="p-heart" data-tabs="foot"><h3>Heart rate</h3><div id="hr"></div></div>
+  <div class="panel foot" id="p-env" data-tabs="foot"><h3>Environment</h3><div id="env"></div></div>
+  <div class="panel foot" id="p-wallet" data-tabs="foot"><h3>Wallet</h3><div id="wallet"></div></div>
+  <div class="panel" id="p-missions" data-tabs="missions"><h3>Missions</h3><div id="missionbody"></div></div>
+  <div class="panel foot" id="p-loadout" data-tabs="foot"><h3>Loadout</h3><div id="loadbody"></div><div id="loadnote">Raw item class names from Game.log, shown tidied.</div></div>
   <div class="panel" id="p-alerts"><h3>Alerts</h3><div id="alertbody"></div></div>
-  <div class="panel" id="p-log"><h3>Activity</h3><div id="logbody"></div></div>
+  <div class="panel" id="p-log" data-tabs="missions"><h3>Activity</h3><div id="logbody"></div></div>
 </div></div>
+<footer id="bottom">
+  <span id="overall"><span class="dot"></span><span id="overalltxt">All clear</span></span>
+  <span id="zonechips"></span>
+  <span class="sp"></span>
+  <span id="lastlog"></span>
+  <span class="sep hide-s">|</span>
+  <span id="sess" class="hide-s"></span>
+  <span class="sep">|</span>
+  <span id="clock"></span>
+</footer>
 
-<details id="dbg">
+<details id="dbg" open>
   <summary>Debug: raw stream and pins</summary>
   <div id="tiles"></div>
   <div id="hint" style="color:var(--dim)">Pin any value from the list to track it here. Click a pinned label to rename it.</div>
@@ -727,7 +819,7 @@ function onState(s) {
   $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;
   for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   updateShip(); setMode(); applyManufacturer(); updatePilot(); updateFoot(); updateTiles();
-  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); updateLoadout(s.game); checkAlerts(); checkVitals(); renderLog();
+  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); updateLoadout(s.game); checkAlerts(); checkVitals(); renderLog(); autoTab(); updateBottom(s);
   const now = Date.now();
   if (now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
@@ -842,6 +934,59 @@ $("importfile").onchange = async e => {
     location.reload();
   } catch (err) { alert("That is not a valid mobiCockpit layout file."); }
 };
+// ---------- tabbed layout (per-device choices: view, tab, auto, lock in localStorage; classic board keeps its saved layouts)
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["missions", "Missions"], ["debug", "Debug"]];
+const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
+const qp = new URLSearchParams(location.search);
+let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
+if (qp.get("bare") === "1") document.body.classList.add("bare");
+function setTab(t, fromUser) {
+  curTab = t; document.body.dataset.tab = t; if (!qp.get("tab")) lset("tab", t);
+  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
+  if (t === "debug") $("dbg").open = true;
+  if (fromUser) window.scrollTo(0, 0);
+}
+for (const [id, label] of TABS) { const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b); }
+function setView(v) {
+  const tabbed = v !== "classic"; lset("view", tabbed ? "tabs" : "classic");
+  document.body.classList.toggle("tabbed", tabbed);
+  if (!tabbed) delete document.body.dataset.tab; else setTab(curTab || (inShipNow() ? "flight" : "foot"));
+  $("viewbtn").textContent = tabbed ? "Classic layout" : "Tabbed layout";
+  applyLayout();
+}
+$("viewbtn").onclick = () => setView(document.body.classList.contains("tabbed") ? "classic" : "tabs");
+function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
+$("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
+function autoTab() {                      // boarding or leaving a ship moves Flight <-> On foot, but never pulls you off other tabs
+  const inShip = inShipNow();
+  if (prevShip !== null && inShip !== prevShip && autoTabOn && (curTab === "flight" || curTab === "foot")) setTab(inShip ? "flight" : "foot");
+  prevShip = inShip;
+}
+// cockpit lock: tap to lock, hold ~1 s to release
+function syncLock() { document.body.classList.toggle("locked", locked); $("lockbtn").classList.toggle("on", locked); $("lockbtn").firstChild.textContent = locked ? "Locked - hold" : "Lock"; }
+let holdT = null;
+$("lockbtn").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (!locked) { locked = true; lset("lock", true); syncLock(); return; }
+  $("lockbtn").classList.add("holding"); holdT = setTimeout(() => { locked = false; lset("lock", false); $("lockbtn").classList.remove("holding"); syncLock(); }, 900);
+});
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
+// bottom status strip
+function updateBottom(s) {
+  const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
+  o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : "All clear";
+  const g = s.game || {}, z = g.zone || {}, zc = [];
+  if (z.jurisdiction) zc.push(z.jurisdiction);
+  if (z.armistice) zc.push("Armistice");
+  if (z.monitored) zc.push("Monitored");
+  const zbox = $("zonechips"), zk = zc.join("|");
+  if (zbox.dataset.k !== zk) { zbox.dataset.k = zk; zbox.textContent = ""; for (const t of zc) zbox.append(el("span", "", t)); }
+  $("sess").textContent = g.session === "game" ? "In game" : g.session === "menu" ? "In menu" : "";
+  const last = logItems[0]; $("lastlog").textContent = last ? hhmmss(last.d) + "  " + last.text : "";
+}
+setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("clock").textContent = hhmmss(new Date());
+syncAuto(); syncLock(); setView(lget("view", "tabs"));
 window.addEventListener("resize", applyLayout);
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); custom = loadCustom(curKey); applyLayout(); connect(); });

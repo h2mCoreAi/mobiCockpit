@@ -97,6 +97,17 @@ def test_http_api():
             srv.shutdown()
 
 
+def test_page_served_with_query_string():
+    srv = make_server("127.0.0.1", 8766, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        for q in ("/", "/?tab=missions&bare=1", "/index.html?x=1"):
+            code, body = _req("http://127.0.0.1:8766" + q)
+            assert code == 200 and b"mobiCockpit" in body, (q, code)
+    finally:
+        srv.shutdown()
+
+
 def test_no_settings_object_means_no_api():
     srv = make_server("127.0.0.1", 8764, State())
     threading.Thread(target=srv.serve_forever, daemon=True).start()

@@ -154,6 +154,22 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   now refuses to build over a locked folder, accepts `-OutDir`, and fails if any WebView2 runtime folder is
   missing. `dist/` itself must be rebuilt after the owner closes the running exe.
 
+- **Tabbed layout (2026-12-01), uncommitted:** the page now opens in a tabbed layout (Flight, On foot,
+  Missions, Debug) over the same cards; the old free-form board is the "Classic layout" button (its saved
+  layouts, Edit layout and opacity sliders are untouched). Each tab is a CSS grid (3 columns from 900 px,
+  2 below, 1 on phones) that stretches to the screen height; on a 1920x1080 monitor the Flight tab fits
+  without scrolling. Frame: header (connection, Sound, Auto, Lock, Classic layout), big tab buttons (54 px
+  on touch), bottom status strip (all clear / worst alert, zone chips, last activity line, in game/menu,
+  clock). Alerts float over any tab only while active. **Auto** moves Flight <-> On foot when you board or
+  leave a ship (never pulls you off Missions/Debug). **Lock**: tap to lock, hold ~1 s to unlock; blocks
+  tabs and buttons, not scrolling. Per-device choices (tab, view, auto, lock) are in localStorage, not the
+  shared server settings, so the tablet and monitor can differ. Deep links: `/?tab=flight` (one tab),
+  `&bare=1` (no header or tab bar, for a tablet/pop-out/stream); fixed a 404 for URLs with a query string.
+  Checked in the browser pane at 1920x1080, 1600x900, 1024x768, 820x1180 and 390x844: no sideways
+  overflow on any tab; flight scrolls vertically on tablets and phones. Not checked: real touch input,
+  the Flight tab with live ship data in a game, the native window, dist rebuild (index.html is bundled).
+  Layout principles came from studying another dashboard's structure only (see DECISIONS).
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location

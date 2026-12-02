@@ -75,6 +75,7 @@ def make_server(host, port, state, settings=None, setup=None):
         def do_GET(self):
             if self._refuse_public():
                 return
+            self.path = self.path.split("?", 1)[0]        # deep links such as /?tab=flight&bare=1 serve the same page
             if self.path == "/api/settings" and settings is not None:
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
             elif self.path in ("/", "/index.html"):
