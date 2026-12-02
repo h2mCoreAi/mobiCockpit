@@ -3,7 +3,7 @@ import json
 import pathlib
 import threading
 
-from . import client, logger, mock
+from . import client, gamelog, logger, mock
 from .state import State
 from .web import make_server
 
@@ -18,6 +18,8 @@ def main():
     root = pathlib.Path(__file__).resolve().parents[1]
     ap.add_argument("--log-dir", default=str(root / "logs"), help="where telemetry.log is written")
     ap.add_argument("--no-log", action="store_true", help="do not write the telemetry log file")
+    ap.add_argument("--game-log", help="path to Game.log (default: look in common install folders)")
+    ap.add_argument("--no-gamelog", action="store_true", help="do not read Game.log (no missions)")
     a = ap.parse_args()
 
     target = a.target
@@ -36,6 +38,9 @@ def main():
     if not a.no_log:
         log_path = pathlib.Path(a.log_dir) / "telemetry.log"
         threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True).start()
+    if not a.no_gamelog:
+        threading.Thread(target=gamelog.run, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),
+                         daemon=True).start()
     host = "0.0.0.0" if a.lan else "127.0.0.1"
     srv = make_server(host, a.port, state)
     print("Dashboard: http://%s:%d  (telemetry: %s%s)" % (

@@ -23,6 +23,13 @@ class State:
         self._times = []
         self.events = deque(maxlen=100)       # {"t": epoch seconds, "type": enum int}
         self._prev_events = ()
+        self.game = {}                        # Game.log tracker output (cockpit/gamelog.py)
+
+    def set_game(self, game):
+        with self.cond:
+            self.game = game
+            self.seq += 1
+            self.cond.notify_all()
 
     def update(self, frame):
         now = time.monotonic()
@@ -51,7 +58,7 @@ class State:
         with self.cond:
             return {"seq": self.seq, "connected": self.connected,
                     "status": self.status, "fps": round(self.fps, 1),
-                    "fields": dict(self.frame), "events": list(self.events)}
+                    "fields": dict(self.frame), "events": list(self.events), "game": self.game}
 
     def wait(self, last_seq, timeout=15):
         with self.cond:

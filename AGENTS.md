@@ -70,6 +70,7 @@ game gRPC :2942 --client.py--> wire.py (schema-less decode) --> State --+--> web
 | `cockpit/state.py` | Thread-safe latest frame + fps + connection status + a deque of game **events** (field 5 is transient, so it is captured here, not in the browser). |
 | `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` page, `/labels.json`, `/api/state`, `/events` (SSE). |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup). |
+| `cockpit/gamelog.py` | Read-only `Game.log` tail (open-read-close), line parser, mission tracker -> `State.game`; writes `logs/missions.log`, `logs/unknown_events.log`. Args `--game-log`, `--no-gamelog`. Test: `tests/test_gamelog.py`. |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game. |
 | `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN. |
 | `cockpit/static/labels.json` | Generated schema map (field path -> name/type/enum). Gitignore-d, per game version. |

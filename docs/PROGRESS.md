@@ -48,7 +48,15 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
 - **M0 done (2026-12-01):** local `git init` (branch `main`), first commit `cbf1f7b`, clean
   status, no remote, nothing pushed. Repo-local git identity is a placeholder
   (`mobiCockpit <mobicockpit@localhost>`); change it if you want your own name on commits.
-- M1 (Game.log reader) is next; needs the fixture shown to the owner before saving.
+- **M1 built (2026-12-01), awaiting owner OK of the fixture before commit:** `cockpit/gamelog.py`
+  (LogTail, parse_line, GameTracker, run), `State.game`/`set_game`, args `--game-log`/`--no-gamelog`,
+  `tests/test_gamelog.py` (11 tests pass) and `tests/fixtures/gamelog_missions.log` (scrubbed:
+  handle -> TestPilot, ids and GUIDs faked). Live check on :8751 against the real log gave the right
+  missions (completed, 2 abandoned, failed, 1 cleared by logout); instance stopped. Python edits need
+  a dashboard restart. Findings that differ from the plan: multi-line notifications continue on
+  *timestamped* lines (joined while "to queue" is missing); the in-game marker is
+  `Loading GameModeRecord='SC_Default'` (menu = `SC_Frontend`); replayed history is not written to
+  `missions.log`; unknown tags are logged once per run, live only.
 
 ## Next up
 
