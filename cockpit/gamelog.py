@@ -38,6 +38,9 @@ _NICK = re.compile(r'nickname="([^"]*)"')
 _ATTACH = re.compile(r"<AttachmentReceived> Player\[([^\]]*)\] Attachment\[([^,\]]*), ([^,\]]*), (\d+)\] "
                      r"Status\[(\w+)\] Port\[([^\]]*)\]")
 _STORE = re.compile(r"<StoreItem> Request\[\d+\] store '[^']*' \[(\d+)\] by '([^']*)'")
+_ZONES = (("monitored", True, re.compile(r"^Entered Monitored Space$")), ("monitored", False, re.compile(r"^Exited Monitored Space$")),
+          ("armistice", True, re.compile(r"^Entering Armistice Zone")), ("armistice", False, re.compile(r"^Leaving Armistice Zone")),
+          ("jurisdiction", None, re.compile(r"^Entered (.+) Jurisdiction$")))
 _LOAD = re.compile(r"Loading GameModeRecord='(\w+)'")
 _RULES =re.compile(r'<Channel Connection Complete> .*?gamerules="(\w+)"')
 
@@ -181,6 +184,10 @@ def parse_line(entry):
                     ev["text"] = title
                 return ev
         text = re.sub(r"\s+", " ", _clean(text)).strip().rstrip(":").strip()
+        for what, val, rx in _ZONES:
+            zm = rx.match(text)
+            if zm:
+                return {"kind": "zone", "t": t, "what": what, "value": zm.group(1) if val is None else val, "text": text}
         return {"kind": "notice", "t": t, "text": text, "mission_id": mid}
     if tag == "ObjectiveUpserted":
         mm = _UPSERT.search(entry)
@@ -213,7 +220,9 @@ class GameTracker:
         self.missions = {}
         self.finished = deque(maxlen=KEEP_FINISHED)   # mission ids, oldest first
         self.session = None                           # "menu" | "game" | None
-        self.feed = deque(maxlen=50)                  # mission start/end lines for the Activity card
+        self.zone = {}                                # from HUD notifications only; unknown until the first one
+        self.session_t = None                         # when the current in-game session started
+        self.feed = deque(maxlen=100)                  # mission start/end lines for the Activity card
         self.player = None                            # local nickname, only used to filter; never published
         self.items = {}                               # entity id -> {"port", "cls"}: what the player has attached
         self._grp = {"t": None, "items": {}}          # attachments arriving in the same instant
@@ -249,14 +258,20 @@ class GameTracker:
             self.player = ev["player"] if k in ("menu", "game") else self.player
         if k == "log_started" or k == "log_reset":
             self._clear_active(t)
-            self.session = None
+            self.session, self.zone, self.session_t = None, {}, None
             self.items.clear()
+        elif k == "zone":
+            self.zone[ev["what"]] = ev["value"]
+            self.feed.append({"t": t, "kind": "zone", "text": ev["text"], "mission_id": None, "hist": hist})
         elif k == "menu":
             if self.session != "menu":
                 self._clear_active(t)
                 self.items.clear()                    # loadout is rebuilt by the burst on the next spawn
+                self.zone = {}
             self.session = "menu"
         elif k == "game":
+            if self.session != "game":
+                self.session_t = t
             self.session = "game"
         elif k == "attach":
             self._attach(ev)
@@ -333,6 +348,15 @@ class GameTracker:
             self._resynced = True                     # a full spawn burst: drop anything it did not list
             self.items = dict(g["items"])
 
+    def summary(self):
+        """Missions finished since this in-game session started (cleared-by-logout and unverified not counted)."""
+        out = {"since": self.session_t, "completed": 0, "failed": 0, "abandoned": 0}
+        for i in self.finished:
+            m = self.missions.get(i)
+            if m and m["status"] in out and m["ended_at"] and (self.session_t or 0) <= m["ended_at"]:
+                out[m["status"]] += 1
+        return out
+
     def loadout(self):
         rows = [dict(v, id=i) for i, v in self.items.items() if _SHOW.match(v["port"])]
         rows.sort(key=lambda r: (_order(r["port"]), r["port"]))
@@ -347,7 +371,8 @@ class GameTracker:
                         key=lambda m: m["accepted_at"] or 0)
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
-                "feed": list(self.feed), "loadout": self.loadout()}
+                "feed": list(self.feed), "loadout": self.loadout(),
+                "zone": dict(self.zone), "summary": self.summary()}
 
 
 # ------------------------------------------------------------- file logs

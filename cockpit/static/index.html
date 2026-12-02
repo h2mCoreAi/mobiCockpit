@@ -91,7 +91,7 @@
   .al.l2 { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
   .al.ok { color:var(--green); border-color:#4be3a044; }
   .lg { display:flex; gap:10px; padding:2px 0; border-bottom:1px solid #101d28; font-size:13px; }
-  .lg .t { color:var(--dim); flex:none; } .lg.l1 { color:var(--amber); } .lg.l2 { color:var(--red); } .lg.ev { color:var(--cyan); }
+  .lg .t { color:var(--dim); flex:none; } .lg.l1 { color:var(--amber); } .lg.l2 { color:var(--red); } .lg.ev { color:var(--cyan); } .lg.zn { color:var(--dim); }
   .ms { padding:6px 0; border-bottom:1px solid #101d28; } .ms .ti { color:var(--text); } .ms .rep { color:var(--amber); margin-left:8px; font-size:12px; }
   .ms .bp { color:var(--dim); margin-left:6px; font-size:11px; cursor:help; }
   .ms .ob { color:var(--dim); font-size:13px; padding-left:12px; } .ms .ob.cur { color:var(--cyan); } .ms .ob.cur::before { content:"› "; }
@@ -536,7 +536,7 @@ function trackEvents(evs) {          // game-reported events (seat, spawn, downe
 // ---------- missions (from Game.log, via the server's game tracker)
 const MSTATUS = { completed: "completed", failed: "failed", abandoned: "abandoned", cleared_by_logout: "cleared (logout)", ended_unverified: "ended (unverified)" };
 let missionKey = "", missionFeedSeen = null;
-const feedKey = f => f.t + "|" + f.kind + "|" + f.mission_id;
+const feedKey = f => f.t + "|" + f.kind + "|" + f.mission_id + "|" + (f.text || "");
 function updateMissions(g) {
   g = g || {};
   const feed = g.feed || [];
@@ -548,10 +548,20 @@ function updateMissions(g) {
     if (f.kind === "accepted") logAdd("Contract accepted: " + t, "ev");
     else if (f.kind === "ended") logAdd("Contract " + (MSTATUS[f.status] || f.status) + ": " + t, f.status === "failed" ? "l2" : f.status === "completed" ? "ev" : "l1");
     else if (f.kind === "cleared") logAdd("Contract cleared by logout: " + t);
+    else if (f.kind === "zone") logAdd(f.text, "zn");
   }
-  const key = JSON.stringify([g.status, g.session, g.missions]);
+  const key = JSON.stringify([g.status, g.session, g.missions, g.zone, g.summary]);
   if (key === missionKey) return; missionKey = key;
   const b = $("missionbody"); b.innerHTML = "";
+  const z = g.zone || {}, zp = [];
+  if (z.jurisdiction) zp.push(z.jurisdiction);
+  if (z.armistice) zp.push("armistice"); if (z.monitored) zp.push("monitored");
+  const sm = g.summary || {}, sp = ["completed", "failed", "abandoned"].filter(k => sm[k]).map(k => sm[k] + " " + k);
+  if (zp.length || sp.length) {
+    const h = el("div", "msh"); h.title = "Zone is taken from HUD notifications and is unknown until the first one appears";
+    h.textContent = (zp.length ? "Zone: " + zp.join(" · ") : "") + (zp.length && sp.length ? "   |   " : "") + (sp.length ? "This session: " + sp.join(", ") : "");
+    b.append(h);
+  }
   const ms = g.missions || [], active = ms.filter(m => m.status === "active"), fin = ms.filter(m => m.status !== "active").slice(0, 8);
   if (!ms.length) { b.append(el("div", "empty", g.status && !/^reading/.test(g.status) ? g.status : "No missions")); return; }
   for (const m of active) {

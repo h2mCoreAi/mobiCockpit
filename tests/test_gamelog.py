@@ -232,6 +232,35 @@ def test_loadout_ignores_other_players_and_clears_on_menu():
     assert "Me" not in repr(tr.snapshot()), "the player name must never be published"
 
 
+def test_zone_from_notifications():
+    tr, _ = replay(FIX)
+    assert tr.zone == {"monitored": True, "armistice": True, "jurisdiction": "microTech"}, tr.zone
+    zf = [f for f in tr.feed if f["kind"] == "zone"]
+    assert zf and zf[-1]["text"] == "Entered microTech Jurisdiction" and zf[-1]["hist"] is False
+    tr2 = GameTracker()
+    for text, what, val in (("Entered People's Alliance Jurisdiction", "jurisdiction", "People's Alliance"),
+                            ("Entered Ungoverned Jurisdiction", "jurisdiction", "Ungoverned"),
+                            ("Exited Monitored Space", "monitored", False)):
+        ev = parse_line('<2026-12-02T00:00:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "%s: " [1] to queue. '
+                        'New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_X][Missions][Comms]' % text)
+        assert ev["kind"] == "zone" and ev["what"] == what and ev["value"] == val, ev
+        tr2.handle(ev)
+    assert tr2.zone == {"jurisdiction": "Ungoverned", "monitored": False}
+    tr2.handle({"kind": "game", "t": 1.0})
+    tr2.handle({"kind": "menu", "t": 2.0})
+    assert tr2.zone == {}, "logout makes the zone unknown again"
+    other = parse_line('<2026-12-02T00:00:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Hangar Request Completed: " [1] '
+                       'to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_X][Missions][Comms]')
+    assert other["kind"] == "notice"
+
+
+def test_session_summary():
+    tr, _ = replay(FIX)
+    s = tr.snapshot()["summary"]
+    assert (s["completed"], s["failed"], s["abandoned"]) == (0, 1, 0), s      # only the failure is after the last login
+    assert s["since"] and tr.snapshot()["zone"]
+
+
 def test_missing_file_status():
     state, stop = State(), threading.Event()
     th = threading.Thread(target=gamelog.run, args=("Z:/nope/Game.log", state, stop, None), daemon=True)

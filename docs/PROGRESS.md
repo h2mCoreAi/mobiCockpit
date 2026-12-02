@@ -77,6 +77,15 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   :8751 gave the correct current loadout; instance stopped. Not verified: taking off *shoulders*
   separately from arms (the log showed one arms item), non-armor swaps beyond what the owner did.
 
+- **M4 built (2026-12-01), uncommitted:** zone feed from HUD notifications. `game.zone`
+  (`jurisdiction`, `armistice`, `monitored`; unknown until the first notice, cleared on logout), zone
+  lines in Activity (dim), a "Zone: ... | This session: N completed, N failed, N abandoned" line at the top of
+  the Missions card (session = since the last in-game start; cleared-by-logout not counted; aUEC change
+  is already in the Wallet card). 2 new tests (17 in `test_gamelog.py`, all pass). Checked on :8751
+  against the fixture with a live-appended notice; instance stopped. Zone is inferred from
+  notifications only, so it can be wrong after a restart mid-session if no notice follows (the log
+  replay rebuilds it from the whole file, which covers the normal case). Python change needs a restart.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
