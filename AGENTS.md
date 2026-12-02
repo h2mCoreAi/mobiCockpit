@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-01, HEAD `1b5e176` (+ release prep part 1).
+Last full review: 2026-12-01, HEAD `1b5e176` (+ Settings panel).
 
 ---
 
@@ -129,8 +129,7 @@ package folder (fixed in source; the owner's `dist` needs a rebuild).
 ## 5. Roadmap (priority order; owner picks)
 
 1. **Release prep for other players:** part 1 is done (logs in `%APPDATA%\mobiCockpit\logs`, version shown,
-   `START-HERE.txt`). Remaining: Settings panel (game folder, sound, tablet access) instead of tray only,
-   zip, clean-PC smoke test, code-signing decision.
+   `START-HERE.txt`). Settings panel is done too. Remaining: zip, clean-PC smoke test, code-signing decision.
 2. **Pop-out windows (M8a):** open one tab in its own window (`/?tab=X&bare=1` already exists), remembered
    position/size/on-top, tray + right-click on a tab.
 3. **Game-screen overlay (M8b, owner plays fullscreen so it is last):** transparent, topmost,
@@ -233,6 +232,7 @@ functions. Two views share all data code:
 - **Classic view**: `.panel` cards (`#p-*`) absolutely positioned on a 10 px grid in `#board`, saved per
   ship as `layout-foot` / `layout-ship:<class_name>` through `/api/settings`; `defaults()` holds the
   default positions; Edit layout, Export/Import, opacity slider (`o` per card).
+- Settings dialog (`#setdlg`, header Settings button): game folder via `/api/setup`, sound, version; no LAN control on purpose.
 - Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
   (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts
   (`computeAlerts`), Activity log (`logAdd`), pins/raw table (Debug), setup banner (`updateSetup`).

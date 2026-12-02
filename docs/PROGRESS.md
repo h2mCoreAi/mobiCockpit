@@ -6,36 +6,30 @@ same commit as any change (see "Handover protocol" in `AGENTS.md`).
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Task: release prep, part 2: Settings panel so nothing important is tray-only.** The owner has not named a
-different priority; if their message does, do that instead and leave this section for later.
+**Task: M8a pop-out windows (one tab in its own window).** The owner has not named a different priority; if
+their message does, do that instead.
 
-Context: release prep part 1 (logs to user data, version, `START-HERE.txt`) is done; if it is still
-uncommitted, check `git status` and ask the owner for "Commit" first.
+Context: release prep part 2 (Settings panel) is done. Goal: open Flight / On foot / Missions in their own
+native window (`/?tab=X&bare=1` already serves a bare page), remembering position, size and on-top per
+window, from the tray menu and a right-click or button on a tab. Steps: (1) add a window manager to
+`cockpit/app.py` (pywebview create_window per tab, positions in `window.json`); (2) tray entries per tab;
+(3) tests for the saved-geometry logic, `--selftest` coverage; (4) verify with `--mock` on 8751, then docs and
+ask for "Commit". Never rebuild `dist` while the owner's exe runs. 
+Acceptance: every test passes; a tab opens in its own window, position/size/on-top survive a restart; the main
+window and tray still work.
 
-Steps:
-1. **Rebuild `dist\`** only after the owner has quit their exe (ask; never kill it), so the owner's copy gets
-   part 1 (it still has the old log location until then).
-2. **Settings panel** in `cockpit/static/index.html` (a header button opening a dialog): game folder (reuse
-   `POST /api/setup`), sound on/off (already a setting), tablet access shown read-only with the address (the
-   page cannot change `lan`; keep it tray-only unless the owner asks for an app-side endpoint), version.
-3. Tests for any new endpoint; verify at 1920x1080 and 390x844 with `--mock` on port 8751, then stop by port.
-4. Run all five test files; update docs per the Handover protocol; ask the owner for the go-ahead to commit.
-
-Acceptance: every test passes; game folder can be changed from the page; nothing about LAN becomes
-page-writable; layouts unchanged.
-
-After it, in order: M8a pop-out windows, then the overlay (read CIG's overlay policy first). See "Open work".
+After it: the overlay (read CIG's overlay
+policy first, record in `DECISIONS.md`).
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-01, `1b5e176` plus release prep part 1 (uncommitted until the owner says "Commit").
-- **Working tree:** release prep part 1 changes. No remote; nothing pushed.
+- **Date / HEAD:** 2026-12-01, `e62a726` plus the Settings panel (uncommitted until the owner says "Commit").
+- **Working tree:** Settings panel changes. No remote; nothing pushed.
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (6), `test_gamelog.py` (17),
   `test_settings.py` (11), `test_schema.py` (5), `test_docs.py` (4).
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
-- **Build:** `dist\mobiCockpit` (51.1 MB) is still as of `90e9a3a` (the owner's exe was running, so it was
-  not rebuilt); rebuild after UI/Python changes once the owner has quit it.
+- **Build:** `dist` (51.1 MB) rebuilt 2026-12-01 from the working tree (part 1 + Settings panel); rebuild after UI/Python changes while the exe is closed.
 - **Release prep part 1 (new):** logs default to `%APPDATA%\mobiCockpit\logs` when frozen
   (`runner.default_log_dir`); `__version__ = "0.1.0"` in the header, window title, tray tooltip and the
   `version` key of `/api/state` and `/events`; `tools/START-HERE.txt` is copied into the package by
@@ -44,6 +38,7 @@ After it, in order: M8a pop-out windows, then the overlay (read CIG's overlay po
   `START-HERE.txt` present, `/api/state` returned version 0.1.0, selftest passed. Not verified: the window title
   and tray tooltip visually, the header version in a screenshot, `missions.log`/`unknown_events.log` in the
   packaged exe (same code path, but created only when a log line occurs; the mock has no Game.log).
+- **Settings panel (new):** header Settings button opens a dialog: game folder (POST /api/setup), sound, version; tablet access stays tray-only by design. Verified in the browser pane with --mock on 8751 (opens, sound toggles, bad folder shows the server error, version shown). Not verified: a successful folder change on a real game, the packaged exe's dialog, the 390x844 layout.
 
 ## What is built (milestone to commit)
 
@@ -88,8 +83,7 @@ packaged exe with Python removed from PATH and an empty `%APPDATA%`; simulated m
 
 ## Open work (priority order)
 
-1. **Release prep, rest:** Settings panel (game folder, sound, tablet access) so nothing important is
-   tray-only, zip packaging, clean-PC smoke test (owner), decide on code signing. (Logs location, version and
+1. **Release prep, rest:** zip packaging, clean-PC smoke test (owner), decide on code signing. (Logs location, version and
    START-HERE.txt are done, see Current status.)
 2. **M8a pop-out windows:** one tab per window (`/?tab=X&bare=1` exists), remembered position/size/on-top,
    tray entry and right-click on a tab. Disabled tray placeholder "Overlay edit / play mode (later)" exists.

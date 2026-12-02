@@ -22,6 +22,8 @@
   /* warning strip */
   #warn { display:flex; gap:6px; flex-wrap:wrap; }
   .hbtn { background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; padding:3px 12px; font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; text-transform:uppercase; }
+  dialog { background:#0a1420; color:var(--text,#cfe); border:1px solid var(--cyan); border-radius:8px; max-width:min(560px,92vw); }
+  dialog::backdrop { background:#000a; }
   .hbtn:hover, .hbtn.on { color:var(--cyan); border-color:var(--cyan); }
   #mode { margin-left:auto; }
 
@@ -382,6 +384,7 @@
   <button id="soundbtn" class="hbtn">Sound off</button>
   <button id="autobtn" class="hbtn on" title="Switch between Flight and On foot by itself when you board or leave a ship">Auto</button>
   <button id="lockbtn" class="hbtn" title="Cockpit lock: blocks stray touches. Tap to lock, hold to unlock.">Lock<i></i></button>
+  <button id="setbtn" class="hbtn" title="Settings">Settings</button>
   <button id="viewbtn" class="hbtn" title="Switch between the tabbed layout and the free-form card board">Classic</button>
   <button id="editbtn" class="hbtn">Edit layout</button>
   <span id="editonly" style="display:none; gap:8px; align-items:center">
@@ -392,6 +395,13 @@
     <input id="importfile" type="file" accept="application/json,.json" style="display:none">
   </span>
 </header>
+<dialog id="setdlg"><h3>Settings</h3>
+  <label>Game folder (the LIVE folder with Bin64)<br><input id="setdir" type="text" size="48"></label>
+  <button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote"></span>
+  <p>Sound alarms: <button id="setsound" class="hbtn">Sound</button></p>
+  <p style="color:var(--dim)">Tablet access (LAN) can only be switched from the tray icon, on purpose: the page cannot open the dashboard to the network.</p>
+  <p style="color:var(--dim)">Version <span id="setver"></span></p>
+  <button id="setclose" class="hbtn">Close</button></dialog>
 <div id="banner"></div>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
@@ -949,6 +959,18 @@ function updateSetup(su) {
   $("setupmsg").textContent = su.message || "";
   $("setupform").style.display = bad ? "" : "none";
 }
+$("setbtn").onclick = () => {
+  $("setver").textContent = onState.v || ""; $("setnote").textContent = "";
+  $("setdir").value = ($("setdir").value || (window.lastSetup && lastSetup.game_dir) || "");
+  $("setsound").textContent = soundOn ? "On" : "Off";
+  $("setdlg").showModal();
+};
+$("setsound").onclick = () => { $("soundbtn").click(); $("setsound").textContent = soundOn ? "On" : "Off"; };
+$("setclose").onclick = () => $("setdlg").close();
+$("setdirgo").onclick = async () => {
+  const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setdir").value }) });
+  $("setnote").textContent = r.ok ? "Reading game files..." : await r.text();
+};
 $("setupgo").onclick = async () => {
   $("setupnote").textContent = "";
   const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setupdir").value }) });
@@ -956,7 +978,7 @@ $("setupgo").onclick = async () => {
 };
 function onState(s) {
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
-  updateSetup(s.setup);
+  window.lastSetup = s.setup; updateSetup(s.setup);
   fields = s.fields;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
   $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;
