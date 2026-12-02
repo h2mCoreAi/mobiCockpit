@@ -25,6 +25,8 @@ def make_parser(prog="mobicockpit"):
     ap = argparse.ArgumentParser(prog=prog, description="Read-only Star Citizen telemetry dashboard")
     ap.add_argument("--target", default="127.0.0.1:2942", help="game telemetry address")
     ap.add_argument("--mock", action="store_true", help="run a fake telemetry server (no game needed)")
+    ap.add_argument("--mock-scene", choices=mock.SCENES, default="demo",
+                    help="what the fake telemetry shows: demo (on foot, then flying), foot, flight, alerts")
     ap.add_argument("--port", type=int, default=8750)
     ap.add_argument("--lan", action="store_true",
                     help="serve on all interfaces so phones/tablets can connect (no auth!)")
@@ -90,23 +92,46 @@ def ask_to_show(port, timeout=1.5):
         return False
 
 
-def clean_window(st, bounds=None):
+MAIN_SIZE, MAIN_MIN = (1300, 850), (400, 300)
+POP_SIZE, POP_MIN = (560, 760), (280, 200)
+POP_TABS = (("flight", "Flight"), ("foot", "On foot"), ("missions", "Missions"))
+
+
+def on_screen_xy(x, y):
+    """False for the parking spot Windows gives a minimised window: -32000, which pywebview reports scaled by the
+    display (-25600 at 125 %, -16000 at 200 %). No real desktop reaches -10000."""
+    return x > -10000 and y > -10000
+
+
+def clean_window(st, bounds=None, default=MAIN_SIZE, minimum=MAIN_MIN):
     """Saved window geometry made safe to reuse. A minimised window reports x/y of -32000 and a tiny size, and a
     monitor can be unplugged: such values are dropped so the window never opens off-screen or unusably small.
     bounds: (left, top, right, bottom) of the whole desktop, when known."""
     def n(v):
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     st = st if isinstance(st, dict) else {}
-    out = {"top": bool(st.get("top")), "w": 1300, "h": 850}
-    if n(st.get("w")) and 400 <= st["w"] <= 20000:
+    out = {"top": bool(st.get("top")), "w": default[0], "h": default[1]}
+    if n(st.get("w")) and minimum[0] <= st["w"] <= 20000:
         out["w"] = int(st["w"])
-    if n(st.get("h")) and 300 <= st["h"] <= 20000:
+    if n(st.get("h")) and minimum[1] <= st["h"] <= 20000:
         out["h"] = int(st["h"])
     x, y = st.get("x"), st.get("y")
-    if n(x) and n(y) and x > -30000 and y > -30000:
+    if n(x) and n(y) and on_screen_xy(x, y):
         if bounds is None or (bounds[0] - out["w"] + 120 <= x <= bounds[2] - 120 and bounds[1] - 10 <= y <= bounds[3] - 80):
             out["x"], out["y"] = int(x), int(y)
     return out
+
+
+def clean_popouts(saved, bounds=None):
+    """window.json's pop-out part made safe: {"pop": {tab: geometry}, "pop_open": [tabs], "pop_top": bool}.
+    Unknown tabs and junk are dropped; every geometry goes through clean_window with the pop-out size limits."""
+    saved = saved if isinstance(saved, dict) else {}
+    tabs = [t for t, _ in POP_TABS]
+    pop = saved.get("pop") if isinstance(saved.get("pop"), dict) else {}
+    geo = {t: clean_window(pop[t], bounds, POP_SIZE, POP_MIN) for t in tabs if isinstance(pop.get(t), dict)}
+    opened = saved.get("pop_open") if isinstance(saved.get("pop_open"), list) else []
+    return {"pop": geo, "pop_open": [t for t in tabs if t in opened],
+            "pop_top": bool(saved.get("pop_top", True))}
 
 
 def start(a, hooks=None):
@@ -118,11 +143,14 @@ def start(a, hooks=None):
     setup = schema.Setup(state, pathlib.Path(a.settings_dir) if a.settings_dir else default_dir(), labels, types,
                          static_labels=pathlib.Path(__file__).parent / "static" / "labels.json")
     lan = bool(a.lan or settings.get().get("lan"))
+    if hooks is not None:
+        hooks.setdefault("lan_urls", lambda: lan_urls(a.port))      # shown read-only in the Settings dialog
+        hooks.setdefault("lan_on", lambda: lan)                     # the window host replaces it (tray toggle)
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
     if a.mock:
         target = "127.0.0.1:2943"
-        mock.serve(target)
+        mock.serve(target, a.mock_scene)
     found = gamelog.find_game_log(a.game_log)
     game_dir = a.game_dir or settings.get().get("game_dir") or (found.parent if found else None)
     setup.start(game_dir)

@@ -3,6 +3,21 @@
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/); the version string lives in
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
+## [Unreleased]
+
+### Added
+- Pop-out windows: Flight, On foot or Missions in their own window (right-click a tab, the tray's Pop out menu,
+  or Settings). Each remembers its place; pop-outs open at Quit come back at the next start.
+- Settings dialog shows the tablet address and state, offers pop-outs, and explains refusals.
+- `--mock-scene demo|foot|flight|alerts` for the built-in fake telemetry.
+- README screenshots.
+
+### Fixed
+- Window positions from a minimised or closing window are no longer saved (at 125 % scaling Windows reports
+  -25600, which slipped past the old check).
+- Pages opened for one tab (pop-outs, `/?tab=` links) no longer auto-switch to another tab.
+- Long words in the Atmosphere and Zone tiles are no longer cut off; vital rows are easier to tap on tablets.
+
 ## [0.1.0] - 2026-12-02
 
 First public release.

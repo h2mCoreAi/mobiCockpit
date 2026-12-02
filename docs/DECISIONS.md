@@ -171,3 +171,16 @@ no CIG-derived files in the package. README and START-HERE.txt carry the unoffic
 is unsigned (SmartScreen warning documented). Commits keep the placeholder identity (mobiCockpit <mobicockpit@localhost>),
 which GitHub shows unlinked. The release procedure is in AGENTS.md section 3b; pushing, tagging and releasing still need
 the owner's explicit OK each time.
+
+## 2026-12-02: Pop-outs are separate pywebview windows on the same page; one on-top setting
+Each pop-out loads `/?tab=X&bare=1&pop=1` from the same local server, so it needs no new data path and the
+single-instance and LAN rules apply unchanged. Geometry is per tab; "always on top" is one tray setting for all
+pop-outs (simpler menu; per-window is a possible follow-up). Opening a pop-out from the page goes through
+`POST /api/popout`, loopback only (a tablet must not open windows on the PC). Rejected: an iframe dashboard
+inside one window (not movable to another monitor) and a separate process per pop-out (second tray icon,
+port juggling).
+
+## 2026-12-02: The mock is game-shaped and has an alerts scene
+Alerts and alarms were only checked by forcing values in tests. `--mock-scene alerts` produces the real field
+numbers for missile/hit warnings, critical oxygen and EVA without air, so the banner, flashing and alarm can
+be checked any time. Values are invented; field meanings follow `docs/TELEMETRY.md`.

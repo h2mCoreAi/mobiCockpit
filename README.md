@@ -17,6 +17,16 @@ mobiOverlay never touches the game; this app reads the game's local API and log.
 
 It never sends input to the game, never reads its memory, and never talks to CIG's servers.
 
+## Screenshots
+
+Made with the built-in fake telemetry (`--mock`); no real player data.
+
+![Flight tab](docs/img/flight.png)
+
+| On foot | Missions |
+|---|---|
+| ![On foot tab](docs/img/foot.png) | ![Missions tab](docs/img/missions.png) |
+
 ## What you see
 
 Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
@@ -33,6 +43,10 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
   tap to lock, hold about a second to unlock. A **Classic layout** button gives the free-form card
   board (drag, resize, per-ship layouts, opacity) instead.
+- **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
+  that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
+  the ones open when you quit come back next time. The tray has "Pop-outs always on top".
+- **Settings** (header button): game folder, sound, the tablet address, pop-outs, version.
 
 ## Download
 
@@ -44,7 +58,7 @@ publisher": choose More info, then Run anyway. No Python needed and no game data
 ## Run
 
 **Packaged app** (no Python needed): run `mobiCockpit.exe`. It opens a window and a tray icon
-(Show/hide, Always on top, Open in browser, Tablet access, Quit). The dashboard is at
+(Show/hide, Always on top, Open in browser, Tablet access, Pop out, Quit). The dashboard is at
 `http://127.0.0.1:8750` in any browser on the PC. If the window cannot start (no WebView2) it opens
 your browser instead. On first start it reads the field names from your own `StarCitizen.exe` (a few
 seconds); if it cannot find the game it asks for the `LIVE` folder.
@@ -62,7 +76,8 @@ powershell -File tools\build.ps1                         # standalone app -> dis
 ```
 
 Options: `--port N`, `--game-log PATH`, `--game-dir DIR`, `--no-gamelog`, `--log-dir DIR`,
-`--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`.
+`--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`, `--mock` with
+`--mock-scene demo|foot|flight|alerts` (`alerts` shows every warning and alarm without having to get shot at).
 
 Starting the app a second time brings the running one forward instead of opening a twin. If another program
 already uses the port, the app says so; start it with `--port N`.

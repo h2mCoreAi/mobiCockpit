@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import __version__
 
 STATIC = pathlib.Path(__file__).with_name("static")
+POP_TAB_IDS = ("flight", "foot", "missions")       # tabs that can open in their own window (runner.POP_TABS)
 try:
     _HOSTNAME = socket.gethostname().lower()
 except OSError:
@@ -109,12 +110,14 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/show" and "show" in hooks:
                 pass
+            elif self.path == "/api/popout" and "popout" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
             if self.path != "/api/settings" and not is_loopback(self.client_address[0]):
-                # choosing a folder to read, or raising the window, is for the person at the PC, never a LAN device
+                # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
             if self.path == "/api/show":
                 try:
@@ -127,6 +130,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if not 0 < n <= 1024 * 1024:
                     raise ValueError("bad length")
                 changes = json.loads(self.rfile.read(n))
+                if self.path == "/api/popout":
+                    tab = changes.get("tab") if isinstance(changes, dict) else None
+                    if tab not in POP_TAB_IDS:
+                        raise ValueError("expected {\"tab\": \"flight\" | \"foot\" | \"missions\"}")
+                    return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab))}).encode())
                 if self.path == "/api/setup":
                     if not isinstance(changes, dict) or not isinstance(changes.get("game_dir"), str):
                         raise ValueError("expected {\"game_dir\": \"...\"}")
@@ -146,6 +154,18 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             self.path = self.path.split("?", 1)[0]        # deep links such as /?tab=flight&bare=1 serve the same page
             if self.path == "/api/settings" and settings is not None:
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
+            elif self.path == "/api/app":                    # what this page may offer (Settings dialog, pop-outs)
+                local = is_loopback(self.client_address[0])
+                info = {"version": __version__, "local": local, "popout": local and "popout" in hooks,
+                        "lan": None, "lan_urls": []}
+                try:
+                    if "lan_on" in hooks:
+                        info["lan"] = bool(hooks["lan_on"]())
+                    if info["lan"] and "lan_urls" in hooks:
+                        info["lan_urls"] = list(hooks["lan_urls"]())
+                except Exception:
+                    pass
+                self._send(200, "application/json", json.dumps(info).encode())
             elif self.path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())
             elif self.path == "/fonts/Orbitron-Bold.ttf":                  # bundled wordmark font (SIL OFL)

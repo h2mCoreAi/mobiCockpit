@@ -6,38 +6,56 @@ same commit as any change (see "Handover protocol" in `AGENTS.md`).
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Task: M8a pop-out windows (one tab in its own window).** The owner has not named a different priority; if
-their message does, do that instead. (Release v0.1.0 is published; this is the next feature.)
-
-Goal: open Flight / On foot / Missions in their own native window (`/?tab=X&bare=1` already serves a bare page),
-remembering position, size and on-top per window, from the tray menu and a right-click or button on a tab.
+**Task: release 0.1.1 once the owner has tried the pop-outs.** The owner has not named a different priority;
+if their message does, do that instead.
 
 Steps:
-1. Add a window manager to `cockpit/app.py` (pywebview `create_window` per tab). Store one geometry per tab in
-   `window.json` and run every saved geometry through `runner.clean_window` (off-screen/minimised guard, tested).
-   Reuse the debounced `remember()` and the `moved`/`resized` guards.
-2. Tray entries per tab; closing a pop-out hides or destroys it, never the main window or the app.
-3. Tests for the geometry logic (pure functions, no display), `--selftest` coverage for open/close of a pop-out.
-4. Verify with `--mock` on 8751 (stop by port), then update the docs and ask for "Commit".
+1. Ask the owner to try the rebuilt exe (pop-outs on their monitors, Settings, the alerts scene
+   `mobiCockpit.exe --mock --mock-scene alerts --port 8751`) and fix what they report.
+2. Only when they say so: release 0.1.1 by AGENTS.md section 3b (bump `cockpit/__init__.py`, move the
+   "Unreleased" CHANGELOG section to `[0.1.1]`, rebuild, tag, push, `gh release create` with the zip).
+3. Then M8b, the game overlay: read CIG's current third-party overlay policy first and record it in `DECISIONS.md`.
 
-Acceptance: every test passes; a tab opens in its own window; position/size/on-top survive a restart and never
-land off-screen; the main window, tray, single-instance behaviour and `--selftest` still work.
-Never rebuild `dist\` while the owner's exe runs. After it: the overlay (read CIG's overlay policy first and
-record it in `DECISIONS.md`). Releasing a new version follows AGENTS.md section 3b and needs the owner's OK.
+Acceptance (for 0.1.1): all tests pass, the packaged self-test passes (pop-out keys included), the zip contains no
+CIG data, the release notes match the CHANGELOG. Never rebuild `dist\` while the owner's exe runs.
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-02. Release `v0.1.0` is the annotated tag on `ce92c28`; `main` is a few doc/licence
-  commits ahead of it (`LICENSE` made plain MIT so GitHub detects it; the tag was not moved, its LICENSE text is the
-  same MIT plus a font note). Code is identical to the tag.
-- **Working tree:** clean. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Date / HEAD:** 2026-12-02, `8c89c25` (pushed) plus the M8a batch below (uncommitted until the owner says "Commit").
+  Release `v0.1.0` is the tag on `ce92c28`.
+- **Working tree:** M8a batch, uncommitted. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT); `main` and tag `v0.1.0` pushed; GitHub release `mobiCockpit-0.1.0-win64.zip` published.
+- **M8a batch (new, uncommitted):**
+  - Pop-out windows: Flight / On foot / Missions in their own native windows from a tab right-click, the tray
+    ("Pop out" submenu, ticks show open ones, "Pop-outs always on top") or Settings. One geometry per tab in
+    `window.json`, all through `runner.clean_popouts`; pop-outs open at Quit reopen at the next start; closing a
+    pop-out never touches the main window. `/?tab=` pages no longer auto-switch tabs.
+  - Fixed while testing: at 125 % scaling a minimised window reports -25600 (not -32000), and windows destroyed at
+    Quit fire a last junk resize; both used to be saved. Now `on_screen_xy` plus keep-guards.
+  - Settings dialog: sections; tablet state and address (read-only); pop-out buttons; game folder disabled with
+    a note on non-PC devices; refusals in red. New `GET /api/app`, `POST /api/popout` (loopback only).
+  - Mock: game-shaped frames and `--mock-scene demo|foot|flight|alerts`.
+  - Touch pass at 820x1180 and 390x844: only the rail vital rows were under 40 px (now 40 on touch/narrow
+    screens); no sideways scrolling; dialog fits at 390x844. Word tiles no longer cut off "BREATHABLE"/zone names.
+    `color-scheme: dark` so native scrollbars are dark.
+  - README screenshots in `docs/img/` (mock data, the public scrubbed fixtures for contracts/loadout).
+  - Verified: 63 tests; alerts scene in the browser pane (missile/hit banner, status strip, MISL/HIT lights,
+    critical O2 flashing and logged, silence-on-click, "No breathable atmosphere" on EVA); Settings at 390x844
+    (bad folder, empty folder); pop-out page at 500x640; `cockpit.app --selftest` from source three times and
+    from a scratch packaged build (pop_opened, pop_geometry_saved, pop_reopen_listed, pop_closed,
+    main_alive_after_pop_close, pop_restored all true; geometry stable across restarts).
+  - Not verified: pop-outs dragged by hand across the owner's monitors, the tray submenu clicked by hand, right-
+    click on a tab inside the native window (the page path is tested; the context menu event in WebView2 by
+    reasoning), a real tablet. `dist\` rebuilt with this batch for the owner to try.
+  - How the screenshots were made: mock `--mock-scene flight` / `foot` with `--game-log` pointing at lines of
+    `tests/fixtures/gamelog_missions.log` and the attachment lines of `gamelog_loadout.log`, captured from a
+    frameless 1600x900 pywebview window with Pillow, downscaled to 1600 px and reduced to 256 colours.
 - **Published (2026-12-02):** `LICENSE` (MIT), `CHANGELOG.md`, README download/disclaimer/license sections. Privacy
   scan before publishing: no personal names, paths or handles in tracked files; fixtures use the nickname
   "TestPilot". The zip is the same `dist\mobiCockpit` build smoke-tested this session (unsigned; SmartScreen warns).
   Not verified: the release zip on a clean PC.
-- **Tests (all must pass):** `tests/test_wire_and_stream.py` (9), `test_gamelog.py` (22),
-  `test_settings.py` (17), `test_schema.py` (5), `test_splash.py` (3), `test_docs.py` (4): 60 in all.
+- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (22),
+  `test_settings.py` (19), `test_schema.py` (5), `test_splash.py` (3), `test_docs.py` (4): 63 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt on 2026-12-02 from the code of commit `1495d6b` (identical to the
@@ -97,7 +115,7 @@ record it in `DECISIONS.md`). Releasing a new version follows AGENTS.md section 
 | Browser fallback, tablet access | `c48dc80` | WebView2 check, tray toggle, LAN guard, safer build |
 | Tabbed layout | `0a3dace` | tabs, status strip, auto-switch, lock, deep links, 404 fix |
 | Cockpit view redesign + tablet address | `90e9a3a` | rail, tile grids, contracts rail; one tablet URL |
-| M8 pop-outs / overlay | not started | see Open work |
+| M8a pop-out windows | uncommitted | tab windows, tray submenu, Settings; M8b overlay not started |
 
 Measured: packaged exe page-ready 1.8-2.4 s; first-run extraction on the real exe 0.2 s (176 fields,
 identical to the dev `labels.json`); the Flight tab fits a 1920x1080 monitor without scrolling.
@@ -125,8 +143,8 @@ packaged exe with Python removed from PATH and an empty `%APPDATA%`; simulated m
 
 1. **Release prep, rest:** clean-PC smoke test (owner), decide on code signing. (Logs location, version and
    START-HERE.txt are done, see Current status.)
-2. **M8a pop-out windows:** one tab per window (`/?tab=X&bare=1` exists), remembered position/size/on-top,
-   tray entry and right-click on a tab. Disabled tray placeholder "Overlay edit / play mode (later)" exists.
+2. **Owner tries the M8a batch** (pop-outs on real monitors, tray submenu, Settings), then release 0.1.1.
+   Follow-ups if wanted: per-window on-top, a Debug pop-out, a layout tuned for narrow pop-outs.
 3. **M8b game-screen overlay:** Borderless only; **first read CIG's current third-party overlay policy and
    record it in `docs/DECISIONS.md`**. Owner plays fullscreen, so this is last.
 4. Per-device layouts for the classic view (layouts are shared by all devices, scaled by width).

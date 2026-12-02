@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-02, HEAD `666002d` (release `v0.1.0` published; whole file re-read against the code).
+Last full review: 2026-12-02, HEAD `8c89c25` (+ M8a pop-outs, Settings upgrade, mock scenes, touch pass, screenshots).
 
 ---
 
@@ -136,7 +136,8 @@ Everything in `docs/BUILD_PLAN.md` except M8 is built and committed. Working on 
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
 | Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.1.0` (2026-12-02) with `mobiCockpit-0.1.0-win64.zip` |
-| M8 pop-outs / game overlay | **Not started** (see Roadmap) |
+| M8a pop-out windows | Done (uncommitted until "Commit"): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
+| M8b game overlay | **Not started** (see Roadmap) |
 
 Verified vs not: see `docs/PROGRESS.md` "Not verified". Biggest open items: real tablet touch,
 real alerts (missile/critical vital) in the new view, and a smoke test of the release zip on a clean PC.
@@ -146,8 +147,8 @@ real alerts (missile/critical vital) in the new view, and a smoke test of the re
 1. **Release prep for other players:** logs in `%APPDATA%\mobiCockpit\logs`, version, `START-HERE.txt`, Settings
    dialog, zip and the GitHub release (`v0.1.0`) are done. Remaining: clean-PC smoke test of the zip, code-signing
    decision, README screenshots.
-2. **Pop-out windows (M8a):** open one tab in its own window (`/?tab=X&bare=1` already exists), remembered
-   position/size/on-top, tray + right-click on a tab.
+2. **Pop-out windows (M8a):** done. Possible follow-ups: per-window on-top (today one setting for all pop-outs),
+   a Debug pop-out, a smaller layout tuned for narrow pop-outs.
 3. **Game-screen overlay (M8b, owner plays fullscreen so it is last):** transparent, topmost,
    click-through window, Borderless only. First read CIG's current overlay/third-party-tool policy and
    record it in `docs/DECISIONS.md`.
@@ -170,16 +171,16 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/wire.py` | Protobuf wire-format decoder to a flat `{"path": value}` map (path = dotted field numbers, `[n]` for repeated). Schema types make floats decode correctly; FLT_MAX/NaN become `None`. Also an encoder for the mock/tests |
 | `cockpit/client.py` | The only gRPC code. Reconnects forever; empty request to `TelemetryStream`. Takes the shared `types` dict. Catches every exception (a bad frame is skipped, anything else retries in 2 s) so the thread never dies |
 | `cockpit/state.py` | Thread-safe latest frame, fps, status, deque of game **events** (field 5 is transient), `game` (Game.log tracker output) and `setup` (schema status). `set_*` bump `seq` |
-| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `POST /api/setup` and `POST /api/show` (both **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
+| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `GET /api/app` (what this device may do: `local`, `popout`, `lan`, `lan_urls`), `POST /api/setup`, `POST /api/show` and `POST /api/popout` (all three **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
 | `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
 | `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap; a damaged file is kept as `settings.json.bad` |
-| `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` (saved window geometry made safe), `default_log_dir()`, `lan_urls()` (router-facing address) |
-| `cockpit/app.py` | Native window host: splash, single-instance check (second launch shows the first and exits), port-in-use message, WebView2 check, window (geometry via `clean_window`, saved 0.5 s after the last move), tray menu (Show/hide, Always on top, Open in browser, Tablet access, Quit), browser fallback, `--selftest` |
+| `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` / `clean_popouts()` / `on_screen_xy()` (saved geometry made safe, including the scaled -32000 a minimised window reports), `POP_TABS`, `default_log_dir()`, `lan_urls()` (router-facing address) |
+| `cockpit/app.py` | Native window host: splash, single-instance check (second launch shows the first and exits), port-in-use message, WebView2 check, window (geometry via `clean_window`, saved 0.5 s after the last move, not while maximised, minimised or closing), pop-out windows (`pop_open`/`pop_close`, one geometry per tab in `window.json`, reopened at start), tray menu (Show/hide, Always on top, Open in browser, Tablet access, Pop out submenu with "Pop-outs always on top", Quit), browser fallback, `--selftest` (covers pop-outs too) |
 | `cockpit/__main__.py` | `python -m cockpit`: browser-only mode; exits with a message if a copy already serves the port or the port is taken |
 | `cockpit/__init__.py` | Holds `__version__` (shown in the page header, window title, tray tooltip; `version` key in `/api/state` and `/events`) |
-| `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`) |
+| `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`). Game-shaped frames (real field numbers, zero values omitted) and scenes via `--mock-scene`: `demo` (on foot 20 s, flying 40 s), `foot`, `flight`, `alerts` (missile/hit warnings and critical O2 seated, then no air on EVA) |
 | `cockpit/splash.py` | Startup splash, same look as mobiOverlay/mobiThrottle (320x150, two-tone Orbitron "mobiCockpit", "by TheRealKestryl", status line). Pillow-drawn, shown in a layered Win32 window via ctypes (no Qt), DPI-aware; shown first in `app.py`, closed when the page loads |
 | `cockpit/assets/fonts/` | Orbitron-Bold.ttf (SIL OFL, from mobiThrottle) for the splash and the header wordmark; served at `/fonts/Orbitron-Bold.ttf`; bundled by `build.ps1` |
 | `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN (see section 8) |
@@ -189,9 +190,9 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tools/START-HERE.txt` | Player-facing text; `build.ps1` copies it into the package (and checks it is there) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py`, `tools/probe_reflection.py` | Debug helpers (change recorder; reflection probe, which the game does not support) |
-| `tests/test_wire_and_stream.py` | Decoder, mock stream, logger (late-arriving labels, unwritable folder), event timestamps, client survives errors, end-to-end |
+| `tests/test_wire_and_stream.py` | Decoder, mock stream and scenes, logger (late-arriving labels, unwritable folder), event timestamps, client survives errors, end-to-end |
 | `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary, many-finished-contracts logout, unclosed notification, chunked reads, reader following the game folder and surviving bad lines (fixtures in `tests/fixtures/`) |
-| `tests/test_settings.py` | Settings store/API (incl. damaged file), origin, client and `Host` guards, exclusive port, second-launch detection and `/api/show`, window geometry, log dir and version, font route, LAN URL, query-string serving |
+| `tests/test_settings.py` | Settings store/API (incl. damaged file), origin, client and `Host` guards, exclusive port, second-launch detection and `/api/show`, window and pop-out geometry, `/api/app` and `/api/popout`, log dir and version, font route, LAN URL, query-string serving |
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
@@ -225,7 +226,7 @@ powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, saf
 ```
 
 Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`,
-`--mock`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
+`--mock`, `--mock-scene demo|foot|flight|alerts`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
 `--browser`, `--no-open`, `--selftest SECS`, `--report FILE`. Env `MOBICOCKPIT_TEST_NO_WEBVIEW2=1`
 simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is `grpcio` only
 (window host adds pywebview, pystray, Pillow, pythonnet; build adds PyInstaller).
@@ -256,7 +257,11 @@ functions. Two views share all data code:
 - Drawing rules: `onState()` runs for every frame (~17/s). The classic board is drawn only while it is the view on
   screen (`classicShown()`), nothing is drawn while the page is hidden, and tiles/cards only touch the DOM when a
   value changed (`setTile`, `chipSet`, `dataset.k` keys). Logging, alerts and alarms always run. Keep it that way.
-- Settings dialog (`#setdlg`, header Settings button): game folder via `/api/setup`, sound, version; no LAN control on purpose.
+- Settings dialog (`#setdlg`, header Settings button): sections for game folder (`/api/setup`; disabled with a note on
+  a non-PC device), Pop out (only when `/api/app` says `popout`), sound, tablet access (read-only state and address),
+  version. Errors show in red in `#setnote`. No LAN control on purpose. `appInfo` / `loadAppInfo()` hold `/api/app`.
+- Pop-outs: a tab right-click calls `popout(tab)` (`POST /api/popout`). A pop-out loads `/?tab=X&bare=1&pop=1`; any
+  `?tab=` page never auto-switches tabs. Word tiles (`.tl.word`) shrink with the tile and wrap to two lines.
 - Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
   (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts
   (`computeAlerts`), Activity log (`logAdd`), pins/raw table (Debug), setup banner (`updateSetup`).
@@ -311,8 +316,12 @@ functions. Two views share all data code:
   plain `ThreadingHTTPServer`.
 - **`x or {}` on a shared dict** silently makes a private copy when the dict is still empty (the logger lost the
   field names on a first run this way). Use `x if x is not None else {}` for dicts that are filled later.
-- A minimised window reports position -32000 and a tiny size; saving that made the next start open off-screen.
-  `runner.clean_window` and the `moved`/`resized` guards in `app.py` handle it.
+- A minimised window reports position -32000 **scaled by the display** (-25600 at 125 %) and a tiny size; a window
+  being destroyed at Quit fires one last move/resize with junk (it once saved a maximised-looking 1934x1094). Saving
+  either made the next start open off-screen. `runner.on_screen_xy`, `clean_window` and the keep-guards in `app.py`
+  (not quitting, not closing, not maximised/minimised) handle it.
+- Headless Edge (`msedge --headless --screenshot`) writes nothing on the owner's PC. README screenshots were made with
+  a frameless pywebview window grabbed with Pillow (see `docs/PROGRESS.md`).
 - `--selftest` toggles LAN by rebinding to 127.0.0.2 for a few seconds: a second test instance started in that
   window sees a free 127.0.0.1 port. Start the second one later (about 15 s in).
 - Mutating a dict while looping over it (`GameTracker._finish` inside `_clear_active`) only fails once more than
@@ -321,7 +330,7 @@ functions. Two views share all data code:
   role, not the seat.
 - The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing
   address is shown now.
-- Tests start servers on ports 8761-8771; keep them unique when adding tests.
+- Tests start servers on ports 8761-8773; keep them unique when adding tests.
 
 ## 12. Owner preferences
 

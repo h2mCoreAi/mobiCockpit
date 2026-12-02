@@ -9,7 +9,7 @@ def main():
     if runner.running_instance(a.port):
         sys.exit("mobiCockpit is already running: open %s (or start this one with --port N)." % url)
     try:
-        srv, stop, info = runner.start(a)
+        srv, stop, info = runner.start(a, {})
     except OSError as e:
         sys.exit("Cannot use port %d (%s). Another program has it: start with --port N." % (a.port, e))
     try:

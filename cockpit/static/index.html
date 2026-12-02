@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mobiCockpit</title>
 <style>
-  :root { --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
+  :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
           --cyan:#35d0ee; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
   * { box-sizing:border-box; }
   body { margin:0; color:var(--text); font:14px/1.35 "Share Tech Mono", Consolas, monospace; padding:0 14px 30px;
@@ -25,7 +25,14 @@
   /* warning strip */
   #warn { display:flex; gap:6px; flex-wrap:wrap; }
   .hbtn { background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; padding:3px 12px; font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; text-transform:uppercase; }
-  dialog { background:#0a1420; color:var(--text,#cfe); border:1px solid var(--cyan); border-radius:8px; max-width:min(560px,92vw); }
+  dialog { background:#0a1420; color:var(--text,#cfe); border:1px solid var(--cyan); border-radius:8px; max-width:min(560px,92vw); padding:18px 20px; }
+  dialog h3 { margin:0 0 12px; color:var(--cyan); letter-spacing:.12em; text-transform:uppercase; font-size:14px; }
+  dialog section { padding:10px 0; border-top:1px solid var(--edge); }
+  dialog .sl { color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
+  dialog input[type=text] { width:100%; box-sizing:border-box; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  dialog .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  dialog .note { font-size:12px; color:var(--dim); } dialog .note.err { color:var(--red); } dialog .note.ok { color:var(--green); }
+  dialog code { user-select:all; color:var(--text); background:#050b12; padding:2px 6px; border-radius:4px; }
   dialog::backdrop { background:#000a; }
   .hbtn:hover, .hbtn.on { color:var(--cyan); border-color:var(--cyan); }
   #mode { margin-left:auto; }
@@ -267,7 +274,10 @@
   .tl-l { font-size:12px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .tl-v { margin-top:12px; font:600 42px/1 var(--num); color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; }
   .tl-v small { font:500 15px var(--ui); color:var(--dim); margin-left:6px; }
-  .tl.word .tl-v { font-size:28px; letter-spacing:.04em; text-transform:uppercase; }
+  /* word tiles (Atmosphere, Zone): the text shrinks with the tile and may take two lines instead of being cut off */
+  .tl.word { container-type:inline-size; }
+  .tl.word .tl-v { font-size:clamp(15px, 12cqi, 28px); letter-spacing:.04em; text-transform:uppercase; white-space:normal;
+    line-height:1.05; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   .tl.t-big .tl-v { font-size:60px; }
   .tl-s { margin-top:8px; font-size:13px; color:var(--dim); letter-spacing:.04em; min-height:1.2em; }
   .tl-bar { margin-top:auto; height:6px; border-radius:3px; background:#0a1520; overflow:hidden; }
@@ -358,6 +368,7 @@
   @media (max-width:1100px), (pointer:coarse) {
     #tabs button { height:48px; font-size:15px; padding:0 14px; }
     .hbtn { min-height:40px; font-size:13px; padding:4px 10px; }
+    .mv { min-height:40px; }                         /* tapping a vital silences its alarm: give fingers room */
     body.tabbed > header { gap:10px; padding:6px 12px; }
     body.tabbed h1 { font-size:17px; }
   }
@@ -399,12 +410,17 @@
   </span>
 </header>
 <dialog id="setdlg"><h3>Settings</h3>
-  <label>Game folder (the LIVE folder with Bin64)<br><input id="setdir" type="text" size="48"></label>
-  <button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote"></span>
-  <p>Sound alarms: <button id="setsound" class="hbtn">Sound</button></p>
-  <p style="color:var(--dim)">Tablet access (LAN) can only be switched from the tray icon, on purpose: the page cannot open the dashboard to the network.</p>
-  <p style="color:var(--dim)">Version <span id="setver"></span></p>
-  <button id="setclose" class="hbtn">Close</button></dialog>
+  <section><div class="sl">Game folder</div>
+    <label for="setdir" class="note">The LIVE folder, the one that contains Bin64</label>
+    <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
+    <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></section>
+  <section id="setpopsec" hidden><div class="sl">Pop out</div>
+    <div class="note">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
+    <div class="row" id="setpops"></div></section>
+  <section><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
+  <section><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
+  <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
+    <button id="setclose" class="hbtn">Close</button></div></section></dialog>
 <div id="banner"></div>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
@@ -972,17 +988,41 @@ function updateSetup(su) {
   $("setupmsg").textContent = su.message || "";
   $("setupform").style.display = bad ? "" : "none";
 }
-$("setbtn").onclick = () => {
-  $("setver").textContent = onState.v || ""; $("setnote").textContent = "";
+// what this server lets this device do (/api/app): pop-outs and the game folder only on the PC itself
+let appInfo = { local: true, popout: false, lan: null, lan_urls: [] };
+const loadAppInfo = () => fetch("/api/app").then(r => r.ok ? r.json() : null).then(j => { if (j) appInfo = j; }).catch(() => {});
+function popout(tab) {
+  if (!appInfo.popout) return false;
+  fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab }) }).catch(() => {});
+  return true;
+}
+function note(id, text, cls) { const n = $(id); n.textContent = text; n.className = "note" + (cls ? " " + cls : ""); }
+$("setbtn").onclick = async () => {
+  await loadAppInfo();
+  $("setver").textContent = onState.v || appInfo.version || ""; note("setnote", "");
   $("setdir").value = ($("setdir").value || (window.lastSetup && lastSetup.game_dir) || "");
+  $("setdir").disabled = $("setdirgo").disabled = !appInfo.local;
+  if (!appInfo.local) note("setnote", "Can only be changed on the PC that runs mobiCockpit.");
   $("setsound").textContent = soundOn ? "On" : "Off";
+  $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
+  for (const [id, label] of TABS.filter(t => t[0] !== "debug")) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
+  const lan = $("setlan"); lan.textContent = "";
+  if (appInfo.lan === true) {
+    lan.append("On. Open this on a tablet on the same Wi-Fi: ");
+    if (appInfo.lan_urls.length) for (const u of appInfo.lan_urls) lan.append(el("code", "", u), " "); else lan.append("(no private network address found)");
+  } else lan.append(appInfo.lan === false ? "Off. Switch it on from the tray icon: Tablet access (LAN, no login). " : "",
+    "The page cannot switch it, on purpose: it opens the dashboard to your network without a password.");
   $("setdlg").showModal();
 };
 $("setsound").onclick = () => { $("soundbtn").click(); $("setsound").textContent = soundOn ? "On" : "Off"; };
 $("setclose").onclick = () => $("setdlg").close();
 $("setdirgo").onclick = async () => {
-  const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setdir").value }) });
-  $("setnote").textContent = r.ok ? "Reading game files..." : await r.text();
+  if (!$("setdir").value.trim()) return note("setnote", "Enter the folder first.", "err");
+  note("setnote", "Checking...");
+  try {
+    const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setdir").value }) });
+    if (r.ok) note("setnote", "Found the game. Reading its field names (a few seconds)...", "ok"); else note("setnote", await r.text(), "err");
+  } catch (e) { note("setnote", "The dashboard is not answering. Is mobiCockpit still running?", "err"); }
 };
 $("setupgo").onclick = async () => {
   $("setupnote").textContent = "";
@@ -1391,7 +1431,11 @@ function setTab(t, fromUser) {
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
-for (const [id, label] of TABS) { const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b); }
+for (const [id, label] of TABS) {
+  const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b);
+  if (id !== "debug") b.addEventListener("contextmenu", e => { if (popout(id)) e.preventDefault(); });   // right-click: own window
+}
+loadAppInfo().then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (b.dataset.t !== "debug") b.title = "Right-click to open in its own window"; });
 function setView(v) {
   const tabbed = v !== "classic"; lset("view", tabbed ? "tabs" : "classic");
   document.body.classList.toggle("tabbed", tabbed);
@@ -1405,6 +1449,7 @@ function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 function autoTab() {                      // boarding or leaving a ship moves Flight <-> On foot, but never pulls you off other tabs
   const inShip = inShipNow();
+  if (qp.get("tab")) { prevShip = inShip; return; }      // a pop-out or deep link keeps the tab it was opened for
   if (prevShip !== null && inShip !== prevShip && autoTabOn && (curTab === "flight" || curTab === "foot")) setTab(inShip ? "flight" : "foot");
   prevShip = inShip;
 }

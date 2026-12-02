@@ -155,7 +155,9 @@ def main():
     use_window = not reason
 
     sp = settings_path(a.settings_dir)
-    st = runner.clean_window(load_settings(sp), desktop_bounds())      # never off-screen, minimised or tiny
+    raw, bounds = load_settings(sp), desktop_bounds()
+    st = runner.clean_window(raw, bounds)                              # never off-screen, minimised or tiny
+    st.update(runner.clean_popouts(raw, bounds))                       # same rules for each pop-out window
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
     win = None
@@ -166,7 +168,7 @@ def main():
         st.update(kw)
         if saver["t"] is not None:
             saver["t"].cancel()
-        saver["t"] = t = threading.Timer(0.5, save_settings, (sp, dict(st)))
+        saver["t"] = t = threading.Timer(0.5, save_settings, (sp, json.loads(json.dumps(st))))   # a copy, nested too
         t.daemon = True
         t.start()
 
@@ -217,6 +219,11 @@ def main():
             tray.stop()
         except Exception:
             pass
+        for w in list(pops.values()):
+            try:
+                w.destroy()
+            except Exception:
+                pass
         if win is not None:
             try:
                 win.destroy()
@@ -245,6 +252,116 @@ def main():
         state["hidden"] = False
 
     hooks["show"] = show
+    hooks["lan_on"] = lambda: lan["on"]
+
+    # ---- pop-out windows (M8a): one tab per window, each with its own remembered geometry
+    pops, pop_lock = {}, threading.Lock()              # tab -> open pywebview window
+    pop_label = dict(runner.POP_TABS)
+
+    def pop_url(tab):
+        return url + "?tab=%s&bare=1&pop=1" % tab
+
+    def remember_pop(tab, **kw):
+        g = dict(st["pop"].get(tab) or runner.clean_window({}, None, runner.POP_SIZE, runner.POP_MIN))
+        g.update(kw)
+        st["pop"] = dict(st["pop"], **{tab: g})
+        remember()
+
+    def pop_changed():
+        """The set of open pop-outs changed: remember it (they reopen next start) and refresh the tray ticks."""
+        if state["quitting"]:
+            return                                 # Quit closes them all: keep the list as it was
+        remember(pop_open=[t for t, _ in runner.POP_TABS if t in pops])
+        try:
+            tray.update_menu()
+        except Exception:
+            pass
+
+    def pop_open(tab):
+        """Open (or bring forward) the pop-out for one tab. Returns True when a window is showing it."""
+        if tab not in pop_label or state["quitting"]:
+            return False
+        if not use_window:                         # browser mode: a tab of its own is the nearest thing
+            webbrowser.open(pop_url(tab))
+            return True
+        with pop_lock:
+            w = pops.get(tab)
+            if w is not None:
+                try:
+                    w.show()
+                    w.restore()
+                except Exception:
+                    pass
+                return True
+            g = st["pop"].get(tab) or runner.clean_window({}, None, runner.POP_SIZE, runner.POP_MIN)
+            w = webview.create_window("mobiCockpit - " + pop_label[tab], pop_url(tab), width=g["w"], height=g["h"],
+                                      x=g.get("x"), y=g.get("y"), on_top=st["pop_top"], background_color="#04070b",
+                                      min_size=runner.POP_MIN)
+            pops[tab] = w
+
+        live = {"v": True, "max": False}             # a closing or maximised window reports sizes not worth keeping
+        w._mc_live = live
+
+        def keep():
+            return live["v"] and not live["max"] and not state["quitting"]
+
+        def moved(x, y):
+            if keep() and runner.on_screen_xy(x, y):
+                remember_pop(tab, x=x, y=y)
+
+        def resized(ww, hh):
+            if keep() and ww >= runner.POP_MIN[0] and hh >= runner.POP_MIN[1]:
+                remember_pop(tab, w=ww, h=hh)
+
+        def closing():
+            live["v"] = False
+
+        def closed():                              # its close button really closes it (unlike the main window)
+            live["v"] = False
+            with pop_lock:
+                if pops.get(tab) is w:
+                    del pops[tab]
+            pop_changed()
+
+        w.events.moved += moved
+        w.events.resized += resized
+        w.events.closing += closing
+        w.events.closed += closed
+        w.events.maximized += lambda: live.update(max=True)
+        w.events.restored += lambda: live.update(max=False)
+        w.events.minimized += lambda: live.update(max=True)       # the restore event clears it again
+        pop_changed()
+        return True
+
+    def pop_close(tab):
+        with pop_lock:
+            w = pops.pop(tab, None)
+        if w is not None:
+            getattr(w, "_mc_live", {})["v"] = False   # its last move/resize events while closing are not kept
+            try:
+                w.destroy()
+            except Exception:
+                pass
+            pop_changed()
+
+    hooks["popout"] = pop_open
+
+    def pop_item(tab):
+        def act(icon, item):
+            pop_close(tab) if tab in pops else pop_open(tab)
+
+        def ticked(item):
+            return tab in pops
+        return pystray.MenuItem(pop_label[tab], act, checked=ticked)
+
+    def pops_on_top(icon, item):
+        st["pop_top"] = not st["pop_top"]
+        for w in list(pops.values()):
+            try:
+                w.on_top = st["pop_top"]
+            except Exception:
+                pass
+        remember(pop_top=st["pop_top"])
 
     def on_top(icon, item):
         st["top"] = not st.get("top")
@@ -259,8 +376,13 @@ def main():
     items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
               pystray.MenuItem("Tablet access (LAN, no login)", toggle_lan, checked=lambda item: lan["on"]),
               pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan["on"])]
+    pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:
-        items += [pystray.MenuItem("Overlay edit / play mode (later)", None, enabled=False)]   # placeholder, built in M8
+        pop_items += [pystray.Menu.SEPARATOR,
+                      pystray.MenuItem("Pop-outs always on top", pops_on_top, checked=lambda item: st["pop_top"])]
+    items += [pystray.MenuItem("Pop out", pystray.Menu(*pop_items))]
+    if use_window:
+        items += [pystray.MenuItem("Game overlay (later)", None, enabled=False)]       # placeholder for M8b
     items += [pystray.MenuItem("Quit", quit_all)]
     tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit " + __version__,pystray.Menu(*items))
     tray.run_detached()
@@ -297,16 +419,21 @@ def main():
             win = webview.create_window("mobiCockpit " + __version__, url, width=st["w"], height=st["h"],
                                         x=st.get("x"), y=st.get("y"), on_top=st["top"], background_color="#04070b")
 
-            def moved(x, y):                 # a minimised window reports -32000: never remember that
-                if x > -30000 and y > -30000:
+            main_max = {"v": False}            # maximised or minimised: its size is not the one to come back to
+
+            def moved(x, y):                 # a minimised window reports -32000 (scaled): never remember that
+                if not state["quitting"] and not main_max["v"] and runner.on_screen_xy(x, y):
                     remember(x=x, y=y)
 
             def resized(w, h):
-                if w >= 400 and h >= 300:
+                if not state["quitting"] and not main_max["v"] and w >= 400 and h >= 300:
                     remember(w=w, h=h)
 
             win.events.moved += moved
             win.events.resized += resized
+            win.events.maximized += lambda: main_max.update(v=True)
+            win.events.minimized += lambda: main_max.update(v=True)
+            win.events.restored += lambda: main_max.update(v=False)
 
             def loaded():
                 _splash.close()
@@ -335,11 +462,34 @@ def main():
                 toggle()                     # first tray click must bring it back
                 shown = not state["hidden"]
                 extra = {"close_hides": hid, "toggle_shows_after_close": shown}
+                extra.update(pop_selftest())
                 extra.update(lan_selftest())
                 time.sleep(max(a.selftest - 1, 1))
                 report(extra)
                 quit_all()
 
+            def pop_selftest():
+                out = {"pop_restored": [t for t in restore if t in pops]}
+                out["pop_opened"] = pop_open("missions") and "missions" in pops
+                time.sleep(2.5)
+                try:
+                    pops["missions"].move(200, 150)
+                    pops["missions"].resize(500, 640)
+                except Exception:
+                    pass
+                time.sleep(1)
+                g = st["pop"].get("missions") or {}
+                out["pop_geometry_saved"] = g.get("w") == 500 and g.get("h") == 640
+                out["pop_reopen_listed"] = "missions" in st["pop_open"]
+                pops["missions"].destroy()       # the close button
+                time.sleep(1.5)
+                out["pop_closed"] = "missions" not in pops and "missions" not in st["pop_open"]
+                out["main_alive_after_pop_close"] = not state["quitting"] and win is not None
+                return out
+
+            restore = list(st["pop_open"])     # pop-outs that were open at the last Quit come back
+            for t in restore:
+                pop_open(t)
             webview.start(selftest if a.selftest else None, gui="edgechromium")   # never the old IE engine
             if not state["quitting"]:
                 raise RuntimeError("the window closed without Quit")

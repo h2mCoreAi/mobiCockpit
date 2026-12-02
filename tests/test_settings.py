@@ -172,6 +172,8 @@ def test_window_geometry_is_made_safe():
     desk = (0, 0, 3840, 1080)
     assert clean_window({"x": 2000, "y": 40, "w": 1280, "h": 720, "top": 1}, desk) == {"x": 2000, "y": 40, "w": 1280, "h": 720, "top": True}
     assert clean_window({"x": -32000, "y": -32000, "w": 160, "h": 28}, desk) == {"top": False, "w": 1300, "h": 850}   # minimised
+    for v in (-25600, -16000):                                  # the same, as reported at 125 % and 200 % scaling
+        assert "x" not in clean_window({"x": v, "y": v, "w": 1000, "h": 700})
     assert "x" not in clean_window({"x": 5000, "y": 100, "w": 1000, "h": 700}, desk)             # monitor unplugged
     assert "x" not in clean_window({"x": 100, "y": 5000, "w": 1000, "h": 700}, desk)
     assert clean_window({"x": -800, "y": 10, "w": 1000, "h": 700}, desk)["x"] == -800            # partly off the left edge is fine
@@ -254,6 +256,50 @@ def test_port_is_never_shared_with_another_program():
     finally:
         ours.server_close()
     make_server("0.0.0.0", 8771, State()).server_close()                          # and it is free again at once (LAN toggle)
+
+
+def test_popout_geometry_is_made_safe():
+    from cockpit.runner import POP_MIN, POP_SIZE, clean_popouts
+    desk = (0, 0, 3840, 1080)
+    assert clean_popouts(None) == {"pop": {}, "pop_open": [], "pop_top": True}             # first run
+    got = clean_popouts({"pop": {"flight": {"x": 2000, "y": 50, "w": 480, "h": 600},
+                                 "missions": {"x": -32000, "y": -32000, "w": 160, "h": 28},  # closed while minimised
+                                 "debug": {"x": 1, "y": 1}, "evil": "x"},
+                         "pop_open": ["missions", "nope", "flight", "flight"], "pop_top": False}, desk)
+    assert got["pop"]["flight"] == {"top": False, "x": 2000, "y": 50, "w": 480, "h": 600}
+    assert got["pop"]["missions"] == {"top": False, "w": POP_SIZE[0], "h": POP_SIZE[1]}       # no position: the OS places it
+    assert set(got["pop"]) == {"flight", "missions"} and got["pop_open"] == ["flight", "missions"] and not got["pop_top"]
+    small = clean_popouts({"pop": {"foot": {"w": POP_MIN[0], "h": POP_MIN[1]}}})["pop"]["foot"]
+    assert (small["w"], small["h"]) == POP_MIN                                                 # pop-outs may be small
+    assert clean_popouts({"pop": "junk", "pop_open": "flight"}) == {"pop": {}, "pop_open": [], "pop_top": True}
+
+
+def test_app_info_and_popout_endpoint():
+    opened = []
+    srv = make_server("127.0.0.1", 8772, State(), hooks={"popout": lambda t: opened.append(t) or True,
+                                                         "lan_on": lambda: True, "lan_urls": lambda: ["http://192.168.1.40:8772/"]})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        code, body = _req("http://127.0.0.1:8772/api/app")
+        info = json.loads(body)
+        assert code == 200 and info["local"] and info["popout"] and info["lan"] and info["lan_urls"] == ["http://192.168.1.40:8772/"]
+        assert _req("http://127.0.0.1:8772/api/popout", {"tab": "missions"})[0] == 200 and opened == ["missions"]
+        for bad in ({"tab": "debug"}, {"tab": "../x"}, {"x": 1}, ["flight"]):
+            assert _req("http://127.0.0.1:8772/api/popout", bad)[0] == 400, bad
+        assert _req("http://127.0.0.1:8772/api/popout", {"tab": "flight"}, {"Origin": "http://evil.example"})[0] == 403
+        assert opened == ["missions"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv = make_server("127.0.0.1", 8773, State())                       # no window host: nothing to pop out
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        info = json.loads(_req("http://127.0.0.1:8773/api/app")[1])
+        assert not info["popout"] and info["lan"] is None and info["lan_urls"] == []
+        assert _req("http://127.0.0.1:8773/api/popout", {"tab": "flight"})[0] == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
 
 
 def test_no_settings_object_means_no_api():

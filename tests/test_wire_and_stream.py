@@ -76,7 +76,7 @@ def test_end_to_end_mock():
                 break
             time.sleep(0.1)
         snap = json.load(urllib.request.urlopen("http://127.0.0.1:8761/api/state", timeout=3))
-        assert snap["connected"] and "1.1" in snap["fields"], snap
+        assert snap["connected"] and "6.1.1.1" in snap["fields"], snap
         assert b"mobiCockpit" in urllib.request.urlopen("http://127.0.0.1:8761/").read()
     finally:
         stop.set()
@@ -91,6 +91,20 @@ def test_offline_status():
     stop.set()
     s = state.snapshot()
     assert not s["connected"] and "no telemetry server" in s["status"], s
+
+
+def test_mock_scenes_are_shaped_like_the_game():
+    f = flatten(mock.frame(5.0, "foot"))
+    assert f["6.2.1"] == 1 and "3.2.2" not in f and f["6.3.3"] == 1                 # on foot, breathable
+    f = flatten(mock.frame(5.0, "flight"))
+    assert f["6.2.1"] == 3 and f["6.2.2"] == 1 and f["3.2.2"].startswith("AEGS_") and "4.4[0].1" in f
+    f = flatten(mock.frame(5.0, "alerts"))
+    assert f["3.2.7.10"] == 5 and f["3.2.7.9"] == 3                              # missile major flashing, hit minor
+    assert f["6.1.2.1"] / f["6.1.2.2"] < 0.15 and "6.3.3" not in f               # critical oxygen, no air (false is omitted)
+    f = flatten(mock.frame(30.0, "alerts"))
+    assert f["6.2.1"] == 2 and "3.2.2" not in f and "6.3.3" not in f              # EVA without air: the banner case
+    assert "3.2.2" not in flatten(mock.frame(5.0, "demo")) and "3.2.2" in flatten(mock.frame(30.0, "demo"))
+    assert all(v not in (0, False, "") for v in flatten(mock.frame(30.0, "demo")).values())   # zero values are not sent
 
 
 def test_events_in_one_frame_get_distinct_times():
