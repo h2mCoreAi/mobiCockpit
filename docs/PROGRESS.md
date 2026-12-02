@@ -1,0 +1,86 @@
+# Progress
+
+One-page status. Last updated 2026-11-30. Rationale for choices is in
+`docs/DECISIONS.md`; API facts are in `docs/TELEMETRY.md`.
+
+## State of the project
+
+Working end to end against the owner's live game (LIVE 4.10.201.48085). Not a git
+repo, nothing published. Tests: `.venv\Scripts\python tests\test_wire_and_stream.py`
+(6 tests, all passing at last run).
+
+## Built
+
+- Schema-less protobuf decoding with schema-typed floats; reconnecting read-only client.
+- Schema extraction from the exe on disk (`tools/extract_schema.py`) -> real field names and enums.
+- Web UI (single `index.html`), auto-switching between **ship** and **on foot** views:
+  - Ship: status lights, power, flight computer, flight display (speed, altitude, vertical
+    speed, radar alt, rotating compass), ship state (gear, lights, boost/hydrogen/quantum
+    bars), weapons readiness, countermeasures, pilot vitals, status.
+  - On foot: ring gauges for vitals, heart-rate trace, environment, wallet (with change since load).
+  - Activity log (state changes + game events), Alerts card (invisible until needed, then
+    flashes), debug section with raw field table and pins.
+  - Modular cards: drag by title, resize from the corner, per-ship layouts, import/export,
+    layouts scale with window width.
+  - Manufacturer color accent (from class-name prefix) tinting the UI and the outer frame;
+    manufacturer name colored and ship name white, centered in the flight card title.
+  - Vitals color by level (green/yellow/amber/red); critical (<15%) repeats an audible
+    alarm, click the vital to silence it for that episode; no popup for vitals.
+- `logs/telemetry.log`: timestamped change log, dead-banded, 5 MB rotation.
+- Mock gRPC server for development without the game.
+
+## Verified live vs not
+
+Verified on the owner's game: stream connects and decodes; vitals; ship instruments;
+gear/power/quantum/shield changes; speed is m/s; cooler and status lights read as noted
+in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
+
+**Not verified:**
+- Audio alarm loudness/pitch to the owner's ears (logic was tested, sound was not heard).
+- Resize handle, layout Export/Import buttons, the red flashing animation in real play.
+- A real missile/hit warning (only forced in tests), and real game events in the activity
+  log (seat enter/leave etc.) since the server-side capture was added.
+- The manufacturer colors are approximate: hue names came from a list the owner supplied
+  (source unknown), hex values are our picks. Grey's Market has no entry (prefix unknown).
+
+## Next up
+
+`docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
+feed -> card opacity -> native window -> packaging -> pop-outs/overlay. Owner decisions
+D1-D5 in that file gate some milestones.
+
+## Open ideas (nothing claimed)
+
+- Test what the **COOL** light does (toggle coolers; heat the ship) and update `TELEMETRY.md`.
+- Rename/confirm HIT/PROX/MISL semantics once seen live.
+- Per-ship custom cards or ship-specific profiles beyond layout (Hardpoint does this).
+- Death/downed/respawn log and stats from events (events exist; only seat events were tested).
+- 3D ship models: the API gives only the ship's name string; models would need a separate,
+  permitted source. Not started.
+- `git init` and a first commit (ask the owner; don't push anywhere).
+- A one-click launcher (`start.ps1`) and a README screenshot.
+
+## Ideas from reviewing Spooner Systems (2026-12-01)
+
+Third-party dashboard (closed exe, no source; reviewed statically, never run by us).
+Borrow ideas only; no code. Its exe sends keystrokes, edits USER.cfg and talks to a
+party server, so none of that is allowed here (see `AGENTS.md` hard rules).
+
+- Same source: game gRPC on `127.0.0.1:2942`.
+- Check whether we show: shield faces/level, weapon gimbals/settings, g-force, coupled
+  flight mode, contracts/missions, vehicle systems list. Verify each exists on LIVE 4.10.
+- Use a keybind list (action names grouped by section) for labels only; never press keys.
+- Auto-detect game folder from the running game's path instead of a fixed path.
+- Display modes: floating always-on-top window, ultrawide fill, pop-out tabs, auto-switch tabs.
+- Cockpit lock: hold a button ~1 s to unlock, to stop stray touches.
+- OBS-friendly stream view of the dashboard.
+- Demo mode when the game sends nothing (we have `--mock`).
+- Skip: ship hologram models extracted from game files (rights risk, ~1.2 GB).
+
+## Things that are easy to get wrong
+
+- Missing field = 0, but `None` = no value. Check `TELEMETRY.md` before changing decoders.
+- Python changes need the owner to restart their dashboard; HTML changes need a refresh.
+- The owner's dashboard runs on 8750. Test on 8751 and stop it by port.
+- `index.html` is large (~700 lines); edits that rename element ids must be checked
+  against the `$()` lookups and the layout `defaults()` table.

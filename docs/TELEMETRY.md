@@ -1,0 +1,91 @@
+# Telemetry API notes
+
+Everything here was observed on **Star Citizen LIVE 4.10.3 (StarCitizen.exe file
+version 4.10.201.48085)**, mostly on 2026-11-29/30 with the owner flying a
+Constellation Mk5 Centaurus, an Aegis Sabre and a Drake Cutlass Red. The API is
+**unannounced by CIG and undocumented**; I found no official documentation. It may
+change or vanish in any patch. Mark anything not verified live as a guess.
+
+## Connection
+
+- gRPC, plaintext (no TLS, no auth), `127.0.0.1:2942`.
+- Service `sc.game.telemetry.v1.GameTelemetryService`, method
+  `/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream`: server-streaming, empty
+  request, ~17 frames/s, response type `.sc.game.telemetry.v1.TelemetryStreamResponse`.
+- **No gRPC reflection** (probed: UNIMPLEMENTED). The schema is embedded in
+  `StarCitizen.exe` as `sc/game/telemetry/v1/types.proto` and `api.proto`.
+- Enabling the server is not documented by us: the owner's install already had it
+  listening. Community reports vary (env var `GRPC_CLIENT_SERVER_ENABLED=true`, or
+  `user.cfg`); don't rely on either. The 5.0 PTU (build 5.0.202.35026) reportedly
+  turned the server off.
+- `TriggerGameAction` / `ListTriggerableActions` exist only on 5.0; this project never uses them.
+
+## Getting the schema
+
+`tools/extract_schema.py <exe>` scans the exe file for `sc/game/telemetry/` descriptor
+blobs, parses them with our own wire parser (no protobuf library) and writes
+`cockpit/static/labels.json` (path -> `{name, type, enum, repeated}`) and
+`schema_dump.json`. Re-run after each game patch; "other versions may add, remove or
+change fields". 176 labelled paths on 4.10.201.48085. Prior art: `Purzifal/sc_make_proto`
+(does the same thing; GPL-3.0, we did not copy its code).
+
+## Decoding rules (hard-won)
+
+- Frames are **full snapshots**; the decoded map has ~95 fields in a ship, fewer on foot.
+- proto3 drops zero values: a **missing key = 0 / false / enum 0** while the frame is live.
+  The UI treats missing as 0 for speed, vertical speed, G, radiation, etc.
+- A float that is **FLT_MAX (0x7F7FFFFF) or NaN** means "no value" (altitude when landed
+  in a hangar). `wire.py` decodes it as `None` when the schema type is `float`.
+- Guessing float vs int from raw bits is wrong for tiny floats (a speed of 0.0006 looks
+  like an integer). Always decode with schema types (`types` argument).
+- Repeated fields are `path[n]`; a single element has **no index** (`4.4.1`, not `4.4[0].1`).
+- **Events (field 5) are transient**: present only on the frame where the event happens.
+  `State.update()` captures them into a deque; the browser reads `events` from the snapshot.
+
+## Field map (paths are field numbers; names are from the schema)
+
+Verified live unless marked.
+
+| Path | Meaning |
+|---|---|
+| `3.2.1` / `3.2.2` / `3.2.3` / `3.2.4` | vehicle name (with entity id) / class_name (`AEGS_Sabre`) / manufacturer (**usually absent**) / type enum |
+| `3.2.5` | lights_enabled |
+| `3.2.7.1..10` | status lights (annunciators): PWR, WPN, THR, SHLD, COOL, QDRV, RADR, PROX, HIT, MISL. Enum: 1 nominal, 2 off, 3 minor flashing, 4 minor on, 5 major flashing, 6 major on |
+| `3.2.8.1.1/2/3` | is_landed / gear (1 retracted, 2 deploying, 3 deployed, 4 retracting) / vtol |
+| `3.2.8.2.N.1/.2` | IFCS settings as enabled/active pairs: 1 coupled, 2 ESP, 3 gravity comp, 4 G-safe, 5 cruise, 7 speed limiter, 8 prox assist, 9 landing assist, 10 stability, 11 core, 16 wind comp |
+| `3.2.8.3.1` speed (**m/s**, confirmed) | `.2` hydrogen_fuel (0-1), `.3` quantum_fuel (**absent on LIVE**), `.4.1/.4.2` G current/max, `.5.1/.3` boost engaged / reserves, `.6` altitude, `.7` radar_altitude, `.8` vertical speed, `.9` atmospheric density, `.10` heading (deg) |
+| `3.2.9.1..9` | power: powerplants, engines, weapons, coolers, life support, gravity gen, sensors, shield generators, shield emitters (booleans) |
+| `4.4[].1..4` | weapon: name, is_powered, ready_to_fire, in preset |
+| `4.5[].1/.2` | countermeasure type (1 decoy, 2 noise) / amount |
+| `5.1.1` | game event type: 1 spawn, 2 dead, 3 enter seat, 4 leave seat, 5 respawn, 6 downed |
+| `6.1.1..5` | gauges (`.1` current, `.2` max): health, oxygen, hunger, thirst, body temperature |
+| `6.1.7/8/9/10` | heart rate / gravity / pressure / intoxication |
+| `6.2.1/2/3/4` | locomotion (1 on foot, 2 EVA, 3 seated) / crew role (1 pilot, 2 gunner, 3 crew) / seat name / **uec_balance** |
+| `6.3.1/2/3` | external temperature / ambient radiation / breathable atmosphere |
+| `7.*`, `8.*` | force feedback, turret (light amplification); present in schema, unused by the UI |
+
+Hunger/thirst current values are 0-100; oxygen and others use their own `max` (oxygen max was 1).
+
+## Behaviour observed
+
+- Gear retract/deploy, quantum spool, shield and power toggles all show up promptly.
+- **Quantum spool turns the shields off**: QDRV goes nominal, SHLD goes off, shield
+  generators/emitters power off; the reverse when the spool ends.
+- THR flashes major briefly when gear moves.
+- Landed on a pad: speed ~0, altitude is `None`, radar altitude small.
+
+## Limits (not exposed on LIVE)
+
+Weapon fire, ammo and heat; quantum fuel and jump progress; hull and shield levels;
+player/ship coordinates and location; kill feed; economy/prices; targeted ship;
+power pip counts. Don't build features that need them.
+
+## Open questions
+
+- **What the COOL light means.** It reads `off` (2) even with coolers powered, on three
+  different ships. Guess: a fault/load light (overheat or cooler failure) that stays dark
+  normally. Test idea: record while toggling coolers and while heating the ship.
+- Whether HIT/PROX/MISL non-nominal states are warnings the way we label them (we assume
+  yes; MISL major was never seen live, only forced in tests).
+- Whether the manufacturer field (`3.2.3`) is ever filled (it was empty on all ships seen).
+- Quantum fuel/hull/shield levels may appear on later patches or the PTU.

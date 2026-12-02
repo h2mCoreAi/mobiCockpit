@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobiCockpit</title>
+<style>
+  :root { --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
+          --cyan:#35d0ee; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); font:14px/1.35 "Share Tech Mono", Consolas, monospace; padding:0 14px 30px;
+         background:radial-gradient(1400px 600px at 50% -220px, #10283a 0%, var(--bg) 62%) var(--bg); min-height:100vh; }
+  header { display:flex; gap:12px; align-items:center; padding:10px 0; flex-wrap:wrap; }
+  h1 { font-size:17px; margin:0; letter-spacing:.24em; color:var(--cyan); text-transform:uppercase; text-shadow:0 0 12px color-mix(in srgb, var(--cyan) 40%, transparent); }
+  .pill { display:inline-flex; align-items:center; gap:7px; padding:2px 12px; border:1px solid var(--line); border-radius:999px; color:var(--dim); font-size:12px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); }
+  .pill.ok { color:var(--green); border-color:#4be3a055; } .pill.ok .dot { background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.6s infinite; }
+  .pill.bad { color:var(--amber); border-color:#ffb54a55; } .pill.bad .dot { background:var(--amber); }
+  @keyframes pulse { 50% { opacity:.35; } }
+  #mode { margin-left:auto; color:var(--dim); letter-spacing:.14em; text-transform:uppercase; font-size:12px; }
+
+  /* warning strip */
+  #warn { display:flex; gap:6px; flex-wrap:wrap; }
+  .hbtn { background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; padding:3px 12px; font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; text-transform:uppercase; }
+  .hbtn:hover, .hbtn.on { color:var(--cyan); border-color:var(--cyan); }
+  #mode { margin-left:auto; }
+
+  /* free-form board: panels are absolutely positioned, snapped to a 10px grid */
+  /* outer frame around all cards, drawn in the manufacturer color */
+  #frame { border:2px solid var(--cyan); border-radius:16px; padding:14px; margin-top:4px; position:relative;
+           background:linear-gradient(180deg, color-mix(in srgb, var(--cyan) 4%, transparent), transparent 40%);
+           box-shadow:0 0 22px color-mix(in srgb, var(--cyan) 22%, transparent), inset 0 0 36px color-mix(in srgb, var(--cyan) 7%, transparent);
+           transition:border-color .4s, box-shadow .4s; }
+  body.stacked #frame { padding:8px; }
+  #board { position:relative; min-height:200px; }
+  .panel { position:absolute; overflow:auto; scrollbar-width:thin; }
+  .panel.ship { display:none; }
+  body.in-ship .panel.ship { display:block; }
+  .panel > .rz { display:none; position:absolute; right:2px; bottom:2px; width:16px; height:16px; cursor:nwse-resize;
+                 background:linear-gradient(135deg, transparent 50%, var(--cyan) 50%, var(--cyan) 58%, transparent 58%, transparent 72%, var(--cyan) 72%, var(--cyan) 80%, transparent 80%); opacity:.8; }
+  body.editing .panel { outline:1px dashed color-mix(in srgb, var(--cyan) 40%, transparent); user-select:none; }
+  body.editing .panel > h3 { cursor:move; color:var(--cyan); }
+  body.editing .panel > .rz { display:block; }
+  body.stacked #board { height:auto !important; }
+  body.stacked .panel { position:relative; left:auto !important; top:auto !important; width:auto !important; height:auto !important; margin-bottom:10px; overflow:visible; }
+  body.stacked .rz { display:none !important; }
+  /* alerts: hidden (keeps its place) until needed, then flashes on top */
+  #p-alerts { visibility:hidden; z-index:60; background:#0a121a; }
+  body.has-alert #p-alerts, body.editing #p-alerts { visibility:visible; }
+  #p-alerts .al { font-size:20px; padding:10px 14px; letter-spacing:.06em; }
+  #p-alerts.lv1 { border-color:var(--amber); animation:alertA 1s infinite; }
+  #p-alerts.lv2 { border-color:var(--red); animation:alertR .6s infinite; }
+  #p-alerts.lv1 > h3, #p-alerts.lv2 > h3 { color:inherit; }
+  @keyframes alertA { 50% { box-shadow:0 0 28px #ffb54a99, inset 0 0 22px #ffb54a33; background:#241a08; } }
+  @keyframes alertR { 50% { box-shadow:0 0 34px #ff5c5ccc, inset 0 0 26px #ff5c5c44; background:#2a0c0c; } }
+  /* ship title: manufacturer in its brand color, model name in white */
+  #shipname { font-size:16px; letter-spacing:.14em; justify-content:center; }
+  #shipname::before { content:""; flex:1; height:1px; background:linear-gradient(270deg, var(--line), transparent); }
+  #shipname::after { background:linear-gradient(90deg, var(--line), transparent); }
+  #shipname .mf { color:var(--cyan); text-shadow:0 0 12px color-mix(in srgb, var(--cyan) 40%, transparent); }
+  #shipname .sep { color:var(--dim); white-space:pre; }
+  #shipname .sn { color:#fff; font-weight:bold; }
+  .vit.flashing, .ring.flashing { cursor:pointer; }
+  .ring.silenced .rl::after, .vit.silenced .l::after { content:" · silenced"; color:var(--dim); letter-spacing:.1em; }
+  /* on-foot cards */
+  .panel.foot { display:none; } body:not(.in-ship) .panel.foot { display:block; }
+  #rings { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; align-items:center; height:calc(100% - 30px); }
+  .ring { text-align:center; } .ring svg { width:100%; max-width:170px; max-height:150px; height:auto; display:block; margin:0 auto; }
+  .ring .rl { font-size:11px; letter-spacing:.24em; color:var(--dim); text-transform:uppercase; margin-top:4px; }
+  .ring .pc { fill:var(--text); }
+  #hr { height:calc(100% - 30px); display:flex; flex-direction:column; }
+  .hrn { font-size:52px; line-height:1; color:var(--cyan); text-shadow:0 0 16px color-mix(in srgb, var(--cyan) 35%, transparent); }
+  .hrn small { font-size:15px; color:var(--dim); margin-left:6px; letter-spacing:.1em; }
+  #hr canvas { flex:1; min-height:40px; width:100%; margin-top:6px; }
+  .hrsub { color:var(--dim); font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+  #env { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:12px 16px; align-items:start; }
+  #env .st .n { font-size:24px; }
+  .airchip { display:inline-block; margin-top:4px; padding:3px 12px; border-radius:999px; border:1px solid var(--line); font-size:13px; letter-spacing:.1em; text-transform:uppercase; }
+  .airchip.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; } .airchip.bad { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
+  #wallet .wn { font-size:40px; color:var(--cyan); line-height:1.1; text-shadow:0 0 16px color-mix(in srgb, var(--cyan) 35%, transparent); }
+  #wallet .wn small { font-size:14px; color:var(--dim); margin-left:6px; }
+  #wallet .ws { color:var(--dim); font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-top:6px; }
+  #wallet .ws b { font-weight:normal; } .up { color:var(--green); } .down { color:var(--red); }
+  #editonly { display:none; } body.editing #editonly { display:inline-flex !important; }
+  #banner { display:none; position:sticky; top:0; z-index:200; margin:0 0 10px; padding:8px 14px; border-radius:8px; text-align:center;
+            letter-spacing:.14em; text-transform:uppercase; font-size:13px; border:1px solid var(--red); color:var(--red); background:#ff5c5c1c; }
+  #banner.show { display:block; animation:pulse .9s infinite; }
+  #banner.warn { border-color:var(--amber); color:var(--amber); background:#ffb54a18; animation:none; }
+  .al { display:flex; gap:8px; align-items:center; padding:5px 8px; border-radius:6px; margin-bottom:5px; border:1px solid var(--line); }
+  .al.l1 { color:var(--amber); border-color:#ffb54a77; background:#ffb54a12; }
+  .al.l2 { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
+  .al.ok { color:var(--green); border-color:#4be3a044; }
+  .lg { display:flex; gap:10px; padding:2px 0; border-bottom:1px solid #101d28; font-size:13px; }
+  .lg .t { color:var(--dim); flex:none; } .lg.l1 { color:var(--amber); } .lg.l2 { color:var(--red); } .lg.ev { color:var(--cyan); }
+  .panel.drag { z-index:50; box-shadow:0 8px 30px #000a, 0 0 0 1px var(--cyan); opacity:.95; }
+  .lt { flex:1 1 70px; text-align:center; padding:6px 4px; border-radius:5px; border:1px solid var(--line); font-size:12px; letter-spacing:.14em; color:#2c4152; background:#060c12; }
+  .lt small { display:block; font-size:9px; letter-spacing:.08em; opacity:.8; margin-top:1px; }
+  .lt.ok { color:var(--green); border-color:#4be3a055; background:#4be3a010; text-shadow:0 0 8px #4be3a099; }
+  .lt.warn { color:var(--amber); border-color:#ffb54a99; background:#ffb54a18; text-shadow:0 0 8px #ffb54acc; }
+  .lt.crit { color:var(--red); border-color:#ff5c5cbb; background:#ff5c5c1c; text-shadow:0 0 8px #ff5c5ccc; }
+  .flash { animation:pulse .7s infinite; }
+
+  /* cockpit grid */
+  #cockpit { display:grid; gap:12px; grid-template-columns:1fr 1.35fr 1fr; align-items:stretch; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:linear-gradient(180deg,var(--panel2),var(--panel)); padding:10px 12px 12px; }
+  .panel > h3 { margin:0 0 10px; font-size:11px; letter-spacing:.24em; color:var(--dim); font-weight:normal; text-transform:uppercase; display:flex; gap:8px; align-items:center; }
+  .panel > h3::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent); }
+  #pfd { background:radial-gradient(420px 320px at 50% 38%, #0f2c3f 0%, var(--panel) 70%); box-shadow:inset 0 0 40px #35d0ee0d; }
+
+  .row { display:flex; align-items:center; gap:9px; padding:4px 2px; border-bottom:1px solid #12202c; }
+  .row:last-child { border-bottom:none; }
+  .led { width:10px; height:10px; border-radius:50%; background:#16242f; border:1px solid #223646; flex:none; }
+  .led.on { background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 9px var(--cyan); }
+  .led.ok { background:var(--green); border-color:var(--green); box-shadow:0 0 9px var(--green); }
+  .row .k { flex:1; color:var(--dim); } .row.on .k { color:var(--text); }
+  .row .v { color:var(--cyan); }
+  .sub { color:var(--dim); font-size:11px; letter-spacing:.18em; text-transform:uppercase; margin:12px 0 4px; }
+
+  /* flight display */
+  #fl { display:grid; grid-template-columns:1fr 190px 1fr; gap:8px; align-items:center; }
+  .big { text-align:center; }
+  .big .n { font-size:34px; color:var(--cyan); line-height:1.05; text-shadow:0 0 14px color-mix(in srgb, var(--cyan) 33%, transparent); }
+  .big .l { font-size:10px; letter-spacing:.22em; color:var(--dim); text-transform:uppercase; }
+  .big .n small { font-size:12px; color:var(--dim); margin-left:3px; }
+  #compass { width:190px; height:190px; display:block; }
+  #gearrow { display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .tag { padding:3px 12px; border:1px solid var(--line); border-radius:999px; font-size:12px; letter-spacing:.1em; color:var(--dim); text-transform:uppercase; }
+  .tag.on { color:var(--cyan); border-color:color-mix(in srgb, var(--cyan) 47%, transparent); background:color-mix(in srgb, var(--cyan) 8%, transparent); }
+  .tag.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
+  .tag.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
+  .bars { margin-top:12px; display:grid; gap:7px; }
+  .bar-row { display:grid; grid-template-columns:92px 1fr 44px; gap:8px; align-items:center; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+  .bar-row b { color:var(--text); font-weight:normal; text-align:right; }
+  .bar { height:8px; background:#070d13; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+  .bar > i { display:block; height:100%; width:0; background:var(--accent,var(--cyan)); box-shadow:0 0 10px var(--accent,var(--cyan)); transition:width .25s, background .25s; }
+  .crit { --accent:var(--red); } .warn.m { --accent:var(--amber); }
+
+  /* weapons */
+  .wrow { display:flex; align-items:center; gap:9px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; background:#08111a; }
+  .wrow .nm { flex:1; font-size:13px; }
+  .cm { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .cmc { border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center; background:#08111a; }
+  .cmc .n { font-size:26px; color:var(--cyan); } .cmc .l { font-size:10px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
+  .empty { color:var(--dim); padding:4px 0; }
+
+  /* pilot strip */
+  #pilot { margin-top:12px; display:grid; gap:12px; grid-template-columns:1.6fr 1fr; }
+  #vit { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .vit .l { font-size:10px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
+  .vit .n { font-size:24px; color:var(--accent,var(--cyan)); }
+  .vit .bar { margin-top:4px; }
+  #stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 12px; }
+  .st .l { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
+  .st .n { font-size:18px; color:var(--cyan); } .st .n small { font-size:11px; color:var(--dim); margin-left:3px; }
+
+  /* debug */
+  details { margin-top:18px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:var(--panel); }
+  summary { cursor:pointer; color:var(--dim); letter-spacing:.18em; font-size:12px; text-transform:uppercase; }
+  #tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:10px 0; }
+  .tile { border:1px solid var(--line); border-radius:6px; padding:8px 10px; position:relative; background:#08111a; }
+  .tile .l { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; cursor:text; }
+  .tile .n { font-size:24px; color:var(--cyan); } .tile canvas { width:100%; height:24px; display:block; }
+  .tile-x { position:absolute; top:4px; right:6px; background:none; border:none; color:var(--dim); cursor:pointer; font:inherit; }
+  button.pin { background:none; border:1px solid var(--line); color:var(--dim); border-radius:4px; cursor:pointer; font:inherit; font-size:12px; padding:1px 8px; }
+  button.pin:hover { color:var(--cyan); border-color:var(--cyan); }
+  input[type=search] { width:100%; max-width:380px; background:var(--bg); border:1px solid var(--line); color:var(--text); padding:6px 12px; border-radius:6px; font:inherit; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  td { padding:3px 8px; border-bottom:1px solid #14222e; } td.path { color:var(--amber); width:42%; word-break:break-all; } td.act { width:1%; text-align:right; }
+
+  @media (max-width:1000px) { #cockpit, #pilot { grid-template-columns:1fr; } #pfd { order:-1; } #vit { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px) { #fl { grid-template-columns:1fr; } #compass { margin:0 auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>mobiCockpit</h1>
+  <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
+  <span id="fps" class="pill">0 fps</span>
+  <span id="msg" style="color:var(--dim)"></span>
+  <span id="mode"></span>
+  <button id="soundbtn" class="hbtn">Sound off</button>
+  <button id="editbtn" class="hbtn">Edit layout</button>
+  <span id="editonly" style="display:none; gap:8px; align-items:center">
+    <span id="layoutfor" style="color:var(--dim); font-size:12px"></span>
+    <button id="resetbtn" class="hbtn">Reset</button>
+    <button id="exportbtn" class="hbtn">Export</button>
+    <button id="importbtn" class="hbtn">Import</button>
+    <input id="importfile" type="file" accept="application/json,.json" style="display:none">
+  </span>
+</header>
+<div id="banner"></div>
+
+<div id="frame"><div id="board">
+  <div class="panel ship" id="p-warn"><h3>Status lights</h3><div id="warn"></div></div>
+  <div class="panel ship" id="p-power"><h3>Power</h3><div id="pwr"></div></div>
+  <div class="panel ship" id="p-ifcs"><h3>Flight computer</h3><div id="ifcs"></div></div>
+  <div class="panel ship" id="p-flight">
+    <h3 id="shipname">Flight</h3>
+    <div id="fl">
+      <div>
+        <div class="big"><div class="n" id="spd">--</div><div class="l">Speed</div></div>
+        <div class="big" style="margin-top:12px"><div class="n" id="alt">--</div><div class="l">Altitude</div></div>
+      </div>
+      <svg id="compass" viewBox="-100 -100 200 200"></svg>
+      <div>
+        <div class="big"><div class="n" id="vsi">--</div><div class="l">Vertical speed</div></div>
+        <div class="big" style="margin-top:12px"><div class="n" id="rad">--</div><div class="l">Radar alt</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel ship" id="p-gear"><h3>Ship state</h3><div id="gearrow"></div><div class="bars" id="bars"></div></div>
+  <div class="panel ship" id="p-weapons"><h3>Weapons</h3><div id="wpn"></div></div>
+  <div class="panel ship" id="p-cm"><h3>Countermeasures</h3><div class="cm" id="cm"></div></div>
+  <div class="panel ship" id="p-pilot"><h3>Pilot</h3><div id="vit"></div></div>
+  <div class="panel ship" id="p-status"><h3>Status</h3><div id="stats"></div></div>
+  <div class="panel foot" id="p-ring"><h3>Vitals</h3><div id="rings"></div></div>
+  <div class="panel foot" id="p-heart"><h3>Heart rate</h3><div id="hr"></div></div>
+  <div class="panel foot" id="p-env"><h3>Environment</h3><div id="env"></div></div>
+  <div class="panel foot" id="p-wallet"><h3>Wallet</h3><div id="wallet"></div></div>
+  <div class="panel" id="p-alerts"><h3>Alerts</h3><div id="alertbody"></div></div>
+  <div class="panel" id="p-log"><h3>Activity</h3><div id="logbody"></div></div>
+</div></div>
+
+<details id="dbg">
+  <summary>Debug: raw stream and pins</summary>
+  <div id="tiles"></div>
+  <div id="hint" style="color:var(--dim)">Pin any value from the list to track it here. Click a pinned label to rename it.</div>
+  <input id="q" type="search" placeholder="filter by name or value">
+  <table id="rows"></table>
+</details>
+
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+if (load("ui", 1) < 2) { save("pins", []); save("ui", 2); }
+let pins = load("pins", []), labels = load("labels", {}), fields = {}, schema = {};
+const hist = {};
+const strip = p => p.replace(/\[\d+\]/g, "");
+const nice = p => (schema[strip(p)] || {}).name || p;
+const pretty = p => nice(p).split(".").slice(-2).join(" ").replace(/_/g, " ");
+const has = v => v !== undefined && v !== null;
+const num = (v, d) => typeof v === "number" ? (Number.isInteger(v) && d === undefined ? String(v) : v.toFixed(d ?? 2)) : String(v);
+const title = s => s.replace(/\b\w/g, c => c.toUpperCase());
+const cleanId = s => s.replace(/_\d{6,}$/, "");
+const shipName = s => cleanId(s).replace(/_/g, " ");
+const wName = s => cleanId(s).replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+const css = c => getComputedStyle(document.documentElement).getPropertyValue(c).trim();
+
+// proto3 drops zero values: a missing key means 0, a key sent as null means "no value" (game's FLT_MAX)
+const val = (p, zero) => (p in fields) ? fields[p] : (zero ? 0 : undefined);
+
+const enumName = (path, v) => {
+  const m = (schema[path] || {}).enum;
+  if (!m || m[v] === undefined) return String(v);
+  const names = Object.values(m); let pre = names[0];
+  for (const n of names) while (!n.startsWith(pre)) pre = pre.slice(0, -1);
+  pre = pre.slice(0, pre.lastIndexOf("_") + 1);
+  return m[v].slice(pre.length).toLowerCase().replace(/_/g, " ");
+};
+
+// ---------- static structure
+const ANNUN = [["PWR", 1], ["WPN", 2], ["THR", 3], ["SHLD", 4], ["COOL", 5], ["QDRV", 6], ["RADR", 7], ["PROX", 8], ["HIT", 9], ["MISL", 10]];
+const POWER = [["Powerplants", 1], ["Engines", 2], ["Weapons", 3], ["Coolers", 4], ["Life support", 5], ["Gravity gen", 6], ["Sensors", 7], ["Shield gens", 8], ["Shield emitters", 9]];
+const IFCS = [["Coupled", "3.2.8.2.1"], ["ESP", "3.2.8.2.2"], ["Gravity comp", "3.2.8.2.3"], ["G-safe", "3.2.8.2.4"], ["Cruise", "3.2.8.2.5"],
+  ["Speed limiter", "3.2.8.2.7"], ["Prox assist", "3.2.8.2.8"], ["Landing assist", "3.2.8.2.9"], ["Stability", "3.2.8.2.10"], ["Wind comp", "3.2.8.2.16"]];
+const BARS = [["Boost", "3.2.8.3.5.3", true], ["Hydrogen", "3.2.8.3.2", true], ["Quantum", "3.2.8.3.3", false]];
+
+const lights = ANNUN.map(([l]) => { const d = el("div", "lt"); d.append(l, el("small", "", "")); $("warn").append(d); return d; });
+const power = POWER.map(([l]) => { const r = el("div", "row"), led = el("span", "led"); r.append(led, el("span", "k", l)); $("pwr").append(r); return { r, led }; });
+const ifcs = IFCS.map(([l]) => { const r = el("div", "row"), led = el("span", "led"), v = el("span", "v"); r.append(led, el("span", "k", l), v); $("ifcs").append(r); return { r, led, v }; });
+const bars = BARS.map(([l]) => { const r = el("div", "bar-row"), b = el("div", "bar"), i = el("i"), n = el("b", "", "--"); b.append(i); r.append(el("span", "", l), b, n); $("bars").append(r); return { i, n }; });
+
+// compass
+const NS = "http://www.w3.org/2000/svg";
+const cs = $("compass");
+cs.innerHTML = '<circle r="92" fill="#07121a" stroke="#1a2b3a" stroke-width="2"/><g id="ring"></g>' +
+  '<polygon points="0,-98 -6,-86 6,-86" style="fill:var(--cyan)"/><circle r="52" fill="none" stroke="#1a2b3a"/>' +
+  '<text id="hdg" y="9" text-anchor="middle" font-size="30" style="fill:var(--cyan)" font-family="inherit">---</text>' +
+  '<text y="30" text-anchor="middle" font-size="9" fill="#5f7a8c" letter-spacing="3" font-family="inherit">HDG</text>';
+const ring = cs.querySelector("#ring");
+for (let a = 0; a < 360; a += 10) {
+  const big = a % 90 === 0, mid = a % 30 === 0;
+  const t = document.createElementNS(NS, "line");
+  t.setAttribute("y1", -90); t.setAttribute("y2", big ? -74 : mid ? -79 : -84);
+  t.style.stroke = big ? "var(--cyan)" : "#3b5a6e"; t.setAttribute("stroke-width", big ? 2.5 : 1.5);
+  t.setAttribute("transform", "rotate(" + a + ")"); ring.append(t);
+  if (mid) { const x = document.createElementNS(NS, "text"); x.textContent = a % 90 === 0 ? "NESW"[a / 90] : a / 10;
+    x.setAttribute("y", -62); x.setAttribute("text-anchor", "middle"); x.setAttribute("font-size", big ? 13 : 9);
+    x.setAttribute("fill", big ? "#d4eaf5" : "#5f7a8c"); x.setAttribute("font-family", "inherit"); x.setAttribute("transform", "rotate(" + a + ")"); ring.append(x); }
+}
+
+const vitalEls = {}, vitalMuted = new Set();     // label -> its on-screen cards; vitals silenced for the current critical episode
+const VIT = [["Health", "6.1.1.1", "6.1.1.2"], ["Oxygen", "6.1.2.1", "6.1.2.2"], ["Hunger", "6.1.3.1", "6.1.3.2"], ["Thirst", "6.1.4.1", "6.1.4.2"]];
+const vit = VIT.map(([l, c, m]) => { const d = el("div", "vit"), n = el("div", "n"), b = el("div", "bar"), i = el("i"); b.append(i); d.append(el("div", "l", l), n, b); $("vit").append(d); (vitalEls[l] = vitalEls[l] || []).push(d); d.onclick = () => muteVital(l); return { d, n, i, c, m }; });
+const STATS = [["Body temp", "6.1.5.1", 1, "°C"], ["Heart rate", "6.1.7", 0, "bpm"], ["Outside", "6.3.1", 0, "°C"], ["Gravity", "6.1.8", 2, "g"],
+  ["Radiation", "6.3.2", 3, "", true], ["aUEC", "6.2.4", -1, ""]];
+const stats = STATS.map(([l]) => { const d = el("div", "st"), n = el("div", "n"); d.append(el("div", "l", l), n); $("stats").append(d); return n; });
+
+// vitals level -> color: green healthy, yellow fair, amber low, red critical (matches the alert thresholds at 35% / 15%)
+const vlevel = f => f < .15 ? ["crit", "var(--red)"] : f < .35 ? ["low", "var(--amber)"] : f < .6 ? ["mid", "#e6d64a"] : ["good", "var(--green)"];
+// ---- on-foot cards
+const CIRC = 2 * Math.PI * 50;
+const rings = VIT.map(([l, c, m]) => {
+  const d = el("div", "ring");
+  d.innerHTML = '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#12202c" stroke-width="10"/>' +
+    '<circle class="arc" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + CIRC + '" stroke-dashoffset="' + CIRC +
+    '" transform="rotate(-90 60 60)" style="stroke:var(--cyan);transition:stroke-dashoffset .3s"/>' +
+    '<text class="pc" x="60" y="68" text-anchor="middle" font-size="26" font-family="inherit">--</text></svg><div class="rl"></div>';
+  d.querySelector(".rl").textContent = l; $("rings").append(d);
+  (vitalEls[l] = vitalEls[l] || []).push(d); d.onclick = () => muteVital(l);
+  return { arc: d.querySelector(".arc"), pc: d.querySelector(".pc"), c, m };
+});
+const hrN = el("div", "hrn"), hrCv = el("canvas"), hrSub = el("div", "hrsub");
+$("hr").append(hrN, hrCv, hrSub);
+const ENV = [["Outside temp", "6.3.1", 0, "°C"], ["Gravity", "6.1.8", 2, "g"], ["Pressure", "6.1.9", 2, ""], ["Radiation", "6.3.2", 3, "", true]];
+const envEls = ENV.map(([l]) => { const d = el("div", "st"), n = el("div", "n"); d.append(el("div", "l", l), n); $("env").append(d); return n; });
+const airBox = el("div", "st"), airChip = el("span", "airchip"), modeN = el("div", "n");
+airBox.append(el("div", "l", "Atmosphere"), airChip); $("env").append(airBox);
+const modeBox = el("div", "st"); modeBox.append(el("div", "l", "State"), modeN); $("env").append(modeBox);
+const walN = el("div", "wn"), walS = el("div", "ws"); $("wallet").append(walN, walS);
+let walBase = null;
+
+function updateFoot() {
+  for (const { arc, pc, c, m } of rings) {
+    const cur = fields[c], max = fields[m];
+    if (!has(cur)) { pc.textContent = "--"; arc.style.strokeDashoffset = CIRC; continue; }
+    const f = has(max) && max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0;
+    pc.textContent = Math.round(f * 100) + "%"; arc.style.strokeDashoffset = CIRC * (1 - f);
+    const [lv, col] = vlevel(f);
+    arc.style.stroke = col; pc.style.fill = col; arc.ownerSVGElement.classList.toggle("flash", lv === "crit");
+  }
+  const hr = fields["6.1.7"]; hrN.textContent = has(hr) ? Math.round(hr) : "--"; if (has(hr)) hrN.append(el("small", "", "bpm"));
+  hrSub.textContent = has(fields["6.1.5.1"]) ? "Body temp " + num(fields["6.1.5.1"], 1) + " °C" : "";
+  if ($("p-heart").offsetParent) spark(hrCv, hist["6.1.7"] || []);
+  ENV.forEach(([, p, dec, unit, z], i) => {
+    const v = (!has(fields[p]) && z && has(fields["6.1.1.1"])) ? 0 : fields[p];
+    envEls[i].textContent = has(v) ? num(v, dec) : "--"; if (unit && has(v)) envEls[i].append(el("small", "", unit));
+  });
+  const air = !!fields["6.3.3"]; airChip.textContent = air ? "Breathable" : "No air"; airChip.className = "airchip " + (air ? "ok" : "bad");
+  modeN.textContent = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "--";
+  const bal = fields["6.2.4"];
+  if (has(bal)) {
+    if (walBase === null) walBase = bal;
+    walN.textContent = Number(bal).toLocaleString(); walN.append(el("small", "", "aUEC"));
+    const d = bal - walBase;
+    walS.textContent = "Since page load: "; walS.append(Object.assign(el("b", d > 0 ? "up" : d < 0 ? "down" : "", (d > 0 ? "+" : "") + d.toLocaleString())));
+  } else walN.textContent = "--";
+}
+
+function listAt(base) {
+  const ks = Object.keys(fields), out = [];
+  for (let n = 0; n < 40; n++) { const k = base + "[" + n + "]"; if (ks.some(f => f.startsWith(k + "."))) out.push(k); else break; }
+  if (!out.length && ks.some(f => f.startsWith(base + "."))) out.push(base);
+  return out;
+}
+
+function updateShip() {
+  const inShip = has(fields["3.2.1"]) || has(fields["3.2.2"]);
+  document.body.classList.toggle("in-ship", inShip);
+  const loco = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "";
+  $("mode").textContent = inShip ? "" : loco;
+  if (!inShip) return;
+  const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
+  $("mode").textContent = [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join("  ·  ");
+
+  ANNUN.forEach(([, n], i) => {
+    const st = fields["3.2.7." + n] ?? 0, name = enumName("3.2.7.1", st), d = lights[i];
+    d.className = "lt " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " flash" : "");
+    d.lastChild.textContent = name.replace("minor ", "").replace("major ", "");
+  });
+  POWER.forEach(([, n], i) => { const on = !!fields["3.2.9." + n]; power[i].led.className = "led" + (on ? " on" : ""); power[i].r.className = "row" + (on ? " on" : ""); });
+  IFCS.forEach(([, base], i) => {
+    const en = fields[base + ".1"], act = fields[base + ".2"];
+    ifcs[i].led.className = "led" + (act ? " ok" : ""); ifcs[i].r.className = "row" + (act ? " on" : "");
+    ifcs[i].v.textContent = act ? "ACTIVE" : en ? "" : "n/a";
+  });
+
+  const f1 = (p, d, z) => { const v = val(p, z); return has(v) ? num(v, d) : "--"; };
+  const big = (id, t, u) => { const e = $(id); e.textContent = t; if (t !== "--") e.append(el("small", "", u)); };
+  big("spd", f1("3.2.8.3.1", 0, true), "m/s");       // m/s confirmed against the in-game HUD
+  big("alt", f1("3.2.8.3.6", 0), "m");
+  big("rad", f1("3.2.8.3.7", 1), "m");
+  big("vsi", f1("3.2.8.3.8", 1, true), "m/s");
+  const hd = val("3.2.8.3.10", true);
+  $("hdg").textContent = has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") : "---";
+  ring.setAttribute("transform", "rotate(" + (-(hd || 0)) + ")");
+
+  const gear = enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0), g = $("gearrow"); g.innerHTML = "";
+  const gcls = gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn";
+  g.append(el("span", "tag " + gcls, "Gear " + gear), el("span", "tag " + (fields["3.2.5"] ? "on" : ""), fields["3.2.5"] ? "Lights on" : "Lights off"));
+  if (fields["3.2.8.3.5.1"]) g.append(el("span", "tag warn", "Boost"));
+  BARS.forEach(([, p, z], i) => {
+    const v = val(p, z);
+    if (!has(v)) { bars[i].n.textContent = "--"; bars[i].i.style.width = "0"; return; }
+    const f = Math.max(0, Math.min(1, v)); bars[i].n.textContent = Math.round(f * 100) + "%"; bars[i].i.style.width = f * 100 + "%";
+    bars[i].i.parentElement.className = "bar" + (f < .15 ? " crit" : "");
+  });
+
+  const w = $("wpn"); w.innerHTML = "";
+  for (const k of listAt("4.4")) {
+    const r = el("div", "wrow"), p = fields[k + ".2"], rd = fields[k + ".3"];
+    r.append(el("span", "led " + (rd ? "ok" : p ? "on" : "")), el("span", "nm", wName(fields[k + ".1"] || "Weapon")), el("span", "tag " + (rd ? "ok" : p ? "on" : ""), rd ? "Ready" : p ? "Powered" : "Off"));
+    w.append(r);
+  }
+  if (!w.children.length) w.append(el("div", "empty", "No weapons reported."));
+  const cm = $("cm"); cm.innerHTML = "";
+  for (const k of listAt("4.5")) { const c = el("div", "cmc"); c.append(el("div", "n", String(fields[k + ".2"] ?? 0)), el("div", "l", title(enumName("4.5.1", fields[k + ".1"] ?? 0)))); cm.append(c); }
+}
+
+function updatePilot() {
+  for (const { d, n, i, c, m } of vit) {
+    const cur = fields[c], max = fields[m];
+    if (!has(cur)) { n.textContent = "--"; i.style.width = "0"; continue; }
+    const f = has(max) && max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0;
+    n.textContent = Math.round(f * 100) + "%"; i.style.width = f * 100 + "%";
+    const [lv, col] = vlevel(f);
+    d.className = "vit" + (lv === "crit" ? " flash" : ""); d.style.setProperty("--accent", col);
+  }
+  STATS.forEach(([, p, dec, unit, z], i) => {
+    const v = (!has(fields[p]) && z && has(fields["6.1.1.1"])) ? 0 : fields[p];
+    const n = stats[i]; n.textContent = !has(v) ? "--" : dec < 0 ? Number(v).toLocaleString() : num(v, dec);
+    if (unit && has(v)) n.append(el("small", "", unit));
+  });
+}
+
+// ---------- debug: pins + raw table
+function spark(cv, arr) {
+  const w = cv.width = Math.max(cv.clientWidth, 10) * 2, h = cv.height = 48, g = cv.getContext("2d");
+  g.clearRect(0, 0, w, h); if (arr.length < 2) return;
+  const lo = Math.min(...arr), hi = Math.max(...arr), r = (hi - lo) || 1;
+  g.strokeStyle = css("--cyan"); g.lineWidth = 2; g.beginPath();
+  arr.forEach((v, i) => { const x = i / (arr.length - 1) * w, y = h - 5 - (v - lo) / r * (h - 10); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+}
+function renderTiles() {
+  const box = $("tiles"); box.innerHTML = ""; $("hint").style.display = pins.length ? "none" : "block";
+  for (const p of pins) {
+    const t = el("div", "tile"), l = el("div", "l", labels[p] || pretty(p)); l.title = nice(p);
+    l.onclick = () => { const n = prompt("Label for " + nice(p), labels[p] || ""); if (n !== null) { n ? labels[p] = n : delete labels[p]; save("labels", labels); renderTiles(); } };
+    const n = el("div", "n"); n.dataset.p = p; const cv = el("canvas"); cv.dataset.p = p;
+    const x = el("button", "tile-x", "×"); x.onclick = () => { pins = pins.filter(q => q !== p); save("pins", pins); renderTiles(); renderRows(); };
+    t.append(l, n, cv, x); box.append(t);
+  }
+  updateTiles();
+}
+function updateTiles() {
+  document.querySelectorAll("#tiles .n").forEach(e => { const v = fields[e.dataset.p]; e.textContent = has(v) ? num(v) : "--"; });
+  document.querySelectorAll("#tiles canvas").forEach(c => spark(c, hist[c.dataset.p] || []));
+}
+let rowsTimer = 0;
+function renderRows() {
+  if (!$("dbg").open) return;
+  const f = $("q").value.toLowerCase();
+  const keys = Object.keys(fields).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .filter(k => !f || nice(k).toLowerCase().includes(f) || k.includes(f) || String(fields[k]).toLowerCase().includes(f));
+  $("rows").innerHTML = "";
+  for (const k of keys.slice(0, 400)) {
+    const tr = document.createElement("tr"); tr.innerHTML = '<td class="path"></td><td></td><td class="act"></td>';
+    tr.children[0].textContent = nice(k); tr.children[0].title = k; tr.children[1].textContent = has(fields[k]) ? num(fields[k]) : "(no value)";
+    const b = el("button", "pin", pins.includes(k) ? "pinned" : "pin");
+    b.onclick = () => { if (!pins.includes(k)) { pins.push(k); save("pins", pins); renderTiles(); renderRows(); } };
+    tr.children[2].append(b); $("rows").append(tr);
+  }
+}
+$("q").oninput = renderRows; $("dbg").ontoggle = renderRows;
+
+// ---------- manufacturer accent: tints the whole UI from the ship's class-name prefix
+// (the game's own manufacturer field is often empty). Colors are approximate brand hues.
+const DEF = "#35d0ee";   // default HUD color, used where a manufacturer has no distinct color
+const MFR = {            // colors follow the observed in-game HUD/MFD tints supplied by the owner; exact hex values are my picks
+  RSI: ["Roberts Space Industries", "#4f9cff"], AEGS: ["Aegis Dynamics", "#8fd8ff"], ANVL: ["Anvil Aerospace", "#8be07a"],
+  ORIG: ["Origin Jumpworks", "#a8d4ff"], DRAK: ["Drake Interplanetary", "#ff8a2a"], MISC: ["MISC", "#3f86ff"],
+  CRUS: ["Crusader Industries", "#5a7bff"], BANU: ["Banu", "#f2f6fa"], ESPR: ["Esperia", "#ff5c5c"],
+  ARGO: ["Argo Astronautics", "#ff9a3c"], CNOU: ["Consolidated Outland", "#f2f6fa"], KRIG: ["Kruger Intergalactic", "#6fe0ff"],
+  MRAI: ["Mirai", "#4f8cff"], TMBL: ["Tumbril Land Systems", DEF], GRIN: ["Greycat Industrial", "#ffd24a"],
+  XNAA: ["Xi'an", DEF], AOPOA: ["Aopoa", "#ff5c5c"], VNCL: ["Vanduul", "#ff5c5c"], GAMA: ["Gatac Manufacture", "#b57bff"],
+};
+function applyManufacturer() {
+  const root = document.documentElement, inShip = inShipNow();
+  const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")), pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
+  if (inShip && m) root.style.setProperty("--cyan", m[1]); else root.style.removeProperty("--cyan");
+  if (!inShip) return;
+  const mf = m ? m[0] : (fields["3.2.3"] || ""), sn = shipName(m ? cls.slice(pre.length + 1) : cls), h = $("shipname");
+  if (h.dataset.k === mf + "|" + sn) return;                 // only rebuild when it changes
+  h.dataset.k = mf + "|" + sn; h.textContent = "";
+  if (mf) h.append(el("span", "mf", mf), el("span", "sep", " · "));
+  h.append(el("span", "sn", sn));
+}
+
+// ---------- activity log
+const logItems = []; let logDirty = true, prevFields = null, lastEvT = 0;
+const hhmmss = d => d.toTimeString().slice(0, 8);
+function logAdd(text, cls, when) { logItems.unshift({ d: when || new Date(), text, cls }); if (logItems.length > 150) logItems.pop(); logDirty = true; }
+function renderLog() {
+  if (!logDirty) return; logDirty = false;
+  const b = $("logbody"); b.innerHTML = "";
+  for (const it of logItems.slice(0, 80)) { const r = el("div", "lg " + (it.cls || "")); r.append(el("span", "t", hhmmss(it.d)), el("span", "", it.text)); b.append(r); }
+  if (!logItems.length) b.append(el("div", "empty", "Waiting for activity…"));
+}
+const BOOLW = [["3.2.9.1", "Powerplants"], ["3.2.9.2", "Engines"], ["3.2.9.3", "Weapons power"], ["3.2.9.4", "Coolers"], ["3.2.9.5", "Life support"],
+  ["3.2.9.7", "Sensors"], ["3.2.9.8", "Shield generators"], ["3.2.5", "Ship lights"]];
+const ANW = [["WPN", 2], ["SHLD", 4], ["QDRV", 6], ["RADR", 7], ["PROX", 8], ["HIT", 9], ["MISL", 10]];
+const lvl = s => s === 1 ? 1 : (s === 2 || !s) ? 2 : s <= 4 ? 3 : 4;    // nominal / off / minor / major (flash vs steady ignored)
+function trackChanges(p, c) {
+  if (!p) return;
+  const pShip = has(p["3.2.2"]), cShip = has(c["3.2.2"]);
+  if (pShip !== cShip) { logAdd(cShip ? "Boarded " + shipName(c["3.2.2"]) : "Left the ship", "ev"); return; }
+  if (cShip) {
+    for (const [k, l] of BOOLW) if (!!p[k] !== !!c[k]) logAdd(l + (c[k] ? " on" : " off"));
+    if (!!p["3.2.8.1.1"] !== !!c["3.2.8.1.1"]) logAdd(c["3.2.8.1.1"] ? "Landed" : "Airborne", "ev");
+    if ((p["3.2.8.1.2"] ?? 0) !== (c["3.2.8.1.2"] ?? 0)) logAdd("Landing gear " + enumName("3.2.8.1.2", c["3.2.8.1.2"] ?? 0));
+    for (const [l, n] of ANW) {
+      const a = p["3.2.7." + n] ?? 0, b = c["3.2.7." + n] ?? 0;
+      if (lvl(a) !== lvl(b)) logAdd(l === "QDRV" ? "Quantum drive " + (b === 1 ? "spooled" : "idle") : l + " " + enumName("3.2.7.1", b).replace(/^(minor|major) /, ""), lvl(b) === 4 ? "l2" : lvl(b) === 3 ? "l1" : "");
+    }
+  }
+  if ((p["6.2.1"] ?? 0) !== (c["6.2.1"] ?? 0)) logAdd("Now " + enumName("6.2.1", c["6.2.1"] ?? 0));
+}
+function trackEvents(evs) {          // game-reported events (seat, spawn, downed, ...), captured server-side
+  for (const e of evs.filter(e => e.t * 1000 > lastEvT)) logAdd(title(enumName("5.1.1", e.type)), "ev", new Date(e.t * 1000));
+  if (evs.length) lastEvT = Math.max(lastEvT, evs[evs.length - 1].t * 1000);
+}
+
+// ---------- alerts (vitals + ship warnings), optional sound
+// Sound is on by default. Browsers only allow audio after one click/keypress on the page, so the
+// button says so until the first interaction unlocks it.
+let soundOn = load("sound", true), actx = null;
+try { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.onstatechange = () => syncSound(); } catch (e) {}
+const syncSound = () => {
+  const locked = soundOn && actx && actx.state !== "running";
+  $("soundbtn").textContent = !soundOn ? "Sound off" : locked ? "Sound on · click page" : "Sound on";
+  $("soundbtn").classList.toggle("on", soundOn && !locked);
+};
+const unlockAudio = () => { try { if (actx && actx.state === "suspended") actx.resume(); } catch (e) {} };
+["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, unlockAudio));
+function tone(freq, dur, delay = 0) {
+  if (!soundOn || !actx || actx.state !== "running") return;
+  try {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + delay;
+    o.frequency.value = freq; o.type = "square"; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const beep = level => level > 1 ? (tone(880, .3), tone(880, .3, .4)) : tone(520, .18);        // ship warnings
+const alarm = () => { for (let i = 0; i < 3; i++) tone(1040, .12, i * .2); };                    // critical vital: triple chirp
+$("soundbtn").onclick = () => { soundOn = !soundOn; save("sound", soundOn); unlockAudio(); syncSound(); if (soundOn) setTimeout(() => tone(660, .15), 50); };
+syncSound();
+
+const alertSeen = {};
+function computeAlerts() {
+  const out = [];
+  // player vitals are deliberately not here: they are color-coded and sound an alarm (checkVitals), no popup
+  if (inShipNow()) for (const [id, l, n] of [["misl", "Missile warning", 10], ["hit", "Hit warning", 9]]) {
+    const s = fields["3.2.7." + n] ?? 0; if (s >= 3) out.push({ id, level: s >= 5 ? 2 : 1, text: l });
+  }
+  const loco = fields["6.2.1"];
+  if ((loco === 1 || loco === 2) && has(fields["6.1.1.1"]) && !fields["6.3.3"]) out.push({ id: "air", level: 2, text: "No breathable atmosphere" });
+  return out;
+}
+// critical vitals (< 15%): log once, then repeat the alarm every 8 s until recovered
+// click a critical vital to silence it; it sounds again the next time that vital goes critical
+const vitalBeep = {};
+function muteVital(l) {
+  if (!(l in vitalBeep) || vitalMuted.has(l)) return;
+  vitalMuted.add(l); logAdd(l + " alarm silenced"); paintMuted();
+}
+function paintMuted() {
+  for (const l of Object.keys(vitalEls)) for (const d of vitalEls[l]) {
+    d.classList.toggle("flashing", l in vitalBeep); d.classList.toggle("silenced", vitalMuted.has(l));
+  }
+}
+function checkVitals() {
+  const now = Date.now();
+  for (const [l, c, m] of VIT) {
+    const cur = fields[c], max = fields[m];
+    if (!has(cur) || !(max > 0) || cur / max >= .15) { delete vitalBeep[l]; vitalMuted.delete(l); continue; }
+    if (!(l in vitalBeep)) logAdd(l + " critical (" + Math.round(cur / max * 100) + "%)", "l2");
+    if (!vitalMuted.has(l) && now - (vitalBeep[l] || 0) >= 8000) { vitalBeep[l] = now; alarm(); }
+    else if (!(l in vitalBeep)) vitalBeep[l] = now;
+  }
+  paintMuted();
+}
+function checkAlerts() {
+  const list = computeAlerts(), ids = new Set(list.map(a => a.id));
+  for (const a of list) if ((alertSeen[a.id] ?? 0) < a.level) { alertSeen[a.id] = a.level; logAdd(a.text, "l" + a.level); beep(a.level); }
+  for (const id of Object.keys(alertSeen)) if (!ids.has(id)) delete alertSeen[id];
+  const b = $("alertbody"); b.innerHTML = "";
+  if (!list.length) b.append(el("div", "al ok", "All clear"));
+  for (const a of list.sort((x, y) => y.level - x.level)) b.append(el("div", "al l" + a.level, a.text));
+  // the card is invisible until something is wrong, then flashes over the flight display
+  const worst = list.reduce((m, a) => Math.max(m, a.level), 0), card = $("p-alerts");
+  document.body.classList.toggle("has-alert", worst > 0);
+  card.classList.toggle("lv1", worst === 1); card.classList.toggle("lv2", worst === 2);
+  if (!list.length && document.body.classList.contains("editing")) { b.innerHTML = ""; b.append(el("div", "al ok", "Alerts appear here")); }
+}
+
+function onState(s) {
+  fields = s.fields;
+  $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
+  $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;
+  for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
+  updateShip(); setMode(); applyManufacturer(); updatePilot(); updateFoot(); updateTiles();
+  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); checkAlerts(); checkVitals(); renderLog();
+  const now = Date.now();
+  if (now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
+}
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = e => onState(JSON.parse(e.data));
+  es.onerror = () => { $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; es.close(); setTimeout(connect, 2000); };
+}
+// ---------- modular layout: drag by title, resize from corner, saved per browser
+const G = 10, MINW = 140, MINH = 70;
+const snap = v => Math.round(v / G) * G;
+const panels = [...document.querySelectorAll("#board > .panel")];
+let mode = "foot", custom = null, W = 1200;
+const inShipNow = () => document.body.classList.contains("in-ship");
+const visible = p => p.classList.contains("ship") ? inShipNow() : p.classList.contains("foot") ? !inShipNow() : true;
+
+function defaults(m, W) {
+  const w1 = snap(W * .22), w2 = snap(W * .44), w3 = snap(W - w1 - w2 - 2 * G), x2 = w1 + G, x3 = w1 + w2 + 2 * G;
+  if (m === "foot") {
+    const a = snap(W * .62), b = snap(W * .38) - G;
+    return {
+      "p-ring": { x: 0, y: 0, w: a, h: 240 }, "p-heart": { x: a + G, y: 0, w: b, h: 240 },
+      "p-env": { x: 0, y: 250, w: a, h: 180 }, "p-wallet": { x: a + G, y: 250, w: b, h: 180 },
+      "p-alerts": { x: 0, y: 0, w: a, h: 240 }, "p-log": { x: 0, y: 440, w: snap(W), h: 240 } };
+  }
+  return {
+    "p-warn": { x: 0, y: 0, w: snap(W), h: 100 },
+    "p-power": { x: 0, y: 110, w: w1, h: 290 }, "p-ifcs": { x: 0, y: 410, w: w1, h: 320 },
+    "p-flight": { x: x2, y: 110, w: w2, h: 290 }, "p-gear": { x: x2, y: 410, w: w2, h: 190 },
+    "p-pilot": { x: x2, y: 610, w: w2, h: 170 },
+    "p-weapons": { x: x3, y: 110, w: w3, h: 250 }, "p-cm": { x: x3, y: 370, w: w3, h: 130 },
+    "p-status": { x: x3, y: 510, w: w3, h: 170 },
+    "p-alerts": { x: x2, y: 110, w: w2, h: 290 }, "p-log": { x: 0, y: 790, w: w1 + w2 + G, h: 200 } };
+}
+// saved layouts remember the board width they were made at (_W) and scale x/width to the current window
+function layoutNow() {
+  W = Math.max($("board").clientWidth, 600);
+  const c = {};
+  if (custom) {
+    const s = W / custom._W;
+    for (const [id, r] of Object.entries(custom)) if (id !== "_W") c[id] = { x: snap(r.x * s), y: r.y, w: Math.max(MINW, snap(r.w * s)), h: r.h };
+  }
+  return Object.assign(defaults(mode, W), c);
+}
+function applyLayout() {
+  document.body.classList.toggle("stacked", window.innerWidth < 760);
+  const L = layoutNow(); let bottom = 0;
+  for (const p of panels) {
+    const r = L[p.id]; if (!r || !visible(p)) continue;
+    p.style.left = r.x + "px"; p.style.top = r.y + "px"; p.style.width = r.w + "px"; p.style.height = r.h + "px";
+    bottom = Math.max(bottom, r.y + r.h);
+  }
+  $("board").style.height = bottom + 20 + "px";
+}
+// one saved layout per ship model ("ship:RSI_Constellation_Mk5_Centaurus"), plus one for on foot
+let curKey = "foot";
+const layoutKeyNow = () => inShipNow() ? "ship:" + cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) : "foot";
+function loadCustom(k) { const c = load("layout-" + k, null); return c && c._W > 0 ? c : null; }   // older pixel-only saves are ignored
+function setMode() {
+  const k = layoutKeyNow();
+  if (k === curKey) return;
+  curKey = k; mode = k === "foot" ? "foot" : "ship"; custom = loadCustom(k); applyLayout();
+  $("layoutfor").textContent = "Layout: " + (k === "foot" ? "on foot" : shipName(k.slice(5)));
+}
+function commit(id, r) {
+  const L = layoutNow(); L[id] = r; L._W = W; custom = L; save("layout-" + curKey, L); applyLayout();
+}
+panels.forEach(p => {
+  const rz = el("div", "rz"); p.append(rz);
+  const begin = (e, kind) => {
+    if (!document.body.classList.contains("editing") || document.body.classList.contains("stacked")) return;
+    e.preventDefault();
+    const r0 = Object.assign({}, layoutNow()[p.id]), sx = e.clientX, sy = e.clientY; p.classList.add("drag");
+    const move = ev => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      const r = kind === "move" ? { x: Math.max(0, snap(r0.x + dx)), y: Math.max(0, snap(r0.y + dy)), w: r0.w, h: r0.h }
+                                : { x: r0.x, y: r0.y, w: Math.max(MINW, snap(r0.w + dx)), h: Math.max(MINH, snap(r0.h + dy)) };
+      commit(p.id, r);
+    };
+    const up = () => { p.classList.remove("drag"); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  p.querySelector("h3").addEventListener("pointerdown", e => begin(e, "move"));
+  rz.addEventListener("pointerdown", e => begin(e, "resize"));
+});
+$("editbtn").onclick = () => {
+  const on = document.body.classList.toggle("editing");
+  $("editbtn").textContent = on ? "Done" : "Edit layout"; $("editbtn").classList.toggle("on", on);
+  $("resetbtn").style.display = on ? "" : "none";
+};
+$("resetbtn").onclick = () => { custom = null; try { localStorage.removeItem("layout-" + curKey); } catch (e) {} applyLayout(); };
+$("exportbtn").onclick = () => {
+  const data = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(layout-|pins$|labels$)/.test(k)) data[k] = localStorage.getItem(k); } } catch (e) {}
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ mobicockpit: 1, data }, null, 1)], { type: "application/json" }));
+  a.download = "mobicockpit-layout.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("importbtn").onclick = () => $("importfile").click();
+$("importfile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (!j.mobicockpit || typeof j.data !== "object") throw 0;
+    for (const [k, v] of Object.entries(j.data)) if (/^(layout-[\w:. -]+|pins|labels)$/.test(k) && typeof v === "string") { JSON.parse(v); localStorage.setItem(k, v); }
+    location.reload();
+  } catch (err) { alert("That is not a valid mobiCockpit layout file."); }
+};
+window.addEventListener("resize", applyLayout);
+
+fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); custom = loadCustom(curKey); applyLayout(); connect(); });
+</script>
+</body>
+</html>

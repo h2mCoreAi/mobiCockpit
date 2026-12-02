@@ -1,0 +1,91 @@
+# Decisions
+
+Dated, append-only. Newest at the bottom. Add an entry when you make a choice a
+future agent might otherwise undo.
+
+## 2026-11-29: Separate app, read-only, LIVE only
+Reading the game's telemetry conflicts with mobiOverlay's "never touches the game"
+promise, so this is its own project. It only ever calls `TelemetryStream`; no
+`TriggerGameAction`. Targets LIVE 4.10 because the 5.0 PTU has the server disabled.
+
+## 2026-11-29: Schema-less decoding, then schema from the exe on disk
+The `.proto` is not published and changes per patch, so frames are decoded from raw
+wire format into `path -> value`. Field names then come from the descriptors embedded
+in `StarCitizen.exe`, read **from the file on disk, read-only** by a manual tool; never
+from the running process. Own parser, no copied code (the community tool is GPL-3.0).
+
+## 2026-11-29: Floats decode by schema type
+Guessing float-vs-int from bits misread tiny floats (speed 0.0006). Schema types are
+authoritative; FLT_MAX/NaN mean "no value" (`None`).
+
+## 2026-11-29: Browser UI, stdlib server, no build step
+One `index.html` with vanilla JS, SSE for updates, no CDN or framework, so it works
+offline on the gaming PC and is easy for any agent to edit.
+
+## 2026-11-29: Modular cards, saved in the browser
+Cards are absolutely positioned on a 10 px grid with drag/resize. Layouts live in
+`localStorage` per browser, per ship model, and scale with width. Export/import exists
+because storage is per browser.
+
+## 2026-11-29: Manufacturer accent from the class-name prefix
+The `manufacturer` field is empty on every ship seen, so the prefix (`AEGS_`, `RSI_`...)
+is used. Colors were first invented, then replaced with the owner-supplied list of
+observed HUD tints (2026-11-30). Hex values are approximations.
+
+## 2026-11-29: Game events captured server-side
+Field 5 (events) appears only on the frame where an event happens; the browser would
+miss it. `State` records events into a deque as frames arrive.
+
+## 2026-11-29: Telemetry log, 5 MB, one backup (owner chose this)
+`logs/telemetry.log`, human-readable with schema names, dead-banded noisy floats,
+rotates at 5 MB keeping one `.1` backup (max ~10 MB). Owner declined a smaller/multi-file scheme.
+
+## 2026-11-30: Player vitals: color + audible alarm, no popup (owner decision)
+Vitals are color-coded green/yellow/amber/red. Below 15% a triple chirp repeats every
+8 s until recovery; clicking the vital silences it until it recovers and drops critical
+again. They do not appear in the Alerts card. The Alerts card is only for ship warnings
+(missile, hit) and "no breathable air" on foot, and is invisible until needed.
+
+## 2026-11-30: Sound on by default
+The owner wants critical vitals audible. Browsers need one click to start audio, so the
+button reads "Sound on · click page" until then.
+
+## 2026-11-30: COOL light shown like the others
+Its meaning is unknown, so it displays only the light's own state (no mixed "pwr on" text).
+The cooler power switch is on the Power card.
+
+## 2026-11-30: "Status lights" not "Warnings"
+The game calls them annunciators; healthy = green "nominal", so "Warnings" was wrong.
+Owner chose "Status lights".
+
+## 2026-12-02: Stay read-only; allow reading Game.log (owner confirmed)
+Reviewed a third-party dashboard (Spooner Systems, closed exe). Its useful data (armor,
+missions, zones) comes from `Game.log`, which is read-only. Its write features (key
+presses, USER.cfg edits) add anti-cheat/ToS risk and were rejected. `Game.log` and
+`logbackups` may be read: open read-only with shared access, never write, never upload
+or paste (it holds the player handle and item IDs).
+
+## 2026-12-02: Log parser is its own module, no new dependencies
+`cockpit/gamelog.py` (stdlib only) feeds `State` and the existing web server. On start it
+reads the current `Game.log` from the top to rebuild state, then tails it. Older backups
+are not read for now; missions accepted before a restart may be missing and the UI says so.
+
+## 2026-12-02: Build order and test data
+Missions, then loadout, then location feed. Failed/abandoned mission values are learned by
+doing them live first. Tests use a scrubbed `Game.log` excerpt in `tests/` (handle and IDs
+replaced), not a live game.
+
+## 2026-12-02: Must ship without requiring Python (owner requirement)
+Target is a distributable app for other players. Keep dependencies minimal (stdlib plus
+`grpcio` today) and plan to package as a standalone Windows build (for example PyInstaller)
+including `labels.json`/static files. Open: grpcio makes the bundle large and needs a
+per-patch `labels.json`; decide packaging and schema delivery before first release.
+No CIG-owned assets in the package; no logs or personal data in it.
+
+## 2026-12-02: Build plan decisions D1-D5 (owner accepted all)
+See `docs/BUILD_PLAN.md`. D1: local git repo, never pushed. D2: find `Game.log` by
+`--game-log`, then saved setting, then common install paths; never via the game process.
+D3: native window = pywebview (WebView2) + pystray, packaged with PyInstaller one-folder.
+D4: don't ship `labels.json`; extract from the player's own exe on first run and after patches.
+D5: layouts move from browser localStorage to a settings file via `/api/settings`, with a
+one-time import of existing layouts.
