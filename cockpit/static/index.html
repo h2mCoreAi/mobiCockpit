@@ -347,8 +347,8 @@
   #alertfloat.lv2 { color:var(--red); border-color:var(--red); animation:alertR .6s infinite; }
 
   /* cockpit lock: blocks stray touches; hold the lock button to release */
-  body.locked #tabs, body.locked #soundbtn, body.locked #viewbtn, body.locked #autobtn, body.locked #c-toggle, body.locked .tl, body.locked .mv, body.locked .r-ring { pointer-events:none; }
-  body.locked #tabs, body.locked #soundbtn, body.locked #viewbtn, body.locked #autobtn { opacity:.55; }
+  body.locked #tabs, body.locked #soundbtn, body.locked #viewbtn, body.locked #autobtn, body.locked #setbtn, body.locked #c-toggle, body.locked .tl, body.locked .mv, body.locked .r-ring { pointer-events:none; }
+  body.locked #tabs, body.locked #soundbtn, body.locked #viewbtn, body.locked #autobtn, body.locked #setbtn { opacity:.55; }
   #lockbtn { position:relative; overflow:hidden; user-select:none; touch-action:none; }
   #lockbtn.on { color:var(--amber); border-color:var(--amber); }
   #lockbtn i { position:absolute; left:0; bottom:0; height:3px; width:0; background:var(--amber); }
@@ -539,13 +539,17 @@ const css = c => getComputedStyle(document.documentElement).getPropertyValue(c).
 // proto3 drops zero values: a missing key means 0, a key sent as null means "no value" (game's FLT_MAX)
 const val = (p, zero) => (p in fields) ? fields[p] : (zero ? 0 : undefined);
 
+const enumPre = new WeakMap();          // enum -> length of the prefix its names share (worked out once, used every frame)
 const enumName = (path, v) => {
   const m = (schema[path] || {}).enum;
   if (!m || m[v] === undefined) return String(v);
-  const names = Object.values(m); let pre = names[0];
-  for (const n of names) while (!n.startsWith(pre)) pre = pre.slice(0, -1);
-  pre = pre.slice(0, pre.lastIndexOf("_") + 1);
-  return m[v].slice(pre.length).toLowerCase().replace(/_/g, " ");
+  let n = enumPre.get(m);
+  if (n === undefined) {
+    const names = Object.values(m); let pre = names[0];
+    for (const x of names) while (!x.startsWith(pre)) pre = pre.slice(0, -1);
+    n = pre.lastIndexOf("_") + 1; enumPre.set(m, n);
+  }
+  return m[v].slice(n).toLowerCase().replace(/_/g, " ");
 };
 
 // ---------- static structure
@@ -637,11 +641,13 @@ function updateFoot() {
   } else walN.textContent = "--";
 }
 
+let listMemo = {};                       // per frame: cleared whenever a new frame arrives
 function listAt(base) {
-  const ks = Object.keys(fields), out = [];
+  if (listMemo[base]) return listMemo[base];
+  const ks = Object.keys(fields).filter(f => f.startsWith(base)), out = [];
   for (let n = 0; n < 40; n++) { const k = base + "[" + n + "]"; if (ks.some(f => f.startsWith(k + "."))) out.push(k); else break; }
   if (!out.length && ks.some(f => f.startsWith(base + "."))) out.push(base);
-  return out;
+  return listMemo[base] = out;
 }
 
 function updateShip() {
@@ -652,6 +658,7 @@ function updateShip() {
   if (!inShip) return;
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
   $("mode").textContent = [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join("  ·  ");
+  if (!classicShown()) return;            // the rest draws the classic board's ship cards
 
   ANNUN.forEach(([, n], i) => {
     const st = fields["3.2.7." + n] ?? 0, name = enumName("3.2.7.1", st), d = lights[i];
@@ -715,7 +722,8 @@ function updatePilot() {
 
 // ---------- debug: pins + raw table
 function spark(cv, arr) {
-  const w = cv.width = Math.max(cv.clientWidth, 10) * 2, h = cv.height = 48, g = cv.getContext("2d");
+  const w = Math.max(cv.clientWidth, 10) * 2, h = 48, g = cv.getContext("2d");
+  if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h;        // resizing reallocates: only when it changed
   g.clearRect(0, 0, w, h); if (arr.length < 2) return;
   const lo = Math.min(...arr), hi = Math.max(...arr), r = (hi - lo) || 1;
   g.strokeStyle = css("--cyan"); g.lineWidth = 2; g.beginPath();
@@ -733,12 +741,13 @@ function renderTiles() {
   updateTiles();
 }
 function updateTiles() {
+  if (!pins.length || !$("dbg").offsetParent) return;      // Debug is not on screen
   document.querySelectorAll("#tiles .n").forEach(e => { const v = fields[e.dataset.p]; e.textContent = has(v) ? num(v) : "--"; });
   document.querySelectorAll("#tiles canvas").forEach(c => spark(c, hist[c.dataset.p] || []));
 }
 let rowsTimer = 0;
 function renderRows() {
-  if (!$("dbg").open) return;
+  if (!$("dbg").open || !$("dbg").offsetParent) return;    // closed, or another tab is showing
   const f = $("q").value.toLowerCase();
   const keys = Object.keys(fields).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .filter(k => !f || nice(k).toLowerCase().includes(f) || k.includes(f) || String(fields[k]).toLowerCase().includes(f));
@@ -941,14 +950,15 @@ function checkAlerts() {
   const list = computeAlerts(), ids = new Set(list.map(a => a.id));
   for (const a of list) if ((alertSeen[a.id] ?? 0) < a.level) { alertSeen[a.id] = a.level; logAdd(a.text, "l" + a.level); beep(a.level); }
   for (const id of Object.keys(alertSeen)) if (!ids.has(id)) delete alertSeen[id];
-  const b = $("alertbody"); b.innerHTML = "";
-  if (!list.length) b.append(el("div", "al ok", "All clear"));
+  const b = $("alertbody"), editing = document.body.classList.contains("editing");
+  const key = JSON.stringify([list, editing]); if (b.dataset.k === key) return; b.dataset.k = key;      // redraw on change only
+  b.innerHTML = "";
+  if (!list.length) b.append(el("div", "al ok", editing ? "Alerts appear here" : "All clear"));
   for (const a of list.sort((x, y) => y.level - x.level)) b.append(el("div", "al l" + a.level, a.text));
   // the card is invisible until something is wrong, then flashes over the flight display
   const worst = list.reduce((m, a) => Math.max(m, a.level), 0), card = $("p-alerts");
   document.body.classList.toggle("has-alert", worst > 0);
   card.classList.toggle("lv1", worst === 1); card.classList.toggle("lv2", worst === 2);
-  if (!list.length && document.body.classList.contains("editing")) { b.innerHTML = ""; b.append(el("div", "al ok", "Alerts appear here")); }
 }
 
 let setupWas = null;
@@ -979,21 +989,32 @@ $("setupgo").onclick = async () => {
   const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setupdir").value }) });
   if (!r.ok) $("setupnote").textContent = await r.text();
 };
+// The classic board is drawn only while it is the view on screen; nothing is drawn at all while the page is hidden
+// (window in the tray, background browser tab). Logging, alerts and alarms always run.
+const classicShown = () => !document.hidden && !document.body.classList.contains("tabbed");
+let lastState = null, lastSeq = null;
 function onState(s) {
+  const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s;      // the server repeats a frame as a keep-alive
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
   window.lastSetup = s.setup; updateSetup(s.setup);
-  fields = s.fields;
+  fields = s.fields; listMemo = {};
+  const vis = !document.hidden;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
   $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;
-  for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
-  updateShip(); setMode(); applyManufacturer(); updatePilot(); updateFoot(); updateTiles();
-  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); updateLoadout(s.game); checkAlerts(); checkVitals(); renderLog(); autoTab(); updateDash(s); updateBottom(s);
+  if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
+  if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
+  updateShip(); setMode(); applyManufacturer();
+  if (classicShown()) { updatePilot(); updateFoot(); }
+  if (vis) updateTiles();
+  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); updateLoadout(s.game); checkAlerts(); checkVitals(); autoTab();
+  if (vis) { renderLog(); updateDash(s); updateBottom(s); }
   const now = Date.now();
-  if (now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
+  if (vis && now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && lastState) onState(lastState); });   // catch up at once
 function connect() {
   const es = new EventSource("/events");
-  es.onmessage = e => onState(JSON.parse(e.data));
+  es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } onState(s); };
   es.onerror = () => { $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; es.close(); setTimeout(connect, 2000); };
 }
 // ---------- modular layout: drag by title, resize from corner, saved per browser
@@ -1120,14 +1141,17 @@ function mkTile(box, id, label, cls) {
   return { t, b, u, s, bar, i, base: "tl " + (cls || "") };
 }
 function setTile(T, value, o = {}) {
+  // runs for every tile on every frame: touch the page only where something changed
+  const unit = value === "--" ? "" : (o.unit || ""), sub = o.sub || "", disp = o.frac === undefined ? "none" : "";
   if (T.b.textContent !== value) T.b.textContent = value;
-  T.u.textContent = value === "--" ? "" : (o.unit || "");
-  if (T.s.textContent !== (o.sub || "")) T.s.textContent = o.sub || "";
-  T.bar.style.display = o.frac === undefined ? "none" : "";
-  if (o.frac !== undefined) T.i.style.width = Math.max(0, Math.min(1, o.frac || 0)) * 100 + "%";
-  if (o.color) T.t.style.setProperty("--accent", o.color); else T.t.style.removeProperty("--accent");
+  if (T.u.textContent !== unit) T.u.textContent = unit;
+  if (T.s.textContent !== sub) T.s.textContent = sub;
+  if (T.bar.style.display !== disp) T.bar.style.display = disp;
+  if (o.frac !== undefined) { const w = Math.max(0, Math.min(1, o.frac || 0)) * 100 + "%"; if (T.w !== w) T.i.style.width = T.w = w; }
+  if ((o.color || "") !== (T.col || "")) { T.col = o.color || ""; if (o.color) T.t.style.setProperty("--accent", o.color); else T.t.style.removeProperty("--accent"); }
   const keep = ["flashing", "silenced"].filter(c => T.t.classList.contains(c)).join(" ");
-  T.t.className = T.base + (o.level ? " " + o.level : "") + (keep ? " " + keep : "");
+  const cls = T.base + (o.level ? " " + o.level : "") + (keep ? " " + keep : "");
+  if (T.t.className !== cls) T.t.className = cls;
 }
 function mkCard(box, id, label, cls) {
   const c = el("div", "card " + (cls || "")), h = el("div", "card-h"), r = el("span", "card-r"), body = el("div", "card-b");
@@ -1365,7 +1389,7 @@ function setTab(t, fromUser) {
   curTab = t; document.body.dataset.tab = t; if (!qp.get("tab")) lset("tab", t);
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
-  if (fromUser) $("center").scrollTop = 0;
+  if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
 for (const [id, label] of TABS) { const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b); }
 function setView(v) {
@@ -1373,7 +1397,7 @@ function setView(v) {
   document.body.classList.toggle("tabbed", tabbed);
   if (!tabbed) delete document.body.dataset.tab; else setTab(curTab || (inShipNow() ? "flight" : "foot"));
   $("viewbtn").textContent = tabbed ? "Classic" : "Tabbed";
-  applyLayout();
+  applyLayout(); if (lastState) onState(lastState);
 }
 $("viewbtn").onclick = () => setView(document.body.classList.contains("tabbed") ? "classic" : "tabs");
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };

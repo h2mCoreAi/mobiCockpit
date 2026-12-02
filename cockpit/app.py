@@ -75,6 +75,26 @@ def save_settings(p, d):
         pass
 
 
+def desktop_bounds():
+    """(left, top, right, bottom) of all monitors together in physical pixels, or None when it cannot be asked."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        old = u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))      # per-monitor: real pixels, the widest answer
+        try:
+            x, y, w, h = (u.GetSystemMetrics(i) for i in (76, 77, 78, 79))   # SM_*VIRTUALSCREEN
+        finally:
+            if old:
+                u.SetThreadDpiAwarenessContext(ctypes.c_void_p(old))
+        return (x, y, x + w, y + h) if w > 0 and h > 0 else None
+    except Exception:
+        return None
+
+
 def tray_image():
     im = Image.new("RGBA", (64, 64), (4, 7, 11, 255))
     d = ImageDraw.Draw(im)
@@ -91,14 +111,38 @@ def main():
     ap.add_argument("--selftest", type=float, metavar="SECS", help="open, report timings, quit after SECS")
     a = ap.parse_args()
 
+    url = "http://127.0.0.1:%d/" % a.port
     _splash.status("Starting mobiCockpit...")
-    srv, stop, info = runner.start(a)
+
+    def bail(text, extra):
+        """Leave before anything was started: tell the user (or the self-test report) why."""
+        _splash.close()
+        if a.selftest:
+            print(json.dumps(extra))
+            if a.report:
+                pathlib.Path(a.report).write_text(json.dumps(extra), encoding="utf-8")
+        elif text and sys.platform == "win32":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text, "mobiCockpit", 0x40)
+
+    # ---- already running? Starting the app twice (it hides to the tray) must show the first one, not a twin.
+    if runner.running_instance(a.port):
+        shown = runner.ask_to_show(a.port)
+        if not shown and not a.no_open and not a.selftest:
+            webbrowser.open(url)                 # an older build or browser mode: its page is the next best thing
+        return bail("", {"already_running": True, "asked_to_show": shown})
+
+    hooks = {}
+    try:
+        srv, stop, info = runner.start(a, hooks)
+    except OSError as e:
+        return bail("mobiCockpit cannot use port %d: another program is using it.\n\n%s\n\nClose that program, or start "
+                    "mobiCockpit with --port and another number." % (a.port, e), {"port_error": str(e)})
     _splash.status("Opening the window...")
     settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
     holder, lan = {"srv": srv}, {"on": info["lan"]}
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     t_server = time.perf_counter() - T0
-    url = "http://127.0.0.1:%d/" % a.port
 
     # ---- window or browser?
     reason = ""
@@ -111,14 +155,20 @@ def main():
     use_window = not reason
 
     sp = settings_path(a.settings_dir)
-    st = load_settings(sp)
+    st = runner.clean_window(load_settings(sp), desktop_bounds())      # never off-screen, minimised or tiny
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
     win = None
+    saver = {"t": None}
 
     def remember(**kw):
+        """Dragging or resizing fires many events: keep the newest values, write the file once things settle."""
         st.update(kw)
-        save_settings(sp, st)
+        if saver["t"] is not None:
+            saver["t"].cancel()
+        saver["t"] = t = threading.Timer(0.5, save_settings, (sp, dict(st)))
+        t.daemon = True
+        t.start()
 
     # ---- tablet / LAN access (opt-in, no login, private-network clients only)
     def bind_host(on):
@@ -130,7 +180,7 @@ def main():
         old = holder["srv"]
         old.shutdown()
         old.server_close()
-        new = make_server(bind_host(on), a.port, rstate, settings, rsetup)
+        new = make_server(bind_host(on), a.port, rstate, settings, rsetup, hooks)
         holder["srv"] = new
         threading.Thread(target=new.serve_forever, daemon=True).start()
 
@@ -147,7 +197,10 @@ def main():
                 icon.notify("Could not change tablet access: %s" % e, "mobiCockpit")
             return
         lan["on"] = new
-        settings.update({"lan": new}, trusted=True)
+        try:
+            settings.update({"lan": new}, trusted=True)
+        except (OSError, ValueError):                      # it is on for this run even if it could not be saved
+            pass
         if icon:
             icon.update_menu()
 
@@ -179,6 +232,19 @@ def main():
         else:
             win.hide()
         state["hidden"] = not state["hidden"]
+
+    def show(icon=None, item=None):
+        """Bring the dashboard forward: the tray is not involved (a second launch of the app asks for this)."""
+        if win is None:
+            return open_browser()
+        try:
+            win.show()
+            win.restore()
+        except Exception:
+            pass
+        state["hidden"] = False
+
+    hooks["show"] = show
 
     def on_top(icon, item):
         st["top"] = not st.get("top")
@@ -228,10 +294,19 @@ def main():
     # ---- run
     if use_window:
         try:
-            win = webview.create_window("mobiCockpit " + __version__, url, width=st.get("w", 1300), height=st.get("h", 850),
-                                        x=st.get("x"), y=st.get("y"), on_top=bool(st.get("top")), background_color="#04070b")
-            win.events.moved += lambda x, y: remember(x=x, y=y)
-            win.events.resized += lambda w, h: remember(w=w, h=h)
+            win = webview.create_window("mobiCockpit " + __version__, url, width=st["w"], height=st["h"],
+                                        x=st.get("x"), y=st.get("y"), on_top=st["top"], background_color="#04070b")
+
+            def moved(x, y):                 # a minimised window reports -32000: never remember that
+                if x > -30000 and y > -30000:
+                    remember(x=x, y=y)
+
+            def resized(w, h):
+                if w >= 400 and h >= 300:
+                    remember(w=w, h=h)
+
+            win.events.moved += moved
+            win.events.resized += resized
 
             def loaded():
                 _splash.close()
@@ -291,7 +366,10 @@ def main():
             threading.Thread(target=selftest_browser, daemon=True).start()
         quit_evt.wait()
 
-    stop.set()
+    if saver["t"] is not None:               # a move in the last half second: write it now
+        saver["t"].cancel()
+        save_settings(sp, st)
+    runner.finish(stop, info)
     holder["srv"].shutdown()
 
 

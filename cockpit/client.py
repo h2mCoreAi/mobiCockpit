@@ -7,7 +7,7 @@ import threading
 
 import grpc
 
-from .wire import WireError, flatten
+from .wire import flatten
 
 METHOD = "/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream"
 
@@ -27,10 +27,14 @@ def run(target, state, stop: threading.Event, types=None):
                         return
                     try:
                         state.update(flatten(raw, types=types))
-                    except WireError:
+                    except Exception:             # WireError or anything else: skip the frame, keep the stream
                         continue
+                state.set_status(False, "stream closed by the game")
         except grpc.FutureTimeoutError:
             state.set_status(False, "no telemetry server at %s (game not running or API off)" % target)
         except grpc.RpcError as e:
-            state.set_status(False, "stream ended: %s" % e.code().name)
+            code = getattr(e, "code", None)
+            state.set_status(False, "stream ended: %s" % (code().name if callable(code) else type(e).__name__))
+        except Exception as e:                    # this thread must outlive any surprise; try again in a moment
+            state.set_status(False, "telemetry error: %s" % type(e).__name__)
         stop.wait(2)

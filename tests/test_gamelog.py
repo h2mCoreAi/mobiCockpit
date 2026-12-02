@@ -270,6 +270,89 @@ def test_missing_file_status():
     assert "not found" in state.snapshot()["game"]["status"]
 
 
+def _ev(kind, t, mid, **kw):
+    return dict({"kind": kind, "t": t, "mission_id": mid, "title": "T", "rep": None, "flags": []}, **kw)
+
+
+def test_logout_with_many_finished_missions_does_not_crash():
+    tr = GameTracker()
+    for i in range(gamelog.KEEP_FINISHED + 5):                 # more finished contracts than are kept
+        tr.handle(_ev("accepted", 100.0 + i, "m%03d" % i))
+        tr.handle(_ev("end", 100.5 + i, "m%03d" % i, completion="Complete", reason="x", raw="r"))
+    for i in range(3):
+        tr.handle(_ev("accepted", 900.0 + i, "a%d" % i))
+    tr.handle({"kind": "menu", "t": 1000.0})                   # clearing the active ones drops old ones mid-loop
+    ms = tr.snapshot()["missions"]
+    assert not [m for m in ms if m["status"] == "active"] and len(ms) <= gamelog.KEEP_FINISHED
+
+
+def test_attachment_without_a_timestamp_is_harmless():
+    tr = GameTracker()
+    for t in (None, 5.0, None):
+        tr.handle({"kind": "attach", "t": t, "player": "p", "cls": "c", "id": "1", "status": "persistent", "port": "backpack"})
+    assert len(tr.loadout()) == 1
+
+
+def test_unclosed_notification_does_not_swallow_the_log():
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d) / "Game.log"
+        body = HDR + '<2026-12-02T00:48:01.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "never closed\n'
+        body += "".join("<2026-12-02T00:48:02.000Z> filler %d %s\n" % (i, "x" * 100) for i in range(200))
+        body += "<2026-12-02T00:49:00.000Z> Requesting game mode Frontend_Main/SC_Frontend\n"
+        p.write_bytes(body.encode())
+        ents, _ = LogTail(p).poll()
+        assert any(e.endswith("SC_Frontend") for e in ents) and max(len(e) for e in ents) < gamelog.MAX_NOTIF + 300
+
+
+def test_large_log_is_read_in_pieces():
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d) / "Game.log"
+        lines = ["<2026-12-02T00:48:%02d.000Z> line number %d" % (i % 60, i) for i in range(500)]
+        p.write_bytes((HDR + "\n".join(lines) + "\n").encode())
+        old, gamelog.READ_MAX = gamelog.READ_MAX, 1000
+        try:
+            tail, got, polls = LogTail(p), [], 0
+            while True:
+                ents, _ = tail.poll()
+                got += ents
+                polls += 1
+                if not tail.more:
+                    break
+        finally:
+            gamelog.READ_MAX = old
+        assert polls > 5 and [e for e in got if "line number" in e] == lines
+
+
+def test_reader_follows_the_game_folder_and_survives_a_bad_line():
+    with tempfile.TemporaryDirectory() as d:
+        a, b = pathlib.Path(d) / "A", pathlib.Path(d) / "B"
+        a.mkdir()
+        b.mkdir()
+        (b / "Game.log").write_bytes((HDR + "<2026-12-02T00:48:00.000Z> BOOM\n"
+                                      "<2026-12-02T00:48:01.814Z> Requesting game mode Frontend_Main/SC_Frontend\n").encode())
+        cur, state, stop = {"d": a}, State(), threading.Event()
+        saved = gamelog.find_game_log, gamelog.POLL_MISSING, gamelog.parse_line
+
+        def parse(entry):
+            if "BOOM" in entry:
+                raise RuntimeError("odd line")
+            return saved[2](entry)
+
+        gamelog.find_game_log, gamelog.POLL_MISSING, gamelog.parse_line = (lambda explicit=None: None), 0.1, parse
+        try:
+            threading.Thread(target=gamelog.run, args=(None, state, stop, d), kwargs={"game_dir": lambda: cur["d"]}, daemon=True).start()
+            time.sleep(0.4)
+            assert "not found" in state.snapshot()["game"]["status"]
+            cur["d"] = b                                          # the setup form picked the real folder
+            time.sleep(1.2)
+            g = state.snapshot()["game"]
+            assert g["session"] == "menu" and g["path"].endswith("Game.log") and "B" in g["path"], g
+            assert "PARSER ERROR RuntimeError" in (pathlib.Path(d) / "unknown_events.log").read_text(encoding="utf-8")
+        finally:
+            stop.set()
+            gamelog.find_game_log, gamelog.POLL_MISSING, gamelog.parse_line = saved
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

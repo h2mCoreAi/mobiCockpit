@@ -23,10 +23,10 @@ policy first, record in `DECISIONS.md`).
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-01, `47f4ffd` plus the splash/wordmark (uncommitted until the owner says "Commit").
-- **Working tree:** splash, wordmark, Settings-panel follow-ups. No remote; nothing pushed.
-- **Tests (all must pass):** `tests/test_wire_and_stream.py` (6), `test_gamelog.py` (17),
-  `test_settings.py` (12), `test_splash.py` (3), `test_schema.py` (5), `test_docs.py` (4).
+- **Date / HEAD:** 2026-12-01, `e411770` plus the code review fixes (uncommitted until the owner says "Commit").
+- **Working tree:** code review: fixes, optimisations, tests, docs. No remote; nothing pushed.
+- **Tests (all must pass):** `tests/test_wire_and_stream.py` (9), `test_gamelog.py` (22),
+  `test_settings.py` (17), `test_schema.py` (5), `test_splash.py` (3), `test_docs.py` (4): 60 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
 - **Build:** `dist` (51.1 MB) rebuilt 2026-12-01 from the working tree (part 1 + Settings panel); rebuild after UI/Python changes while the exe is closed.
@@ -38,7 +38,34 @@ policy first, record in `DECISIONS.md`).
   `START-HERE.txt` present, `/api/state` returned version 0.1.0, selftest passed. Not verified: the window title
   and tray tooltip visually, the header version in a screenshot, `missions.log`/`unknown_events.log` in the
   packaged exe (same code path, but created only when a log line occurs; the mock has no Game.log).
-- **Splash and wordmark (new, uncommitted):** `cockpit/splash.py` reproduces the mobiOverlay/mobiThrottle splash (text "mobiCockpit" / "by TheRealKestryl") and the page header uses the same two-tone Orbitron wordmark. Verified: render test; the splash on the real screen at 125% scaling (crisp, centred, transparent corners, closes); header in the browser pane; a scratch packaged build bundles the font and passes `--selftest` (the splash flashes on screen during it). Not verified: the splash timing on a cold start, a dismiss-by-click, and the owner's `dist` (not rebuilt after this change).
+- **Code review (new, uncommitted):** whole codebase read; bugs and edge cases fixed, hot paths trimmed.
+  Fixed: (1) Game.log reader crashed for the rest of the session when a logout cleared active contracts after more
+  than 50 had finished (dict changed during a loop); (2) one odd line, a missing timestamp or a notification that
+  never closed could kill or stall the reader; (3) a game folder chosen in the setup form or Settings never reached
+  the Game.log reader until restart; (4) the telemetry log showed raw field paths instead of names for the whole
+  session after a first run (shared dict replaced by a private copy); (5) two events on one frame could share a
+  timestamp and one was dropped from the log and the Activity list; (6) two copies of the app could share port 8750
+  silently: a second launch now shows the first one and exits, and a port held by another program gives a clear
+  message instead of a crash dialog; (7) a minimised or off-screen window position was saved and reused; every
+  move wrote `window.json`; (8) an unwritable log folder stopped the app at start; (9) any unexpected error ended
+  the telemetry thread for good; (10) in tablet mode a device on the network could post a folder path for the PC
+  to read (`/api/setup` is now loopback only) and a hostile website could reach the local server through its own
+  domain name (Host check); (11) the splash could stay on top for ever if the page never loaded; (12) "session
+  end" was almost never written to the log; (13) a damaged `settings.json` was overwritten (now kept as `.bad`);
+  (14) Settings button worked while the cockpit lock was on.
+  Faster: one JSON encoding per frame for all clients; a large Game.log is read 4 MB at a time; the page no longer
+  draws the hidden classic board, the hidden Debug table (it was rebuilt every 0.7 s on every tab) or anything
+  while the window is hidden; tiles and the alert card change the DOM only when a value changed.
+  Verified: 60 tests (16 new); the page with the mock and with injected ship data in both views, no console errors;
+  a scratch packaged build: self-test passes with the exclusive port, a second launch reports
+  `already_running` and exits, a port held by another program reports `port_error` and exits, "session end" is
+  written, `window.json` is saved; the source build on 8751 against the owner's running game: stream connected,
+  the real 7 MB Game.log replayed (9 contracts, 2 active, 17 loadout items), no parser errors.
+  Not verified: the second-launch "show" bringing a tray-hidden window forward on screen (the request is
+  delivered; nobody watched the window), the port-in-use message box itself, a minimise/restore cycle by hand,
+  CPU saving measured (only reasoned), a first run with async extraction feeding the logger names, the 403 for a
+  real tablet posting `/api/setup`.
+- **Splash and wordmark:** `cockpit/splash.py` reproduces the mobiOverlay/mobiThrottle splash (text "mobiCockpit" / "by TheRealKestryl") and the page header uses the same two-tone Orbitron wordmark. Verified: render test; the splash on the real screen at 125% scaling (crisp, centred, transparent corners, closes); header in the browser pane; a scratch packaged build bundles the font and passes `--selftest` (the splash flashes on screen during it). Not verified: the splash timing on a cold start, a dismiss-by-click.
 - **Settings panel:** header Settings button opens a dialog: game folder (POST /api/setup), sound, version; tablet access stays tray-only by design. Verified in the browser pane with --mock on 8751 (opens, sound toggles, bad folder shows the server error, version shown). Not verified: a successful folder change on a real game, the packaged exe's dialog, the 390x844 layout.
 
 ## What is built (milestone to commit)
@@ -111,6 +138,8 @@ heredoc escaping can inject control characters.
 
 ## History notes worth keeping
 
+- 2026-12-01 code review: the worst finds were silent ones (two copies sharing a port, a reader thread that
+  died without a trace, a logger holding a private empty dict). When a thread can die, its status must show it.
 - 2026-12-01: studied a competing dashboard's files and screenshots for layout principles only (its own
   license forbids reuse); decision recorded in `DECISIONS.md`.
 - 2026-12-01 incident: rebuilding `dist\` under a running exe half-deleted it ("Cannot find win-arm64"

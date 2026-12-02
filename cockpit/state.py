@@ -23,6 +23,7 @@ class State:
         self._times = []
         self.events = deque(maxlen=100)       # {"t": epoch seconds, "type": enum int}
         self._prev_events = ()
+        self._ev_t = 0.0
         self.game = {}                        # Game.log tracker output (cockpit/gamelog.py)
         self.setup = {}                       # first-run / schema status (cockpit/schema.py)
 
@@ -43,8 +44,9 @@ class State:
         cur = tuple(sorted(v for k, v in frame.items() if _EVENT.match(k) and isinstance(v, int) and v))
         with self.cond:
             if cur and cur != self._prev_events:
-                for t in cur:
-                    self.events.append({"t": time.time(), "type": t})
+                for t in cur:                 # readers tell events apart by time, so no two share a timestamp
+                    self._ev_t = max(time.time(), self._ev_t + 0.001)
+                    self.events.append({"t": self._ev_t, "type": t})
             self._prev_events = cur
             self.frame = frame
             self.seq += 1

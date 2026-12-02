@@ -158,6 +158,104 @@ def test_wordmark_font_served():
         srv.shutdown()
 
 
+def test_damaged_settings_file_is_kept_as_a_copy():
+    with tempfile.TemporaryDirectory() as d:
+        (pathlib.Path(d) / "settings.json").write_text("{not json", encoding="utf-8")
+        s = Settings(d)
+        assert (pathlib.Path(d) / "settings.json.bad").read_text(encoding="utf-8") == "{not json"
+        s.update({"pins": ["a"]})
+        assert Settings(d).get() == {"pins": ["a"]}
+
+
+def test_window_geometry_is_made_safe():
+    from cockpit.runner import clean_window
+    desk = (0, 0, 3840, 1080)
+    assert clean_window({"x": 2000, "y": 40, "w": 1280, "h": 720, "top": 1}, desk) == {"x": 2000, "y": 40, "w": 1280, "h": 720, "top": True}
+    assert clean_window({"x": -32000, "y": -32000, "w": 160, "h": 28}, desk) == {"top": False, "w": 1300, "h": 850}   # minimised
+    assert "x" not in clean_window({"x": 5000, "y": 100, "w": 1000, "h": 700}, desk)             # monitor unplugged
+    assert "x" not in clean_window({"x": 100, "y": 5000, "w": 1000, "h": 700}, desk)
+    assert clean_window({"x": -800, "y": 10, "w": 1000, "h": 700}, desk)["x"] == -800            # partly off the left edge is fine
+    assert clean_window({"x": "a", "y": None, "w": "wide", "h": True}) == {"top": False, "w": 1300, "h": 850}
+    assert clean_window(["not", "a", "dict"]) == {"top": False, "w": 1300, "h": 850}
+    assert clean_window({"x": 10, "y": 10})["x"] == 10                                            # no desktop size known
+
+
+def test_host_header_must_be_this_pc():
+    from cockpit.web import allowed_host, is_loopback
+    for h in ("127.0.0.1:8750", "localhost:8750", "192.168.1.40:8750", "[::1]:8750", "LOCALHOST", None, ""):
+        assert allowed_host(h), h
+    for h in ("evil.example:8750", "evil.example", "8.8.8.8:8750", "127.0.0.1.evil.example"):
+        assert not allowed_host(h), h
+    assert is_loopback("127.0.0.1") and is_loopback("::1") and is_loopback("::ffff:127.0.0.1")
+    assert not is_loopback("192.168.1.40") and not is_loopback("x")
+    srv = make_server("127.0.0.1", 8769, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert _req("http://127.0.0.1:8769/api/state", headers={"Host": "evil.example:8769"})[0] == 403   # DNS rebinding
+        assert _req("http://127.0.0.1:8769/api/state")[0] == 200
+    finally:
+        srv.shutdown()
+
+
+def test_second_copy_is_detected_and_can_ask_the_first_to_show():
+    from cockpit import __version__, runner
+    assert runner.running_instance(8770) is None                # nothing there
+    shown = []
+    srv = make_server("127.0.0.1", 8770, State(), hooks={"show": lambda: shown.append(1)})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert runner.running_instance(8770) == __version__
+        assert runner.ask_to_show(8770) and shown == [1]
+        assert _req("http://127.0.0.1:8770/api/show", {}, {"Origin": "http://evil.example"})[0] == 403 and shown == [1]
+        if sys.platform == "win32":                             # a twin must not be able to share the port
+            try:
+                make_server("127.0.0.1", 8770, State()).server_close()
+                raise AssertionError("second bind on the same port succeeded")
+            except OSError:
+                pass
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv = make_server("127.0.0.1", 8770, State())               # no window to show (browser mode, older build)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert not runner.ask_to_show(8770)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_port_is_never_shared_with_another_program():
+    if sys.platform != "win32":
+        return
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    other = ThreadingHTTPServer(("127.0.0.1", 8771), BaseHTTPRequestHandler)      # binds loosely, as most tools do
+    try:
+        try:
+            make_server("127.0.0.1", 8771, State()).server_close()
+            raise AssertionError("bound a port another program holds")
+        except OSError:
+            pass
+    finally:
+        other.server_close()
+    ours = make_server("127.0.0.1", 8771, State())
+    try:
+        # (Windows still lets a program bind the port on *all* interfaces; our own address keeps answering as ours.)
+        try:
+            ThreadingHTTPServer(("127.0.0.1", 8771), BaseHTTPRequestHandler).server_close()
+            raise AssertionError("another program could share our address and port")
+        except OSError:
+            pass
+        try:
+            make_server("0.0.0.0", 8771, State()).server_close()
+            raise AssertionError("a second copy in tablet mode could start beside the first")
+        except OSError:
+            pass
+    finally:
+        ours.server_close()
+    make_server("0.0.0.0", 8771, State()).server_close()                          # and it is free again at once (LAN toggle)
+
+
 def test_no_settings_object_means_no_api():
     srv = make_server("127.0.0.1", 8764, State())
     threading.Thread(target=srv.serve_forever, daemon=True).start()

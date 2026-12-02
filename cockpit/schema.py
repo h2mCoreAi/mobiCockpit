@@ -250,15 +250,17 @@ class Setup:
         self.find_dir = find_dir or (lambda: None)
         self.lock = threading.Lock()
         self.running = False
+        self.game_dir = None            # the game folder in use; the Game.log reader follows it
 
     def _publish(self, st, msg, game_dir=None, **kw):
         self.state.set_setup(dict({"state": st, "message": msg, "game_dir": str(game_dir) if game_dir else None}, **kw))
 
     def _apply(self, labels):
-        self.labels.clear()
-        self.labels.update(labels)
-        self.types.clear()
-        self.types.update({p: v["type"] for p, v in labels.items()})
+        types = {p: v["type"] for p, v in labels.items()}
+        for cur, new in ((self.labels, labels), (self.types, types)):   # never empty while other threads read them
+            cur.update(new)
+            for k in [k for k in cur if k not in new]:
+                del cur[k]
 
     def _load(self, path):
         try:
@@ -272,6 +274,7 @@ class Setup:
 
     def start(self, game_dir):
         """Decide what to do at launch. game_dir may be None (not found)."""
+        self.game_dir = game_dir
         have = self._load(self.lpath)
         fp = fingerprint(game_dir) if game_dir else None
         meta = {}
@@ -323,6 +326,7 @@ class Setup:
         p = pathlib.Path(str(path).strip().strip('"'))
         if not exe_for(p).is_file():
             return False, "No Bin64/StarCitizen.exe in that folder."
+        self.game_dir = p
         self._publish("running", "Reading the field names from your game files (a few seconds).", p)
         self.extract_async(p)
         return True, str(p)

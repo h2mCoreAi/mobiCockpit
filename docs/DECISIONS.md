@@ -144,3 +144,22 @@ Bold, two-tone lines) with Pillow and shows it in a layered Win32 window (ctypes
 the package), PySide6 (~100 MB). Orbitron-Bold.ttf is copied from mobiThrottle (SIL OFL licence kept beside it) and
 also used for the page header wordmark so both match. Only the visual style is shared; no code was imported
 across projects.
+
+## 2026-12-01: One copy per port; a second launch shows the first
+The app hides to the tray, so starting it again is the natural way to get it back. A second launch probes
+`/api/state`, posts `/api/show` (loopback only, same-origin) and exits; with an older build or browser mode it opens
+the page instead. The server binds with `SO_EXCLUSIVEADDRUSE` on Windows because the default socket option lets two
+programs share a port there. Rejected: a named mutex or lock file (stale after a crash; the port already is the lock).
+
+## 2026-12-01: The page may not point the app at a folder unless it runs on the same PC
+`POST /api/setup` (game folder) and `/api/show` are refused for non-loopback clients, and every request must carry a
+`Host` that is this PC (address, `localhost` or its name). Reason: tablet mode has no login; a device on the network
+could otherwise make the PC open an arbitrary path (including a network share), and a website could reach the local
+server through a domain it points at 127.0.0.1. The Settings dialog on a tablet shows the refusal text.
+
+## 2026-12-01: Draw only what is on screen; logic always runs
+The page receives about 17 frames a second. Rendering of the hidden view, the hidden Debug table and everything
+while the document is hidden is skipped; change tracking, the Activity log, alerts and the vitals alarm still run
+on every frame so nothing is missed while the window sits in the tray. Rejected: throttling the stream on the
+server (the heading tape and speed read better at full rate) and requestAnimationFrame-only updates (alarms would
+stop when hidden).

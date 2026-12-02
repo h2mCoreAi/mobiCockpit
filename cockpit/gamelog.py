@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 POLL = 0.5              # seconds between reads while the file exists
 POLL_MISSING = 5.0      # seconds between looks while it does not
 MAX_BYTES = 1024 * 1024  # missions.log / unknown_events.log rotation
+READ_MAX = 4 * 1024 * 1024   # most of Game.log read in one poll
+MAX_NOTIF = 8000        # longest multi-line notification we wait for before giving up on it
 KEEP_FINISHED = 50
 ZERO_ID = "00000000-0000-0000-0000-000000000000"
 
@@ -81,7 +83,7 @@ class LogTail:
         self.buf = b""
         self.header = None      # first two lines of the file, to spot a new log
         self.cur = None         # entry being assembled
-        self.first = True
+        self.more = False       # True when the last poll stopped at READ_MAX with data still unread
 
     def _open_notif(self):
         c = self.cur
@@ -89,8 +91,12 @@ class LogTail:
 
     def _line(self, line, out):
         if self._open_notif():                  # notification text spans lines; every part is timestamped
-            self.cur += "\n" + _TS_PREFIX.sub("", line, 1)
-        elif _TS.match(line):
+            if len(self.cur) < MAX_NOTIF:
+                self.cur += "\n" + _TS_PREFIX.sub("", line, 1)
+                return
+            out.append(self.cur)                # it never closed (format change?): give up on it, do not eat the log
+            self.cur = None
+        if _TS.match(line):
             if self.cur is not None:
                 out.append(self.cur)
             self.cur = line
@@ -114,16 +120,18 @@ class LogTail:
                 if hdr and not self.header:
                     self.header = hdr
                 f.seek(self.offset)
-                data = f.read()
+                data = f.read(READ_MAX)         # a long session's log is large: take it in pieces
                 self.offset += len(data)
+                self.more = self.offset < size
         except OSError:
+            self.more = False
             return [], False
         data = self.buf + data
         parts = data.split(b"\n")
         self.buf = parts.pop()                  # incomplete last line waits for its newline
         for raw in parts:
             self._line(raw.decode("utf-8", "replace").rstrip("\r"), out)
-        if self.cur is not None and not self._open_notif() and not self.buf:
+        if self.cur is not None and not self._open_notif() and not self.buf and not self.more:
             out.append(self.cur)
             self.cur = None
         return out, reset
@@ -243,7 +251,7 @@ class GameTracker:
             del self.missions[k]
 
     def _clear_active(self, t):
-        for m in self.missions.values():
+        for m in list(self.missions.values()):        # _finish() drops old missions from the dict
             if m["status"] == "active":
                 self._finish(m, "cleared_by_logout", t)
                 self.feed.append({"t": t, "kind": "cleared", "mission_id": m["id"], "title": m["title"]})
@@ -335,7 +343,7 @@ class GameTracker:
         if ev["status"] != "persistent" or (self.player and ev["player"] != self.player):
             return
         g = self._grp
-        if g["t"] is None or abs(ev["t"] - g["t"]) > 1.0:
+        if g["t"] is None or ev["t"] is None or abs(ev["t"] - g["t"]) > 1.0:
             g["items"], self._resynced = {}, False
         g["t"] = ev["t"]
         item = {"port": ev["port"], "cls": ev["cls"]}
@@ -413,12 +421,16 @@ def find_game_log(explicit=None):
     return None
 
 
-def run(path, state, stop: threading.Event, log_dir=None):
-    """Thread body: tail Game.log, keep state.game up to date."""
+def run(path, state, stop: threading.Event, log_dir=None, game_dir=None):
+    """Thread body: tail Game.log, keep state.game up to date.
+
+    path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
+    currently in use (it can change while running, from the setup form); common install folders are the fallback."""
     missions_log = _SideLog(pathlib.Path(log_dir) / "missions.log" if log_dir else None)
     unknown_log = _SideLog(pathlib.Path(log_dir) / "unknown_events.log" if log_dir else None)
     tracker, tail, seen_tags, last = GameTracker(), None, set(), None
     live = False                                  # False while the initial replay of the file runs
+    auto, errors = None, 0
 
     def publish(status, p):
         nonlocal last
@@ -429,29 +441,55 @@ def run(path, state, stop: threading.Event, log_dir=None):
             last = key
             state.set_game(d)
 
+    def locate():
+        nonlocal auto
+        if path:
+            return pathlib.Path(path)
+        d = game_dir() if game_dir else None
+        if d and (pathlib.Path(d) / "Game.log").exists():
+            return pathlib.Path(d) / "Game.log"
+        if auto is None or not auto.exists():     # the drive scan is only repeated while nothing is found
+            auto = find_game_log()
+        return auto
+
     while not stop.is_set():
-        p = find_game_log(path)
-        if not p or not p.exists():
-            publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)
-            stop.wait(POLL_MISSING)
-            continue
-        if tail is None or tail.path != p:
-            tail, live = LogTail(p), False
-        entries, reset = tail.poll()
-        if reset:
-            tracker.handle({"kind": "log_reset", "t": None})
-            live = True
-        for e in entries:
-            ev = parse_line(e)
-            if not ev:
+        wait = POLL
+        try:
+            p = locate()
+            if not p or not p.exists():
+                publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)
+                stop.wait(POLL_MISSING)
                 continue
-            if ev["kind"] == "unknown_tag":
-                if not live or ev["tag"] in seen_tags:
-                    continue
-                seen_tags.add(ev["tag"])
-            for which, t, text in tracker.handle(ev, hist=not live):
-                if live or text.startswith("UNKNOWN EndMission"):
-                    (missions_log if which == "missions" else unknown_log).write(t, text)
-        live = True
-        publish("reading " + str(p), p)
-        stop.wait(POLL)
+            if tail is None or tail.path != p:
+                if tail is not None:              # the game folder changed: what we knew belongs to the other log
+                    tracker.handle({"kind": "log_reset", "t": None})
+                tail, live = LogTail(p), False
+            entries, reset = tail.poll()
+            if reset:
+                tracker.handle({"kind": "log_reset", "t": None})
+                live = True
+            for e in entries:
+                try:
+                    ev = parse_line(e)
+                    if not ev:
+                        continue
+                    if ev["kind"] == "unknown_tag":
+                        if not live or ev["tag"] in seen_tags:
+                            continue
+                        seen_tags.add(ev["tag"])
+                    for which, t, text in tracker.handle(ev, hist=not live):
+                        if live or text.startswith("UNKNOWN EndMission"):
+                            (missions_log if which == "missions" else unknown_log).write(t, text)
+                except Exception as ex:           # one odd line must never stop missions for the session
+                    errors += 1
+                    if errors <= 20:
+                        unknown_log.write(None, "PARSER ERROR %s: %s | %s" % (type(ex).__name__, ex, e[:200]))
+            if tail.more:                         # still replaying a large file: keep going, publish at the end
+                wait = 0
+            else:
+                live = True
+                publish("reading " + str(p), p)
+        except Exception as ex:                   # keep the reader alive whatever happens
+            publish("Game.log reader error: %s" % type(ex).__name__, None)
+            wait = POLL_MISSING
+        stop.wait(wait)

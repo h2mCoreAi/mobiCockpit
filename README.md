@@ -50,6 +50,9 @@ powershell -File tools\build.ps1                         # standalone app -> dis
 Options: `--port N`, `--game-log PATH`, `--game-dir DIR`, `--no-gamelog`, `--log-dir DIR`,
 `--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`.
 
+Starting the app a second time brings the running one forward instead of opening a twin. If another program
+already uses the port, the app says so; start it with `--port N`.
+
 ## On a tablet
 
 Tray menu, **Tablet access (LAN, no login)**, then open the address it shows (like

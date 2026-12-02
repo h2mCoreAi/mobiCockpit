@@ -4,6 +4,7 @@ import pathlib
 import socket
 import sys
 import threading
+import time
 
 from . import client, gamelog, logger, mock
 from . import schema
@@ -63,35 +64,90 @@ def lan_urls(port):
     return ["http://%s:%d/" % (ip, port) for ip in sorted(ips)]
 
 
-def start(a):
-    """Start the data threads and build (not run) the HTTP server. Returns (srv, stop_event, info)."""
+def running_instance(port, timeout=0.6):
+    """Version string of a mobiCockpit already serving this port on this PC, else None. Used so a second launch
+    brings the first one forward instead of starting a twin."""
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/state" % port, timeout=timeout) as r:
+            d = json.loads(r.read(4 * 1024 * 1024))
+    except (OSError, ValueError):
+        return None
+    if isinstance(d, dict) and (d.get("app") == "mobiCockpit" or {"seq", "fields", "setup"} <= set(d)):
+        return str(d.get("version") or "?")           # older builds had no "app" key
+    return None
+
+
+def ask_to_show(port, timeout=1.5):
+    """Ask the running copy to show its window. False if it could not (an older build, or browser mode)."""
+    import urllib.request
+    try:
+        req = urllib.request.Request("http://127.0.0.1:%d/api/show" % port, data=b"{}", method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+def clean_window(st, bounds=None):
+    """Saved window geometry made safe to reuse. A minimised window reports x/y of -32000 and a tiny size, and a
+    monitor can be unplugged: such values are dropped so the window never opens off-screen or unusably small.
+    bounds: (left, top, right, bottom) of the whole desktop, when known."""
+    def n(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    st = st if isinstance(st, dict) else {}
+    out = {"top": bool(st.get("top")), "w": 1300, "h": 850}
+    if n(st.get("w")) and 400 <= st["w"] <= 20000:
+        out["w"] = int(st["w"])
+    if n(st.get("h")) and 300 <= st["h"] <= 20000:
+        out["h"] = int(st["h"])
+    x, y = st.get("x"), st.get("y")
+    if n(x) and n(y) and x > -30000 and y > -30000:
+        if bounds is None or (bounds[0] - out["w"] + 120 <= x <= bounds[2] - 120 and bounds[1] - 10 <= y <= bounds[3] - 80):
+            out["x"], out["y"] = int(x), int(y)
+    return out
+
+
+def start(a, hooks=None):
+    """Start the data threads and build (not run) the HTTP server. Returns (srv, stop_event, info).
+    Raises OSError when the port cannot be bound; nothing has been started in that case."""
+    state, stop = State(), threading.Event()
+    types, labels = {}, {}                      # shared, filled in place by the setup step (and refreshed after a patch)
+    settings = Settings(a.settings_dir)
+    setup = schema.Setup(state, pathlib.Path(a.settings_dir) if a.settings_dir else default_dir(), labels, types,
+                         static_labels=pathlib.Path(__file__).parent / "static" / "labels.json")
+    lan = bool(a.lan or settings.get().get("lan"))
+    srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
     if a.mock:
         target = "127.0.0.1:2943"
         mock.serve(target)
-    state, stop = State(), threading.Event()
-    types, labels = {}, {}                      # shared, filled in place by the setup step (and refreshed after a patch)
-    settings = Settings(a.settings_dir)
-    game_log = pathlib.Path(a.game_log) if a.game_log else None
     found = gamelog.find_game_log(a.game_log)
     game_dir = a.game_dir or settings.get().get("game_dir") or (found.parent if found else None)
-    if not a.game_log and game_dir and (pathlib.Path(game_dir) / "Game.log").exists():
-        game_log = pathlib.Path(game_dir) / "Game.log"
-    setup = schema.Setup(state, pathlib.Path(a.settings_dir) if a.settings_dir else default_dir(), labels, types,
-                         static_labels=pathlib.Path(__file__).parent / "static" / "labels.json")
     setup.start(game_dir)
-    threading.Thread(target=client.run, args=(target, state, stop, types), daemon=True).start()
+    threads = [threading.Thread(target=client.run, args=(target, state, stop, types), daemon=True)]
     log_path = None
     if not a.no_log:
         log_path = pathlib.Path(a.log_dir) / "telemetry.log"
-        threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True).start()
-    if not a.no_gamelog:
-        threading.Thread(target=gamelog.run, args=(game_log, state, stop, None if a.no_log else a.log_dir),
-                         daemon=True).start()
-    lan = bool(a.lan or settings.get().get("lan"))
-    srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup)
+        threads.append(threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True))
+    if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
+        threads.append(threading.Thread(target=gamelog.run, daemon=True, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),
+                                        kwargs={"game_dir": lambda: setup.game_dir}))
+    for t in threads:
+        t.start()
     print("Dashboard: http://127.0.0.1:%d  (telemetry: %s%s)" % (a.port, target, ", MOCK" if a.mock else ""))
     if lan:
         print("LAN access ON (no login; private networks only): " + (", ".join(lan_urls(a.port)) or "no private address found"))
     print("Log file: %s" % (log_path or "off (--no-log)"))
-    return srv, stop, {"state": state, "target": target, "log_path": log_path, "settings": settings, "setup": setup, "lan": lan}
+    return srv, stop, {"state": state, "target": target, "log_path": log_path, "settings": settings, "setup": setup,
+                       "lan": lan, "threads": threads}
+
+
+def finish(stop, info, wait=1.5):
+    """Stop the data threads and give them a moment to write their last lines (the log's "session end")."""
+    stop.set()
+    info["state"].set_status(False, "stopped")      # wakes the threads that wait for the next frame
+    end = time.monotonic() + wait
+    for t in info.get("threads", ()):
+        t.join(max(0, end - time.monotonic()))

@@ -1,12 +1,18 @@
 import ipaddress
 import json
 import pathlib
+import socket
+import sys
 from urllib.parse import urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import __version__
 
 STATIC = pathlib.Path(__file__).with_name("static")
+try:
+    _HOSTNAME = socket.gethostname().lower()
+except OSError:
+    _HOSTNAME = "localhost"
 
 
 def allowed_client(ip):
@@ -19,8 +25,54 @@ def allowed_client(ip):
     return not a.is_global
 
 
-def make_server(host, port, state, settings=None, setup=None):
+def is_loopback(ip):
+    try:
+        a = ipaddress.ip_address(str(ip).split("%")[0])
+    except ValueError:
+        return False
+    return (getattr(a, "ipv4_mapped", None) or a).is_loopback
+
+
+def allowed_host(header):
+    """The Host a browser asked for must be this PC by address or name. A website that points its own domain at
+    127.0.0.1 or a LAN address (DNS rebinding) arrives with that domain here and is refused."""
+    if not header:
+        return True                                   # not a browser (HTTP/1.0 tools); nothing to rebind
+    host = header.strip().lower()
+    if host.startswith("["):                          # [::1]:8750
+        host = host[1:].split("]")[0]
+    elif host.count(":") == 1:
+        host = host.rsplit(":", 1)[0]
+    if host in ("localhost", _HOSTNAME, _HOSTNAME + ".local"):
+        return True
+    return allowed_client(host)                       # an address, and not a public one
+
+
+class _Server(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second program bind a port that is already in use, so two copies of the app
+    # would silently share it. Without it the second bind fails, which is what we want.
+    allow_reuse_address = sys.platform != "win32"
+    daemon_threads = True
+
+    def server_bind(self):
+        if sys.platform == "win32":                   # fail if anyone has the port, and let nobody share ours
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def make_server(host, port, state, settings=None, setup=None, hooks=None):
+    """hooks: optional {"show": callable} run for POST /api/show (a second launch asking this one to come forward)."""
     local_only = host in ("127.0.0.1", "localhost", "::1")
+    hooks = hooks or {}
+    cache = [(None, b"")]                             # one JSON encoding per state change, shared by every client
+
+    def blob(snap):
+        seq, body = cache[0]
+        if seq != snap["seq"]:
+            body = json.dumps(dict(snap, version=__version__, app="mobiCockpit")).encode()
+            cache[0] = (snap["seq"], body)
+        return body
+
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -35,10 +87,13 @@ def make_server(host, port, state, settings=None, setup=None):
 
         def _refuse_public(self):
             """LAN mode has no login, so never answer a client that comes from the public internet."""
-            if local_only or allowed_client(self.client_address[0]):
-                return False
-            self._send(403, "text/plain", b"only local and private-network clients are served")
-            return True
+            if not (local_only or allowed_client(self.client_address[0])):
+                self._send(403, "text/plain", b"only local and private-network clients are served")
+                return True
+            if not allowed_host(self.headers.get("Host")):
+                self._send(403, "text/plain", b"open the dashboard by this PC's address, not through another site's name")
+                return True
+            return False
 
         def _same_origin(self):
             """Reject writes from other websites: a browser always sends Origin on cross-site POSTs."""
@@ -52,10 +107,21 @@ def make_server(host, port, state, settings=None, setup=None):
                 pass
             elif self.path == "/api/setup" and setup is not None:
                 pass
+            elif self.path == "/api/show" and "show" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
+            if self.path != "/api/settings" and not is_loopback(self.client_address[0]):
+                # choosing a folder to read, or raising the window, is for the person at the PC, never a LAN device
+                return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
+            if self.path == "/api/show":
+                try:
+                    hooks["show"]()
+                except Exception:
+                    pass
+                return self._send(200, "application/json", b'{"ok": true}')
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 if not 0 < n <= 1024 * 1024:
@@ -90,7 +156,7 @@ def make_server(host, port, state, settings=None, setup=None):
                 f = STATIC / "labels.json"
                 self._send(200, "application/json", f.read_bytes() if f.exists() else b"{}")
             elif self.path == "/api/state":
-                self._send(200, "application/json", json.dumps(dict(state.snapshot(), version=__version__)).encode())
+                self._send(200, "application/json", blob(state.snapshot()))
             elif self.path == "/events":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -101,13 +167,11 @@ def make_server(host, port, state, settings=None, setup=None):
                     while True:
                         snap = state.wait(seq)
                         seq = snap["seq"]
-                        self.wfile.write(b"data: " + json.dumps(dict(snap, version=__version__)).encode() + b"\n\n")
+                        self.wfile.write(b"data: " + blob(snap) + b"\n\n")
                         self.wfile.flush()
                 except OSError:
                     pass
             else:
                 self._send(404, "text/plain", b"not found")
 
-    srv = ThreadingHTTPServer((host, port), H)
-    srv.daemon_threads = True
-    return srv
+    return _Server((host, port), H)

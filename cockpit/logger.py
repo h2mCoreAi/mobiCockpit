@@ -31,8 +31,11 @@ def _ts(t=None):
 class ChangeLogger:
     def __init__(self, path, labels=None):
         self.path = pathlib.Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.labels = labels or {}
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:                 # an unwritable log folder must not stop the dashboard; _write() stays quiet too
+            pass
+        self.labels = labels if labels is not None else {}
         self.last = {}          # path -> last value written to the log (None = absent)
         self.logged_at = {}     # path -> monotonic time of last line
         self.seen = {}          # path -> (value, since) for settle detection

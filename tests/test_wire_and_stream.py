@@ -93,6 +93,46 @@ def test_offline_status():
     assert not s["connected"] and "no telemetry server" in s["status"], s
 
 
+def test_events_in_one_frame_get_distinct_times():
+    s = State()
+    s.update({"5.1[0].1": 3, "5.1[1].1": 4})                   # two events on the same frame
+    ts = [e["t"] for e in s.snapshot()["events"]]
+    assert len(ts) == 2 and ts[0] < ts[1], ts                  # readers de-duplicate by time
+
+
+def test_logger_uses_labels_that_arrive_later_and_survives_a_bad_folder():
+    import tempfile
+    from cockpit.logger import ChangeLogger
+    with tempfile.TemporaryDirectory() as d:
+        labels = {}                                            # empty at start: the first run fills it afterwards
+        lg = ChangeLogger(pathlib.Path(d) / "t.log", labels)
+        labels["1"] = {"name": "speed", "type": "float"}
+        assert lg._meta("1")[0] == "speed"
+        blocker = pathlib.Path(d) / "file"
+        blocker.write_text("x", encoding="utf-8")
+        bad = ChangeLogger(blocker / "sub" / "t.log")          # the folder cannot be created
+        bad.feed({"connected": True, "status": "streaming", "fields": {"1": 1.0}, "events": []})
+
+
+def test_reader_thread_survives_an_unexpected_error():
+    state, stop = State(), threading.Event()
+    real, calls = client.grpc.insecure_channel, []
+
+    def boom(target):
+        calls.append(target)
+        raise RuntimeError("surprise")
+
+    client.grpc.insecure_channel = boom
+    try:
+        th = threading.Thread(target=client.run, args=("127.0.0.1:2998", state, stop), daemon=True)
+        th.start()
+        time.sleep(0.3)
+        assert th.is_alive() and calls and "telemetry error" in state.snapshot()["status"]
+    finally:
+        stop.set()
+        client.grpc.insecure_channel = real
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

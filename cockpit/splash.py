@@ -18,7 +18,8 @@ WIDTH, HEIGHT, RADIUS = 320, 150, 10
 BG_VOID, ACCENT, TEXT_PRIMARY, TEXT_MUTED = "#04080d", "#6ec8ff", "#e4e9f5", "#8194a6"
 LEFT, RIGHT = "mobi", "Cockpit"
 BY_LEFT, BY_RIGHT = "by ", "TheRealKestryl"
-_SS = 3                                                  # supersampling factor for smooth edges
+MAX_SECONDS = 30                                         # the splash closes by itself after this long
+_SS = 3                                                 # supersampling factor for smooth edges
 FONT = pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf"
 
 
@@ -178,8 +179,8 @@ class Splash:
 
         paint("Starting up...")
         u32.ShowWindow(hwnd, 4)                            # SW_SHOWNOACTIVATE
-        msg, running = w.MSG(), True
-        while running:
+        msg, running, end = w.MSG(), True, time.monotonic() + MAX_SECONDS
+        while running and time.monotonic() < end:          # never sits on top for ever if the app stalls
             while u32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
                 u32.TranslateMessage(ctypes.byref(msg))
                 u32.DispatchMessageW(ctypes.byref(msg))

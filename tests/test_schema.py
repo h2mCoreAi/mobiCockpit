@@ -117,6 +117,7 @@ def test_missing_folder_and_bad_exe():
         good = fake_game(pathlib.Path(d) / "LIVE")
         ok, _ = su.set_game_dir('"%s"' % good)                   # quotes pasted from Explorer are tolerated
         assert ok and wait_for(st, "ok") and labels
+        assert pathlib.Path(su.game_dir) == good                 # the Game.log reader follows this
 
 
 def test_development_labels_used_when_present():

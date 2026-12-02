@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-01, HEAD `1b5e176` (+ Settings panel, splash).
+Last full review: 2026-12-01, HEAD `e411770` (+ code review: fixes and optimisations).
 
 ---
 
@@ -152,16 +152,16 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | File | Job |
 |---|---|
 | `cockpit/wire.py` | Protobuf wire-format decoder to a flat `{"path": value}` map (path = dotted field numbers, `[n]` for repeated). Schema types make floats decode correctly; FLT_MAX/NaN become `None`. Also an encoder for the mock/tests |
-| `cockpit/client.py` | The only gRPC code. Reconnects forever; empty request to `TelemetryStream`. Takes the shared `types` dict |
+| `cockpit/client.py` | The only gRPC code. Reconnects forever; empty request to `TelemetryStream`. Takes the shared `types` dict. Catches every exception (a bad frame is skipped, anything else retries in 2 s) so the thread never dies |
 | `cockpit/state.py` | Thread-safe latest frame, fps, status, deque of game **events** (field 5 is transient), `game` (Game.log tracker output) and `setup` (schema status). `set_*` bump `seq` |
-| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/api/state`, `/events` (SSE), `GET/POST /api/settings`, `POST /api/setup`. Refuses public-internet clients in LAN mode; same-origin check on POSTs |
+| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `POST /api/setup` and `POST /api/show` (both **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
-| `cockpit/gamelog.py` | `LogTail` (open-read-close polling), `parse_line`, `GameTracker` (missions, loadout, zone, session summary), `run()` thread; writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
+| `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
-| `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap |
-| `cockpit/runner.py` | Shared startup for browser mode and window mode; `lan_urls()` (router-facing address) |
-| `cockpit/app.py` | Native window host: WebView2 check, window, tray menu (Show/hide, Always on top, Open in browser, Tablet access, Quit), browser fallback, `--selftest` |
-| `cockpit/__main__.py` | `python -m cockpit`: browser-only mode |
+| `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap; a damaged file is kept as `settings.json.bad` |
+| `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` (saved window geometry made safe), `default_log_dir()`, `lan_urls()` (router-facing address) |
+| `cockpit/app.py` | Native window host: splash, single-instance check (second launch shows the first and exits), port-in-use message, WebView2 check, window (geometry via `clean_window`, saved 0.5 s after the last move), tray menu (Show/hide, Always on top, Open in browser, Tablet access, Quit), browser fallback, `--selftest` |
+| `cockpit/__main__.py` | `python -m cockpit`: browser-only mode; exits with a message if a copy already serves the port or the port is taken |
 | `cockpit/__init__.py` | Holds `__version__` (shown in the page header, window title, tray tooltip; `version` key in `/api/state` and `/events`) |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`) |
 | `cockpit/splash.py` | Startup splash, same look as mobiOverlay/mobiThrottle (320x150, two-tone Orbitron "mobiCockpit", "by TheRealKestryl", status line). Pillow-drawn, shown in a layered Win32 window via ctypes (no Qt), DPI-aware; shown first in `app.py`, closed when the page loads |
@@ -236,6 +236,9 @@ functions. Two views share all data code:
   ship as `layout-foot` / `layout-ship:<class_name>` through `/api/settings`; `defaults()` holds the
   default positions; Edit layout, Export/Import, opacity slider (`o` per card).
 - Header wordmark: Orbitron Bold, "mobi" white + "Cockpit" ice-blue (`#6ec8ff`), same as the splash.
+- Drawing rules: `onState()` runs for every frame (~17/s). The classic board is drawn only while it is the view on
+  screen (`classicShown()`), nothing is drawn while the page is hidden, and tiles/cards only touch the DOM when a
+  value changed (`setTile`, `chipSet`, `dataset.k` keys). Logging, alerts and alarms always run. Keep it that way.
 - Settings dialog (`#setdlg`, header Settings button): game folder via `/api/setup`, sound, version; no LAN control on purpose.
 - Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
   (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts
@@ -284,11 +287,22 @@ functions. Two views share all data code:
 - Windows Firewall prompts the first time a process binds all interfaces; tests avoid it.
 - PyInstaller + pywebview needs all three `webview\lib\runtimes\win-*` folders; `build.ps1` verifies.
 - A windowed exe shows an error dialog on a crash and then hangs: stop it by its port.
+- **Windows lets two programs share a port** when the socket is opened the usual way (`SO_REUSEADDR`): two copies of
+  the app once served 8750 together without any error. `web._Server` binds exclusively; do not replace it with a
+  plain `ThreadingHTTPServer`.
+- **`x or {}` on a shared dict** silently makes a private copy when the dict is still empty (the logger lost the
+  field names on a first run this way). Use `x if x is not None else {}` for dicts that are filled later.
+- A minimised window reports position -32000 and a tiny size; saving that made the next start open off-screen.
+  `runner.clean_window` and the `moved`/`resized` guards in `app.py` handle it.
+- `--selftest` toggles LAN by rebinding to 127.0.0.2 for a few seconds: a second test instance started in that
+  window sees a free 127.0.0.1 port. Start the second one later (about 15 s in).
+- Mutating a dict while looping over it (`GameTracker._finish` inside `_clear_active`) only fails once more than
+  `KEEP_FINISHED` contracts are finished: such bugs need a test with realistic volume.
 - Seat names in telemetry are internal item names (`AEGS_Gladius_SCItem_Seat_Pilot`): show the crew
   role, not the seat.
 - The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing
   address is shown now.
-- Tests start servers on ports 8761-8766; keep them unique when adding tests.
+- Tests start servers on ports 8761-8771; keep them unique when adding tests.
 
 ## 12. Owner preferences
 

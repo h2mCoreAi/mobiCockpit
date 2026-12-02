@@ -28,8 +28,13 @@ class Settings:
             d = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(d, dict):
                 self.data = {k: v for k, v in d.items() if ALLOWED.match(k)}
-        except (OSError, ValueError):
+        except OSError:
             pass
+        except ValueError:                      # damaged file: keep a copy, the next save would overwrite it
+            try:
+                os.replace(self.path, self.path.with_suffix(".json.bad"))
+            except OSError:
+                pass
 
     def get(self):
         with self.lock:
