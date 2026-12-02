@@ -9,7 +9,7 @@ import pathlib
 import re
 import threading
 
-ALLOWED = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported)$")
+ALLOWED = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported|game_dir)$")
 MAX_BYTES = 1024 * 1024
 
 

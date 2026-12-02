@@ -126,6 +126,18 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   state is now tracked at runtime (`hidden` no longer saved) and `--selftest` checks close -> toggle
   shows it again. Still open in M6: nothing in the plan except the owner's go-ahead for M7.
 
+- **M7 built (2026-12-01), uncommitted:** `cockpit/schema.py` (extraction moved out of
+  `tools/extract_schema.py`, which is now a thin wrapper; `Setup` manager), per-user labels in
+  `%APPDATA%\mobiCockpit\labels.json` (+ `labels.meta.json` fingerprint), first-run/after-patch
+  extraction in the background (took 0.2 s on the real exe; result identical to the dev `labels.json`, 176
+  fields), setup banner in the page with a game-folder box (`POST /api/setup`) when no folder is found,
+  page reloads itself when labels become ready, `tools/build.ps1` (one-folder PyInstaller build to
+  `dist/mobiCockpit`, 51.1 MB, fails if labels/logs/settings are inside). 5 new tests in
+  `tests/test_schema.py` (synthetic exe). The packaged exe with an empty data folder extracted, connected
+  to the live game and showed missions/loadout on :8751; stopped, nothing left running. **Not done:** the
+  smoke test on a clean Windows user without Python (owner), the banner's look in the browser (not viewed),
+  a patch happening while running (extraction is covered by a test, the live reload only by reasoning).
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location

@@ -24,6 +24,13 @@ class State:
         self.events = deque(maxlen=100)       # {"t": epoch seconds, "type": enum int}
         self._prev_events = ()
         self.game = {}                        # Game.log tracker output (cockpit/gamelog.py)
+        self.setup = {}                       # first-run / schema status (cockpit/schema.py)
+
+    def set_setup(self, setup):
+        with self.cond:
+            self.setup = setup
+            self.seq += 1
+            self.cond.notify_all()
 
     def set_game(self, game):
         with self.cond:
@@ -58,7 +65,7 @@ class State:
         with self.cond:
             return {"seq": self.seq, "connected": self.connected,
                     "status": self.status, "fps": round(self.fps, 1),
-                    "fields": dict(self.frame), "events": list(self.events), "game": self.game}
+                    "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup}
 
     def wait(self, last_seq, timeout=15):
         with self.cond:

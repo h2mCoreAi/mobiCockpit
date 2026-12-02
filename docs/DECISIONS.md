@@ -89,3 +89,14 @@ D3: native window = pywebview (WebView2) + pystray, packaged with PyInstaller on
 D4: don't ship `labels.json`; extract from the player's own exe on first run and after patches.
 D5: layouts move from browser localStorage to a settings file via `/api/settings`, with a
 one-time import of existing layouts.
+
+## 2026-12-01: Standalone build: each player generates their own labels.json (D4)
+The package ships no CIG-derived data (no `labels.json`, no `schema_dump.json`). On first start, and when
+the game build changes (fingerprint = `build_manifest.id` version + exe size + mtime), the app reads the
+player's own `StarCitizen.exe` **on disk, read-only, in chunks** (same code as the dev tool, now
+`cockpit/schema.py`) and writes `labels.json` + `labels.meta.json` to `%APPDATA%\mobiCockpit`. The
+game folder comes from `--game-dir`, the saved `game_dir` setting, then the folder of the Game.log found in
+common install paths (D2); if none works the page asks for it (`POST /api/setup`, validated to contain
+`Bin64\StarCitizen.exe`). Reading `build_manifest.id` (small, read-only) is now an allowed game file too.
+`tools/build.ps1` fails the build if labels, logs or settings end up in `dist/`. In the source tree,
+`cockpit/static/labels.json` is still used as development labels when no per-user copy exists.

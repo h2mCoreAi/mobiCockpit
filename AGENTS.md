@@ -50,6 +50,7 @@ alerts, an activity log and a persistent change log file.
 .venv\Scripts\python -m cockpit                  # real game on 127.0.0.1:2942, UI on :8750
 .venv\Scripts\python -m cockpit --mock           # fake telemetry, no game needed
 .venv\Scripts\python tests\test_wire_and_stream.py   # all tests (plain asserts, no framework)
+powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (needs requirements-window.txt)
 .venv\Scripts\python tools\extract_schema.py "C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\Bin64\StarCitizen.exe"
 ```
 
@@ -71,6 +72,7 @@ game gRPC :2942 --client.py--> wire.py (schema-less decode) --> State --+--> web
 | `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` page, `/labels.json`, `/api/state`, `/events` (SSE). |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup). |
 | `cockpit/gamelog.py` | Read-only `Game.log` tail (open-read-close), line parser, mission tracker -> `State.game`; writes `logs/missions.log`, `logs/unknown_events.log`. Args `--game-log`, `--no-gamelog`. Test: `tests/test_gamelog.py`. |
+| `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` on disk (read-only) + first-run `Setup`: per-user `labels.json` in `%APPDATA%\mobiCockpit`, refreshed when the game build changes. `tools/extract_schema.py` is a wrapper. Test: `tests/test_schema.py`. |
 | `cockpit/settings.py` | Layouts/pins/labels/sound in `settings.json` (`%APPDATA%\mobiCockpit`), served at `/api/settings`; index.html falls back to localStorage without it. Test: `tests/test_settings.py`. |
 | `cockpit/runner.py`, `cockpit/app.py` | Shared startup; `app.py` is the native window host (pywebview + tray, `python -m cockpit.app`, needs `requirements-window.txt`). |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game. |

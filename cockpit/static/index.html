@@ -100,6 +100,9 @@
   .sw.completed { color:var(--green); } .sw.failed { color:var(--red); } .sw.abandoned { color:var(--amber); } .sw.cleared_by_logout { color:var(--dim); } .sw.ended_unverified { color:var(--amber); }
   #loadbody { display:grid; grid-template-columns:max-content 1fr; gap:3px 14px; font-size:13px; } #loadbody .lp { color:var(--dim); text-transform:uppercase; letter-spacing:.1em; font-size:11px; padding-top:2px; }
   #loadbody .none { color:#2c4152; } #loadnote { color:var(--dim); font-size:11px; margin-top:6px; }
+  #setup { margin:8px 16px; padding:8px 12px; border:1px solid var(--amber); border-radius:8px; color:var(--amber); background:#ffb54a12; font-size:13px; }
+  #setup input { background:#060c12; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:3px 8px; font:inherit; margin:0 6px; }
+  #setup.err { border-color:var(--red); color:var(--red); background:#ff5c5c18; }
   .msh { color:var(--dim); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin:6px 0 2px; }
   .panel.drag { z-index:50; box-shadow:0 8px 30px #000a, 0 0 0 1px var(--cyan); opacity:.95; }
   .lt { flex:1 1 70px; text-align:center; padding:6px 4px; border-radius:5px; border:1px solid var(--line); font-size:12px; letter-spacing:.14em; color:#2c4152; background:#060c12; }
@@ -200,6 +203,9 @@
   </span>
 </header>
 <div id="banner"></div>
+<div id="setup" style="display:none"><span id="setupmsg"></span>
+  <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
+  <span id="setupnote" style="color:var(--dim)"></span></div>
 
 <div id="frame"><div id="board">
   <div class="panel ship" id="p-warn"><h3>Status lights</h3><div id="warn"></div></div>
@@ -698,7 +704,24 @@ function checkAlerts() {
   if (!list.length && document.body.classList.contains("editing")) { b.innerHTML = ""; b.append(el("div", "al ok", "Alerts appear here")); }
 }
 
+let setupWas = null;
+function updateSetup(su) {
+  const box = $("setup"); su = su || {};
+  const st = su.state || "ok", bad = st === "missing" || st === "error";
+  if (setupWas && setupWas !== "ok" && st === "ok") { location.reload(); return; }      // labels are ready: reload with them
+  setupWas = st;
+  box.style.display = st === "ok" || !su.state ? "none" : "block"; box.classList.toggle("err", st === "error");
+  if (box.style.display === "none") return;
+  $("setupmsg").textContent = su.message || "";
+  $("setupform").style.display = bad ? "" : "none";
+}
+$("setupgo").onclick = async () => {
+  $("setupnote").textContent = "";
+  const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setupdir").value }) });
+  if (!r.ok) $("setupnote").textContent = await r.text();
+};
 function onState(s) {
+  updateSetup(s.setup);
   fields = s.fields;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
   $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;

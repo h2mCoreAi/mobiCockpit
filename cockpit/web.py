@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 STATIC = pathlib.Path(__file__).with_name("static")
 
 
-def make_server(host, port, state, settings=None):
+def make_server(host, port, state, settings=None, setup=None):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -25,7 +25,11 @@ def make_server(host, port, state, settings=None):
             return o is None or urlparse(o).netloc == self.headers.get("Host")
 
         def do_POST(self):
-            if self.path != "/api/settings" or settings is None:
+            if self.path == "/api/settings" and settings is not None:
+                pass
+            elif self.path == "/api/setup" and setup is not None:
+                pass
+            else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
@@ -34,6 +38,15 @@ def make_server(host, port, state, settings=None):
                 if not 0 < n <= 1024 * 1024:
                     raise ValueError("bad length")
                 changes = json.loads(self.rfile.read(n))
+                if self.path == "/api/setup":
+                    if not isinstance(changes, dict) or not isinstance(changes.get("game_dir"), str):
+                        raise ValueError("expected {\"game_dir\": \"...\"}")
+                    ok, msg = setup.set_game_dir(changes["game_dir"])
+                    if not ok:
+                        raise ValueError(msg)
+                    if settings is not None:
+                        settings.update({"game_dir": msg})
+                    return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
                 self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
@@ -44,6 +57,8 @@ def make_server(host, port, state, settings=None):
             elif self.path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())
             elif self.path == "/labels.json":
+                if setup is not None:                      # the player's own labels (user data folder), live
+                    return self._send(200, "application/json", json.dumps(setup.labels).encode())
                 f = STATIC / "labels.json"
                 self._send(200, "application/json", f.read_bytes() if f.exists() else b"{}")
             elif self.path == "/api/state":
