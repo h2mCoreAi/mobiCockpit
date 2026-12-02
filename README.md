@@ -124,5 +124,5 @@ lines the parser did not recognise (the early warning after a patch).
 
 ## License
 
-[MIT](LICENSE), copyright TheRealKestryl. The bundled Orbitron font is under the SIL Open Font License 1.1
-(`cockpit/assets/fonts/LICENSE.txt`).
+[MIT](LICENSE), copyright TheRealKestryl. Third-party parts (the Orbitron font, SIL OFL 1.1) are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

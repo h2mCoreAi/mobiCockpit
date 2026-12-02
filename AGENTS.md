@@ -337,5 +337,5 @@ functions. Two views share all data code:
 | Game.log formats and findings | `docs/GAMELOG.md` |
 | Early Game.log feature brainstorm (historical) | `docs/NEXT_VERSION_OUTLINE.md` |
 | End-user usage | `README.md`, `tools/START-HERE.txt` (ships in the package) |
-| Release history, license | `CHANGELOG.md`, `LICENSE` |
+| Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | Short pointer for Claude Code sessions | `CLAUDE.md` |
