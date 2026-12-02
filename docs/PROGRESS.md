@@ -43,6 +43,13 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
 - The manufacturer colors are approximate: hue names came from a list the owner supplied
   (source unknown), hex values are our picks. Grey's Market has no entry (prefix unknown).
 
+## Build plan status
+
+- **M0 done (2026-12-01):** local `git init` (branch `main`), first commit `cbf1f7b`, clean
+  status, no remote, nothing pushed. Repo-local git identity is a placeholder
+  (`mobiCockpit <mobicockpit@localhost>`); change it if you want your own name on commits.
+- M1 (Game.log reader) is next; needs the fixture shown to the owner before saving.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
