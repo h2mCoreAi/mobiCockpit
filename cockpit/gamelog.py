@@ -34,6 +34,10 @@ _EM = re.compile(r"<EM\d+>(.*?)</EM\d+>", re.S)
 _REP = re.compile(r"\[(\d+ Rep)\]")
 _FLAG = re.compile(r"\[(BP)\]")
 _MODE = re.compile(r"Requesting game mode \S*/(\w+)")
+_NICK = re.compile(r'nickname="([^"]*)"')
+_ATTACH = re.compile(r"<AttachmentReceived> Player\[([^\]]*)\] Attachment\[([^,\]]*), ([^,\]]*), (\d+)\] "
+                     r"Status\[(\w+)\] Port\[([^\]]*)\]")
+_STORE = re.compile(r"<StoreItem> Request\[\d+\] store '[^']*' \[(\d+)\] by '([^']*)'")
 _LOAD = re.compile(r"Loading GameModeRecord='(\w+)'")
 _RULES =re.compile(r'<Channel Connection Complete> .*?gamerules="(\w+)"')
 
@@ -42,7 +46,19 @@ _QUIET = ("UpdateNotificationItem", "CMissionLogEntry", "CommsNotifications", "S
           "CObjectiveMarkerComponent", "GenerateLocationProperty", "AddToPlayerDataBank", "ATC_Reset",
           "Subsumption", "SHUDEvent_OnNotification", "CContractGenerator", "CLocalMissionPhaseMarker",
           "SpawnCommsEntity", "LocalPlayerNotifications", "Comms Bindings", "CSCPlayerMissionLog", "CSCItem", "ObjectiveUpserted", "MissionEnded", "EndMission", "PlayerLeft")
+# loadout: ports that hold one item at a time, ports worth showing, and the burst size that means "full respawn"
+_SINGLE = re.compile(r"^(Armor_|backpack$|wep_|utility_attach|medPen_attach|oxyPen_attach|grenade_attach|Body_ItemPort$)")
+_SHOW = re.compile(r"^(Armor_|backpack$|wep_|utility_attach|medPen_attach|oxyPen_attach|grenade_attach)")
+_ORDER = ("Armor_Helmet", "Armor_Torso", "Armor_Arms", "Armor_Legs", "Armor_Undersuit", "backpack", "wep_sidearm", "wep_")
+RESYNC_MIN = 15
 KNOWN_END = {"Complete": "completed", "Fail": "failed", "Abandon": "abandoned"}
+
+
+def _order(port):
+    for i, p in enumerate(_ORDER):
+        if port.startswith(p):
+            return i
+    return len(_ORDER)
 
 
 def _epoch(ts):
@@ -133,8 +149,17 @@ def parse_line(entry):
     if tag == "Channel Connection Complete":
         mm = _RULES.search(entry)
         if mm and 'hostType="Replicant"' in entry:
-            return {"kind": "menu" if mm.group(1) == "SC_Frontend" else "game", "t": t}
+            nick = _NICK.search(entry)
+            return {"kind": "menu" if mm.group(1) == "SC_Frontend" else "game", "t": t,
+                    "player": nick.group(1) if nick else None}
         return None
+    if tag == "AttachmentReceived":
+        mm = _ATTACH.search(entry)
+        return {"kind": "attach", "t": t, "player": mm.group(1), "cls": mm.group(3), "id": mm.group(4),
+                "status": mm.group(5), "port": mm.group(6)} if mm else None
+    if tag == "StoreItem":
+        mm = _STORE.search(entry)
+        return {"kind": "store", "t": t, "id": mm.group(1), "player": mm.group(2)} if mm else None
     if tag == "SHUDEvent_OnNotification":
         mm = _NOTIF.search(entry)
         if not mm:
@@ -189,6 +214,10 @@ class GameTracker:
         self.finished = deque(maxlen=KEEP_FINISHED)   # mission ids, oldest first
         self.session = None                           # "menu" | "game" | None
         self.feed = deque(maxlen=50)                  # mission start/end lines for the Activity card
+        self.player = None                            # local nickname, only used to filter; never published
+        self.items = {}                               # entity id -> {"port", "cls"}: what the player has attached
+        self._grp = {"t": None, "items": {}}          # attachments arriving in the same instant
+        self._resynced = False
 
     def _get(self, mid, t):
         m = self.missions.get(mid)
@@ -216,18 +245,24 @@ class GameTracker:
     def handle(self, ev, hist=False):
         k, t, out = ev["kind"], ev.get("t"), []
         mid = ev.get("mission_id")
-        if k == "log_started":
+        if ev.get("player"):
+            self.player = ev["player"] if k in ("menu", "game") else self.player
+        if k == "log_started" or k == "log_reset":
             self._clear_active(t)
             self.session = None
-        elif k == "log_reset":
-            self._clear_active(t)
-            self.session = None
+            self.items.clear()
         elif k == "menu":
             if self.session != "menu":
                 self._clear_active(t)
+                self.items.clear()                    # loadout is rebuilt by the burst on the next spawn
             self.session = "menu"
         elif k == "game":
             self.session = "game"
+        elif k == "attach":
+            self._attach(ev)
+        elif k == "store":
+            if not self.player or ev["player"] == self.player:
+                self.items.pop(ev["id"], None)
         elif k == "accepted":
             m = self.missions.get(mid)
             new = m is None
@@ -280,6 +315,29 @@ class GameTracker:
             out.append(("unknown", t, "UNKNOWN TAG %s | %s" % (ev["tag"], ev["raw"])))
         return out
 
+    def _attach(self, ev):
+        """Persistent attachments are the truth; 'local' ones are provisional placeholders."""
+        if ev["status"] != "persistent" or (self.player and ev["player"] != self.player):
+            return
+        g = self._grp
+        if g["t"] is None or abs(ev["t"] - g["t"]) > 1.0:
+            g["items"], self._resynced = {}, False
+        g["t"] = ev["t"]
+        item = {"port": ev["port"], "cls": ev["cls"]}
+        g["items"][ev["id"]] = item
+        if _SINGLE.match(ev["port"]):                 # one item per port: the newest replaces the old
+            for i in [i for i, v in self.items.items() if v["port"] == ev["port"]]:
+                del self.items[i]
+        self.items[ev["id"]] = item
+        if len(g["items"]) >= RESYNC_MIN and not self._resynced:
+            self._resynced = True                     # a full spawn burst: drop anything it did not list
+            self.items = dict(g["items"])
+
+    def loadout(self):
+        rows = [dict(v, id=i) for i, v in self.items.items() if _SHOW.match(v["port"])]
+        rows.sort(key=lambda r: (_order(r["port"]), r["port"]))
+        return rows
+
     def snapshot(self):
         def view(m):
             d = {k: v for k, v in m.items() if k != "objectives"}
@@ -289,7 +347,7 @@ class GameTracker:
                         key=lambda m: m["accepted_at"] or 0)
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
-                "feed": list(self.feed)}
+                "feed": list(self.feed), "loadout": self.loadout()}
 
 
 # ------------------------------------------------------------- file logs

@@ -98,6 +98,8 @@
   .ms .ob.done { text-decoration:line-through; opacity:.6; }
   .ms.fin { display:flex; gap:10px; padding:2px 0; font-size:13px; color:var(--dim); } .ms.fin .sw { flex:none; width:11em; text-transform:uppercase; letter-spacing:.08em; font-size:12px; }
   .sw.completed { color:var(--green); } .sw.failed { color:var(--red); } .sw.abandoned { color:var(--amber); } .sw.cleared_by_logout { color:var(--dim); } .sw.ended_unverified { color:var(--amber); }
+  #loadbody { display:grid; grid-template-columns:max-content 1fr; gap:3px 14px; font-size:13px; } #loadbody .lp { color:var(--dim); text-transform:uppercase; letter-spacing:.1em; font-size:11px; padding-top:2px; }
+  #loadbody .none { color:#2c4152; } #loadnote { color:var(--dim); font-size:11px; margin-top:6px; }
   .msh { color:var(--dim); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin:6px 0 2px; }
   .panel.drag { z-index:50; box-shadow:0 8px 30px #000a, 0 0 0 1px var(--cyan); opacity:.95; }
   .lt { flex:1 1 70px; text-align:center; padding:6px 4px; border-radius:5px; border:1px solid var(--line); font-size:12px; letter-spacing:.14em; color:#2c4152; background:#060c12; }
@@ -225,6 +227,7 @@
   <div class="panel foot" id="p-env"><h3>Environment</h3><div id="env"></div></div>
   <div class="panel foot" id="p-wallet"><h3>Wallet</h3><div id="wallet"></div></div>
   <div class="panel" id="p-missions"><h3>Missions</h3><div id="missionbody"></div></div>
+  <div class="panel foot" id="p-loadout"><h3>Loadout</h3><div id="loadbody"></div><div id="loadnote">Raw item class names from Game.log, shown tidied.</div></div>
   <div class="panel" id="p-alerts"><h3>Alerts</h3><div id="alertbody"></div></div>
   <div class="panel" id="p-log"><h3>Activity</h3><div id="logbody"></div></div>
 </div></div>
@@ -571,6 +574,21 @@ function updateMissions(g) {
   }
 }
 
+// ---------- loadout (from Game.log attachments; item names are raw class names, only tidied)
+const LSLOTS = [["Armor_Helmet", "Helmet"], ["Armor_Torso", "Torso"], ["Armor_Arms", "Arms"], ["Armor_Legs", "Legs"], ["Armor_Undersuit", "Undersuit"], ["backpack", "Backpack"], ["wep_sidearm", "Sidearm"]];
+const LOTHER = [[/^wep_stocked_(\d+)$/, "Weapon "], [/^utility_attach_(\d+)$/, "Utility "], [/^grenade_attach_(\d+)$/, "Grenade "], [/^medPen_attach_(\d+)$/, "Med pen "], [/^oxyPen_attach_(\d+)$/, "Oxy pen "]];
+let loadKey = "";
+function updateLoadout(g) {
+  const lo = (g && g.loadout) || [], key = JSON.stringify(lo);
+  if (key === loadKey) return; loadKey = key;
+  const b = $("loadbody"); b.innerHTML = "";
+  if (!lo.length) { b.append(el("div", "empty", "No loadout data yet")); return; }
+  const by = {}; for (const r of lo) by[r.port] = r.cls;
+  const row = (l, c) => { b.append(el("div", "lp", l), el("div", c ? "" : "none", c ? c.replace(/_/g, " ") : "none")); };
+  for (const [p, l] of LSLOTS) row(l, by[p]);
+  for (const r of lo) for (const [re, l] of LOTHER) { const m = re.exec(r.port); if (m) row(l + m[1], r.cls); }
+}
+
 // ---------- alerts (vitals + ship warnings), optional sound
 // Sound is on by default. Browsers only allow audio after one click/keypress on the page, so the
 // button says so until the first interaction unlocks it.
@@ -650,7 +668,7 @@ function onState(s) {
   $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;
   for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   updateShip(); setMode(); applyManufacturer(); updatePilot(); updateFoot(); updateTiles();
-  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); renderLog();
+  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); updateLoadout(s.game); checkAlerts(); checkVitals(); renderLog();
   const now = Date.now();
   if (now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
@@ -674,7 +692,7 @@ function defaults(m, W) {
     return {
       "p-ring": { x: 0, y: 0, w: a, h: 240 }, "p-heart": { x: a + G, y: 0, w: b, h: 240 },
       "p-env": { x: 0, y: 250, w: a, h: 180 }, "p-wallet": { x: a + G, y: 250, w: b, h: 180 },
-      "p-alerts": { x: 0, y: 0, w: a, h: 240 }, "p-missions": { x: 0, y: 440, w: a, h: 260 },
+      "p-alerts": { x: 0, y: 0, w: a, h: 240 }, "p-missions": { x: 0, y: 440, w: a, h: 260 }, "p-loadout": { x: 0, y: 710, w: snap(W), h: 280 },
       "p-log": { x: a + G, y: 440, w: b, h: 260 } };
   }
   return {

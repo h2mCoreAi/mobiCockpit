@@ -65,6 +65,18 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   mission: no console errors; instance stopped. Not checked: against the owner's real running game, and
   the ship-view placement (only the on-foot layout was viewed). A browser refresh is enough, no restart.
 
+- **M3 built (2026-12-01), uncommitted, fixture awaiting owner OK:** loadout from `AttachmentReceived`
+  and `StoreItem`. Live-confirmed with the owner: a swap logs `EquipItem`, then a `Status[local]`
+  placeholder, then `Status[persistent]` for the real item (a new persistent item on a port replaces the
+  old one, no detach line); taking a piece off logs `StoreItem` (names the item, not the port, so it is
+  removed by entity id); a respawn re-sends the whole loadout as one burst of persistent attachments
+  (a burst of 15+ in the same second replaces the loadout). Local player only (nickname from the
+  Channel line; never published). Cleared on menu/new log. `p-loadout` card in the on-foot layout shows
+  armor slots (missing = "none"), weapons, grenades, pens, utility, as tidied raw class names.
+  Tests: 4 new in `test_gamelog.py` + `tests/fixtures/gamelog_loadout.log` (scrubbed). Real log on
+  :8751 gave the correct current loadout; instance stopped. Not verified: taking off *shoulders*
+  separately from arms (the log showed one arms item), non-armor swaps beyond what the owner did.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location

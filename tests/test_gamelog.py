@@ -172,6 +172,65 @@ def test_replay_marked_historical_and_state():
         txt = (pathlib.Path(d) / "missions.log").read_text(encoding="utf-8")
         assert "ACCEPTED bbbbbbbb" in txt and "END " not in txt, txt     # replayed history is not re-logged
 
+LOAD = pathlib.Path(__file__).parent / "fixtures" / "gamelog_loadout.log"
+
+
+def replay_to(path, stop_after):
+    """Replay entries until the first one containing stop_after (inclusive); returns the tracker."""
+    tr = GameTracker()
+    for e in LogTail(path).poll()[0]:
+        ev = parse_line(e)
+        if ev:
+            tr.handle(ev)
+        if stop_after in e:
+            break
+    return tr
+
+
+def worn(tr):
+    return {r["port"]: r["cls"] for r in tr.loadout()}
+
+
+def test_loadout_login_burst():
+    tr = replay_to(LOAD, "T00:48:03.642Z> [Notice] <AttachmentReceived> Player[TestPilot] Attachment[PersonalMobiGlas")
+    w = worn(tr)
+    assert w["Armor_Undersuit"] == "rsi_odyssey_undersuit_01_01_01" and w["Armor_Helmet"] == "rsi_odyssey_undersuit_helmet_01_01_01"
+    assert w["wep_sidearm"] == "klwe_pistol_energy_01"
+    assert not any(p.startswith(("Head", "Hair", "mobiglas", "Eye")) for p in w), w      # cosmetics are hidden
+    assert tr.player == "TestPilot"
+
+
+def test_loadout_swap_replaces_and_ignores_local():
+    tr = replay_to(LOAD, "Status[local] Port[Armor_Helmet]")           # provisional placeholder only
+    assert worn(tr)["Armor_Helmet"] == "rsi_odyssey_undersuit_helmet_01_01_01", worn(tr)
+    tr = replay_to(LOAD, "cds_combat_light_helmet_02_02_01, 200000")
+    assert worn(tr)["Armor_Helmet"] == "cds_combat_light_helmet_02_02_01", worn(tr)
+    tr = replay_to(LOAD, "rrs_specialist_heavy_helmet_02_01_01, 200000")
+    assert worn(tr)["Armor_Helmet"] == "rrs_specialist_heavy_helmet_02_01_01"
+    assert len([r for r in tr.loadout() if r["port"] == "Armor_Helmet"]) == 1
+
+
+def test_loadout_respawn_burst_resyncs_and_store_removes():
+    tr = replay_to(LOAD, "<StoreItem>")
+    w = worn(tr)
+    assert w["Armor_Torso"].startswith("rrs_specialist_heavy_core") and "Armor_Arms" not in w, w   # arms were stored
+    assert w["Armor_Legs"].startswith("rrs_specialist_heavy_legs") and w["backpack"].startswith("rrs_combat_heavy_backpack")
+    assert w["Armor_Undersuit"] == "hdtc_undersuit_01_01_03", w      # respawn burst replaced the login undersuit
+    tr = replay_to(LOAD, "PU_Head_Eyes_White_CharacterCustomizer, 2000000000")          # stop inside the respawn burst, before the store
+    assert "Armor_Arms" in worn(tr)
+
+
+def test_loadout_ignores_other_players_and_clears_on_menu():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    tr.handle({"kind": "attach", "t": 2.0, "player": "Someone", "cls": "x_helmet", "id": "1", "status": "persistent", "port": "Armor_Helmet"})
+    assert not tr.loadout()
+    tr.handle({"kind": "attach", "t": 3.0, "player": "Me", "cls": "my_helmet", "id": "2", "status": "persistent", "port": "Armor_Helmet"})
+    assert worn(tr) == {"Armor_Helmet": "my_helmet"}
+    tr.handle({"kind": "menu", "t": 4.0})
+    assert not tr.loadout()
+    assert "Me" not in repr(tr.snapshot()), "the player name must never be published"
+
 
 def test_missing_file_status():
     state, stop = State(), threading.Event()
