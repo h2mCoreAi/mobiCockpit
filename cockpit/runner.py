@@ -1,6 +1,7 @@
 """Shared startup: used by `python -m cockpit` (browser) and `python -m cockpit.app` (native window)."""
 import argparse
 import pathlib
+import socket
 import threading
 
 from . import client, gamelog, logger, mock
@@ -25,6 +26,18 @@ def make_parser(prog="mobicockpit"):
     ap.add_argument("--game-dir", help="Star Citizen LIVE folder (the one with Bin64); default: saved setting, then common paths")
     ap.add_argument("--no-gamelog", action="store_true", help="do not read Game.log (no missions)")
     return ap
+
+
+def lan_urls(port):
+    """This PC's private addresses, as URLs a tablet on the same network can open."""
+    ips = set()
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if ip.startswith(("192.168.", "10.")) or (ip.startswith("172.") and 16 <= int(ip.split(".")[1]) <= 31):
+                ips.add(ip)
+    except (OSError, ValueError):
+        pass
+    return ["http://%s:%d/" % (ip, port) for ip in sorted(ips)]
 
 
 def start(a):
@@ -52,9 +65,10 @@ def start(a):
     if not a.no_gamelog:
         threading.Thread(target=gamelog.run, args=(game_log, state, stop, None if a.no_log else a.log_dir),
                          daemon=True).start()
-    host = "0.0.0.0" if a.lan else "127.0.0.1"
-    srv = make_server(host, a.port, state, settings, setup)
-    print("Dashboard: http://%s:%d  (telemetry: %s%s)" % (
-        "<this-pc-ip>" if a.lan else "127.0.0.1", a.port, target, ", MOCK" if a.mock else ""))
+    lan = bool(a.lan or settings.get().get("lan"))
+    srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup)
+    print("Dashboard: http://127.0.0.1:%d  (telemetry: %s%s)" % (a.port, target, ", MOCK" if a.mock else ""))
+    if lan:
+        print("LAN access ON (no login; private networks only): " + (", ".join(lan_urls(a.port)) or "no private address found"))
     print("Log file: %s" % (log_path or "off (--no-log)"))
-    return srv, stop, {"state": state, "target": target, "log_path": log_path}
+    return srv, stop, {"state": state, "target": target, "log_path": log_path, "settings": settings, "setup": setup, "lan": lan}

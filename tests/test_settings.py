@@ -10,7 +10,7 @@ import urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cockpit.settings import Settings  # noqa: E402
 from cockpit.state import State  # noqa: E402
-from cockpit.web import make_server  # noqa: E402
+from cockpit.web import allowed_client, make_server  # noqa: E402
 
 
 def test_store_roundtrip_and_delete():
@@ -39,6 +39,26 @@ def test_rejects_bad_keys_and_shapes():
             raise AssertionError("size cap")
         except ValueError:
             pass
+
+
+def test_app_only_keys_cannot_be_set_by_the_page():
+    with tempfile.TemporaryDirectory() as d:
+        s = Settings(d)
+        for k in ("lan", "game_dir"):
+            try:
+                s.update({k: True})
+                raise AssertionError("page could set " + k)
+            except ValueError:
+                pass
+        s.update({"lan": True, "game_dir": "C:/x"}, trusted=True)          # the app itself (tray menu, setup form)
+        assert Settings(d).get() == {"lan": True, "game_dir": "C:/x"}
+
+
+def test_only_non_public_clients_are_served():
+    for ip in ("127.0.0.1", "192.168.1.20", "10.0.0.5", "172.16.4.4", "169.254.1.1", "100.100.1.1", "::1", "::ffff:192.168.1.9"):
+        assert allowed_client(ip), ip
+    for ip in ("8.8.8.8", "93.184.216.34", "2606:4700::1111", "::ffff:8.8.8.8", "not-an-ip", ""):
+        assert not allowed_client(ip), ip
 
 
 def test_corrupt_file_ignored():

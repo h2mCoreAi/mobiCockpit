@@ -138,6 +138,22 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   smoke test on a clean Windows user without Python (owner), the banner's look in the browser (not viewed),
   a patch happening while running (extraction is covered by a test, the live reload only by reasoning).
 
+- **Browser fallback + tablet access (2026-12-01), uncommitted:** `cockpit/app.py` now checks for the
+  WebView2 runtime (registry) and for pywebview; if either is missing, or the window fails to start, it
+  opens the default browser and keeps running in the tray (`--browser` forces it; `--no-open` for tests).
+  The page is always served over HTTP, so any browser works. Tray menu: Show/hide, Always on top, **Open in
+  browser**, **Tablet access (LAN, no login)** toggle (saved as the `lan` setting, rebinds the server live,
+  shows the tablet URL), Quit. LAN mode only answers non-public client addresses (loopback, private,
+  link-local, CGNAT/VPN); `lan` and `game_dir` can no longer be written by the web page. Verified on the
+  packaged exe: window mode, simulated missing WebView2 (env `MOBICOCKPIT_TEST_NO_WEBVIEW2`), and a LAN
+  toggle on/off (self-test binds 127.0.0.2 instead of 0.0.0.0 so no firewall prompt). Not verified: a real
+  tablet over Wi-Fi, the Windows Firewall prompt on first LAN use, the real no-WebView2 PC. Layouts are
+  shared by every device (scaled by width); per-device layouts are not built.
+  **Incident:** rebuilding `dist/` while the owner's exe was running half-deleted it (missing
+  `win-arm64`/`win-x86` runtime folders -> "Cannot find win-arm64" crash dialog on launch). `tools/build.ps1`
+  now refuses to build over a locked folder, accepts `-OutDir`, and fails if any WebView2 runtime folder is
+  missing. `dist/` itself must be rebuilt after the owner closes the running exe.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location

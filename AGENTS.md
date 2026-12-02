@@ -35,8 +35,8 @@ alerts, an activity log and a persistent change log file.
 3. **Never force-kill Star Citizen or its launcher/anti-cheat.** Only stop
    mobiCockpit's own Python processes, by port (see "Running safely").
 4. **Never leave a test instance running** next to the game. Stop it when done.
-5. **No auth, so no `--lan` by default.** `--lan` binds all interfaces with no
-   login; the user must opt in. Default is `127.0.0.1` only.
+5. **No auth, so no `--lan` by default.** `--lan` (or the tray's "Tablet access") binds all interfaces with no
+   login; the user must opt in. Default is `127.0.0.1` only; LAN mode refuses public-internet clients.
 6. **Don't invent game logic.** Show what the API sends. Anything inferred (the
    manufacturer colors, what the COOL light means) must be labelled as a guess.
    Unknowns are listed in `docs/TELEMETRY.md`.

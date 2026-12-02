@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import pathlib
 from urllib.parse import urlparse
@@ -6,7 +7,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 STATIC = pathlib.Path(__file__).with_name("static")
 
 
+def allowed_client(ip):
+    """Anything that is not a public internet address: loopback, home/office LAN, link-local, VPN/CGNAT."""
+    try:
+        a = ipaddress.ip_address(str(ip).split("%")[0])
+    except ValueError:
+        return False
+    a = getattr(a, "ipv4_mapped", None) or a
+    return not a.is_global
+
+
 def make_server(host, port, state, settings=None, setup=None):
+    local_only = host in ("127.0.0.1", "localhost", "::1")
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -19,12 +31,21 @@ def make_server(host, port, state, settings=None, setup=None):
             self.end_headers()
             self.wfile.write(body)
 
+        def _refuse_public(self):
+            """LAN mode has no login, so never answer a client that comes from the public internet."""
+            if local_only or allowed_client(self.client_address[0]):
+                return False
+            self._send(403, "text/plain", b"only local and private-network clients are served")
+            return True
+
         def _same_origin(self):
             """Reject writes from other websites: a browser always sends Origin on cross-site POSTs."""
             o = self.headers.get("Origin")
             return o is None or urlparse(o).netloc == self.headers.get("Host")
 
         def do_POST(self):
+            if self._refuse_public():
+                return
             if self.path == "/api/settings" and settings is not None:
                 pass
             elif self.path == "/api/setup" and setup is not None:
@@ -45,13 +66,15 @@ def make_server(host, port, state, settings=None, setup=None):
                     if not ok:
                         raise ValueError(msg)
                     if settings is not None:
-                        settings.update({"game_dir": msg})
+                        settings.update({"game_dir": msg}, trusted=True)
                     return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
                 self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
 
         def do_GET(self):
+            if self._refuse_public():
+                return
             if self.path == "/api/settings" and settings is not None:
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
             elif self.path in ("/", "/index.html"):

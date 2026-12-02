@@ -4,16 +4,21 @@
  Needs requirements-window.txt installed in the venv. The package contains no CIG-derived data: the app
  builds its own labels.json from the player's StarCitizen.exe on first start and after each game patch.
 #>
-param([string]$Python = "")
+param([string]$Python = "", [string]$OutDir = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 if (-not $Python) { $Python = Join-Path $root ".venv\Scripts\python.exe" }
 if (-not (Test-Path $Python)) { throw "Python not found: $Python (create the venv and pip install -r requirements-window.txt)" }
 
-$dist = Join-Path $root "dist"
+$dist = if ($OutDir) { $OutDir } else { Join-Path $root "dist" }
 $work = Join-Path $root "build"
-Remove-Item (Join-Path $dist "mobiCockpit") -Recurse -Force -ErrorAction SilentlyContinue
+$old = Join-Path $dist "mobiCockpit"
+if (Test-Path $old) {
+    # A running copy locks its files; a half-deleted folder is worse than no build, so stop here.
+    try { Remove-Item $old -Recurse -Force -ErrorAction Stop }
+    catch { throw "Cannot replace $old - close mobiCockpit.exe first (or build elsewhere with -OutDir). $($_.Exception.Message)" }
+}
 
 & $Python -m PyInstaller --noconfirm --onedir --windowed --name mobiCockpit `
     --distpath $dist --workpath $work --specpath $work --paths $root `
@@ -27,6 +32,12 @@ $bad = Get-ChildItem $out -Recurse -File | Where-Object {
     $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "Game.log") -or $_.Extension -eq ".log"
 }
 if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "package contains files that must not ship" }
+
+# pywebview insists on all three WebView2 runtime folders; a missing one crashes the window at start.
+$need = @("mobiCockpit.exe", "_internal\cockpit\static\index.html", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll")
+foreach ($a in "win-x64", "win-x86", "win-arm64") { $need += "_internal\webview\lib\runtimes\$a\native" }
+$missing = $need | Where-Object { -not (Test-Path (Join-Path $out $_)) }
+if ($missing) { $missing | ForEach-Object { Write-Host "MISSING in package: $_" }; throw "package is incomplete" }
 
 $mb = [math]::Round((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
 Write-Host "OK: $out  ($mb MB). No labels, logs or settings inside."

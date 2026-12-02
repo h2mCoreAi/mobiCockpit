@@ -9,7 +9,9 @@ import pathlib
 import re
 import threading
 
-ALLOWED = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported|game_dir)$")
+ALLOWED = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported|game_dir|lan)$")
+# what the web page may write; game_dir and lan are only set by the app itself (setup form, tray menu)
+BROWSER = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported)$")
 MAX_BYTES = 1024 * 1024
 
 
@@ -33,11 +35,11 @@ class Settings:
         with self.lock:
             return dict(self.data)
 
-    def update(self, changes):
+    def update(self, changes, trusted=False):
         """changes: {key: value}; value None deletes the key. Returns the number of keys applied."""
         if not isinstance(changes, dict):
             raise ValueError("body must be a JSON object")
-        bad = [k for k in changes if not ALLOWED.match(str(k))]
+        bad = [k for k in changes if not (ALLOWED if trusted else BROWSER).match(str(k))]
         if bad:
             raise ValueError("key not allowed: %s" % bad[0])
         with self.lock:

@@ -1,21 +1,54 @@
-r"""Native window host (spike): the same dashboard page in a WebView2 window plus a tray icon.
+r"""Native window host: the same dashboard page in a WebView2 window plus a tray icon.
 
-`python -m cockpit.app`  (browser-only mode stays `python -m cockpit`). Needs requirements-window.txt.
-Window position/size are saved to settings (default %APPDATA%\mobiCockpit\window.json).
+`python -m cockpit.app` (or the packaged mobiCockpit.exe). Needs requirements-window.txt.
+The page is always served over HTTP too, so any browser (including a tablet, see "Tablet access" in the
+tray menu) can open it. If WebView2 is missing or the window cannot start, the app opens your default
+browser instead and keeps running in the tray. Browser-only mode without any of this: `python -m cockpit`.
+Window position/size are saved to %APPDATA%\mobiCockpit\window.json.
 """
 import json
 import os
 import pathlib
+import sys
 import threading
 import time
+import webbrowser
 
 T0 = time.perf_counter()
 
-import webview  # noqa: E402
 import pystray  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
+try:                                    # a missing/broken pywebview must not stop the dashboard
+    import webview  # noqa: E402
+except Exception as _e:                 # pragma: no cover
+    webview, _WEBVIEW_ERR = None, str(_e)
+else:
+    _WEBVIEW_ERR = ""
+
 from . import runner  # noqa: E402
+from .web import make_server  # noqa: E402
+
+_WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+BS = chr(92)
+
+
+def webview2_installed():
+    """True when the Edge WebView2 runtime is registered (it ships with Windows 11 and current Windows 10)."""
+    if sys.platform != "win32":
+        return False
+    import winreg
+    for hive, path in ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients" + BS + _WV2),
+                       (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\EdgeUpdate\Clients" + BS + _WV2),
+                       (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\EdgeUpdate\Clients" + BS + _WV2)):
+        try:
+            with winreg.OpenKey(hive, path) as k:
+                pv = winreg.QueryValueEx(k, "pv")[0]
+                if pv and pv != "0.0.0.0":
+                    return True
+        except OSError:
+            continue
+    return False
 
 
 def settings_path(d=None):
@@ -48,44 +81,93 @@ def tray_image():
 
 def main():
     ap = runner.make_parser("mobicockpit-window")
+    ap.add_argument("--browser", action="store_true", help="do not open the app window; use the default browser")
+    ap.add_argument("--no-open", action="store_true", help="with browser mode: do not launch the browser (tests)")
     ap.add_argument("--report", help="with --selftest: also write the timings to this file")
     ap.add_argument("--selftest", type=float, metavar="SECS", help="open, report timings, quit after SECS")
     a = ap.parse_args()
 
     srv, stop, info = runner.start(a)
+    settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
+    holder, lan = {"srv": srv}, {"on": info["lan"]}
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     t_server = time.perf_counter() - T0
+    url = "http://127.0.0.1:%d/" % a.port
+
+    # ---- window or browser?
+    reason = ""
+    if a.browser:
+        reason = "browser mode requested"
+    elif webview is None:
+        reason = "pywebview unavailable: " + _WEBVIEW_ERR
+    elif not webview2_installed() or os.environ.get("MOBICOCKPIT_TEST_NO_WEBVIEW2"):      # env var: test hook
+        reason = "WebView2 runtime not installed"
+    use_window = not reason
 
     sp = settings_path(a.settings_dir)
     st = load_settings(sp)
-    url = "http://127.0.0.1:%d/" % a.port
-    win = webview.create_window("mobiCockpit", url, width=st.get("w", 1300), height=st.get("h", 850),
-                                x=st.get("x"), y=st.get("y"), on_top=bool(st.get("top")), background_color="#04070b")
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
+    quit_evt = threading.Event()
+    win = None
 
     def remember(**kw):
         st.update(kw)
         save_settings(sp, st)
 
-    win.events.moved += lambda x, y: remember(x=x, y=y)
-    win.events.resized += lambda w, h: remember(w=w, h=h)
+    # ---- tablet / LAN access (opt-in, no login, private-network clients only)
+    def bind_host(on):
+        if a.selftest:                    # test hook: a different loopback address proves the socket was swapped
+            return "127.0.0.2" if on else "127.0.0.1"
+        return "0.0.0.0" if on else "127.0.0.1"
 
-    def loaded():
-        if state["t_loaded"] is None:
-            state["t_loaded"] = time.perf_counter() - T0
+    def rebind(on):
+        old = holder["srv"]
+        old.shutdown()
+        old.server_close()
+        new = make_server(bind_host(on), a.port, rstate, settings, rsetup)
+        holder["srv"] = new
+        threading.Thread(target=new.serve_forever, daemon=True).start()
 
-    win.events.loaded += loaded
+    def toggle_lan(icon=None, item=None):
+        new = not lan["on"]
+        try:
+            rebind(new)
+        except OSError as e:
+            try:
+                rebind(lan["on"])
+            except OSError:
+                pass
+            if icon:
+                icon.notify("Could not change tablet access: %s" % e, "mobiCockpit")
+            return
+        lan["on"] = new
+        settings.update({"lan": new}, trusted=True)
+        if icon:
+            icon.update_menu()
 
-    def closing():                       # the close button hides to the tray; Quit in the tray really quits
-        if state["quitting"]:
-            return True
-        win.hide()
-        state["hidden"] = True               # keep the tray toggle in step with the close button
-        return False
+    def lan_text(item):
+        urls = runner.lan_urls(a.port)
+        return "Tablet address: " + (", ".join(urls) if urls else "no private network address found")
 
-    win.events.closing += closing
+    def open_browser(icon=None, item=None):
+        webbrowser.open(url)
+
+    def quit_all(icon=None, item=None):
+        state["quitting"] = True
+        try:
+            tray.stop()
+        except Exception:
+            pass
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                pass
+        quit_evt.set()
 
     def toggle(icon=None, item=None):
+        if win is None:
+            return open_browser()
         if state["hidden"]:
             win.show()
         else:
@@ -94,44 +176,115 @@ def main():
 
     def on_top(icon, item):
         st["top"] = not st.get("top")
-        win.on_top = bool(st["top"])
+        if win is not None:
+            win.on_top = bool(st["top"])
         remember(top=st["top"])
 
-    def quit_all(icon=None, item=None):
-        state["quitting"] = True
-        try:
-            tray.stop()
-        except Exception:
-            pass
-        win.destroy()
-
-    tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit", pystray.Menu(
-        pystray.MenuItem("Show / hide", toggle, default=True),
-        pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top"))),
-        pystray.MenuItem("Overlay edit / play mode (later)", None, enabled=False),   # placeholder, built in M8
-        pystray.MenuItem("Quit", quit_all)))
+    items = []
+    if use_window:
+        items += [pystray.MenuItem("Show / hide", toggle, default=True),
+                  pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")))]
+    items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
+              pystray.MenuItem("Tablet access (LAN, no login)", toggle_lan, checked=lambda item: lan["on"]),
+              pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan["on"])]
+    if use_window:
+        items += [pystray.MenuItem("Overlay edit / play mode (later)", None, enabled=False)]   # placeholder, built in M8
+    items += [pystray.MenuItem("Quit", quit_all)]
+    tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit", pystray.Menu(*items))
     tray.run_detached()
 
-    def selftest():
-        while state["t_loaded"] is None and time.perf_counter() - T0 < 60:
-            time.sleep(0.1)
-        time.sleep(1)
-        win.move(120, 90); win.resize(1100, 700)        # exercise position saving
-        closing()                                        # close button -> hidden to tray
-        hid = state["hidden"]
-        toggle()                                         # first tray click must bring it back
-        shown = not state["hidden"]
-        time.sleep(max(a.selftest - 1, 1))
-        rep = json.dumps({"server_ready_s": round(t_server, 2), "page_loaded_s": state["t_loaded"] and round(state["t_loaded"], 2),
-                          "close_hides": hid, "toggle_shows_after_close": shown, "settings": str(sp)})
-        print(rep)
+    def report(extra=None):
+        rep = {"mode": "window" if use_window else "browser", "fallback_reason": reason or None,
+               "server_ready_s": round(t_server, 2),
+               "page_loaded_s": state["t_loaded"] and round(state["t_loaded"], 2), "settings": str(sp)}
+        rep.update(extra or {})
+        print(json.dumps(rep))
         if a.report:
-            pathlib.Path(a.report).write_text(rep, encoding="utf-8")
-        quit_all()
+            pathlib.Path(a.report).write_text(json.dumps(rep), encoding="utf-8")
 
-    webview.start(selftest if a.selftest else None)
+    def reachable(host):
+        import urllib.request
+        try:
+            return urllib.request.urlopen("http://%s:%d/api/state" % (host, a.port), timeout=2).status == 200
+        except OSError:
+            return False
+
+    def lan_selftest():
+        out = {}
+        toggle_lan()                                       # on: bound to the test address, no longer to 127.0.0.1
+        out["lan_on_reachable"] = reachable("127.0.0.2") and not reachable("127.0.0.1")
+        out["lan_saved"] = bool(settings.get().get("lan"))
+        toggle_lan()                                       # off again
+        out["lan_off_reachable"] = reachable("127.0.0.1") and not reachable("127.0.0.2")
+        out["lan_off_saved"] = not settings.get().get("lan")
+        return out
+
+    # ---- run
+    if use_window:
+        try:
+            win = webview.create_window("mobiCockpit", url, width=st.get("w", 1300), height=st.get("h", 850),
+                                        x=st.get("x"), y=st.get("y"), on_top=bool(st.get("top")), background_color="#04070b")
+            win.events.moved += lambda x, y: remember(x=x, y=y)
+            win.events.resized += lambda w, h: remember(w=w, h=h)
+
+            def loaded():
+                if state["t_loaded"] is None:
+                    state["t_loaded"] = time.perf_counter() - T0
+
+            win.events.loaded += loaded
+
+            def closing():                   # the close button hides to the tray; Quit in the tray really quits
+                if state["quitting"]:
+                    return True
+                win.hide()
+                state["hidden"] = True       # keep the tray toggle in step with the close button
+                return False
+
+            win.events.closing += closing
+
+            def selftest():
+                while state["t_loaded"] is None and time.perf_counter() - T0 < 60:
+                    time.sleep(0.1)
+                time.sleep(1)
+                win.move(120, 90)
+                win.resize(1100, 700)        # exercise position saving
+                closing()                    # close button -> hidden to tray
+                hid = state["hidden"]
+                toggle()                     # first tray click must bring it back
+                shown = not state["hidden"]
+                extra = {"close_hides": hid, "toggle_shows_after_close": shown}
+                extra.update(lan_selftest())
+                time.sleep(max(a.selftest - 1, 1))
+                report(extra)
+                quit_all()
+
+            webview.start(selftest if a.selftest else None, gui="edgechromium")   # never the old IE engine
+            if not state["quitting"]:
+                raise RuntimeError("the window closed without Quit")
+        except Exception as e:
+            if state["quitting"]:
+                pass
+            else:                            # no usable window: carry on in the browser
+                reason = "window failed: %s" % e
+                use_window, win = False, None
+
+    if not use_window and not state["quitting"]:
+        if not a.no_open:
+            webbrowser.open(url)
+        try:
+            tray.notify("Dashboard opened in your browser (%s). Use this icon to quit." % reason, "mobiCockpit")
+        except Exception:
+            pass
+        if a.selftest:
+            def selftest_browser():
+                time.sleep(a.selftest)
+                report(lan_selftest())
+                quit_all()
+            threading.Thread(target=selftest_browser, daemon=True).start()
+        quit_evt.wait()
+
     stop.set()
-    srv.shutdown()
+    holder["srv"].shutdown()
 
 
 main()

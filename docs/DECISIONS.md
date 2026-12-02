@@ -100,3 +100,9 @@ common install paths (D2); if none works the page asks for it (`POST /api/setup`
 `Bin64\StarCitizen.exe`). Reading `build_manifest.id` (small, read-only) is now an allowed game file too.
 `tools/build.ps1` fails the build if labels, logs or settings end up in `dist/`. In the source tree,
 `cockpit/static/labels.json` is still used as development labels when no per-user copy exists.
+
+## 2026-12-01: Browser access is always available; LAN/tablet is an explicit opt-in
+The dashboard is always an HTTP page, so the window is a convenience, not a requirement: no WebView2 ->
+default browser. For a tablet the owner turns on "Tablet access" in the tray (or `--lan`); it is off by
+default and has no login, so it answers only non-public client addresses and the page cannot change the `lan`
+or `game_dir` settings. Revisit with real authentication before any wider use.
