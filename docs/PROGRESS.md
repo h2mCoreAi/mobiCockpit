@@ -23,7 +23,8 @@ policy first, record in `DECISIONS.md`).
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-02, release `v0.1.0` (annotated tag on the release commit, which follows `1495d6b`).
+- **Date / HEAD:** 2026-12-02, release `v0.1.0` (annotated tag on `ce92c28`); `main` is one commit ahead (`LICENSE` made
+  plain MIT so GitHub detects it; the tag was not moved, its LICENSE text is the same MIT plus a font note).
 - **Working tree:** clean after the release commit. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT); `main` and tag `v0.1.0` pushed; GitHub release `mobiCockpit-0.1.0-win64.zip` published.
 - **Published (2026-12-02):** `LICENSE` (MIT), `CHANGELOG.md`, README download/disclaimer/license sections. Privacy
