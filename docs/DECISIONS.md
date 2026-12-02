@@ -135,3 +135,12 @@ Frozen exe writes logs to `%APPDATA%\mobiCockpit\logs` (`runner.default_log_dir`
 next to the tree. Rejected: logs beside the exe (read-only under Program Files, wiped by rebuilds). One
 version string (`__version__`, "0.1.0") feeds header, window title, tray tooltip and the `version` key of
 `/api/state` and `/events`. `START-HERE.txt` is kept in `tools/` and copied by `build.ps1`, not generated.
+
+## 2026-12-01: Splash and header wordmark copy the sibling apps' look; Pillow + Win32, not Qt
+Owner asked for the mobiOverlay/mobiThrottle splash with the text "mobiCockpit" and "by TheRealKestryl" (their
+2026-10-30 rebrand; the owner wrote "Kestryl", the siblings' actual byline is used for consistency). The Qt
+original is not reused: no Qt dependency here, so `cockpit/splash.py` draws the same layout (size, colours, Orbitron
+Bold, two-tone lines) with Pillow and shows it in a layered Win32 window (ctypes). Rejected: tkinter (adds Tcl/Tk to
+the package), PySide6 (~100 MB). Orbitron-Bold.ttf is copied from mobiThrottle (SIL OFL licence kept beside it) and
+also used for the page header wordmark so both match. Only the visual style is shared; no code was imported
+across projects.

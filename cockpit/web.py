@@ -82,6 +82,8 @@ def make_server(host, port, state, settings=None, setup=None):
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
             elif self.path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())
+            elif self.path == "/fonts/Orbitron-Bold.ttf":                  # bundled wordmark font (SIL OFL)
+                self._send(200, "font/ttf", (pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf").read_bytes())
             elif self.path == "/labels.json":
                 if setup is not None:                      # the player's own labels (user data folder), live
                     return self._send(200, "application/json", json.dumps(setup.labels).encode())

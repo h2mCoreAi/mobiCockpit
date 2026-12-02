@@ -9,7 +9,7 @@ same commit as any change (see "Handover protocol" in `AGENTS.md`).
 **Task: M8a pop-out windows (one tab in its own window).** The owner has not named a different priority; if
 their message does, do that instead.
 
-Context: release prep part 2 (Settings panel) is done. Goal: open Flight / On foot / Missions in their own
+Context: the Settings panel and the splash/wordmark are done. Goal: open Flight / On foot / Missions in their own
 native window (`/?tab=X&bare=1` already serves a bare page), remembering position, size and on-top per
 window, from the tray menu and a right-click or button on a tab. Steps: (1) add a window manager to
 `cockpit/app.py` (pywebview create_window per tab, positions in `window.json`); (2) tray entries per tab;
@@ -23,10 +23,10 @@ policy first, record in `DECISIONS.md`).
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-01, `e62a726` plus the Settings panel (uncommitted until the owner says "Commit").
-- **Working tree:** Settings panel changes. No remote; nothing pushed.
+- **Date / HEAD:** 2026-12-01, `47f4ffd` plus the splash/wordmark (uncommitted until the owner says "Commit").
+- **Working tree:** splash, wordmark, Settings-panel follow-ups. No remote; nothing pushed.
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (6), `test_gamelog.py` (17),
-  `test_settings.py` (11), `test_schema.py` (5), `test_docs.py` (4).
+  `test_settings.py` (12), `test_splash.py` (3), `test_schema.py` (5), `test_docs.py` (4).
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
 - **Build:** `dist` (51.1 MB) rebuilt 2026-12-01 from the working tree (part 1 + Settings panel); rebuild after UI/Python changes while the exe is closed.
@@ -38,7 +38,8 @@ policy first, record in `DECISIONS.md`).
   `START-HERE.txt` present, `/api/state` returned version 0.1.0, selftest passed. Not verified: the window title
   and tray tooltip visually, the header version in a screenshot, `missions.log`/`unknown_events.log` in the
   packaged exe (same code path, but created only when a log line occurs; the mock has no Game.log).
-- **Settings panel (new):** header Settings button opens a dialog: game folder (POST /api/setup), sound, version; tablet access stays tray-only by design. Verified in the browser pane with --mock on 8751 (opens, sound toggles, bad folder shows the server error, version shown). Not verified: a successful folder change on a real game, the packaged exe's dialog, the 390x844 layout.
+- **Splash and wordmark (new, uncommitted):** `cockpit/splash.py` reproduces the mobiOverlay/mobiThrottle splash (text "mobiCockpit" / "by TheRealKestryl") and the page header uses the same two-tone Orbitron wordmark. Verified: render test; the splash on the real screen at 125% scaling (crisp, centred, transparent corners, closes); header in the browser pane; a scratch packaged build bundles the font and passes `--selftest` (the splash flashes on screen during it). Not verified: the splash timing on a cold start, a dismiss-by-click, and the owner's `dist` (not rebuilt after this change).
+- **Settings panel:** header Settings button opens a dialog: game folder (POST /api/setup), sound, version; tablet access stays tray-only by design. Verified in the browser pane with --mock on 8751 (opens, sound toggles, bad folder shows the server error, version shown). Not verified: a successful folder change on a real game, the packaged exe's dialog, the 390x844 layout.
 
 ## What is built (milestone to commit)
 

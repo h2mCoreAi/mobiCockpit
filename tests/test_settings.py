@@ -148,6 +148,16 @@ def test_version_in_state_and_events_api():
         srv.shutdown()
 
 
+def test_wordmark_font_served():
+    srv = make_server("127.0.0.1", 8768, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        code, body = _req("http://127.0.0.1:8768/fonts/Orbitron-Bold.ttf")
+        assert code == 200 and len(body) > 10000      # the font file
+    finally:
+        srv.shutdown()
+
+
 def test_no_settings_object_means_no_api():
     srv = make_server("127.0.0.1", 8764, State())
     threading.Thread(target=srv.serve_forever, daemon=True).start()

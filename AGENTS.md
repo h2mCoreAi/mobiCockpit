@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-01, HEAD `1b5e176` (+ Settings panel).
+Last full review: 2026-12-01, HEAD `1b5e176` (+ Settings panel, splash).
 
 ---
 
@@ -164,6 +164,8 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/__main__.py` | `python -m cockpit`: browser-only mode |
 | `cockpit/__init__.py` | Holds `__version__` (shown in the page header, window title, tray tooltip; `version` key in `/api/state` and `/events`) |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`) |
+| `cockpit/splash.py` | Startup splash, same look as mobiOverlay/mobiThrottle (320x150, two-tone Orbitron "mobiCockpit", "by TheRealKestryl", status line). Pillow-drawn, shown in a layered Win32 window via ctypes (no Qt), DPI-aware; shown first in `app.py`, closed when the page loads |
+| `cockpit/assets/fonts/` | Orbitron-Bold.ttf (SIL OFL, from mobiThrottle) for the splash and the header wordmark; served at `/fonts/Orbitron-Bold.ttf`; bundled by `build.ps1` |
 | `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN (see section 8) |
 | `cockpit/static/labels.json` | Dev-only generated schema map. Gitignored. Used only if no per-user copy exists |
 | `mobicockpit_window.py` | PyInstaller entry point (imports `cockpit.app`) |
@@ -175,6 +177,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary (fixtures in `tests/fixtures/`) |
 | `tests/test_settings.py` | Settings store/API, origin and client guards, LAN URL, query-string serving |
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
+| `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
 | `requirements.txt`, `requirements-window.txt` | `grpcio`; window host adds pywebview, pystray, PyInstaller |
@@ -197,7 +200,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 .venv\Scripts\python -m cockpit.app             # native window + tray (needs requirements-window.txt)
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all five
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all six
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
@@ -232,6 +235,7 @@ functions. Two views share all data code:
 - **Classic view**: `.panel` cards (`#p-*`) absolutely positioned on a 10 px grid in `#board`, saved per
   ship as `layout-foot` / `layout-ship:<class_name>` through `/api/settings`; `defaults()` holds the
   default positions; Edit layout, Export/Import, opacity slider (`o` per card).
+- Header wordmark: Orbitron Bold, "mobi" white + "Cockpit" ice-blue (`#6ec8ff`), same as the splash.
 - Settings dialog (`#setdlg`, header Settings button): game folder via `/api/setup`, sound, version; no LAN control on purpose.
 - Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
   (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts

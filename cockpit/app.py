@@ -19,6 +19,10 @@ T0 = time.perf_counter()
 import pystray  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
+from .splash import Splash  # noqa: E402
+
+_splash = Splash().show()      # first thing on screen; the imports below are the slow part of starting
+
 try:                                    # a missing/broken pywebview must not stop the dashboard
     import webview  # noqa: E402
 except Exception as _e:                 # pragma: no cover
@@ -87,7 +91,9 @@ def main():
     ap.add_argument("--selftest", type=float, metavar="SECS", help="open, report timings, quit after SECS")
     a = ap.parse_args()
 
+    _splash.status("Starting mobiCockpit...")
     srv, stop, info = runner.start(a)
+    _splash.status("Opening the window...")
     settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
     holder, lan = {"srv": srv}, {"on": info["lan"]}
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -228,6 +234,7 @@ def main():
             win.events.resized += lambda w, h: remember(w=w, h=h)
 
             def loaded():
+                _splash.close()
                 if state["t_loaded"] is None:
                     state["t_loaded"] = time.perf_counter() - T0
 
@@ -268,6 +275,7 @@ def main():
                 reason = "window failed: %s" % e
                 use_window, win = False, None
 
+    _splash.close()
     if not use_window and not state["quitting"]:
         if not a.no_open:
             webbrowser.open(url)
