@@ -119,6 +119,13 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   native window starts fine with it. Python change: owner must restart; the first page load after that
   imports the layouts saved in the owner's browser on :8750.
 
+- **M6 window checks (2026-12-01):** owner ran `python -m cockpit.app` against the live game on :8751:
+  tray and window worked; dragged to the 2nd monitor, quit, relaunch restored the exact position
+  (x=2970 on a screen spanning 2560-4480, so those coordinates are real). Fixed: the close button hid
+  the window without updating the tray toggle state, so the first Show/hide click could do nothing; the
+  state is now tracked at runtime (`hidden` no longer saved) and `--selftest` checks close -> toggle
+  shows it again. Still open in M6: nothing in the plan except the owner's go-ahead for M7.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location

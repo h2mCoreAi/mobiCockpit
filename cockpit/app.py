@@ -61,7 +61,7 @@ def main():
     url = "http://127.0.0.1:%d/" % a.port
     win = webview.create_window("mobiCockpit", url, width=st.get("w", 1300), height=st.get("h", 850),
                                 x=st.get("x"), y=st.get("y"), on_top=bool(st.get("top")), background_color="#04070b")
-    state = {"quitting": False, "t_loaded": None}
+    state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
 
     def remember(**kw):
         st.update(kw)
@@ -80,13 +80,17 @@ def main():
         if state["quitting"]:
             return True
         win.hide()
+        state["hidden"] = True               # keep the tray toggle in step with the close button
         return False
 
     win.events.closing += closing
 
     def toggle(icon=None, item=None):
-        (win.hide if st.get("hidden") else win.show)()
-        remember(hidden=not st.get("hidden"))
+        if state["hidden"]:
+            win.show()
+        else:
+            win.hide()
+        state["hidden"] = not state["hidden"]
 
     def on_top(icon, item):
         st["top"] = not st.get("top")
@@ -113,9 +117,13 @@ def main():
             time.sleep(0.1)
         time.sleep(1)
         win.move(120, 90); win.resize(1100, 700)        # exercise position saving
+        closing()                                        # close button -> hidden to tray
+        hid = state["hidden"]
+        toggle()                                         # first tray click must bring it back
+        shown = not state["hidden"]
         time.sleep(max(a.selftest - 1, 1))
         rep = json.dumps({"server_ready_s": round(t_server, 2), "page_loaded_s": state["t_loaded"] and round(state["t_loaded"], 2),
-                          "settings": str(sp)})
+                          "close_hides": hid, "toggle_shows_after_close": shown, "settings": str(sp)})
         print(rep)
         if a.report:
             pathlib.Path(a.report).write_text(rep, encoding="utf-8")
