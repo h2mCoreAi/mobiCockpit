@@ -92,6 +92,13 @@
   .al.ok { color:var(--green); border-color:#4be3a044; }
   .lg { display:flex; gap:10px; padding:2px 0; border-bottom:1px solid #101d28; font-size:13px; }
   .lg .t { color:var(--dim); flex:none; } .lg.l1 { color:var(--amber); } .lg.l2 { color:var(--red); } .lg.ev { color:var(--cyan); }
+  .ms { padding:6px 0; border-bottom:1px solid #101d28; } .ms .ti { color:var(--text); } .ms .rep { color:var(--amber); margin-left:8px; font-size:12px; }
+  .ms .bp { color:var(--dim); margin-left:6px; font-size:11px; cursor:help; }
+  .ms .ob { color:var(--dim); font-size:13px; padding-left:12px; } .ms .ob.cur { color:var(--cyan); } .ms .ob.cur::before { content:"› "; }
+  .ms .ob.done { text-decoration:line-through; opacity:.6; }
+  .ms.fin { display:flex; gap:10px; padding:2px 0; font-size:13px; color:var(--dim); } .ms.fin .sw { flex:none; width:11em; text-transform:uppercase; letter-spacing:.08em; font-size:12px; }
+  .sw.completed { color:var(--green); } .sw.failed { color:var(--red); } .sw.abandoned { color:var(--amber); } .sw.cleared_by_logout { color:var(--dim); } .sw.ended_unverified { color:var(--amber); }
+  .msh { color:var(--dim); font-size:11px; letter-spacing:.14em; text-transform:uppercase; margin:6px 0 2px; }
   .panel.drag { z-index:50; box-shadow:0 8px 30px #000a, 0 0 0 1px var(--cyan); opacity:.95; }
   .lt { flex:1 1 70px; text-align:center; padding:6px 4px; border-radius:5px; border:1px solid var(--line); font-size:12px; letter-spacing:.14em; color:#2c4152; background:#060c12; }
   .lt small { display:block; font-size:9px; letter-spacing:.08em; opacity:.8; margin-top:1px; }
@@ -217,6 +224,7 @@
   <div class="panel foot" id="p-heart"><h3>Heart rate</h3><div id="hr"></div></div>
   <div class="panel foot" id="p-env"><h3>Environment</h3><div id="env"></div></div>
   <div class="panel foot" id="p-wallet"><h3>Wallet</h3><div id="wallet"></div></div>
+  <div class="panel" id="p-missions"><h3>Missions</h3><div id="missionbody"></div></div>
   <div class="panel" id="p-alerts"><h3>Alerts</h3><div id="alertbody"></div></div>
   <div class="panel" id="p-log"><h3>Activity</h3><div id="logbody"></div></div>
 </div></div>
@@ -522,6 +530,47 @@ function trackEvents(evs) {          // game-reported events (seat, spawn, downe
   if (evs.length) lastEvT = Math.max(lastEvT, evs[evs.length - 1].t * 1000);
 }
 
+// ---------- missions (from Game.log, via the server's game tracker)
+const MSTATUS = { completed: "completed", failed: "failed", abandoned: "abandoned", cleared_by_logout: "cleared (logout)", ended_unverified: "ended (unverified)" };
+let missionKey = "", missionFeedSeen = null;
+const feedKey = f => f.t + "|" + f.kind + "|" + f.mission_id;
+function updateMissions(g) {
+  g = g || {};
+  const feed = g.feed || [];
+  if (missionFeedSeen === null) missionFeedSeen = new Set(feed.map(feedKey));      // first look: nothing counts as new
+  else for (const f of feed) {
+    const k = feedKey(f); if (missionFeedSeen.has(k)) continue; missionFeedSeen.add(k);
+    if (f.hist) continue;                                                              // replayed history never alerts
+    const t = f.title || "mission";
+    if (f.kind === "accepted") logAdd("Contract accepted: " + t, "ev");
+    else if (f.kind === "ended") logAdd("Contract " + (MSTATUS[f.status] || f.status) + ": " + t, f.status === "failed" ? "l2" : f.status === "completed" ? "ev" : "l1");
+    else if (f.kind === "cleared") logAdd("Contract cleared by logout: " + t);
+  }
+  const key = JSON.stringify([g.status, g.session, g.missions]);
+  if (key === missionKey) return; missionKey = key;
+  const b = $("missionbody"); b.innerHTML = "";
+  const ms = g.missions || [], active = ms.filter(m => m.status === "active"), fin = ms.filter(m => m.status !== "active").slice(0, 8);
+  if (!ms.length) { b.append(el("div", "empty", g.status && !/^reading/.test(g.status) ? g.status : "No missions")); return; }
+  for (const m of active) {
+    const d = el("div", "ms"), t = el("div", "ti", m.title || "(title unknown)");
+    if (m.rep) t.append(el("span", "rep", "[" + m.rep + "]"));
+    if ((m.flags || []).includes("BP")) { const bp = el("span", "bp", "BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; t.append(bp); }
+    d.append(t);
+    const obs = (m.objectives || []).filter(o => o.text && !o.hidden);
+    const done = obs.filter(o => o.state === "completed").length;
+    for (const o of obs.filter(o => o.state !== "completed")) d.append(el("div", "ob cur", o.text));
+    if (done) d.append(el("div", "ob", done + " of " + obs.length + " objectives done"));
+    b.append(d);
+  }
+  if (fin.length) {
+    b.append(el("div", "msh", "Finished"));
+    for (const m of fin) {
+      const raw = m.status === "ended_unverified" && m.end_raw ? " (" + m.end_raw.completion + " / " + m.end_raw.reason + ")" : "";
+      const r = el("div", "ms fin"); r.append(el("span", "sw " + m.status, (MSTATUS[m.status] || m.status) + raw), el("span", "", m.title || "(title unknown)")); b.append(r);
+    }
+  }
+}
+
 // ---------- alerts (vitals + ship warnings), optional sound
 // Sound is on by default. Browsers only allow audio after one click/keypress on the page, so the
 // button says so until the first interaction unlocks it.
@@ -601,7 +650,7 @@ function onState(s) {
   $("fps").textContent = s.fps + " fps"; $("msg").textContent = s.connected ? "" : s.status;
   for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   updateShip(); setMode(); applyManufacturer(); updatePilot(); updateFoot(); updateTiles();
-  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); checkAlerts(); checkVitals(); renderLog();
+  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); renderLog();
   const now = Date.now();
   if (now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
@@ -625,7 +674,8 @@ function defaults(m, W) {
     return {
       "p-ring": { x: 0, y: 0, w: a, h: 240 }, "p-heart": { x: a + G, y: 0, w: b, h: 240 },
       "p-env": { x: 0, y: 250, w: a, h: 180 }, "p-wallet": { x: a + G, y: 250, w: b, h: 180 },
-      "p-alerts": { x: 0, y: 0, w: a, h: 240 }, "p-log": { x: 0, y: 440, w: snap(W), h: 240 } };
+      "p-alerts": { x: 0, y: 0, w: a, h: 240 }, "p-missions": { x: 0, y: 440, w: a, h: 260 },
+      "p-log": { x: a + G, y: 440, w: b, h: 260 } };
   }
   return {
     "p-warn": { x: 0, y: 0, w: snap(W), h: 100 },
@@ -634,7 +684,7 @@ function defaults(m, W) {
     "p-pilot": { x: x2, y: 610, w: w2, h: 170 },
     "p-weapons": { x: x3, y: 110, w: w3, h: 250 }, "p-cm": { x: x3, y: 370, w: w3, h: 130 },
     "p-status": { x: x3, y: 510, w: w3, h: 170 },
-    "p-alerts": { x: x2, y: 110, w: w2, h: 290 }, "p-log": { x: 0, y: 790, w: w1 + w2 + G, h: 200 } };
+    "p-alerts": { x: x2, y: 110, w: w2, h: 290 }, "p-missions": { x: x3, y: 690, w: w3, h: 300 }, "p-log": { x: 0, y: 790, w: w1 + w2 + G, h: 200 } };
 }
 // saved layouts remember the board width they were made at (_W) and scale x/width to the current window
 function layoutNow() {

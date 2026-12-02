@@ -58,6 +58,13 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   `Loading GameModeRecord='SC_Default'` (menu = `SC_Frontend`); replayed history is not written to
   `missions.log`; unknown tags are logged once per run, live only.
 
+- **M2 built (2026-12-01), uncommitted:** `p-missions` card in `index.html` (both views; active
+  missions with rep, `BP?` hint, open objectives; last 8 finished with colored status; unverified shows
+  raw values) and `updateMissions()`. Live accept/end lines go to Activity; replayed history and anything
+  present at page load do not. Checked on :8751 at 1500 px against the fixture plus a live-appended
+  mission: no console errors; instance stopped. Not checked: against the owner's real running game, and
+  the ship-view placement (only the on-foot layout was viewed). A browser refresh is enough, no restart.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
