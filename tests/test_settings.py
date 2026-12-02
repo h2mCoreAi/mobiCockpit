@@ -122,6 +122,32 @@ def test_page_served_with_query_string():
         srv.shutdown()
 
 
+def test_default_log_dir_source_vs_frozen():
+    from cockpit import runner
+    from cockpit.settings import default_dir
+    root = pathlib.Path(__file__).resolve().parents[1]
+    assert not getattr(sys, "frozen", False)
+    assert runner.default_log_dir() == root / "logs"
+    sys.frozen = True
+    try:
+        assert runner.default_log_dir() == default_dir() / "logs"
+        assert runner.make_parser().parse_args([]).log_dir == str(default_dir() / "logs")
+    finally:
+        del sys.frozen
+
+
+def test_version_in_state_and_events_api():
+    from cockpit import __version__
+    assert __version__.count(".") == 2
+    srv = make_server("127.0.0.1", 8767, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        code, body = _req("http://127.0.0.1:8767/api/state")
+        assert code == 200 and json.loads(body)["version"] == __version__
+    finally:
+        srv.shutdown()
+
+
 def test_no_settings_object_means_no_api():
     srv = make_server("127.0.0.1", 8764, State())
     threading.Thread(target=srv.serve_forever, daemon=True).start()

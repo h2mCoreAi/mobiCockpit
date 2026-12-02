@@ -1,0 +1,38 @@
+mobiCockpit - start here
+========================
+
+A read-only companion dashboard for Star Citizen (LIVE 4.10). It shows your ship, flight data,
+vitals, contracts, loadout and zone on a second screen, in a floating window, or on a tablet.
+
+UNOFFICIAL. Not made by or affiliated with Cloud Imperium Games. It never sends input to the game,
+never reads the game's memory and never talks to CIG's servers. It only reads what the game writes
+on your own PC: the local telemetry stream and Game.log. The telemetry API is unannounced and may
+change or disappear; its anti-cheat/terms stance is unknown. Use at your own risk.
+
+First run
+---------
+1. Start Star Citizen (or start mobiCockpit first; it connects whenever the game is up).
+2. Double-click mobiCockpit.exe. A window and a tray icon appear. No install, no Python needed.
+3. On first start it reads the field names from your own StarCitizen.exe (a few seconds). If it
+   cannot find the game it asks for your LIVE folder (the one that contains Bin64).
+4. The same dashboard is at http://127.0.0.1:8750 in any browser on this PC.
+5. Close the window to hide it to the tray. Use the tray icon, Quit, to exit.
+
+If Windows shows "unknown publisher" (SmartScreen), choose More info, Run anyway: the app is
+unsigned. If the window cannot open (no WebView2 runtime) it opens your browser instead.
+
+Tablet
+------
+Tray icon, "Tablet access (LAN, no login)", then open the address it shows (like
+http://192.168.1.40:8750/) on a tablet on the same Wi-Fi. There is no password: use it only on a
+network you trust. It answers private-network devices only. Windows may ask to allow the app on
+private networks the first time.
+
+Where things are saved
+----------------------
+Settings, layouts and field names:  %APPDATA%\mobiCockpit\
+Logs:                               %APPDATA%\mobiCockpit\logs\
+  (telemetry.log, missions.log, unknown_events.log)
+
+The logs contain your player name and aUEC balance. Do not post them publicly.
+To remove everything, delete the app folder and %APPDATA%\mobiCockpit\.

@@ -2,6 +2,7 @@
 import argparse
 import pathlib
 import socket
+import sys
 import threading
 
 from . import client, gamelog, logger, mock
@@ -11,6 +12,14 @@ from .state import State
 from .web import make_server
 
 
+def default_log_dir():
+    """Packaged exe: user data (the package folder may be read-only and is wiped by updates).
+    Source runs: `logs` next to the source tree."""
+    if getattr(sys, "frozen", False):
+        return default_dir() / "logs"
+    return pathlib.Path(__file__).resolve().parents[1] / "logs"
+
+
 def make_parser(prog="mobicockpit"):
     ap = argparse.ArgumentParser(prog=prog, description="Read-only Star Citizen telemetry dashboard")
     ap.add_argument("--target", default="127.0.0.1:2942", help="game telemetry address")
@@ -18,8 +27,8 @@ def make_parser(prog="mobicockpit"):
     ap.add_argument("--port", type=int, default=8750)
     ap.add_argument("--lan", action="store_true",
                     help="serve on all interfaces so phones/tablets can connect (no auth!)")
-    root = pathlib.Path(__file__).resolve().parents[1]
-    ap.add_argument("--log-dir", default=str(root / "logs"), help="where telemetry.log is written")
+    ap.add_argument("--log-dir", default=str(default_log_dir()),
+                    help="where logs are written (default: %%APPDATA%%/mobiCockpit/logs when packaged, else ./logs)")
     ap.add_argument("--no-log", action="store_true", help="do not write the telemetry log file")
     ap.add_argument("--game-log", help="path to Game.log (default: look in common install folders)")
     ap.add_argument("--settings-dir", help="folder for settings.json and window.json (default %%APPDATA%%/mobiCockpit)")

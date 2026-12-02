@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-01, HEAD `90e9a3a` (+ doc overhaul).
+Last full review: 2026-12-01, HEAD `1b5e176` (+ release prep part 1).
 
 ---
 
@@ -124,13 +124,13 @@ Everything in `docs/BUILD_PLAN.md` except M8 is built and committed. Working on 
 
 Verified vs not: see `docs/PROGRESS.md` "Not verified". Biggest open items: real tablet touch,
 real alerts (missile/critical vital) in the new view, a clean-PC smoke test, logs written into the
-package folder (see Roadmap #1).
+package folder (fixed in source; the owner's `dist` needs a rebuild).
 
 ## 5. Roadmap (priority order; owner picks)
 
-1. **Release prep for other players:** logs default to `%APPDATA%\mobiCockpit\logs` when frozen (today
-   the exe writes `_internal\logs` inside the package: bug); player-facing README/"start here"; version
-   number shown in the app; zip; Settings panel (game folder, sound, tablet access) instead of tray only.
+1. **Release prep for other players:** part 1 is done (logs in `%APPDATA%\mobiCockpit\logs`, version shown,
+   `START-HERE.txt`). Remaining: Settings panel (game folder, sound, tablet access) instead of tray only,
+   zip, clean-PC smoke test, code-signing decision.
 2. **Pop-out windows (M8a):** open one tab in its own window (`/?tab=X&bare=1` already exists), remembered
    position/size/on-top, tray + right-click on a tab.
 3. **Game-screen overlay (M8b, owner plays fullscreen so it is last):** transparent, topmost,
@@ -163,12 +163,13 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/runner.py` | Shared startup for browser mode and window mode; `lan_urls()` (router-facing address) |
 | `cockpit/app.py` | Native window host: WebView2 check, window, tray menu (Show/hide, Always on top, Open in browser, Tablet access, Quit), browser fallback, `--selftest` |
 | `cockpit/__main__.py` | `python -m cockpit`: browser-only mode |
-| `cockpit/__init__.py` | Package marker |
+| `cockpit/__init__.py` | Holds `__version__` (shown in the page header, window title, tray tooltip; `version` key in `/api/state` and `/events`) |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`) |
 | `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN (see section 8) |
 | `cockpit/static/labels.json` | Dev-only generated schema map. Gitignored. Used only if no per-user copy exists |
 | `mobicockpit_window.py` | PyInstaller entry point (imports `cockpit.app`) |
 | `tools/build.ps1` | One-folder PyInstaller build to `dist\mobiCockpit`; refuses to overwrite a locked folder; fails if labels/logs/settings or a WebView2 runtime folder are wrong. `-OutDir` for test builds |
+| `tools/START-HERE.txt` | Player-facing text; `build.ps1` copies it into the package (and checks it is there) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py`, `tools/probe_reflection.py` | Debug helpers (change recorder; reflection probe, which the game does not support) |
 | `tests/test_wire_and_stream.py` | Decoder, mock stream, logger, end-to-end |
@@ -184,7 +185,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | What | Where |
 |---|---|
 | User data (settings, labels, window position) | `%APPDATA%\mobiCockpit\` (`settings.json`, `labels.json`, `labels.meta.json`, `window.json`); override with `--settings-dir` |
-| Logs | `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`); `--log-dir`. **Packaged exe currently writes them inside its own `_internal` folder (bug, Roadmap #1)** |
+| Logs | Packaged exe: `%APPDATA%\mobiCockpit\logs\`; source runs: `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`); `--log-dir` overrides (`runner.default_log_dir`) |
 | Game (owner) | `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\` (`Bin64\StarCitizen.exe`, `Game.log`, `build_manifest.id`) |
 | Per-device UI state | browser `localStorage` keys `dash-tab`, `dash-view`, `dash-auto`, `dash-lock`, `dash-cclosed` (not the shared settings, so tablet and monitor differ) |
 | Ports | 8750 app (owner's), 8751 agent tests, 2942 game telemetry (2943 mock) |

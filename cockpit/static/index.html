@@ -373,7 +373,7 @@
 </head>
 <body class="tabbed">
 <header>
-  <h1>mobiCockpit</h1>
+  <h1>mobiCockpit</h1><span id="ver" style="color:var(--dim);font-size:11px"></span>
   <nav id="tabs"></nav>
   <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
   <span id="fps" class="pill">0 fps</span>
@@ -955,6 +955,7 @@ $("setupgo").onclick = async () => {
   if (!r.ok) $("setupnote").textContent = await r.text();
 };
 function onState(s) {
+  if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
   updateSetup(s.setup);
   fields = s.fields;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";

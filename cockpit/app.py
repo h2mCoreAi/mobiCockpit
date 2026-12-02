@@ -26,7 +26,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import runner  # noqa: E402
+from . import __version__, runner  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -190,7 +190,7 @@ def main():
     if use_window:
         items += [pystray.MenuItem("Overlay edit / play mode (later)", None, enabled=False)]   # placeholder, built in M8
     items += [pystray.MenuItem("Quit", quit_all)]
-    tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit", pystray.Menu(*items))
+    tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit " + __version__,pystray.Menu(*items))
     tray.run_detached()
 
     def report(extra=None):
@@ -222,7 +222,7 @@ def main():
     # ---- run
     if use_window:
         try:
-            win = webview.create_window("mobiCockpit", url, width=st.get("w", 1300), height=st.get("h", 850),
+            win = webview.create_window("mobiCockpit " + __version__, url, width=st.get("w", 1300), height=st.get("h", 850),
                                         x=st.get("x"), y=st.get("y"), on_top=bool(st.get("top")), background_color="#04070b")
             win.events.moved += lambda x, y: remember(x=x, y=y)
             win.events.resized += lambda w, h: remember(w=w, h=h)

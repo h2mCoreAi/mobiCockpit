@@ -4,6 +4,8 @@ import pathlib
 from urllib.parse import urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import __version__
+
 STATIC = pathlib.Path(__file__).with_name("static")
 
 
@@ -86,7 +88,7 @@ def make_server(host, port, state, settings=None, setup=None):
                 f = STATIC / "labels.json"
                 self._send(200, "application/json", f.read_bytes() if f.exists() else b"{}")
             elif self.path == "/api/state":
-                self._send(200, "application/json", json.dumps(state.snapshot()).encode())
+                self._send(200, "application/json", json.dumps(dict(state.snapshot(), version=__version__)).encode())
             elif self.path == "/events":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -97,7 +99,7 @@ def make_server(host, port, state, settings=None, setup=None):
                     while True:
                         snap = state.wait(seq)
                         seq = snap["seq"]
-                        self.wfile.write(b"data: " + json.dumps(snap).encode() + b"\n\n")
+                        self.wfile.write(b"data: " + json.dumps(dict(snap, version=__version__)).encode() + b"\n\n")
                         self.wfile.flush()
                 except OSError:
                     pass

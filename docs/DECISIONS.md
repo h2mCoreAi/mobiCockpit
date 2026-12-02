@@ -129,3 +129,9 @@ is current and `AGENTS.md` is updated when files, commands, rules or structure c
 file. Enforced by `.githooks/pre-commit` (code changes need `docs/PROGRESS.md`; new source/test/tool files
 need `AGENTS.md`) and `tests/test_docs.py` (every source file is listed, every named path exists).
 Rejected: a separate HANDOVER.md (a second file drifts from the first).
+
+## 2026-12-01: Packaged logs go to user data; version lives in `cockpit/__init__.py`
+Frozen exe writes logs to `%APPDATA%\mobiCockpit\logs` (`runner.default_log_dir`); source runs keep `logs\`
+next to the tree. Rejected: logs beside the exe (read-only under Program Files, wiped by rebuilds). One
+version string (`__version__`, "0.1.0") feeds header, window title, tray tooltip and the `version` key of
+`/api/state` and `/events`. `START-HERE.txt` is kept in `tools/` and copied by `build.ps1`, not generated.

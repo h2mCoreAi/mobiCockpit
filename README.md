@@ -62,8 +62,10 @@ tab bar. Your tab choice, view and lock are remembered per device.
 
 - `%APPDATA%\mobiCockpit\`: `settings.json` (layouts, pins, labels, sound), `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json`.
-- `logs\telemetry.log`, `missions.log`, `unknown_events.log` (see below). Contents include your player
-  name and aUEC balance: do not post them publicly.
+- Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below) in `%APPDATA%\mobiCockpit\logs`
+  for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
+  contain your player name and aUEC balance: do not post them publicly.
+- The packaged app ships a `START-HERE.txt` and shows its version in the header, window title and tray tooltip.
 
 ## Design
 

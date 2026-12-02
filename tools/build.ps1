@@ -26,15 +26,17 @@ if (Test-Path $old) {
     "$root\mobicockpit_window.py"
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
-# Safety check: nothing derived from the game, no logs, no user data may ever be packaged.
 $out = Join-Path $dist "mobiCockpit"
+Copy-Item (Join-Path $PSScriptRoot "START-HERE.txt") (Join-Path $out "START-HERE.txt") -Force
+
+# Safety check: nothing derived from the game, no logs, no user data may ever be packaged.
 $bad = Get-ChildItem $out -Recurse -File | Where-Object {
     $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "Game.log") -or $_.Extension -eq ".log"
 }
 if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "package contains files that must not ship" }
 
 # pywebview insists on all three WebView2 runtime folders; a missing one crashes the window at start.
-$need = @("mobiCockpit.exe", "_internal\cockpit\static\index.html", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll")
+$need = @("mobiCockpit.exe", "START-HERE.txt","_internal\cockpit\static\index.html", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll")
 foreach ($a in "win-x64", "win-x86", "win-arm64") { $need += "_internal\webview\lib\runtimes\$a\native" }
 $missing = $need | Where-Object { -not (Test-Path (Join-Path $out $_)) }
 if ($missing) { $missing | ForEach-Object { Write-Host "MISSING in package: $_" }; throw "package is incomplete" }
