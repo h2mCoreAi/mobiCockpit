@@ -97,6 +97,20 @@ def test_http_api():
             srv.shutdown()
 
 
+def test_lan_url_prefers_the_router_facing_address():
+    from cockpit import runner
+    names = ["172.29.224.1", "172.30.208.1", "192.168.1.40", "127.0.0.1", "8.8.8.8"]
+    orig = (runner.socket.gethostbyname_ex, runner._primary_ip)
+    try:
+        runner.socket.gethostbyname_ex = lambda h: (h, [], names)
+        runner._primary_ip = lambda: "192.168.1.40"
+        assert runner.lan_urls(8750) == ["http://192.168.1.40:8750/"]          # virtual adapters hidden
+        runner._primary_ip = lambda: None                                      # unknown route: show every private one
+        assert runner.lan_urls(8750) == ["http://172.29.224.1:8750/", "http://172.30.208.1:8750/", "http://192.168.1.40:8750/"]
+    finally:
+        runner.socket.gethostbyname_ex, runner._primary_ip = orig
+
+
 def test_page_served_with_query_string():
     srv = make_server("127.0.0.1", 8766, State())
     threading.Thread(target=srv.serve_forever, daemon=True).start()

@@ -28,8 +28,19 @@ def make_parser(prog="mobicockpit"):
     return ap
 
 
+def _primary_ip():
+    """The address this PC uses to reach the router. A UDP connect only picks the route; nothing is sent."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            return s.getsockname()[0]
+    except OSError:
+        return None
+
+
 def lan_urls(port):
-    """This PC's private addresses, as URLs a tablet on the same network can open."""
+    """URLs a tablet on the same network can open. Virtual adapters (WSL, Hyper-V, Docker, VPN) also have
+    private addresses that no other device can reach, so when the router-facing address is known it is the only one."""
     ips = set()
     try:
         for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
@@ -37,6 +48,9 @@ def lan_urls(port):
                 ips.add(ip)
     except (OSError, ValueError):
         pass
+    main = _primary_ip()
+    if main in ips:
+        ips = {main}
     return ["http://%s:%d/" % (ip, port) for ip in sorted(ips)]
 
 

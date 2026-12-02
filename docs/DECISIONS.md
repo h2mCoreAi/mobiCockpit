@@ -114,3 +114,10 @@ read the source and run the app, but forbids sharing changed copies or presentin
 own, and the beta files must not be re-shared. So: it was read statically (never run, never loaded in a browser,
 because it contacts its party server and a CDN), and only layout *principles* were taken (information
 architecture, sizes, patterns). No markup, CSS, icons, wording or colours are copied into mobiCockpit.
+
+## 2026-12-01: Cockpit view: one fact per tile, nothing interpreted
+The default view is a fixed app shell (rail, tile grid per tab, contracts rail, status strip). Tiles show
+the game's value and only words that restate it ("Breathable", "Climbing" from the sign of vertical
+speed). No invented interpretation: no "combat allowed", no "helmet optional", no heart-rate bands, no
+range bars without a real maximum, and zone flags the log has not reported stay unmentioned.
+

@@ -170,6 +170,30 @@ in `TELEMETRY.md`; UI renders at 1500 px wide with no console errors.
   the Flight tab with live ship data in a game, the native window, dist rebuild (index.html is bundled).
   Layout principles came from studying another dashboard's structure only (see DECISIONS).
 
+- **Tablet address fix (2026-12-01), uncommitted:** the tray listed every private adapter (WSL/Hyper-V
+  virtual ones too). `runner.lan_urls` now shows only the router-facing address (found with a UDP route
+  lookup, nothing sent) and falls back to all private ones if that is unknown. Owner's PC: only
+  `192.168.1.40:8750` now. Needs an exe rebuild to appear in the tray.
+
+- **Cockpit view redesign (2026-12-01), uncommitted:** the tabbed mode is now an app shell, inspired by
+  studying another dashboard's screenshots (principles only, see DECISIONS): fixed frame of header with
+  tabs, **left rail** (ship identity in the manufacturer colour or "No vehicle", health ring, heart rate,
+  O2/food/water bars except on the On foot tab, loadout summary), **centre tile grid** per tab (one fact
+  per tile: label, big number, plain-English line, bar only where a real maximum exists), **contracts rail**
+  on the right (active contracts and open objectives; folds to a slim tab, closed by default under
+  1200 px; hidden on the Missions tab), **status strip** (overall state, status lights when aboard,
+  role and flight state, zone, session, clock) and a floating alert banner. Flight tab: speed (boost
+  reserve), altitude (radar, air density), vertical, heading with a tape, G-load (max), hydrogen,
+  quantum, ship state, countermeasures, power and flight-computer indicator grids, weapons (preset,
+  gimbals). On foot: O2, food, water, body temp, atmosphere, outside temp, pressure, gravity, radiation,
+  zone, status (state, role, intoxication, aUEC, change) and activity. Missions: active contracts with
+  every objective, finished list with session counts, activity. Numbers use Segoe UI; labels stay
+  monospace. Newly shown fields: G-load, air density, intoxication, VTOL, doors, weapon preset, gimbal
+  lock. Checked against the live game at 1920x1080, 1024x768, 820x1180 and 390x844 (no overlap, no
+  sideways overflow; portrait/phone stack tab content first). Classic layout unchanged. Not checked:
+  real touch input on a tablet, alert banner and critical-vital flashing with real alerts, layouts
+  with long ship or contract names beyond what was live.
+
 ## Next up
 
 `docs/BUILD_PLAN.md` (2026-12-02): Game.log reader -> Missions card -> Loadout -> Location
