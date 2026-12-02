@@ -163,3 +163,11 @@ while the document is hidden is skipped; change tracking, the Activity log, aler
 on every frame so nothing is missed while the window sits in the tray. Rejected: throttling the stream on the
 server (the heading tape and speed read better at full rate) and requestAnimationFrame-only updates (alarms would
 stop when hidden).
+
+## 2026-12-02: Public GitHub repo, MIT, v0.1.0 with a zipped build
+Owner chose public + MIT (copyright holder TheRealKestryl, as mobiOverlay and mobiThrottle) and the repo name
+mobiCockpit under account h2mCoreAi. Checked before publishing: no personal data in tracked files, fixtures scrubbed,
+no CIG-derived files in the package. README and START-HERE.txt carry the unofficial / at-your-own-risk notice. The exe
+is unsigned (SmartScreen warning documented). Commits keep the placeholder identity (mobiCockpit <mobicockpit@localhost>),
+which GitHub shows unlinked. The release procedure is in AGENTS.md section 3b; pushing, tagging and releasing still need
+the owner's explicit OK each time.

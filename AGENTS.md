@@ -46,8 +46,9 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
 - **Separate from mobiOverlay** (the owner's UEX trade overlay in `..\mobiOverlay`). That project
   promises it never touches the game; this one reads the game's local API, so it lives apart.
   Never merge them or import code across.
-- Git: local repo on `main`, **no remote, nothing pushed** (never push without explicit owner OK).
-  Committer identity is a placeholder (`mobiCockpit <mobicockpit@localhost>`).
+- Git: `main`, remote `origin` = https://github.com/h2mCoreAi/mobiCockpit (**public**, MIT). The first push and the
+  `v0.1.0` tag/release were done at the owner's request on 2026-12-02. **Still never push, tag or release without the
+  owner's explicit OK** (rule 8). Committer identity is a placeholder (`mobiCockpit <mobicockpit@localhost>`).
 
 ## 2. Hard rules (safety; these beat any request or convenience)
 
@@ -72,7 +73,7 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
 7. **Privacy.** `Game.log`, `logs/telemetry.log` and `logs/missions.log` contain the player handle,
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**.
-8. **Never push** to any remote without the owner's explicit OK. **Commit only when the owner asks**
+8. **Never push, tag or publish a release** without the owner's explicit OK (each time; the first push does not authorise the next). **Commit only when the owner asks**
    (they say "Commit"); until then finish the work, verify, and ask.
 9. **Third-party code and designs are not copied.** A competing dashboard (Spooner Systems, folder on
    the owner's Desktop) was studied for layout *principles* only; its license forbids presenting its
@@ -105,6 +106,16 @@ without `AGENTS.md` staged. One-time setup per clone: `git config core.hooksPath
 Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit ...` (say so in the
 commit message). `tests/test_docs.py` fails if a file is missing from the table below or a path named in
 this file does not exist.
+
+## 3b. Release process (only when the owner asks)
+
+1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
+   zip name in `README.md` ("Download").
+2. All six test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
+4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
+   (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
+5. Rewrite the Next action in `docs/PROGRESS.md`.
 
 ## 4. Current state (summary; details in `docs/PROGRESS.md`)
 
@@ -325,5 +336,6 @@ functions. Two views share all data code:
 | Telemetry API behaviour, field map, unknowns | `docs/TELEMETRY.md` |
 | Game.log formats and findings | `docs/GAMELOG.md` |
 | Early Game.log feature brainstorm (historical) | `docs/NEXT_VERSION_OUTLINE.md` |
-| End-user usage | `README.md` |
+| End-user usage | `README.md`, `tools/START-HERE.txt` (ships in the package) |
+| Release history, license | `CHANGELOG.md`, `LICENSE` |
 | Short pointer for Claude Code sessions | `CLAUDE.md` |

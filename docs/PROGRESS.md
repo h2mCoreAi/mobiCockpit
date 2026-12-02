@@ -23,8 +23,13 @@ policy first, record in `DECISIONS.md`).
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-01, `e411770` plus the code review fixes (uncommitted until the owner says "Commit").
-- **Working tree:** code review: fixes, optimisations, tests, docs. No remote; nothing pushed.
+- **Date / HEAD:** 2026-12-02, release `v0.1.0` (annotated tag on the release commit, which follows `1495d6b`).
+- **Working tree:** clean after the release commit. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+  (public, MIT); `main` and tag `v0.1.0` pushed; GitHub release `mobiCockpit-0.1.0-win64.zip` published.
+- **Published (2026-12-02):** `LICENSE` (MIT), `CHANGELOG.md`, README download/disclaimer/license sections. Privacy
+  scan before publishing: no personal names, paths or handles in tracked files; fixtures use the nickname
+  "TestPilot". The zip is the same `dist\mobiCockpit` build smoke-tested this session (unsigned; SmartScreen warns).
+  Not verified: the release zip on a clean PC.
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (9), `test_gamelog.py` (22),
   `test_settings.py` (17), `test_schema.py` (5), `test_splash.py` (3), `test_docs.py` (4): 60 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
@@ -111,7 +116,7 @@ packaged exe with Python removed from PATH and an empty `%APPDATA%`; simulated m
 
 ## Open work (priority order)
 
-1. **Release prep, rest:** zip packaging, clean-PC smoke test (owner), decide on code signing. (Logs location, version and
+1. **Release prep, rest:** clean-PC smoke test (owner), decide on code signing. (Logs location, version and
    START-HERE.txt are done, see Current status.)
 2. **M8a pop-out windows:** one tab per window (`/?tab=X&bare=1` exists), remembered position/size/on-top,
    tray entry and right-click on a tab. Disabled tray placeholder "Overlay edit / play mode (later)" exists.

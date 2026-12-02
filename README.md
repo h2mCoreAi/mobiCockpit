@@ -1,5 +1,12 @@
 # mobiCockpit
 
+**mobiCockpit by TheRealKestryl** · [MIT licensed](LICENSE) · [Changelog](CHANGELOG.md) ·
+[Releases](https://github.com/h2mCoreAi/mobiCockpit/releases)
+
+> **Unofficial fan tool.** Not made by, affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a
+> trademark of its owners. The telemetry API it reads is unannounced and may change or disappear; its
+> anti-cheat/terms stance is unknown. Use at your own risk.
+
 > Working on this with an AI agent or taking over the project? Start with [`AGENTS.md`](AGENTS.md)
 > (the single handover file), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
@@ -26,6 +33,13 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
   tap to lock, hold about a second to unlock. A **Classic layout** button gives the free-form card
   board (drag, resize, per-ship layouts, opacity) instead.
+
+## Download
+
+Windows 10/11. Get `mobiCockpit-0.1.0-win64.zip` from the
+[latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
+`mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned, so SmartScreen shows "unknown
+publisher": choose More info, then Run anyway. No Python needed and no game data is included.
 
 ## Run
 
@@ -104,5 +118,11 @@ lines the parser did not recognise (the early warning after a patch).
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
+.venv\Scripts\python tests\test_splash.py
 .venv\Scripts\python tests\test_docs.py
 ```
+
+## License
+
+[MIT](LICENSE), copyright TheRealKestryl. The bundled Orbitron font is under the SIL Open Font License 1.1
+(`cockpit/assets/fonts/LICENSE.txt`).

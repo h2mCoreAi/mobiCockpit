@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes. Versions follow [Semantic Versioning](https://semver.org/); the version string lives in
+`cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
+
+## [0.1.0] - 2026-12-02
+
+First public release.
+
+### Added
+- Read-only dashboard fed by the game's local telemetry stream (`127.0.0.1:2942`) and `Game.log`: tabs Flight,
+  On foot, Missions and Debug, a left rail (ship, health, heart rate, vitals, loadout), a contracts rail and a
+  status strip. Auto-switch between Flight and On foot, cockpit lock, deep links (`/?tab=flight&bare=1`).
+- Classic view: free-form draggable and resizable cards, per-ship layouts, opacity sliders.
+- Contracts, loadout, zone and session summary read from `Game.log`.
+- Alerts: critical-vital alarm (click to silence), missile/hit warnings, "no breathable air".
+- Native window with tray icon (WebView2), browser fallback, opt-in tablet access on the home network.
+- Standalone Windows build (`tools/build.ps1`): no Python needed, no game data shipped; each player generates their
+  own field-name map from their own `StarCitizen.exe` on first start and after each game patch.
+- Settings dialog (game folder, sound), version in the header, window title and tray tooltip.
+- Startup splash and header wordmark in the mobiOverlay / mobiThrottle style.
+- Logs in `%APPDATA%\mobiCockpit\logs` for the packaged app; `START-HERE.txt` in the package.
+
+### Safety and robustness
+- One copy per port: starting the app again brings the running one forward; a port used by another program gives a
+  clear message.
+- Tablet mode: the game folder can only be changed on the PC itself; requests must address this PC directly
+  (stops DNS rebinding); public-internet clients are refused.
+- The `Game.log` reader and the telemetry client survive bad lines and unexpected errors; saved window positions
+  are validated; damaged settings are kept as `settings.json.bad`.
+
+### Notes
+- The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
+- Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
+
+[0.1.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.0
