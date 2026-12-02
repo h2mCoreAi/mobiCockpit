@@ -5,6 +5,23 @@ testing on port 8751, stop by port). Background and evidence: `NEXT_VERSION_OUTL
 Decisions: `DECISIONS.md`. Work milestone by milestone; each ends with tests passing and a
 short note in `PROGRESS.md`. Do not start a milestone whose owner decision is still open.
 
+## Status (updated 2026-12-01; the live status is in `PROGRESS.md`)
+
+M0-M7 are **done and committed** (hashes in `PROGRESS.md`). M8 is **not started**. The milestone text
+below is kept as the original plan and reasoning; where the build differs, this is what actually
+happened:
+
+- M1: multi-line notifications continue on *timestamped* lines; the in-game marker is
+  `Loading GameModeRecord='SC_Default'`; see `docs/GAMELOG.md` for the verified formats.
+- M3: live-confirmed with the owner; a burst of 15+ persistent attachments replaces the loadout.
+- M6: window host built with pywebview + pystray as planned, plus a browser fallback when WebView2 is
+  missing and an opt-in tablet (LAN) toggle. D5 (server settings) done.
+- M7: `build.ps1` also refuses to build over a running exe and checks the WebView2 runtime folders.
+- Not in the original plan, added later at the owner's request: the tabbed **cockpit view** (rail, tile
+  grids, contracts rail, status strip, auto-switch, cockpit lock, deep links) which is now the default; the
+  classic card board remains as an option.
+- M8 remains: pop-out windows, then the overlay (read CIG's overlay policy first).
+
 ## Principles
 
 - **No rewrite.** Keep `index.html`, the SSE server, `State`, and the card/layout system.

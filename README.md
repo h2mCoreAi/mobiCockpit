@@ -1,80 +1,103 @@
 # mobiCockpit
 
-> Working on this with an AI agent? Start with [`AGENTS.md`](AGENTS.md), then
-> [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> Working on this with an AI agent or taking over the project? Start with [`AGENTS.md`](AGENTS.md)
+> (the single handover file), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
-A **read-only** dashboard for Star Citizen's local telemetry stream. Separate
-from mobiOverlay on purpose: mobiOverlay never touches the game, this app does
-read the game's own local API.
+A **read-only** companion dashboard for Star Citizen (LIVE 4.10). It reads the game's own local
+telemetry stream and `Game.log`, and shows your ship, flight data, vitals, contracts, loadout and
+zone on a second screen, in a floating window, or on a tablet. Separate from mobiOverlay on purpose:
+mobiOverlay never touches the game; this app reads the game's local API and log.
 
-Open it in a browser on the PC. It switches automatically between a **ship
-cockpit** view and an **on-foot** view, color-codes your vitals, sounds an alarm
-when one goes critical (click it to silence), and logs what happens. Cards can be
-dragged and resized (Edit layout), with a separate layout saved per ship.
+It never sends input to the game, never reads its memory, and never talks to CIG's servers.
+
+## What you see
+
+Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
+
+- **Flight:** speed, altitude, vertical speed, heading tape, G-load, hydrogen, quantum, ship state,
+  countermeasures, power, flight computer, weapons.
+- **On foot:** oxygen, food, water, body temperature, atmosphere, outside temperature, pressure,
+  gravity, radiation, zone, status, activity.
+- **Missions:** active contracts with every objective, finished contracts, this session's counts.
+- **Debug:** the raw stream, with pins.
+- Always visible: a left rail (ship or "no vehicle", health, heart rate, vitals, loadout), a contracts
+  rail, and a status strip (overall state, ship status lights, zone, session, clock).
+- Critical vitals (under 15%) sound a repeating alarm (click the vital to silence it); ship warnings
+  (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
+  tap to lock, hold about a second to unlock. A **Classic layout** button gives the free-form card
+  board (drag, resize, per-ship layouts, opacity) instead.
 
 ## Run
 
+**Packaged app** (no Python needed): run `mobiCockpit.exe`. It opens a window and a tray icon
+(Show/hide, Always on top, Open in browser, Tablet access, Quit). The dashboard is at
+`http://127.0.0.1:8750` in any browser on the PC. If the window cannot start (no WebView2) it opens
+your browser instead. On first start it reads the field names from your own `StarCitizen.exe` (a few
+seconds); if it cannot find the game it asks for the `LIVE` folder.
+
+**From source** (Python 3.14):
+
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m cockpit --mock      # fake data, no game needed
-.venv\Scripts\python -m cockpit             # real game: 127.0.0.1:2942
-.venv\Scripts\python -m cockpit --lan       # reachable from phone/tablet (no auth)
+.venv\Scripts\pip install -r requirements.txt            # browser-only mode
+.venv\Scripts\pip install -r requirements-window.txt     # adds the window, tray and the build tool
+.venv\Scripts\python -m cockpit --mock                   # fake data, no game needed
+.venv\Scripts\python -m cockpit                          # real game, browser only
+.venv\Scripts\python -m cockpit.app                      # window + tray
+powershell -File tools\build.ps1                         # standalone app -> dist\mobiCockpit
 ```
 
-Then open http://127.0.0.1:8750.
+Options: `--port N`, `--game-log PATH`, `--game-dir DIR`, `--no-gamelog`, `--log-dir DIR`,
+`--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`.
+
+## On a tablet
+
+Tray menu, **Tablet access (LAN, no login)**, then open the address it shows (like
+`http://192.168.1.40:8750/`) on a tablet on the same Wi-Fi. There is no password, so use it only on a
+network you trust; it only answers devices on private networks. Windows may ask to allow the app on
+private networks the first time. `/?tab=flight` shows one tab, and `&bare=1` hides the header and
+tab bar. Your tab choice, view and lock are remembered per device.
+
+## Where things are saved
+
+- `%APPDATA%\mobiCockpit\`: `settings.json` (layouts, pins, labels, sound), `labels.json` and
+  `labels.meta.json` (the field names generated from your own game files), `window.json`.
+- `logs\telemetry.log`, `missions.log`, `unknown_events.log` (see below). Contents include your player
+  name and aUEC balance: do not post them publicly.
 
 ## Design
 
-- **Schema-light.** The game's `.proto` is embedded in `StarCitizen.exe` and can
-  change every patch, so frames are decoded from the raw protobuf wire format
-  into `path -> value` (path = field numbers, e.g. `6.1.1.1`). Real names come
-  from the schema extracted by `tools/extract_schema.py`; any field can still be
-  pinned from the Debug section. Layouts and pins are stored in the browser only.
-- **Read-only by construction.** The client only calls `TelemetryStream`.
-  There is no code for `ListTriggerableActions` / `TriggerGameAction`.
-- **Local only by default.** `--lan` binds all interfaces with no
-  authentication; use it only on a network you trust.
+- **Schema-light.** The game's `.proto` is embedded in `StarCitizen.exe` and can change every patch,
+  so frames are decoded from the raw wire format into `path -> value` (e.g. `6.1.1.1`). Real names come
+  from a schema the app extracts from your own exe (read-only, never the running process).
+- **Read-only by construction.** The client only calls `TelemetryStream`; there is no code for
+  `ListTriggerableActions` / `TriggerGameAction`. `Game.log` is only ever read.
+- **Local by default.** Tablet/LAN access is opt-in and unauthenticated.
+- Nothing from the game's files is shipped: no ship models, no `labels.json`, no logs.
 
-## Telemetry log
+## Logs
 
-While running, changes are written to `logs/telemetry.log` (override with
-`--log-dir`, disable with `--no-log`): one timestamped line per change with
-schema names and enum values, an initial-state dump, game events, and
-connect/disconnect notes. Noisy values (speed, heart rate...) are dead-banded.
-The file rotates to `telemetry.log.1` at 5 MB.
+`logs\telemetry.log`: one timestamped line per change with schema names and enum values, an
+initial-state dump, game events and connect/disconnect notes (noisy values are dead-banded; it
+rotates at 5 MB). `logs\missions.log`: contract starts and ends. `logs\unknown_events.log`: mission
+lines the parser did not recognise (the early warning after a patch).
 
-## Field names
+## Known limits
 
-Run `tools/extract_schema.py "<path to StarCitizen.exe>"` once per game patch.
-It reads the exe file on disk (read-only, never the running process), pulls out
-the embedded telemetry schema and writes `cockpit/static/labels.json`. Without
-it the dashboard still works but shows raw field numbers.
-
-## Known limits of the game's API
-
-- Weapon fire, ammo and heat are not reported: only powered/ready per weapon
-  and countermeasure counts (tested in flight on 4.10 LIVE).
-- Quantum fuel is not sent on LIVE; hull and shield levels were not seen.
-- The COOL annunciator is the game's own cooler light. Its meaning is unknown:
-  it reads "off" even with the coolers powered (seen on three ships). It is
-  shown like the other lights; cooler power is on the Power card.
-- Speed is m/s (confirmed against the in-game HUD).
-
-## Status and unverified assumptions
-
-- Verified live on LIVE 4.10.201.48085 (2026-11-29/30): the stream connects with
-  an empty request; vitals and ship data (Constellation, Sabre, Cutlass) decode
-  correctly using the schema's types.
-- How the server gets enabled in-game is **not confirmed** here; the owner's
-  build had it listening. proto3 omits zero values, so a missing field means 0.
-- The telemetry API is unannounced and CIG may change or remove it, and its
-  anti-cheat/ToS stance is unknown. Use at your own risk.
-- Manufacturer colors are approximate. See `docs/PROGRESS.md` for what is and
-  is not verified.
+- Not sent by the game on LIVE: weapon fire/ammo/heat, quantum fuel, hull and shield levels, location.
+- The COOL light reads "off" even with coolers powered; its meaning is unknown (cooler power is in the
+  Power indicators).
+- The zone comes from HUD notices and is unknown until the first one appears after a restart.
+- Loadout names are the game's raw class names, only tidied.
+- The telemetry API is unannounced and CIG may change or remove it; its anti-cheat/ToS stance is
+  unknown. Use at your own risk. Targets LIVE 4.10 only (the 5.0 PTU had the server disabled).
 
 ## Tests
 
 ```powershell
 .venv\Scripts\python tests\test_wire_and_stream.py
+.venv\Scripts\python tests\test_gamelog.py
+.venv\Scripts\python tests\test_settings.py
+.venv\Scripts\python tests\test_schema.py
+.venv\Scripts\python tests\test_docs.py
 ```

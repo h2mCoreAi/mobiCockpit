@@ -1,0 +1,115 @@
+# Game.log reference (what the parser relies on)
+
+Everything here was observed on **LIVE 4.10.x** (log from 2026-12-02) on the owner's PC. The
+format has no public spec and can change per patch: tags are the contract, free text is not.
+Code: `cockpit/gamelog.py`. Tests: `tests/test_gamelog.py` with scrubbed fixtures in
+`tests/fixtures/`. Rules for touching the file: `AGENTS.md` hard rule 2 (read-only, shared access,
+never write, never upload or paste it: it holds the player handle and item ids).
+
+## File lifecycle
+
+- Path (owner): `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\Game.log`; older logs in
+  `LIVE\logbackups\`. The game renames the old file into `logbackups` at start and writes a new one,
+  so **never keep the file open**: `LogTail` opens, seeks to its offset, reads to EOF and closes on
+  every poll (0.5 s; 5 s while the file is missing).
+- A new log is detected when the file is shorter than the offset or its first two lines change
+  (`BackupNameAttachment=...`, `Log started on ...`). The tracker then clears active missions.
+- A log is 3-4 MB after a few hours. The whole file is replayed from byte 0 on start; events
+  replayed during that first pass are flagged `hist` and never raise alerts or Activity lines.
+
+## Entry shape
+
+```
+<2026-12-02T01:15:37.742Z> [Notice] <EndMission> Ending mission for player. MissionId[...] ... [Team_MissionFeatures][Missions]
+```
+
+- Timestamp (UTC), optional `[Level]`, then `<Tag>`; the trailing `[Team_X][Category]` groups are
+  informational. About 345 lines per session start have **no** timestamp (stack dumps, `Components:`
+  blocks): they belong to the previous entry and are appended to it.
+- **Multi-line notifications:** a `SHUDEvent_OnNotification ... Added notification "text` whose text
+  contains a newline continues on the next line, and *that line is timestamped too*
+  (`<ts> : " [13] to queue. ... MissionId: [...]`). `LogTail` joins lines until `to queue` appears.
+  (The plan's "a line not starting with `<20` continues" rule is wrong for these.)
+
+## Session markers
+
+| Line | Meaning |
+|---|---|
+| `Requesting game mode Frontend_Main/SC_Frontend` | going to the main menu (logout / start) |
+| `Loading GameModeRecord='SC_Default' ...` | entering the persistent universe (in game) |
+| `<Channel Connection Complete> ... gamerules="SC_Frontend"/"SC_Default" hostType="Replicant" ... nickname="..."` | also marks menu/game, and is where the **local player's nickname** comes from (used only to filter other players' events; never published) |
+
+A transition into the menu clears the loadout, the zone and every active mission
+(`cleared_by_logout`, never failed/abandoned).
+
+## Missions (tracker: `GameTracker`)
+
+All carry the mission GUID. Zero GUID `00000000-...` means "not a mission".
+
+| Line | Use |
+|---|---|
+| `SHUDEvent_OnNotification ... "Contract Accepted:  <title> <EM4>[100 Rep] [BP]*</EM4>: "` | start; title and rep. `[BP]` meaning is **unconfirmed** (shown as "BP?") |
+| same, `"New Objective: <text>: "` with `ObjectiveId: [...]` | objective text |
+| same, `"Objective Complete: <text>"` (multi-line) | objective done |
+| same, `"Contract Complete:"` / `"Contract Failed:"` | notifications only; status comes from `EndMission` |
+| `<ObjectiveUpserted> ... mission_id X - objective_id Y - state MISSION_OBJECTIVE_STATE_INPROGRESS - created 1 - flags=Hidden\|...` | objective state; `Hidden`/`OverallPhase`/`phase_*` ids are not shown |
+| `<MissionEnded> ... mission_state MISSION_STATE_COMPLETED/FAILED` | informational |
+| `<EndMission> ... MissionId[X] Player[..] PlayerId[..] CompletionType[Complete\|Fail\|Abandon] Reason[Mission Ended\|Player left]` | **the single end event** |
+| `<PlayerLeft> ... mission_id X` | informational (precedes an Abandon and also appears on logout) |
+
+Observed end sequences (2026-12-02):
+- Complete: objectives completed -> `MissionEnded COMPLETED` -> `EndMission Complete / Mission Ended` -> notification.
+- Fail: phase objective FAILED -> `MissionEnded FAILED` -> `EndMission Fail / Mission Ended`. The cause is not logged.
+- Abandon: only `PlayerLeft` + `EndMission Abandon / Player left`; no notification.
+- **Logout to menu: no `EndMission` at all**; the mission is never mentioned again.
+- `Contract Accepted` is re-announced for a known mission after loading screens: update, never duplicate.
+  A re-announce of a mission that was `cleared_by_logout` revives it.
+- The game can list the same objective text twice; the UI shows it once.
+- Unknown `CompletionType` becomes status `ended_unverified` with the raw values, plus a line in
+  `logs/unknown_events.log`. **Unresolved:** what an expired timed mission writes (once seen as
+  `Abandon / Player left`, unclear if the player abandoned it).
+
+## Zone notices (same notification tag, zero GUID)
+
+`Entered Monitored Space`, `Exited Monitored Space`, `Entering Armistice Zone - Combat Prohibited`,
+`Leaving Armistice Zone - Caution Advised`, `Entered <Name> Jurisdiction`. Sets `game.zone`
+(`monitored`, `armistice`, `jurisdiction`). Only what the notices said: a flag never reported stays
+unknown. Other zero-GUID notices ("Hangar Request Completed", "You have joined channel ...") are
+ignored.
+
+## Loadout (local player only)
+
+```
+<AttachmentReceived> Player[Name] Attachment[<class>_<id>, <class>, <id>] Status[persistent|local] Port[Armor_Helmet] Elapsed[..]
+<StoreItem> Request[110] store '<class>_<id>' [<id>] by 'Name' [playerid] ... Class[<class>]
+```
+
+- `Status[persistent]` is the truth. `Status[local]` (item `Inventory_LocalAttach_Item`) is a
+  provisional placeholder shown while a swap is processed: ignore it.
+- A new persistent item on a one-item port (`Armor_*`, `backpack`, `wep_*`, `utility_attach_*`,
+  `medPen_attach_*`, `oxyPen_attach_*`, `grenade_attach_*`) replaces what was there. There is **no
+  detach line**.
+- Taking an item off logs `StoreItem` naming the entity id, not the port: remove by id.
+- A spawn or respawn re-sends the whole loadout as one burst of persistent attachments in the same
+  second (74 lines; `Elapsed` is large on the first). 15 or more in the same second = replace the
+  loadout with that burst (`RESYNC_MIN`).
+- Armor ports seen: `Armor_Helmet`, `Armor_Torso`, `Armor_Arms`, `Armor_Legs`, `Armor_Undersuit`,
+  `backpack`. Cosmetic ports (hair, eyes, mobiGlas, visor, necksock) are tracked but never shown.
+  Item names are raw class names, only tidied (underscores to spaces).
+- Unverified: taking off shoulders separately from arms (the log showed one arms item).
+
+## Ignored on purpose
+
+`UpdateNotificationItem` (repeats of every notification), `GenerateLocationProperty`,
+`AddToPlayerDataBank`, `ATC_Reset_*`, `Subsumption`, `CMissionLogEntry`, `CommsNotifications`,
+`CObjectiveMarkerComponent`, plus a few routine mission tags (see `_QUIET` in `gamelog.py`).
+Any other tag in a `[Missions]` line is written once per run to `logs/unknown_events.log` (live only,
+not during the initial replay): that file is the early warning that a patch changed the format.
+
+## Side files and fixtures
+
+- `logs/missions.log`: one line per live mission start and end with the raw `EndMission` text.
+  Replayed history is not written (it would repeat on every restart).
+- Fixtures are **scrubbed**: the player handle becomes `TestPilot`, player and entity ids and GUIDs
+  are mapped to fake numbers of the same shape. A scrubbed fixture must be shown to the owner before
+  it is committed. Re-check them after each game patch.

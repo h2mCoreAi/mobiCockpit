@@ -1,5 +1,9 @@
 # mobiCockpit next version: high-level outline
 
+> **HISTORICAL (2026-12-02 brainstorm).** Most of this is now built; the status lives in
+> `PROGRESS.md` and the verified Game.log formats in `GAMELOG.md`. Kept for its reasoning and the
+> early observations. Do not treat "nothing built" below as current.
+
 Draft, 2026-12-02. Nothing built. Still read-only toward the game: no input, no
 memory reads, no config edits. Ideas inspired by a review of Spooner Systems (see
 `PROGRESS.md`); no code copied.

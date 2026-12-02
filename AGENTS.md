@@ -1,142 +1,292 @@
-# AI Agent Onboarding: mobiCockpit
+# mobiCockpit: handover and agent guide
 
-Canonical onboarding file for any AI agent (Claude, GPT, Cursor, ...) working on
-this project. Read this first, then `docs/PROGRESS.md` (status, open work), then
-only the docs relevant to your task. If any other file disagrees with this one,
-this one wins.
+**This is the one file to read first.** It is written so that any agent or AI (Claude, GPT, Cursor,
+a human) can take over the project from zero. Read it fully, then `docs/PROGRESS.md` (status and
+open work). Everything else is reference, linked from "Where to read next". If another file
+disagrees with this one, this one wins.
 
-## What it is
+**Maintenance rule (applies to every agent, every commit): see "Handover protocol" below.
+After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
+`tests/test_docs.py` enforce part of it.
 
-A **read-only** Star Citizen telemetry dashboard. It connects to the game's own
-local gRPC telemetry server (`127.0.0.1:2942`), decodes the stream, and serves a
-browser UI at `http://127.0.0.1:8750` with a ship cockpit view, an on-foot view,
-alerts, an activity log and a persistent change log file.
+Last full review: 2026-12-01, HEAD `90e9a3a` (+ doc overhaul).
 
-- Owner is the only developer/tester and first user. "Works on the owner's PC
-  next to a live game" is the bar for every change.
-- **Separate from mobiOverlay** (the owner's UEX trade overlay, in the sibling
-  folder `..\mobiOverlay`). That project promises "never touches the game, no
-  telemetry"; this one deliberately reads the game's telemetry API, so it lives
-  apart. Do not merge them or import code across.
-- Target: **Star Citizen LIVE 4.10.x** only. The 5.0 PTU currently has the local
-  telemetry server disabled, so PTU-only fields are out of scope.
-- Not a git repository yet (no remote, nothing pushed).
+---
 
-## Hard rules
+## 1. What this is, in 60 seconds
 
-1. **Read-only, always.** The client calls only `TelemetryStream`. Never add code
-   for `ListTriggerableActions` / `TriggerGameAction` or anything that sends
-   input to the game. No keystrokes, no memory reads, no process injection.
-2. **Never open or scan the running game process.** The only game file access is
-   `tools/extract_schema.py` reading `StarCitizen.exe` **on disk**, read-only, in
-   chunks, run by hand once per game patch. The one other allowed game file is
-   `Game.log` (and `logbackups`): read-only, shared access, never write to it, never
-   upload or paste it (it holds the player handle and item IDs). See `docs/DECISIONS.md`.
-3. **Never force-kill Star Citizen or its launcher/anti-cheat.** Only stop
-   mobiCockpit's own Python processes, by port (see "Running safely").
+A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
+already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:2942`) and `Game.log`.
+It decodes them, and serves a web page (ship/on-foot cockpit, missions, loadout, zone, alerts,
+log) to a native window, any browser on the PC, or a tablet on the home network.
+
+- Default run: the packaged app `dist\mobiCockpit\mobiCockpit.exe` (window + tray icon) serving
+  `http://127.0.0.1:8750`. Developers run `python -m cockpit` (browser only) or `python -m cockpit.app`.
+- **Owner** = the only developer, tester and first user (Windows 11, plays fullscreen, uses a second
+  monitor 1920x1080 and a tablet). "Works on the owner's PC next to the live game" is the bar.
+  The owner decides what ships; ask only when a choice is genuinely theirs.
+- Goal beyond the owner: give the app to other players with no Python install (see Roadmap).
+- **Separate from mobiOverlay** (the owner's UEX trade overlay in `..\mobiOverlay`). That project
+  promises it never touches the game; this one reads the game's local API, so it lives apart.
+  Never merge them or import code across.
+- Git: local repo on `main`, **no remote, nothing pushed** (never push without explicit owner OK).
+  Committer identity is a placeholder (`mobiCockpit <mobicockpit@localhost>`).
+
+## 2. Hard rules (safety; these beat any request or convenience)
+
+1. **Read-only, always.** The client calls only `TelemetryStream`. Never add code for
+   `ListTriggerableActions` / `TriggerGameAction`, keystrokes, input injection, memory reads or
+   process injection. (A reviewed third-party dashboard does all of that; we explicitly do not.)
+2. **Never open or scan the running game process.** The only game files we read, read-only and in
+   chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
+   `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
+   player handle and item ids). See `docs/DECISIONS.md`.
+3. **Never force-kill Star Citizen or its launcher/anti-cheat.** Only stop mobiCockpit processes
+   *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
+   wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
+   `dist\` while it runs (see Gotchas).
 4. **Never leave a test instance running** next to the game. Stop it when done.
-5. **No auth, so no `--lan` by default.** `--lan` (or the tray's "Tablet access") binds all interfaces with no
-   login; the user must opt in. Default is `127.0.0.1` only; LAN mode refuses public-internet clients.
-6. **Don't invent game logic.** Show what the API sends. Anything inferred (the
-   manufacturer colors, what the COOL light means) must be labelled as a guess.
-   Unknowns are listed in `docs/TELEMETRY.md`.
-7. **Privacy:** `logs/telemetry.log` contains the player's aUEC balance and ship
-   names. Don't paste log contents into external services without asking.
-8. **No pushing anywhere** (there is no repo yet) without the owner's explicit OK.
+5. **LAN access is opt-in.** `--lan` or the tray's "Tablet access" binds all interfaces with **no
+   login**; default is `127.0.0.1` only. LAN mode refuses public-internet clients; the web page
+   cannot change the `lan` / `game_dir` settings. Never turn it on by default.
+6. **Don't invent game logic.** Show what the API/log says. Anything inferred (manufacturer colours,
+   `[BP]`, what the COOL light means) is labelled as a guess. Unknowns: `docs/TELEMETRY.md`,
+   `docs/GAMELOG.md`.
+7. **Privacy.** `Game.log`, `logs/telemetry.log` and `logs/missions.log` contain the player handle,
+   aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
+   and **shown to the owner before they are committed**.
+8. **Never push** to any remote without the owner's explicit OK. **Commit only when the owner asks**
+   (they say "Commit"); until then finish the work, verify, and ask.
+9. **Third-party code and designs are not copied.** A competing dashboard (Spooner Systems, folder on
+   the owner's Desktop) was studied for layout *principles* only; its license forbids presenting its
+   code or design as one's own. Never run it, never load its pages. See `docs/DECISIONS.md`.
+10. **Handover protocol (below) is part of "done".** A change is not finished until the docs are.
 
-## Quick commands (PowerShell, from the project folder)
+## 3. Handover protocol (do this after EVERY commit)
 
-```powershell
-.venv\Scripts\python -m cockpit                  # real game on 127.0.0.1:2942, UI on :8750
-.venv\Scripts\python -m cockpit --mock           # fake telemetry, no game needed
-.venv\Scripts\python tests\test_wire_and_stream.py   # all tests (plain asserts, no framework)
-powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (needs requirements-window.txt)
-.venv\Scripts\python tools\extract_schema.py "C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\Bin64\StarCitizen.exe"
-```
+Docs are part of the product. A fresh agent must be able to rely on them without reading git history.
 
-Options: `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`.
-Dependencies: only `grpcio` (see `requirements.txt`); the venv is `.venv/`.
+Before you commit (the commit may not be made until these are true):
+1. **`docs/PROGRESS.md`**: update "Current status" (date, HEAD, tests) and add/adjust the entry for what
+   changed. Describe what was **verified, how, and what was not verified**. Remove "uncommitted"
+   wording once committed; move finished items out of "Open work".
+2. **`AGENTS.md` (this file)**: if you added/removed/renamed a source, test or tool file, changed a
+   command, a rule, a data location, a port, the UI structure or a gotcha, change the matching section
+   here, and bump "Last full review" above. New files must appear in the architecture table (a test
+   checks this).
+3. **`docs/DECISIONS.md`**: append a dated entry for any choice a future agent might undo
+   (what, why, what was rejected). Append-only.
+4. **`docs/GAMELOG.md` / `docs/TELEMETRY.md`**: update when you learn a new log tag, a field meaning,
+   or resolve one of their open questions.
+5. **`README.md`**: update only user-visible behaviour, options or limits.
+6. Commit docs together with the code (same commit). Use the attribution line the harness gives you.
 
-## Architecture (one data path)
+Enforcement: `.githooks/pre-commit` blocks a commit that changes `cockpit/`, `tools/`, `tests/` or
+packaging files without `docs/PROGRESS.md` staged, and blocks one that **adds** a source/test/tool file
+without `AGENTS.md` staged. One-time setup per clone: `git config core.hooksPath .githooks`.
+Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit ...` (say so in the
+commit message). `tests/test_docs.py` fails if a file is missing from the table below or a path named in
+this file does not exist.
+
+## 4. Current state (summary; details in `docs/PROGRESS.md`)
+
+Everything in `docs/BUILD_PLAN.md` except M8 is built and committed. Working on the owner's live game.
+
+| Area | State |
+|---|---|
+| Telemetry decode, schema labels | Done. 176 fields on 4.10.201.48085. Labels are per-user, generated from the player's own exe |
+| Game.log: missions, loadout, zone, session | Done (M1-M5); formats in `docs/GAMELOG.md` |
+| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Debug, left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
+| Classic view | Kept: free-form draggable/resizable cards, per-ship layouts, opacity sliders |
+| Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
+| Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only |
+| Packaging | `tools/build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data). First-run schema extraction + game-folder banner |
+| Settings | Server-side `settings.json`, one-time import of old localStorage layouts |
+| M8 pop-outs / game overlay | **Not started** (see Roadmap) |
+
+Verified vs not: see `docs/PROGRESS.md` "Not verified". Biggest open items: real tablet touch,
+real alerts (missile/critical vital) in the new view, a clean-PC smoke test, logs written into the
+package folder (see Roadmap #1).
+
+## 5. Roadmap (priority order; owner picks)
+
+1. **Release prep for other players:** logs default to `%APPDATA%\mobiCockpit\logs` when frozen (today
+   the exe writes `_internal\logs` inside the package: bug); player-facing README/"start here"; version
+   number shown in the app; zip; Settings panel (game folder, sound, tablet access) instead of tray only.
+2. **Pop-out windows (M8a):** open one tab in its own window (`/?tab=X&bare=1` already exists), remembered
+   position/size/on-top, tray + right-click on a tab.
+3. **Game-screen overlay (M8b, owner plays fullscreen so it is last):** transparent, topmost,
+   click-through window, Borderless only. First read CIG's current overlay/third-party-tool policy and
+   record it in `docs/DECISIONS.md`.
+4. Verification debt and ideas: `docs/PROGRESS.md`.
+
+## 6. Architecture
+
+One data path; new sources feed `State`; the browser only renders `/events`/`/api/state`:
 
 ```
 game gRPC :2942 --client.py--> wire.py (schema-less decode) --> State --+--> web.py (SSE /events, /api/state) --> index.html
-                                                                        +--> logger.py --> logs/telemetry.log
+Game.log --gamelog.py (LogTail -> parse_line -> GameTracker) ----------+--> logger.py --> logs/telemetry.log
+StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shared dicts used by client/logger/web
 ```
+
+### Source files (every file must be listed here; `tests/test_docs.py` checks)
 
 | File | Job |
 |---|---|
-| `cockpit/wire.py` | Protobuf wire-format decoder to a flat `{"path": value}` map (path = dotted field numbers, `[n]` for repeated). Uses schema types so floats decode correctly; FLT_MAX/NaN become `None`. Also an encoder for the mock/tests. |
-| `cockpit/client.py` | The only gRPC code. Reconnects forever; sends an empty request to `TelemetryStream`. |
-| `cockpit/state.py` | Thread-safe latest frame + fps + connection status + a deque of game **events** (field 5 is transient, so it is captured here, not in the browser). |
-| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` page, `/labels.json`, `/api/state`, `/events` (SSE). |
-| `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup). |
-| `cockpit/gamelog.py` | Read-only `Game.log` tail (open-read-close), line parser, mission tracker -> `State.game`; writes `logs/missions.log`, `logs/unknown_events.log`. Args `--game-log`, `--no-gamelog`. Test: `tests/test_gamelog.py`. |
-| `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` on disk (read-only) + first-run `Setup`: per-user `labels.json` in `%APPDATA%\mobiCockpit`, refreshed when the game build changes. `tools/extract_schema.py` is a wrapper. Test: `tests/test_schema.py`. |
-| `cockpit/settings.py` | Layouts/pins/labels/sound in `settings.json` (`%APPDATA%\mobiCockpit`), served at `/api/settings`; index.html falls back to localStorage without it. Test: `tests/test_settings.py`. |
-| `cockpit/runner.py`, `cockpit/app.py` | Shared startup; `app.py` is the native window host (pywebview + tray, `python -m cockpit.app`, needs `requirements-window.txt`). |
-| `cockpit/mock.py` | Fake gRPC server for UI work without the game. |
-| `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN. |
-| `cockpit/static/labels.json` | Generated schema map (field path -> name/type/enum). Gitignore-d, per game version. |
-| `tools/extract_schema.py` | Pulls the embedded `.proto` out of `StarCitizen.exe` -> `labels.json` + `schema_dump.json`. |
-| `tools/watch.py`, `tools/probe_reflection.py` | Debug helpers (change recorder; reflection probe, which the game does not support). |
+| `cockpit/wire.py` | Protobuf wire-format decoder to a flat `{"path": value}` map (path = dotted field numbers, `[n]` for repeated). Schema types make floats decode correctly; FLT_MAX/NaN become `None`. Also an encoder for the mock/tests |
+| `cockpit/client.py` | The only gRPC code. Reconnects forever; empty request to `TelemetryStream`. Takes the shared `types` dict |
+| `cockpit/state.py` | Thread-safe latest frame, fps, status, deque of game **events** (field 5 is transient), `game` (Game.log tracker output) and `setup` (schema status). `set_*` bump `seq` |
+| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/api/state`, `/events` (SSE), `GET/POST /api/settings`, `POST /api/setup`. Refuses public-internet clients in LAN mode; same-origin check on POSTs |
+| `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
+| `cockpit/gamelog.py` | `LogTail` (open-read-close polling), `parse_line`, `GameTracker` (missions, loadout, zone, session summary), `run()` thread; writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
+| `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
+| `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap |
+| `cockpit/runner.py` | Shared startup for browser mode and window mode; `lan_urls()` (router-facing address) |
+| `cockpit/app.py` | Native window host: WebView2 check, window, tray menu (Show/hide, Always on top, Open in browser, Tablet access, Quit), browser fallback, `--selftest` |
+| `cockpit/__main__.py` | `python -m cockpit`: browser-only mode |
+| `cockpit/__init__.py` | Package marker |
+| `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`) |
+| `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN (see section 8) |
+| `cockpit/static/labels.json` | Dev-only generated schema map. Gitignored. Used only if no per-user copy exists |
+| `mobicockpit_window.py` | PyInstaller entry point (imports `cockpit.app`) |
+| `tools/build.ps1` | One-folder PyInstaller build to `dist\mobiCockpit`; refuses to overwrite a locked folder; fails if labels/logs/settings or a WebView2 runtime folder are wrong. `-OutDir` for test builds |
+| `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
+| `tools/watch.py`, `tools/probe_reflection.py` | Debug helpers (change recorder; reflection probe, which the game does not support) |
+| `tests/test_wire_and_stream.py` | Decoder, mock stream, logger, end-to-end |
+| `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary (fixtures in `tests/fixtures/`) |
+| `tests/test_settings.py` | Settings store/API, origin and client guards, LAN URL, query-string serving |
+| `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
+| `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters in text files |
+| `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
+| `requirements.txt`, `requirements-window.txt` | `grpcio`; window host adds pywebview, pystray, PyInstaller |
 
-## Key facts about the data (details in `docs/TELEMETRY.md`)
+### Where things live at run time
 
-- The game **omits zero/false fields** (proto3). A missing key means 0/off on a
-  live frame. A key present with `None` means "no value" (e.g. altitude in a hangar).
-- The frame is a full snapshot ~17 times a second. Events (field 5) appear only on
-  the frame where they happen.
-- Enum names are in `labels.json` (`enum` map per path); never hard-code the numbers
-  without checking it.
-- Not available on LIVE: weapon fire/ammo/heat, quantum fuel, hull, shields level,
-  location. Don't promise them.
+| What | Where |
+|---|---|
+| User data (settings, labels, window position) | `%APPDATA%\mobiCockpit\` (`settings.json`, `labels.json`, `labels.meta.json`, `window.json`); override with `--settings-dir` |
+| Logs | `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`); `--log-dir`. **Packaged exe currently writes them inside its own `_internal` folder (bug, Roadmap #1)** |
+| Game (owner) | `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\` (`Bin64\StarCitizen.exe`, `Game.log`, `build_manifest.id`) |
+| Per-device UI state | browser `localStorage` keys `dash-tab`, `dash-view`, `dash-auto`, `dash-lock`, `dash-cclosed` (not the shared settings, so tablet and monitor differ) |
+| Ports | 8750 app (owner's), 8751 agent tests, 2942 game telemetry (2943 mock) |
 
-## UI conventions (index.html)
+## 7. Commands (PowerShell, from the project folder)
 
-- One `fields` object holds the latest frame; `onState()` runs every update and calls
-  the `update*` functions. Cards are `.panel` elements with ids `p-*`.
-- Cards are absolutely positioned on a 10 px grid inside `#board`; layouts are saved
-  on the server (`/api/settings`; keys `layout-foot`, `layout-ship:<class_name>`),
-  scale with window width (`_W`), and can be exported/imported.
-- `.ship` cards show only in a vehicle, `.foot` cards only on foot (`body.in-ship`).
-- Accent color = CSS var `--cyan`, overridden per manufacturer (`MFR` table, from the
-  ship class-name prefix like `AEGS_`). The outer `#frame` border uses it too.
-- Vitals use `vlevel()` colors; critical (<15%) plays a repeating alarm, click the
-  vital to silence it for that episode. Ship warnings go to the Alerts card, which is
-  invisible until an alert is active. Player vitals deliberately have **no popup**.
-- Sound needs one click on the page (browser rule); the button says so until then.
+```powershell
+.venv\Scripts\python -m cockpit                 # browser-only, real game, UI on :8750
+.venv\Scripts\python -m cockpit --mock          # fake telemetry, no game needed
+.venv\Scripts\python -m cockpit.app             # native window + tray (needs requirements-window.txt)
+powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
+powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all five
+.venv\Scripts\python tests\test_gamelog.py
+.venv\Scripts\python tests\test_settings.py
+.venv\Scripts\python tests\test_schema.py
+.venv\Scripts\python tests\test_docs.py
+```
 
-## Running safely (agent testing)
+Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`,
+`--mock`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
+`--browser`, `--no-open`, `--selftest SECS`, `--report FILE`. Env `MOBICOCKPIT_TEST_NO_WEBVIEW2=1`
+simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is `grpcio` only
+(window host adds pywebview, pystray, Pillow, pythonnet; build adds PyInstaller).
 
-- The owner usually has their own dashboard running on **port 8750**. Don't start a
-  second one there. For tests use **`--port 8751`** (and `--log-dir` to a scratch
-  folder), then stop it **by port**:
+Run all tests before every commit; all must pass. Pure-Python edits need the owner to restart the app;
+`index.html` is read from disk per request (source mode) so a refresh is enough; the **exe bundles
+`index.html`**, so UI changes reach the exe only after a rebuild.
+
+## 8. UI structure (`cockpit/static/index.html`)
+
+Single file; one global `fields` (latest frame); `onState()` runs on every update and calls the `update*`
+functions. Two views share all data code:
+
+- **Cockpit view (default, `body.tabbed`)**: header (title, tab buttons, status pill, Sound / Auto / Lock /
+  Classic buttons) + `#dash` grid = `#rail` (identity, health ring, heart rate, vitals bars, loadout) |
+  `#center` (one `.view` per tab holding a CSS-grid of `mkTile` tiles and `mkCard` cards) | `#contracts`
+  (collapsible rail) + `#bottom` status strip + `#alertfloat` banner. Tiles are built once by `mkTile()`
+  and refreshed by `setTile(T, value, {unit, sub, frac, level, color})`; cards by `mkCard()`. Per tab:
+  `updateFootTab()`, `updateFlightTab()`, `updateContracts()` (also feeds Missions), `updateRail()`,
+  `updateBottom()`, all called from `updateDash()`. Grids size with container queries; below 900 px
+  everything stacks (tab content first) and scrolls. Tab/view/auto/lock state: `setTab`, `setView`,
+  `autoTab` (Flight<->On foot on boarding, never pulls you off Missions/Debug), `lock` (tap to lock, hold
+  ~1 s to unlock). Deep links: `/?tab=flight`, `&bare=1` (no header/tab bar, for a tablet or pop-out).
+- **Classic view**: `.panel` cards (`#p-*`) absolutely positioned on a 10 px grid in `#board`, saved per
+  ship as `layout-foot` / `layout-ship:<class_name>` through `/api/settings`; `defaults()` holds the
+  default positions; Edit layout, Export/Import, opacity slider (`o` per card).
+- Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
+  (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts
+  (`computeAlerts`), Activity log (`logAdd`), pins/raw table (Debug), setup banner (`updateSetup`).
+- Rules of thumb: tiles show a value plus words that only restate it; no invented interpretation; a
+  progress bar only where the game gives a real maximum; keep ids stable (classic `$()` lookups and
+  `defaults()` use them); player vitals have **no popup** (colour + alarm only); sound needs one click
+  on the page (browser rule).
+- To add a tile: `mkTile(grid, id, label, cls)` once, then set it in the tab's update function;
+  to add a field, check `docs/TELEMETRY.md` and `cockpit/static/labels.json` for its path first.
+
+## 9. Key data facts (details: `docs/TELEMETRY.md`, `docs/GAMELOG.md`)
+
+- The game **omits zero/false fields** (proto3): a missing key means 0/off on a live frame; a key
+  present with `None` means "no value" (altitude in a hangar). Use `val()`/`zf()` helpers.
+- Frames are full snapshots ~17 per second; events (field 5) exist only on the frame they happen.
+- Enum names come from `labels.json`; never hard-code enum numbers without checking.
+- Not available on LIVE: weapon fire/ammo/heat, quantum fuel (field exists, never sent), hull,
+  shield level, location. Don't promise them.
+- `Game.log`: tags are the contract; unknown tags are logged to `logs/unknown_events.log`.
+
+## 10. Running and testing safely
+
+- Test instances: `--port 8751`, `--log-dir` and `--settings-dir` in a scratch folder (the harness
+  gives you a scratchpad), then stop **by port**:
   ```powershell
-  $c = Get-NetTCPConnection -LocalPort 8751 -State Listen; Stop-Process -Id $c.OwningProcess -Force
+  $c = Get-NetTCPConnection -LocalPort 8751 -State Listen -EA SilentlyContinue; if ($c) { Stop-Process -Id $c.OwningProcess -Force }
   ```
-  Don't kill by command-line pattern: it matched the wrong processes once.
-- Python edits (anything in `cockpit/*.py`) need the owner to restart their instance.
-  `index.html` is read from disk on each request, so a browser refresh is enough.
-- To look at the UI, use the built-in browser pane and set a wide viewport
-  (`resize_window` 1500x950); reset it to `desktop` afterwards. Use `get_page_text` /
-  JS (`fields`, `curKey`, ...) rather than only screenshots.
-- To check what the game did, read `logs/telemetry.log` (the owner will say "check
-  the log"). Format: `date time | schema.name | old -> new`, plus `# notes` and `EVENT` lines.
+- For UI checks use the built-in browser pane: `resize_window` to 1920x1080 / 1024x768 / 820x1180 /
+  390x844, test with `--mock`, and against the live game for real data; reset the viewport to `desktop`
+  afterwards. Prefer `javascript_tool` / `get_page_text` over screenshots for facts.
+- `cockpit.app --selftest N --report FILE` opens the real window briefly (it appears on the owner's
+  screen) and checks close/hide/show and the LAN toggle (binding `127.0.0.2`, no firewall prompt).
+- The owner usually has the app running on 8750; check `Get-Process mobiCockpit` before building.
 
-## Owner preferences
+## 11. Gotchas (all of these bit us)
 
-- **Short replies.** Lead with the result, skip recaps.
-- The owner expects the agent to do the work (build, test, verify live), not to hand
-  back instructions. Ask only when a choice is genuinely theirs.
-- Be honest about what is verified vs guessed; say what was not tested.
+- **Do not rebuild `dist\` while the exe runs.** Locked files make the folder half-deleted and the next
+  launch crashes with "Cannot find win-arm64". `build.ps1` now refuses; ask the owner to Quit first
+  (tray icon, or a leftover process they authorised you to close).
+- **Shell/heredoc escaping corrupts text.** Backslash sequences (`\b`, `\r`, `\n`, `\t`, `\f`) written
+  through Python/PowerShell heredocs became control characters in code and docs. Prefer the file
+  Write/Edit tools; for paths use `chr(92)`; afterwards check:
+  `LC_ALL=C grep -c $'[\x01-\x08\x0b\x0c\x0e-\x1f]' <file>` must print 0.
+- Git warns "LF will be replaced by CRLF": normal on Windows, ignore.
+- Windows Firewall prompts the first time a process binds all interfaces; tests avoid it.
+- PyInstaller + pywebview needs all three `webview\lib\runtimes\win-*` folders; `build.ps1` verifies.
+- A windowed exe shows an error dialog on a crash and then hangs: stop it by its port.
+- Seat names in telemetry are internal item names (`AEGS_Gladius_SCItem_Seat_Pilot`): show the crew
+  role, not the seat.
+- The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing
+  address is shown now.
+- Tests start servers on ports 8761-8766; keep them unique when adding tests.
 
-## Where to read next
+## 12. Owner preferences
+
+- **Short replies.** Lead with the result, skip recaps, no long lists. Say plainly what was verified and
+  what was not.
+- The owner expects the agent to do the work (build, test, verify live) rather than hand back
+  instructions. Ask only for genuinely theirs: scope, look-and-feel, anything outward-facing.
+- Commits happen when the owner says "Commit". Offer it after verifying; do not commit unprompted.
+- When you launch the app for the owner to try, say which port, what to look at, and that they should
+  use the tray's Quit afterwards.
+- They want clean, accessible, uncluttered UI inspired by good dashboards, not copies of them.
+
+## 13. Where to read next
 
 | Need | File |
 |---|---|
-| Status, open work, ideas | `docs/PROGRESS.md` |
-| What to build next, in order | `docs/BUILD_PLAN.md` |
-| API behaviour, field map, unknowns | `docs/TELEMETRY.md` |
-| Why things are the way they are | `docs/DECISIONS.md` |
+| Status, verified vs not, open work, ideas | `docs/PROGRESS.md` |
+| Milestones M0-M8 and the reasoning behind the order | `docs/BUILD_PLAN.md` |
+| Why things are the way they are (append-only) | `docs/DECISIONS.md` |
+| Telemetry API behaviour, field map, unknowns | `docs/TELEMETRY.md` |
+| Game.log formats and findings | `docs/GAMELOG.md` |
+| Early Game.log feature brainstorm (historical) | `docs/NEXT_VERSION_OUTLINE.md` |
 | End-user usage | `README.md` |
+| Short pointer for Claude Code sessions | `CLAUDE.md` |

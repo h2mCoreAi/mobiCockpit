@@ -1,0 +1,69 @@
+r"""Docs stay in step with the code (plain asserts). Run: .venv\Scripts\python tests\test_docs.py
+
+Two checks that make the handover protocol in AGENTS.md hard to forget:
+1. every source, test and tool file is named in AGENTS.md;
+2. every file path AGENTS.md puts in backticks exists on disk (generated or optional paths excepted).
+"""
+import pathlib
+import re
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+
+# paths that legitimately do not exist in a clean checkout (generated, per-user, or examples)
+OPTIONAL = {
+    "cockpit/static/labels.json", "schema_dump.json", "labels.json", "labels.meta.json", "settings.json", "window.json",
+    "logs/telemetry.log", "logs/missions.log", "logs/unknown_events.log", "dist/mobiCockpit", "docs/DECISIONS.md",
+    "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "StarCitizen.exe", "build_manifest.id",   # game files / generated logs
+}
+
+
+def test_every_source_file_is_listed_in_agents_md():
+    wanted = [p for pat in ("cockpit/*.py", "tests/test_*.py", "tools/*.py", "tools/*.ps1", "tests/fixtures/*")
+              for p in sorted(ROOT.glob(pat))]
+    wanted += [ROOT / "mobicockpit_window.py", ROOT / "cockpit" / "static" / "index.html", ROOT / ".githooks" / "pre-commit"]
+    missing = []
+    for p in wanted:
+        rel = p.relative_to(ROOT).as_posix()
+        if p.parent.name == "fixtures":            # fixtures are described as a folder, not one by one
+            continue
+        if p.name == "__init__.py" and "__init__.py" in AGENTS:
+            continue
+        if rel not in AGENTS and p.name not in AGENTS:
+            missing.append(rel)
+    assert not missing, "add these to the architecture table in AGENTS.md: %s" % missing
+
+
+def test_paths_named_in_agents_md_exist():
+    bad = []
+    for m in re.finditer(r"`([A-Za-z0-9_./\\-]+\.(?:py|md|ps1|html|json|txt|log|cmd)|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)`", AGENTS):
+        s = m.group(1).replace("\\", "/")
+        if s in OPTIONAL or s.startswith(("http", "%APPDATA%", "..", "/")) or "*" in s or "<" in s or " " in s:   # "/..." = URL routes
+            continue
+        if s.endswith("/") or s.count("/") == 0 and "." not in s:
+            continue
+        if "/" not in s and s not in {p.name for p in ROOT.rglob("*") if ".venv" not in p.parts and ".git" not in p.parts and "dist" not in p.parts and "build" not in p.parts}:
+            bad.append(s)
+        elif "/" in s and not (ROOT / s).exists() and not (ROOT / s.rstrip("/")).exists():
+            bad.append(s)
+    assert not bad, "AGENTS.md names paths that do not exist: %s" % sorted(set(bad))
+
+
+def test_no_control_characters_in_text_files():
+    """Scripted edits once turned backslash sequences (\b, \r) into control characters; catch that."""
+    bad = []
+    skip = {".venv", ".git", "dist", "build", "__pycache__", "logs", "fixtures"}
+    for p in ROOT.rglob("*"):
+        if not p.is_file() or skip & set(p.parts) or p.suffix.lower() not in {".py", ".md", ".html", ".ps1", ".txt", ".cmd", ""}:
+            continue
+        data = p.read_bytes()
+        if any(c < 32 and c not in (9, 10, 13) for c in data):
+            bad.append(p.relative_to(ROOT).as_posix())
+    assert not bad, "control characters in: %s" % bad
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

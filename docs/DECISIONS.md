@@ -121,3 +121,11 @@ the game's value and only words that restate it ("Breathable", "Climbing" from t
 speed). No invented interpretation: no "combat allowed", no "helmet optional", no heart-rate bands, no
 range bars without a real maximum, and zone flags the log has not reported stay unmentioned.
 
+
+## 2026-12-01: One handover file, docs updated with every commit
+`AGENTS.md` is the single file a new agent or AI reads to take over (state, rules, roadmap, architecture,
+commands, gotchas, owner preferences); `CLAUDE.md` is only a pointer. After every commit `docs/PROGRESS.md`
+is current and `AGENTS.md` is updated when files, commands, rules or structure change; choices go to this
+file. Enforced by `.githooks/pre-commit` (code changes need `docs/PROGRESS.md`; new source/test/tool files
+need `AGENTS.md`) and `tests/test_docs.py` (every source file is listed, every named path exists).
+Rejected: a separate HANDOVER.md (a second file drifts from the first).
