@@ -103,6 +103,9 @@ ignored.
 `UpdateNotificationItem` (repeats of every notification), `GenerateLocationProperty`,
 `AddToPlayerDataBank`, `ATC_Reset_*`, `Subsumption`, `CMissionLogEntry`, `CommsNotifications`,
 `CObjectiveMarkerComponent`, plus a few routine mission tags (see `_QUIET` in `gamelog.py`).
+A line the parser cannot handle (an exception) is written as `PARSER ERROR ...` to the same log (first 20 per run) and
+skipped; it never stops the reader. The reader follows the game folder chosen in the setup form or Settings, and a
+multi-line notification that never closes is abandoned after 8000 characters.
 Any other tag in a `[Missions]` line is written once per run to `logs/unknown_events.log` (live only,
 not during the initial replay): that file is the early warning that a patch changed the format.
 

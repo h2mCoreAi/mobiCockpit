@@ -7,25 +7,30 @@ same commit as any change (see "Handover protocol" in `AGENTS.md`).
 ## Next action (the next session starts here; rewrite this after every commit)
 
 **Task: M8a pop-out windows (one tab in its own window).** The owner has not named a different priority; if
-their message does, do that instead.
+their message does, do that instead. (Release v0.1.0 is published; this is the next feature.)
 
-Context: the Settings panel and the splash/wordmark are done. Goal: open Flight / On foot / Missions in their own
-native window (`/?tab=X&bare=1` already serves a bare page), remembering position, size and on-top per
-window, from the tray menu and a right-click or button on a tab. Steps: (1) add a window manager to
-`cockpit/app.py` (pywebview create_window per tab, positions in `window.json`); (2) tray entries per tab;
-(3) tests for the saved-geometry logic, `--selftest` coverage; (4) verify with `--mock` on 8751, then docs and
-ask for "Commit". Never rebuild `dist` while the owner's exe runs. 
-Acceptance: every test passes; a tab opens in its own window, position/size/on-top survive a restart; the main
-window and tray still work.
+Goal: open Flight / On foot / Missions in their own native window (`/?tab=X&bare=1` already serves a bare page),
+remembering position, size and on-top per window, from the tray menu and a right-click or button on a tab.
 
-After it: the overlay (read CIG's overlay
-policy first, record in `DECISIONS.md`).
+Steps:
+1. Add a window manager to `cockpit/app.py` (pywebview `create_window` per tab). Store one geometry per tab in
+   `window.json` and run every saved geometry through `runner.clean_window` (off-screen/minimised guard, tested).
+   Reuse the debounced `remember()` and the `moved`/`resized` guards.
+2. Tray entries per tab; closing a pop-out hides or destroys it, never the main window or the app.
+3. Tests for the geometry logic (pure functions, no display), `--selftest` coverage for open/close of a pop-out.
+4. Verify with `--mock` on 8751 (stop by port), then update the docs and ask for "Commit".
+
+Acceptance: every test passes; a tab opens in its own window; position/size/on-top survive a restart and never
+land off-screen; the main window, tray, single-instance behaviour and `--selftest` still work.
+Never rebuild `dist\` while the owner's exe runs. After it: the overlay (read CIG's overlay policy first and
+record it in `DECISIONS.md`). Releasing a new version follows AGENTS.md section 3b and needs the owner's OK.
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-02, release `v0.1.0` (annotated tag on `ce92c28`); `main` is one commit ahead (`LICENSE` made
-  plain MIT so GitHub detects it; the tag was not moved, its LICENSE text is the same MIT plus a font note).
-- **Working tree:** clean after the release commit. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Date / HEAD:** 2026-12-02. Release `v0.1.0` is the annotated tag on `ce92c28`; `main` is a few doc/licence
+  commits ahead of it (`LICENSE` made plain MIT so GitHub detects it; the tag was not moved, its LICENSE text is the
+  same MIT plus a font note). Code is identical to the tag.
+- **Working tree:** clean. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT); `main` and tag `v0.1.0` pushed; GitHub release `mobiCockpit-0.1.0-win64.zip` published.
 - **Published (2026-12-02):** `LICENSE` (MIT), `CHANGELOG.md`, README download/disclaimer/license sections. Privacy
   scan before publishing: no personal names, paths or handles in tracked files; fixtures use the nickname
@@ -35,8 +40,9 @@ policy first, record in `DECISIONS.md`).
   `test_settings.py` (17), `test_schema.py` (5), `test_splash.py` (3), `test_docs.py` (4): 60 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
-- **Build:** `dist` (51.1 MB) rebuilt 2026-12-01 from the working tree (part 1 + Settings panel); rebuild after UI/Python changes while the exe is closed.
-- **Release prep part 1 (new):** logs default to `%APPDATA%\mobiCockpit\logs` when frozen
+- **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt on 2026-12-02 from the code of commit `1495d6b` (identical to the
+  release); rebuild after any UI/Python change while the exe is closed. The release zip is that build.
+- **Release prep part 1:** logs default to `%APPDATA%\mobiCockpit\logs` when frozen
   (`runner.default_log_dir`); `__version__ = "0.1.0"` in the header, window title, tray tooltip and the
   `version` key of `/api/state` and `/events`; `tools/START-HERE.txt` is copied into the package by
   `build.ps1`. Verified: all tests; a test build in a scratch folder, run with `--mock --selftest` and a scratch
@@ -44,7 +50,7 @@ policy first, record in `DECISIONS.md`).
   `START-HERE.txt` present, `/api/state` returned version 0.1.0, selftest passed. Not verified: the window title
   and tray tooltip visually, the header version in a screenshot, `missions.log`/`unknown_events.log` in the
   packaged exe (same code path, but created only when a log line occurs; the mock has no Game.log).
-- **Code review (new, uncommitted):** whole codebase read; bugs and edge cases fixed, hot paths trimmed.
+- **Code review (commit `1495d6b`):** whole codebase read; bugs and edge cases fixed, hot paths trimmed.
   Fixed: (1) Game.log reader crashed for the rest of the session when a logout cleared active contracts after more
   than 50 had finished (dict changed during a loop); (2) one odd line, a missing timestamp or a notification that
   never closed could kill or stall the reader; (3) a game folder chosen in the setup form or Settings never reached

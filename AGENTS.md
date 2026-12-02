@@ -9,14 +9,14 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-01, HEAD `e411770` (+ code review: fixes and optimisations).
+Last full review: 2026-12-02, HEAD `666002d` (release `v0.1.0` published; whole file re-read against the code).
 
 ---
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the five test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the six test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -65,16 +65,18 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
    `dist\` while it runs (see Gotchas).
 4. **Never leave a test instance running** next to the game. Stop it when done.
 5. **LAN access is opt-in.** `--lan` or the tray's "Tablet access" binds all interfaces with **no
-   login**; default is `127.0.0.1` only. LAN mode refuses public-internet clients; the web page
-   cannot change the `lan` / `game_dir` settings. Never turn it on by default.
+   login**; default is `127.0.0.1` only. LAN mode refuses public-internet clients and any `Host` that is not
+   this PC. The web page cannot change `lan`; `game_dir` (`POST /api/setup`) and `/api/show` only answer
+   loopback clients. Never turn LAN on by default.
 6. **Don't invent game logic.** Show what the API/log says. Anything inferred (manufacturer colours,
    `[BP]`, what the COOL light means) is labelled as a guess. Unknowns: `docs/TELEMETRY.md`,
    `docs/GAMELOG.md`.
 7. **Privacy.** `Game.log`, `logs/telemetry.log` and `logs/missions.log` contain the player handle,
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**.
-8. **Never push, tag or publish a release** without the owner's explicit OK (each time; the first push does not authorise the next). **Commit only when the owner asks**
-   (they say "Commit"); until then finish the work, verify, and ask.
+8. **Never push, tag or publish a release** without the owner's explicit OK (each time; the first push does
+   not authorise the next). **Commit only when the owner asks** (they say "Commit"); until then finish the
+   work, verify, and ask. The repo is **public**: nothing private may ever be committed (rule 7).
 9. **Third-party code and designs are not copied.** A competing dashboard (Spooner Systems, folder on
    the owner's Desktop) was studied for layout *principles* only; its license forbids presenting its
    code or design as one's own. Never run it, never load its pages. See `docs/DECISIONS.md`.
@@ -128,19 +130,22 @@ Everything in `docs/BUILD_PLAN.md` except M8 is built and committed. Working on 
 | Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Debug, left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
 | Classic view | Kept: free-form draggable/resizable cards, per-ship layouts, opacity sliders |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
-| Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only |
-| Packaging | `tools/build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data). First-run schema extraction + game-folder banner |
-| Settings | Server-side `settings.json`, one-time import of old localStorage layouts |
+| Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only. Hardened in the code review (Host check, setup endpoint loopback-only) |
+| Packaging | `tools\build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data), `START-HERE.txt` inside, logs in `%APPDATA%`. First-run schema extraction + game-folder banner |
+| Settings | Server-side `settings.json`, one-time import of old localStorage layouts; header Settings dialog (game folder, sound, version) |
+| Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
+| Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
+| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.1.0` (2026-12-02) with `mobiCockpit-0.1.0-win64.zip` |
 | M8 pop-outs / game overlay | **Not started** (see Roadmap) |
 
 Verified vs not: see `docs/PROGRESS.md` "Not verified". Biggest open items: real tablet touch,
-real alerts (missile/critical vital) in the new view, a clean-PC smoke test, logs written into the
-package folder (fixed in source; the owner's `dist` needs a rebuild).
+real alerts (missile/critical vital) in the new view, and a smoke test of the release zip on a clean PC.
 
 ## 5. Roadmap (priority order; owner picks)
 
-1. **Release prep for other players:** part 1 is done (logs in `%APPDATA%\mobiCockpit\logs`, version shown,
-   `START-HERE.txt`). Settings panel is done too. Remaining: zip, clean-PC smoke test, code-signing decision.
+1. **Release prep for other players:** logs in `%APPDATA%\mobiCockpit\logs`, version, `START-HERE.txt`, Settings
+   dialog, zip and the GitHub release (`v0.1.0`) are done. Remaining: clean-PC smoke test of the zip, code-signing
+   decision, README screenshots.
 2. **Pop-out windows (M8a):** open one tab in its own window (`/?tab=X&bare=1` already exists), remembered
    position/size/on-top, tray + right-click on a tab.
 3. **Game-screen overlay (M8b, owner plays fullscreen so it is last):** transparent, topmost,
@@ -184,9 +189,9 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tools/START-HERE.txt` | Player-facing text; `build.ps1` copies it into the package (and checks it is there) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py`, `tools/probe_reflection.py` | Debug helpers (change recorder; reflection probe, which the game does not support) |
-| `tests/test_wire_and_stream.py` | Decoder, mock stream, logger, end-to-end |
-| `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary (fixtures in `tests/fixtures/`) |
-| `tests/test_settings.py` | Settings store/API, origin and client guards, LAN URL, query-string serving |
+| `tests/test_wire_and_stream.py` | Decoder, mock stream, logger (late-arriving labels, unwritable folder), event timestamps, client survives errors, end-to-end |
+| `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary, many-finished-contracts logout, unclosed notification, chunked reads, reader following the game folder and surviving bad lines (fixtures in `tests/fixtures/`) |
+| `tests/test_settings.py` | Settings store/API (incl. damaged file), origin, client and `Host` guards, exclusive port, second-launch detection and `/api/show`, window geometry, log dir and version, font route, LAN URL, query-string serving |
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
@@ -215,6 +220,7 @@ powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, saf
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
+.venv\Scripts\python tests\test_splash.py
 .venv\Scripts\python tests\test_docs.py
 ```
 
@@ -281,8 +287,10 @@ functions. Two views share all data code:
 - For UI checks use the built-in browser pane: `resize_window` to 1920x1080 / 1024x768 / 820x1180 /
   390x844, test with `--mock`, and against the live game for real data; reset the viewport to `desktop`
   afterwards. Prefer `javascript_tool` / `get_page_text` over screenshots for facts.
-- `cockpit.app --selftest N --report FILE` opens the real window briefly (it appears on the owner's
-  screen) and checks close/hide/show and the LAN toggle (binding `127.0.0.2`, no firewall prompt).
+- `cockpit.app --selftest N --report FILE` opens the real window briefly (the splash and the window appear on the
+  owner's screen) and checks close/hide/show and the LAN toggle (binding `127.0.0.2`, no firewall prompt). A second
+  launch on the same port reports `already_running`; a port held by another program reports `port_error`.
+  For packaged-build checks use `build.ps1 -OutDir <scratch>` and a scratch `%APPDATA%` (`$env:APPDATA`).
 - The owner usually has the app running on 8750; check `Get-Process mobiCockpit` before building.
 
 ## 11. Gotchas (all of these bit us)
@@ -321,7 +329,8 @@ functions. Two views share all data code:
   what was not.
 - The owner expects the agent to do the work (build, test, verify live) rather than hand back
   instructions. Ask only for genuinely theirs: scope, look-and-feel, anything outward-facing.
-- Commits happen when the owner says "Commit". Offer it after verifying; do not commit unprompted.
+- Commits happen when the owner says "Commit". Offer it after verifying; do not commit unprompted. Push, tag and
+  release only when they ask for it (see 3b); the repo is public.
 - When you launch the app for the owner to try, say which port, what to look at, and that they should
   use the tray's Quit afterwards.
 - They want clean, accessible, uncluttered UI inspired by good dashboards, not copies of them.

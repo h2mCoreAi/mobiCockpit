@@ -5,9 +5,9 @@ testing on port 8751, stop by port). Background and evidence: `NEXT_VERSION_OUTL
 Decisions: `DECISIONS.md`. Work milestone by milestone; each ends with tests passing and a
 short note in `PROGRESS.md`. Do not start a milestone whose owner decision is still open.
 
-## Status (updated 2026-12-01; the live status is in `PROGRESS.md`)
+## Status (updated 2026-12-02; the live status is in `PROGRESS.md`)
 
-M0-M7 are **done and committed** (hashes in `PROGRESS.md`). M8 is **not started**. The milestone text
+M0-M7 are **done and committed**, and v0.1.0 is released on GitHub (hashes in `PROGRESS.md`). M8 is **not started**. The milestone text
 below is kept as the original plan and reasoning; where the build differs, this is what actually
 happened:
 
@@ -20,6 +20,8 @@ happened:
 - Not in the original plan, added later at the owner's request: the tabbed **cockpit view** (rail, tile
   grids, contracts rail, status strip, auto-switch, cockpit lock, deep links) which is now the default; the
   classic card board remains as an option.
+- Also added after the plan: Settings dialog, startup splash and wordmark, a code review pass (single instance per port,
+  hardened LAN mode, resilient readers), and the public release (MIT, `CHANGELOG.md`). See `DECISIONS.md`.
 - M8 remains: pop-out windows, then the overlay (read CIG's overlay policy first).
 
 ## Principles
