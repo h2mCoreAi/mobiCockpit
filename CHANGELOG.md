@@ -13,6 +13,16 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
   address. For 30 minutes after a drop the card also shows the community advice (wait about 10 minutes, use Retrieve not Claim), labelled
   as unofficial.
 
+### Fixed
+- A text field whose value happened to look like a valid protobuf message (for example a short ship name) could be shown as numbers; the
+  schema's type now decides.
+- Shard history: a connection that ended back at the menu without a disconnect line now ends at that moment (it took the next log's start
+  time), keeps its area, and says "sent back to the menu"; the same/not-your-drop-server check is limited to drops in the last 24 hours.
+- Durations such as "1 h 60 min" or "1 h 0 min" for almost two hours are rounded correctly (HUD and dashboard).
+- `window.json` is written atomically and a damaged one is ignored; a failing action on the local web API answers with an error instead of
+  dropping the connection; changing the game folder while the schema is being read reads the new folder afterwards.
+- The HUD no longer copies an unchanged picture 15 times a second (less CPU), and fails cleanly if Windows cannot give it a drawing surface.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added

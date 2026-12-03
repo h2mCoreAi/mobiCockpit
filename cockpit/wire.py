@@ -111,6 +111,11 @@ def flatten(buf, prefix="", depth=0, out=None, types=None):
             t = types.get(_IDX.sub("", path)) if types else None
             out[path] = _typed_f64(raw) if t == "double" else _f64(raw)
         else:
+            t = types.get(_IDX.sub("", path)) if types else None
+            if t in ("string", "bytes"):                 # the schema knows: a short name can also look like a valid nested message
+                s = _text(raw) if t == "string" else None
+                out[path] = s if s is not None else raw.hex() if raw else ""
+                continue
             sub = None
             if raw and depth < 8:
                 try:
@@ -118,10 +123,11 @@ def flatten(buf, prefix="", depth=0, out=None, types=None):
                     flatten(raw, path + ".", depth + 1, sub, types)
                 except WireError:
                     sub = None
+            txt = None if sub else _text(raw)
             if sub:
                 out.update(sub)
-            elif _text(raw) is not None:
-                out[path] = _text(raw)
+            elif txt is not None:
+                out[path] = txt
             elif raw:
                 out[path] = raw.hex()
     return out

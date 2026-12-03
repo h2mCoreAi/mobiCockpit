@@ -24,6 +24,14 @@ def test_roundtrip():
     assert flat["5"] == 70
 
 
+def test_schema_string_is_never_read_as_a_nested_message():
+    blob = encode({3: {2: {1: "A12345678"}}})                         # 'A' = field 8 fixed64 + 8 bytes: also a valid message
+    assert flatten(blob) == {"3.2.1.8": 4050765991979987505}           # without the schema it is ambiguous
+    assert flatten(blob, types={"3.2.1": "string"}) == {"3.2.1": "A12345678"}
+    assert flatten(encode({1: "\x01\x02"}), types={"1": "string"}) == {"1": "0102"}       # not printable: shown as hex
+    assert flatten(encode({1: ""}), types={"1": "string"}) == {"1": ""}
+
+
 def test_garbage_does_not_crash():
     for blob in (b"\xff\xff\xff", b"\x0a\x05ab", b"\x00"):
         try:

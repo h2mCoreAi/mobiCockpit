@@ -61,15 +61,18 @@ def settings_path(d=None):
 
 def load_settings(p):
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        d = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+    return d if isinstance(d, dict) else {}              # a hand-edited or damaged file must not stop the app from starting
 
 
 def save_settings(p, d):
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(d, indent=1), encoding="utf-8")
+        tmp = p.with_suffix(p.suffix + ".tmp")          # atomic: a crash mid-write must not wipe every window and HUD setting
+        tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
+        os.replace(tmp, p)
     except OSError:
         pass
 
@@ -80,7 +83,7 @@ def desktop_bounds():
         return None
     try:
         import ctypes
-        u = ctypes.windll.user32
+        u = ctypes.WinDLL("user32")                      # private handle: argtypes on the shared windll.user32 break pywebview (Gotchas)
         u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
         u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
         old = u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))      # per-monitor: real pixels, the widest answer

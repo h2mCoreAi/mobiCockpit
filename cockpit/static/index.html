@@ -1585,7 +1585,8 @@ let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
 srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
 let lastGame = null;
-const fmtDur = s => s < 90 ? "under 2 min" : s < 3600 ? Math.round(s / 60) + " min" : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min";
+const hm = s => { const m = Math.round(s / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + m % 60 + " min"; };   // round once: 7190 s is 2 h 0 min
+const fmtDur = s => s < 90 ? "under 2 min" : hm(s);
 const setT = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 function srvShort(sv) { return sv && sv.region_code ? (sv.region_code + (sv.zone || "")).toUpperCase() + " " + sv.number : ""; }
 function updateServer(g) {
@@ -1603,14 +1604,14 @@ function updateServer(g) {
   updateShards((g && g.shards) || {});
 }
 // ---- shard history (shards.json on this PC, from Game.log and logbackups): the server of your last drop, and whether you are on it now
-const endText = r => r.kind === "lost" ? "game closed or crashed (no disconnect in the log)" : (r.reason || "disconnected");
+const endText = r => r.kind !== "lost" ? (r.reason || "disconnected") : r.menu ? "sent back to the menu, no disconnect in the log (a kick or an error screen?)" : "game closed or crashed (no disconnect in the log)";
 function updateShards(sh) {
   const ld = sh.last_drop;
   if (!ld) {
     srvVerdict.style.display = "none"; setT(srvKV.drop, sh.count ? "none on record" : "--");
   } else {
     const where = srvShort(ld) || ld.shard, ship = ld.ship ? shipName(ld.ship) : "";
-    srvVerdict.style.display = ""; srvVerdict.className = "sv-verdict" + (sh.match === "same" ? " ok" : sh.match === "different" ? " warn" : "");
+    srvVerdict.style.display = ld.recent ? "" : "none"; srvVerdict.className = "sv-verdict" + (sh.match === "same" ? " ok" : sh.match === "different" ? " warn" : "");
     setT(srvVerdict, sh.match === "same" ? "You are on the same server as your last drop (" + where + ")."
       : sh.match === "different" ? "Different server from your last drop (" + where + "). A ship left on that server may not show up here."
       : "Your last drop was on " + where + ". You are not on a server right now.");
@@ -1634,7 +1635,7 @@ function updateShards(sh) {
     }
   }
 }
-const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s >= 172800 ? Math.floor(s / 86400) + " days ago" : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min ago"; };
+const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s >= 172800 ? Math.floor(s / 86400) + " days ago" : hm(s) + " ago"; };
 function contractCard(m, i, full) {
   const c = el("div", "ct"), k = el("div", "ct-k", String(i + 1).padStart(2, "0") + (m.rep ? "  ·  " + m.rep : ""));
   if ((m.flags || []).includes("BP")) { const bp = el("span", "bp", "  BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; k.append(bp); }

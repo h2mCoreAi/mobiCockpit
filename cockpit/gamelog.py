@@ -354,10 +354,13 @@ class GameTracker:
         c, self.conn = self.conn, None
         if not c or not c.get("shard"):
             return
-        left = t if t is not None else self.last_t
+        menu_at = c.pop("menu_at", None)                   # the game went back to the menu while still on this server
+        lost = cause is None and not reason
+        left = menu_at if lost and menu_at is not None else t if t is not None else self.last_t
         ship = self.last_ship["cls"] if self.last_ship and (self.last_ship["t"] or 0) >= (c["joined_at"] or 0) else None
+        area = c.pop("area", None) if "area" in c else self.zone.get("jurisdiction")
         c.update(left_at=left, cause=cause, reason=reason, kind=end_kind(cause, reason), uptime=uptime, avg_fps=avg_fps,
-                 ship=ship, area=self.zone.get("jurisdiction"))
+                 ship=ship, area=area, menu=bool(lost and menu_at is not None))
         c["id"] = "%s@%d" % (c["shard"], int(c["joined_at"] or 0))
         self.closed.append(c)
 
@@ -415,6 +418,9 @@ class GameTracker:
             self.zone[ev["what"]] = ev["value"]
             self.feed.append({"t": t, "kind": "zone", "text": ev["text"], "mission_id": None, "hist": hist})
         elif k == "menu":
+            if self.conn and "menu_at" not in self.conn:      # back at the menu while still on a server (no disconnect line yet): keep what we knew
+                self.conn["menu_at"] = t
+                self.conn["area"] = self.zone.get("jurisdiction")
             if self.session != "menu":
                 self.server["connected"] = False
                 self._clear_active(t)
@@ -422,6 +428,9 @@ class GameTracker:
                 self.zone = {}
             self.session = "menu"
         elif k == "game":
+            if self.conn:                                 # joining logs a menu event first, then this: that menu was not a return to it
+                self.conn.pop("menu_at", None)
+                self.conn.pop("area", None)
             if self.session != "game":
                 self.session_t = t
             self.session = "game"

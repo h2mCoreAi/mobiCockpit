@@ -167,6 +167,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
+            except Exception as e:                        # a hook failing must answer, not drop the connection with a traceback
+                self._send(500, "text/plain", ("%s: %s" % (type(e).__name__, e)).encode()[:200])
 
         def do_GET(self):
             if self._refuse_public():
@@ -199,7 +201,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "font/ttf", (pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf").read_bytes())
             elif self.path == "/labels.json":
                 if setup is not None:                      # the player's own labels (user data folder), live
-                    return self._send(200, "application/json", json.dumps(setup.labels).encode())
+                    return self._send(200, "application/json", json.dumps(dict(setup.labels)).encode())   # a copy: a schema refresh may be updating it
                 f = STATIC / "labels.json"
                 self._send(200, "application/json", f.read_bytes() if f.exists() else b"{}")
             elif self.path == "/api/state":

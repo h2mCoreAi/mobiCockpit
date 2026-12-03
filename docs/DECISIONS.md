@@ -59,7 +59,7 @@ The game calls them annunciators; healthy = green "nominal", so "Warnings" was w
 Owner chose "Status lights".
 
 ## 2026-12-02: Stay read-only; allow reading Game.log (owner confirmed)
-Reviewed a third-party dashboard (Spooner Systems, closed exe). Its useful data (armor,
+Reviewed a third-party dashboard. Its useful data (armor,
 missions, zones) comes from `Game.log`, which is read-only. Its write features (key
 presses, USER.cfg edits) add anti-cheat/ToS risk and were rejected. `Game.log` and
 `logbackups` may be read: open read-only with shared access, never write, never upload
@@ -107,11 +107,10 @@ default browser. For a tablet the owner turns on "Tablet access" in the tray (or
 default and has no login, so it answers only non-public client addresses and the page cannot change the `lan`
 or `game_dir` settings. Revisit with real authentication before any wider use.
 
-## 2026-12-01: Studied Spooner Systems' UI from its local files; principles only
-Correction to the earlier "closed exe, no source" note: the beta folder on the owner's Desktop ships its UI as
-plain `app/index.html` + `style.css` + `js/*.js` and a readable `src/SpoonerSystems.cs`. Its LICENSE lets people
+## 2026-12-01: Studied another dashboard's UI from its local files; principles only
+The owner's local copy of another Star Citizen dashboard ships its UI as readable web files. Its license lets people
 read the source and run the app, but forbids sharing changed copies or presenting its code or design as one's
-own, and the beta files must not be re-shared. So: it was read statically (never run, never loaded in a browser,
+own, and its files must not be re-shared. So: it was read statically (never run, never loaded in a browser,
 because it contacts its party server and a CDN), and only layout *principles* were taken (information
 architecture, sizes, patterns). No markup, CSS, icons, wording or colours are copied into mobiCockpit.
 
@@ -303,3 +302,8 @@ every change logged; never uploaded. No other game file is ever written. This re
 rejected the competitor's way of adding spare keys on its own, unasked; here the player picks each key). Risk the owner accepts: a bad write could
 break the player's keybinds (the backup and restore are the answer); the file is the player's own and CIG supports custom keybinds, but this
 is not an official dashboard API. Build order: reader, conflict check, then the write. Rule 1 is unaffected (this sends no input).
+
+## 2026-12-03: The other dashboard is not named in tracked files
+The repo is public and that dashboard's beta is for invited testers. Its name, folder location and file names were removed from
+`AGENTS.md`, this file and `NEXT_VERSION_OUTLINE.md` (older entries above were edited for that reason only; their meaning is unchanged).
+Rule 9 now says never name or quote it in tracked files. Git history still holds the old wording; rewriting history was not done.

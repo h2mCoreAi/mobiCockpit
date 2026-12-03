@@ -320,6 +320,8 @@ class Setup:
             self._publish("error", "Could not read the schema: %s" % e, game_dir)
         finally:
             self.running = False
+            if self.game_dir is not None and str(self.game_dir) != str(game_dir):   # the folder was changed while this ran: read the new one
+                self.extract_async(self.game_dir)
 
     def set_game_dir(self, path):
         """From the setup form. Returns (ok, message)."""

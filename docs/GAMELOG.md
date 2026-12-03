@@ -158,8 +158,13 @@ the server you were on, so finding out which server that was (`shards.json`, `co
   (about 580); `30028` "player inactive" (65); `30015` "Dup Login" (3); `30010` "Nub destroyed" inside game modes (a handful, the 800+ others
   are the menu's own connection); `30026` a server restart by the operator (1, the text includes server-internal ids, kept short).
   `30020` "DGS disconnecting all channels" is a server shutdown. The numbers are the log's; "normal / dropped" is our reading (`gamelog.end_kind`).
-- **Lost** = a connection with no disconnect line at all (the game crashed or was closed; 69 of 300 connections). Detected when the next join or
-  the next log begins, or at the end of an old file. This is probably what most "the game kicked me" cases look like in the log.
+- **Lost** = a connection with no disconnect line at all (69 of 300 connections). Detected when the next join or the next log begins, or at the
+  end of an old file. Two kinds: the log simply stops (the game crashed or was closed; 66), or the game went back to the menu with no disconnect
+  line (3; a kick or an error screen). For the second, the end time and area are taken at that return to the menu (`menu: true` in the record).
+- Event order (checked in the real logs): joining a server logs a menu event BEFORE the game-mode event, and a normal logout logs the disconnect
+  BEFORE the return to the menu. So a menu event only counts as "left" if no game-mode event follows it on the same connection.
+- The last-drop check on the Server card (same / not your drop server) only applies for 24 hours after that drop (`shards.DROP_WINDOW`);
+  older drops are still listed but not compared.
 - The last ship: `<Vehicle Control Flow> CVehicleMovementBase::ClearDriver: ... releasing control token for 'AEGS_Gladius_<id>'` is the only
   pilot-seat line, so we record the last ship you stopped piloting (class name, entity id removed). It is not "the ship you were in when it dropped".
   The area is the last jurisdiction notice of that connection. The telemetry has no location on LIVE.

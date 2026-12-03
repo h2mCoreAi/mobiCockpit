@@ -248,9 +248,10 @@ def fmt_dur(seconds):
         return "--"
     if seconds < 90:
         return "under 2 min"
-    if seconds < 3600:
-        return "%d min" % round(seconds / 60)
-    return "%d h %d min" % (seconds // 3600, round(seconds % 3600 / 60) % 60)
+    mins = int(round(seconds / 60))                     # round once, then split: 7190 s is 2 h 0 min, not 1 h 0 min
+    if mins < 60:
+        return "%d min" % mins
+    return "%d h %d min" % divmod(mins, 60)
 
 
 def server_lines(snap, now=None):

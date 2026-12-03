@@ -172,7 +172,7 @@ def test_server_lines_in_the_drawer():
     unk = hud.server_lines({"game": {"server": dict(sv, region_name=None)}}, 1050.0)
     assert unk[0] == "EUW1B  -  shard 440" and unk[1] == "connected under 2 min"                          # an unknown region shows its code
     assert hud.server_lines({"game": {"server": dict(sv, region_code=None, zone=None, region_name=None, number=None, joined_at=None)}}) == ("server", "connected")
-    assert [hud.fmt_dur(x) for x in (0, 89, 90, 3599, 3600, 4500, 7260)] == ["under 2 min", "under 2 min", "2 min", "60 min", "1 h 0 min", "1 h 15 min", "2 h 1 min"]
+    assert [hud.fmt_dur(x) for x in (0, 89, 90, 3599, 3600, 4500, 7190, 7260)] == ["under 2 min", "under 2 min", "2 min", "1 h 0 min", "1 h 0 min", "1 h 15 min", "2 h 0 min", "2 h 1 min"]
     assert hud.fmt_dur(None) == hud.fmt_dur(-5) == hud.fmt_dur(float("nan")) == "--"
     with_srv, _ = hud.render_drawer(snap, CFG, 1.0, 1.0, False, 1.0, 1000.0 + 600)
     without, _ = hud.render_drawer({"game": {"missions": MISSIONS["missions"]}}, CFG, 1.0, 1.0, False, 1.0)

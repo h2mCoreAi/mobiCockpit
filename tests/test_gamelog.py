@@ -494,6 +494,13 @@ def test_connection_without_a_disconnect_line_is_lost():
     assert r["shard"] == S440 and r["kind"] == "lost"
     tr = _feed([_join(S440, "03:00:00.000")]); tr.finish()                                            # end of an old file
     assert tr.drain_closed()[0]["kind"] == "lost"
+    tr = _feed([_join(S440, "03:00:00.000"), _ship("AEGS_Gladius", "03:10:00.000")])                 # sent to the menu (a kick?), no disconnect line
+    menu_t = tr.last_t + 60
+    tr.handle({"kind": "menu", "t": menu_t})
+    tr.handle({"kind": "notice", "t": menu_t + 600, "text": "later"})
+    tr.finish()
+    (r,) = tr.drain_closed()
+    assert r["kind"] == "lost" and r["menu"] is True and r["left_at"] == menu_t and r["ship"] == "AEGS_Gladius"   # left when the menu came
 
 
 def test_history_store_merge_dedupe_damaged_file_and_last_drop_match():
@@ -507,13 +514,17 @@ def test_history_store_merge_dedupe_damaged_file_and_last_drop_match():
     assert h.merge(recs) and not h.merge(recs)                                                        # a second merge adds nothing
     assert len(shards.ShardHistory(f).recs) == 2                                                      # survives a restart
     on = lambda sh: {"connected": True, "shard": sh}                                                  # noqa: E731
-    v = h.view(on(S217))
+    soon = recs[-1]["left_at"] + 600                                                                  # ten minutes after the drop
+    v = h.view(on(S217), soon)
     assert v["last_drop"]["shard"] == S217 and v["match"] == "same" and v["last_drop"]["number"] == 217 and v["last_drop"]["current"] is True
-    assert h.view(on(S440))["match"] == "different" and h.view({"connected": False})["match"] is None and h.view(None)["match"] is None
+    assert v["last_drop"]["recent"] is True
+    assert h.view(on(S440), soon)["match"] == "different" and h.view({"connected": False}, soon)["match"] is None and h.view(None, soon)["match"] is None
+    old = h.view(on(S440), soon + shards.DROP_WINDOW)                                                 # a day later the drop no longer drives the check
+    assert old["match"] is None and old["last_drop"]["recent"] is False and old["last_drop"]["shard"] == S217
     assert [r["shard"] for r in v["recent"]] == [S217, S440]                                          # newest first
     assert shards.ShardHistory(None).view(on(S440)) == {"recent": [], "last_drop": None, "match": None, "count": 0, "error": None}
     only_normal = shards.ShardHistory(None); only_normal.merge(recs[:1])
-    assert only_normal.view(on(S440))["last_drop"] is None                                            # a logout is not a drop
+    assert only_normal.view(on(S440), soon)["last_drop"] is None                                           # a logout is not a drop
     f.write_text("{not json", encoding="utf-8")
     assert shards.ShardHistory(f).recs == [] and (d / "shards.json.bad").exists()                    # damaged: kept aside, starts clean
     f.write_text('{"connections": [{"id": 5, "shard": "x"}, {"id": "a", "shard": "s", "kind": "weird", "joined_at": "no"}]}', encoding="utf-8")
@@ -533,8 +544,13 @@ def test_backfill_reads_old_logs_once_and_the_reader_publishes_shards():
     assert shards.backfill(back, h) == 0 and len(h.done) == 1                                         # each file is read once
     # the live reader: a Game.log whose last connection dropped; the snapshot carries the shard view
     log = d / "Game.log"
-    log.write_text("\n".join(["<2026-12-03T00:59:00.000Z> Log started on Thu", _join(S217, "01:00:00.000"), _gone("30028", "Remote Disconnect - player inactive", "01:30:00.000"),
-                              _join(S440, "02:00:00.000")]) + "\n", encoding="utf-8")
+    import datetime as dt
+    at = lambda mins: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M:%S.000")      # noqa: E731
+    lines = ["<2026-12-03T00:59:00.000Z> Log started on Thu", _join(S217, "01:00:00.000"), _gone("30028", "Remote Disconnect - player inactive", "01:30:00.000"),
+             _join(S440, "02:00:00.000")]
+    for old_t, mins in (("00:59", 60), ("01:00", 50), ("01:30", 20), ("02:00", 5)):                  # move it to just now: inside the drop window
+        lines = [l.replace("2026-12-03T%s:00.000" % old_t, at(mins)) for l in lines]
+    log.write_text("\n".join(lines) + "\n", encoding="utf-8")
     st, stop = State(), threading.Event()
     th = threading.Thread(target=gamelog.run, args=(str(log), st, stop, None), kwargs={"history": h}, daemon=True)
     th.start()

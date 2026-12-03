@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**First: have the owner try the shard history on a real drop (it is committed and in the rebuilt `dist\`; see "Shard history" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
+**First: have the owner try the shard history on a real drop (committed, swept for edge cases and in the rebuilt `dist\`; see "Shard history" and "Code sweep" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -20,22 +20,34 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (98 in eight files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (105 in eight files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, `main` after the shard history commit `a9b16c8`, pushed. Release `v0.1.1` is tagged (`3922ecf`); the shard history is unreleased.
-- **Working tree:** clean after the commit (telemetry port list, one-row header, tray-log DPI report, drawer overlap fix). Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Date / HEAD:** 2026-12-03, `main` after the code sweep commit (after `d0c3b8f`), pushed. Release `v0.1.1` is tagged (`3922ecf`); the shard history is unreleased.
+- **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
-- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (27), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (21), `test_docs.py` (5): 98 in all.
+- **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (22), `test_docs.py` (5): 105 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt for `v0.1.1`; the release zip `mobiCockpit-0.1.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.1.1.
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
+
+## Code sweep (2026-12-03, after `d0c3b8f`)
+
+Edge cases found by reading every module, none seen by the owner yet, all fixed with tests where testable: `wire.flatten` read a schema
+`string` that looked like a valid message as numbers (now the schema type wins); shard history took the next log's start time as the leave
+time, lost the area and showed a kick-to-menu as "crashed" (join logs a menu event before the game event, so only a menu event with no game
+event after it counts; `menu` flag); the same/not-your-drop check now only applies within 24 h (`DROP_WINDOW`); tests no longer depend on
+today's date; `fmt_dur` / page `fmtDur` / `ago` rounded 7190 s to "1 h 0 min" or "1 h 60 min"; `window.json` atomic and type-checked;
+POST handlers answer 500 instead of dropping; `/labels.json` copies the live dict; a game-folder change during schema extraction re-runs it;
+`desktop_bounds` uses a private `WinDLL`; the HUD skips identical frames (no copy when nothing changed) and refuses a null DIB. Tracked docs no
+longer name the other dashboard (rule 9); `tools/probe_reflection.py` moved to untracked `local/`. Re-run on the real logs: 214 normal,
+66 lost (crash/closed), 3 lost at the menu, 17 dropped; area on 292 of 300. Not verified live: the HUD frame skip over the game (tests only).
 
 ## Shard history and last-drop check (2026-12-03, commit `a9b16c8`)
 

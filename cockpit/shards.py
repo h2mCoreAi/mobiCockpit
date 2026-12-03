@@ -16,6 +16,7 @@ import time
 from . import gamelog
 
 CAP = 300                      # connections kept (newest)
+DROP_WINDOW = 24 * 3600        # a drop older than this no longer drives the same/different check (a ship left that long ago is a guess)
 RECENT = 8                     # connections shown in the dashboard
 # lines the backfill needs; every other line of a big old log is skipped without parsing (speed)
 _MARKERS = (b"<Join PU>", b"<Update Shard Id>", b"<Channel Disconnected>", b"Log started on", b"<Vehicle Control Flow>",
@@ -33,7 +34,7 @@ def _clean(rec):
             "left_at": num(rec.get("left_at")), "uptime": num(rec.get("uptime")), "avg_fps": num(rec.get("avg_fps")),
             "cause": txt(str(rec["cause"]) if rec.get("cause") is not None else None, 12), "reason": txt(rec.get("reason")),
             "kind": rec.get("kind") if rec.get("kind") in ("normal", "dropped", "lost") else "dropped",
-            "ship": txt(rec.get("ship"), 80), "area": txt(rec.get("area"), 60)}
+            "ship": txt(rec.get("ship"), 80), "area": txt(rec.get("area"), 60), "menu": rec.get("menu") is True}
 
 
 class ShardHistory:
@@ -94,13 +95,16 @@ class ShardHistory:
             recs = list(self.recs)
         drops = [r for r in recs if r["kind"] != "normal"]
         last = drops[-1] if drops else None
+        now = time.time() if now is None else now
+        recent = bool(last and now - (last["left_at"] or last["joined_at"] or 0) <= DROP_WINDOW)
         match = None
-        if last and server and server.get("connected") and server.get("shard"):
+        if recent and server and server.get("connected") and server.get("shard"):
             match = "same" if server["shard"] == last["shard"] else "different"
         out = {"recent": [_shown(r) for r in reversed(recs[-RECENT:])], "last_drop": _shown(last) if last else None,
                "match": match, "count": len(recs), "error": self.error}
         if last:
             out["last_drop"]["current"] = bool(server and server.get("connected") and server.get("shard") == last["shard"])
+            out["last_drop"]["recent"] = recent
         return out
 
 

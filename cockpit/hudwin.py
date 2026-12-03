@@ -134,6 +134,7 @@ class Overlay:
         self.hotkey = None                          # the combination currently registered for this window
         self.hwnd, self.pos, self.size, self.shown = None, (0, 0), (0, 0), False
         self._mem = self._bmp = self._bits = None
+        self._last = None                           # (size, alpha, position) and pixels of the last picture shown
 
     def create(self):
         a = _register()
@@ -158,7 +159,11 @@ class Overlay:
             a["g"].DeleteObject(self._bmp)
         bmi = a["BMIH"](c.sizeof(a["BMIH"]), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
         bits = c.c_void_p()
-        self._bmp = a["g"].CreateDIBSection(self._screen, c.byref(bmi), 0, c.byref(bits), None, 0)
+        bmp = a["g"].CreateDIBSection(self._screen, c.byref(bmi), 0, c.byref(bits), None, 0)
+        if not bmp or not bits.value:                    # out of GDI memory: never copy pixels to a null pointer (it would kill the app)
+            self._bmp, self.size = None, (0, 0)
+            raise OSError("could not create a %dx%d HUD surface" % (w, h))
+        self._bmp = bmp
         self._old = a["g"].SelectObject(self._mem, self._bmp)
         self._bits, self.size = bits, (w, h)
 
@@ -167,6 +172,10 @@ class Overlay:
         a = _load()
         c, w = a["ctypes"], a["w"]
         iw, ih = img.size
+        raw = img.tobytes()
+        key = (iw, ih, alpha, int(x), int(y)) if x is not None else None    # x None: the user may be dragging it, never skip
+        if key and self.shown and self._last == (key, raw):  # a calm HUD draws the same picture 15 times a second: skip the copy
+            return
         self._surface(iw, ih)
         r, g, b, al = img.split()
         pm = Image.merge("RGBA", (ImageChops.multiply(b, al), ImageChops.multiply(g, al), ImageChops.multiply(r, al), al))
@@ -179,6 +188,7 @@ class Overlay:
         if not self.shown:
             a["u"].ShowWindow(self.hwnd, 4)               # SW_SHOWNOACTIVATE
             self.shown = True
+        self._last = (key, raw) if key else None
 
     def register_hotkey(self, mods, vk):
         """Ask Windows to send this window WM_HOTKEY when the combination is pressed anywhere. It is a plain RegisterHotKey:

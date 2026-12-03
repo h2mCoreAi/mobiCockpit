@@ -5,7 +5,7 @@
 > early observations. Do not treat "nothing built" below as current.
 
 Draft, 2026-12-02. Nothing built. Still read-only toward the game: no input, no
-memory reads, no config edits. Ideas inspired by a review of Spooner Systems (see
+memory reads, no config edits. Ideas inspired by a review of another dashboard (see
 `PROGRESS.md`); no code copied.
 
 ## Goal

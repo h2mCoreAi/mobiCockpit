@@ -7,3 +7,4 @@ cockpit/static/labels.json
 dist/
 build/
 *.spec
+local/
