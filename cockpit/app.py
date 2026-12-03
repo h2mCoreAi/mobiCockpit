@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, hud, hudwin, runner, winfx  # noqa: E402
+from . import BRAND, __version__, brand, hud, hudwin, joy, runner, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -223,6 +223,7 @@ def main():
         except Exception:
             pass
         hud_ctl.stop()
+        throttle_svc.stop()
         for w in list(pops.values()):
             try:
                 w.destroy()
@@ -428,12 +429,14 @@ def main():
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
             hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin")})
         out = dict(st["hud"])
-        out.update(hud_ctl.info, titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
+        out.update(hud_ctl.info, throttle_status=throttle_svc.engine.snapshot(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
         return out
 
     hooks["hud"] = hud_hook
     hud_ctl.start()
+    throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle)     # idle while the feature is off (the default)
+    throttle_svc.start()
 
     def hud_item(label, key, invert=False):
         def act(icon, item):

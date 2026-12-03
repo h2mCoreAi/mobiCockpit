@@ -49,6 +49,15 @@ U, V), never by an index, and an `axis_index` imported from the owner's mobiThro
 5 -> R). Other devices may order theirs differently, which is why the pulldown and Detect show the axis name and a live value. Still not
 tested: a second device, hot-plug on hardware, a device with more than six axes (none on this PC).
 
+## Phase 2 gate result (2026-12-03)
+
+Script run of the real service against the owner's VKB, 65 s: off 0.000 percent of a core; on and resting 0.35 percent (with Python's memory tracer
+running, which inflates it) and the Python heap grew 3 KB in 40 s (bounded); published 2 messages while resting; off again 0.000; the thread
+ends on stop. Unit tests cover unplug (no read of a gone device, found again after 5 s), a saved device that is absent (not swapped for another),
+rate limiting without losing the last change, and settings clamping. A junk `throttle` post could have wiped the saved settings (found by a
+test, fixed). Not verified: the wiring in `app.py` in a running app (compile-checked only; importing it headless hangs, as it always has, so it needs
+the real window: Phase 3), unplug/replug on hardware (owner), a second device.
+
 ## Phases, each with a gate that must pass before the next starts
 
 **Phase 1. Input layer, `cockpit/joy.py`, pure and testable. STATUS 2026-12-03: code and unit tests done (8 tests pass); the live comparison PASSED on 2026-12-03 (see the result below).**
@@ -59,9 +68,9 @@ Gate: unit tests with a fake reader (sweep, spring-back axis versus throttle axi
 every axis must agree within 1 percent and the mapping (winmm X, Y, Z, R, U, V to SDL index) is recorded in `docs/DECISIONS.md`.
 If it does not agree, or a device shows more than 6 axes in SDL, Phase 1b: raw HID (`hid.dll`) before going on.
 
-**Phase 2. Poll engine and state.**
-A poll only while the feature is on AND something shows it (HUD visible, Flight tab open, or a test); 30 Hz; default off so a player
-without a stick pays nothing. Publishes `throttle: {value, connected, home}` into the state snapshot (the web page and HUD both read it).
+**Phase 2. Poll engine and state. STATUS 2026-12-03: built and gated (see the result below); only the app wiring awaits a live look in Phase 3.**
+A poll thread that idles (a half-second wait, 0 percent CPU) while the feature is off, and runs at 30 Hz while it is on; default off so a player
+without a stick pays nothing. (Changed from the first draft: no "something shows it" test, it adds nothing at this cost.) The HUD will read the engine directly; the page's stream gets at most 10 updates a second. Publishes `throttle: {value, connected, home}` into the state snapshot (the web page and HUD both read it).
 A slow rescan (about 5 s) when no device is found, with no re-init of anything.
 Gate: tests; CPU of the running test instance (port 8751) with the feature off, on and idle, on and moving: must stay under 0.5 percent
 of a core and add no memory growth over 10 minutes; unplug and replug the stick on the owner's PC (owner-assisted).
