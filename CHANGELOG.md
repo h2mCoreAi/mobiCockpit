@@ -5,6 +5,14 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Added
+- **Shard history and last-drop check.** The app now remembers which server each connection was on and how it ended (normal logout,
+  dropped by the game or server, or lost: no disconnect in the log), including the last ship you piloted. The Server card tells you whether
+  the server you are on now is the one of your last drop (a ship left on another server may not show up), the status chip turns amber when it
+  is not, and the HUD drawer has a line for it. Old logs in `logbackups` are read once. Stored on your PC only (`shards.json`), no server
+  address. For 30 minutes after a drop the card also shows the community advice (wait about 10 minutes, use Retrieve not Claim), labelled
+  as unofficial.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added

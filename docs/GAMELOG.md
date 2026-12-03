@@ -146,3 +146,28 @@ shard population, ping, live player fps) is **not logged anywhere we can read**.
 - **Privacy:** the address is shown hidden by default in the dashboard (click to show; remembered per device) because people stream
   their dashboards. It is still in `/api/state` and `/events`, which a tablet on the home network can read.
 - Not tried: `logbackups` (544 old logs on the owner's PC) would give a history of shards and regions per session.
+
+
+## Dropped connections and the shard history (added 2026-12-03)
+
+Why: after a drop (game bug, kick, crash) you log back in and your ship is not where you were flying it. Player reports say it is on
+the server you were on, so finding out which server that was (`shards.json`, `cockpit/shards.py`) is the point.
+
+- How a connection ends, counted over the owner's 546 logs (Replicant lines of the real server, not the menu's local `SC_Frontend` one):
+  `cause=30016` "Remote Disconnect - Player requested disconnect" or "DisconnectCmd: disconnect light ExitToMenu" = a logout the player asked for
+  (about 580); `30028` "player inactive" (65); `30015` "Dup Login" (3); `30010` "Nub destroyed" inside game modes (a handful, the 800+ others
+  are the menu's own connection); `30026` a server restart by the operator (1, the text includes server-internal ids, kept short).
+  `30020` "DGS disconnecting all channels" is a server shutdown. The numbers are the log's; "normal / dropped" is our reading (`gamelog.end_kind`).
+- **Lost** = a connection with no disconnect line at all (the game crashed or was closed; 69 of 300 connections). Detected when the next join or
+  the next log begins, or at the end of an old file. This is probably what most "the game kicked me" cases look like in the log.
+- The last ship: `<Vehicle Control Flow> CVehicleMovementBase::ClearDriver: ... releasing control token for 'AEGS_Gladius_<id>'` is the only
+  pilot-seat line, so we record the last ship you stopped piloting (class name, entity id removed). It is not "the ship you were in when it dropped".
+  The area is the last jurisdiction notice of that connection. The telemetry has no location on LIVE.
+- Not stored: the server address (privacy); the shard id (`pub_euw1b_13165946_440`) identifies a server. The build number in it changes with a
+  patch, so after a patch no shard can match an older one.
+- Unofficial advice found online (player guides, the community wiki starcitizen.tools "Error:30000", RSI Spectrum threads; NOT verified by us and may be
+  outdated): rejoining the server you were on restores your location; after a server crash wait about 10 minutes before logging in (close the game
+  and launcher); at the ASOP terminal use "Retrieve", do not click "Claim" for a ship that should still exist (Claim files an insurance claim).
+  The dashboard shows this for 30 minutes after a drop, labelled as community advice. How the game picks your server (shard locks) could not be read.
+- Backfill: `logbackups` is read once in a background thread, parsing only the lines with the tags above (about 24 s for 546 logs); each file is
+  remembered by name and size in `shards.json`.

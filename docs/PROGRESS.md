@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Task: none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
+**First: the shard history is uncommitted and not in the owner's exe (see "Shard history" below): after "Commit", rebuild with the exe closed and have the owner try a real drop. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -36,6 +36,19 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
+
+## Shard history and last-drop check (2026-12-03, uncommitted until the owner says "Commit")
+
+Owner need: after a game drop the ship is gone unless you log back onto the same server. Built: `cockpit/shards.py` (`shards.json` in the
+settings folder: one record per server connection, how it ended normal/dropped/lost, last ship piloted, last area; no address; 300 kept;
+backfill of `logbackups` once in the background), per-connection records in `GameTracker`, a `ClearDriver` parser, the Server card verdict
+(same / different server than your last drop), recent connections, a 30-minute community-advice hint (wait about 10 minutes, Retrieve not
+Claim; unofficial, from web research, labelled), an amber status chip, and a drawer line in the HUD. Findings on the owner's 546 logs:
+`docs/GAMELOG.md` "Dropped connections". Verified: 100 tests (5 new in `test_gamelog.py`, 1 in `test_hud.py`); a real backfill of the owner's
+logs (800 connections in 24 s, 300 kept; 214 normal, 69 lost, 17 dropped), read-only; the card, verdict, hint, list and chip in the browser
+pane against a synthetic log on port 8751 (stopped). Not verified: over the real game after a real drop, the HUD drawer line on screen, a
+mid-session server hop, whether the "lost" kind matches the owner's experience. The exe in `dist\` does not have it yet (rebuild with the
+owner's exe closed). The shard-lock rules (how the game picks your server) could not be read; nothing claims the app can put you back.
 
 ## Server information (commit `877ad14`)
 

@@ -59,6 +59,23 @@ REGIONS = {"use": "US East", "usw": "US West", "euw": "Europe West", "euc": "Eur
            "apse": "Asia Pacific South-East", "apne": "Asia Pacific North-East", "aps": "Asia Pacific South", "sae": "South America",
            "cac": "Canada", "afs": "Africa South", "mes": "Middle East"}
 MAX_DISCONNECTS = 5
+_DRIVER = re.compile(r"ClearDriver: Local client node \[\d+\] releasing control token for '([^']+)'")
+# how a connection ended (docs/GAMELOG.md "Dropped connections"): the log's cause number; "normal" is a logout the player asked for. The
+# split into normal / dropped is OUR reading of those numbers; the log's own reason text is always kept next to it.
+NORMAL_CAUSES = {"30016"}
+
+
+def ship_class(name):
+    """'AEGS_Gladius_967467874913' -> 'AEGS_Gladius' (the trailing number is the entity id)."""
+    return re.sub(r"_\d{6,}$", "", name or "") or None
+
+
+def end_kind(cause, reason=None):
+    """'normal' (the player asked to leave), 'lost' (the log shows no disconnect line at all: a crash or a closed game) or 'dropped'
+    (the game or server ended it: Nub destroyed, player inactive, duplicate login, server restart ...)."""
+    if cause is None and not reason:
+        return "lost"
+    return "normal" if str(cause) in NORMAL_CAUSES else "dropped"
 _RULES =re.compile(r'<Channel Connection Complete> .*?gamerules="(\w+)"')
 
 # tags seen in [Missions] lines that are known noise or handled elsewhere
@@ -200,6 +217,9 @@ def parse_line(entry):
     if tag == "Join PU":
         mm = _JOIN.search(entry)
         return {"kind": "join", "t": t, "address": mm.group(1), "port": int(mm.group(2)), "shard": mm.group(3)} if mm else None
+    if tag == "Vehicle Control Flow":
+        mm = _DRIVER.search(entry)
+        return {"kind": "ship_left", "t": t, "cls": ship_class(mm.group(1))} if mm else None
     if tag == "Update Shard Id":
         mm = _SHARDID.search(entry)
         return {"kind": "shard", "t": t, "shard": mm.group(1)} if mm else None
@@ -291,6 +311,10 @@ class GameTracker:
         self._grp = {"t": None, "items": {}}          # attachments arriving in the same instant
         self._resynced = False
         self.server = self._new_server()                  # what the log says about the build, shard and connection
+        self.conn = None                                  # the connection to a server that is open right now (see shard history)
+        self.closed = []                                  # finished connections not yet handed to the shard history
+        self.last_ship = None                             # {"cls", "t"}: the last ship the player stopped piloting (ClearDriver)
+        self.last_t = None                                # time of the newest event seen
 
     @staticmethod
     def _new_server(keep=None):
@@ -324,12 +348,39 @@ class GameTracker:
     def _obj(self, m, oid):
         return m["objectives"].setdefault(oid, {"id": oid, "text": None, "state": "inprogress", "hidden": False})
 
+    def _close_conn(self, t, cause=None, reason=None, uptime=None, avg_fps=None):
+        """The open connection ended: file it. No address is kept (privacy): only the shard, times, how it ended, and the last
+        ship and area the log mentioned."""
+        c, self.conn = self.conn, None
+        if not c or not c.get("shard"):
+            return
+        left = t if t is not None else self.last_t
+        ship = self.last_ship["cls"] if self.last_ship and (self.last_ship["t"] or 0) >= (c["joined_at"] or 0) else None
+        c.update(left_at=left, cause=cause, reason=reason, kind=end_kind(cause, reason), uptime=uptime, avg_fps=avg_fps,
+                 ship=ship, area=self.zone.get("jurisdiction"))
+        c["id"] = "%s@%d" % (c["shard"], int(c["joined_at"] or 0))
+        self.closed.append(c)
+
+    def drain_closed(self):
+        out, self.closed = self.closed, []
+        return out
+
+    def finish(self):
+        """The log ended (replay of an old file done, or a new log began) while a connection was still open: it was lost, not logged."""
+        self._close_conn(self.last_t)
+
     def handle(self, ev, hist=False):
         k, t, out = ev["kind"], ev.get("t"), []
         mid = ev.get("mission_id")
+        if t is not None and k not in ("log_started", "log_reset") and (self.last_t is None or t > self.last_t):    # a new log's own time says nothing about when the old one ended
+            self.last_t = t
         if ev.get("player"):
             self.player = ev["player"] if k in ("menu", "game") else self.player
         if k == "log_started" or k == "log_reset":
+            self._close_conn(None)                    # a connection still open when a new log begins was cut short: the log has no end line
+            self.last_ship = None
+            if k == "log_reset":
+                self.last_t = None
             self._clear_active(t)
             self.session, self.zone, self.session_t = None, {}, None
             self.items.clear()
@@ -340,9 +391,17 @@ class GameTracker:
                     self.server[f] = ev[f]
         elif k == "join":
             sv = self.server
+            if self.conn:                             # a new join with no disconnect line before it
+                self._close_conn(self.last_t)
             sv.update(address=ev["address"], port=ev["port"], shard=ev["shard"], joined_at=t, connected=True)
+            self.conn = {"shard": ev["shard"], "joined_at": t}
+            self.zone = {}                            # the areas entered on the previous server say nothing about this one
         elif k == "shard":
             self.server["shard"] = ev["shard"]
+            if self.conn:
+                self.conn["shard"] = ev["shard"]
+        elif k == "ship_left":
+            self.last_ship = {"cls": ev["cls"], "t": t}
         elif k == "disconnect":
             sv, up, fr = self.server, ev.get("uptime"), ev.get("frames")
             sv["disconnects"].append({"t": t, "cause": ev.get("cause"), "reason": ev.get("reason"), "gamerules": ev.get("gamerules"),
@@ -350,6 +409,8 @@ class GameTracker:
             del sv["disconnects"][:-MAX_DISCONNECTS]
             if ev.get("gamerules") != "SC_Frontend":              # leaving the menu's own local connection is not leaving the server
                 sv["connected"] = False
+                self._close_conn(t, ev.get("cause"), (ev.get("reason") or "")[:120] or None, up,
+                                 sv["disconnects"][-1]["avg_fps"])
         elif k == "zone":
             self.zone[ev["what"]] = ev["value"]
             self.feed.append({"t": t, "kind": "zone", "text": ev["text"], "mission_id": None, "hist": hist})
@@ -511,11 +572,16 @@ def find_game_log(explicit=None):
     return None
 
 
-def run(path, state, stop: threading.Event, log_dir=None, game_dir=None):
+def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
-    currently in use (it can change while running, from the setup form); common install folders are the fallback."""
+    currently in use (it can change while running, from the setup form); common install folders are the fallback.
+    history: a shards.ShardHistory (finished connections are added to it; the old logs in logbackups are read once in the
+    background); None keeps a memory-only one."""
+    from . import shards
+    history = history if history is not None else shards.ShardHistory(None)
+    backfilled = set()
     missions_log = _SideLog(pathlib.Path(log_dir) / "missions.log" if log_dir else None)
     unknown_log = _SideLog(pathlib.Path(log_dir) / "unknown_events.log" if log_dir else None)
     tracker, tail, seen_tags, last = GameTracker(), None, set(), None
@@ -524,8 +590,9 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None):
 
     def publish(status, p):
         nonlocal last
+        history.merge(tracker.drain_closed())
         d = tracker.snapshot()
-        d.update({"status": status, "path": str(p) if p else None})
+        d.update({"status": status, "path": str(p) if p else None, "shards": history.view(tracker.server_view())})
         key = repr(d)
         if key != last:
             last = key
@@ -550,6 +617,10 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None):
                 publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)
                 stop.wait(POLL_MISSING)
                 continue
+            back = p.parent / "logbackups"
+            if back not in backfilled and back.is_dir():          # old logs: read once, in the background, read-only
+                backfilled.add(back)
+                threading.Thread(target=shards.backfill, args=(back, history, stop), daemon=True, name="shard-backfill").start()
             if tail is None or tail.path != p:
                 if tail is not None:              # the game folder changed: what we knew belongs to the other log
                     tracker.handle({"kind": "log_reset", "t": None})

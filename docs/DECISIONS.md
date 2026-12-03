@@ -252,3 +252,11 @@ people's data, moderation, breaks "everything stays on your PC"), calling the ot
 data sent there, conflicts with rule 9), a Discord-ready post built from our own data incl. server and shard from `Game.log` (small, no
 server), a friends-only relay, a party card from `Game.log`, or nothing. **Owner chose to skip LFG for now.** If it returns, the Discord
 post option is the cheapest first step; anything that sends data to a server needs the owner's explicit OK.
+
+## 2026-12-03: Shard history stores no address and is built from the logs, not guessed
+Owner need: after the game drops you, the ship is gone unless you are on the same server. Chosen: a local `shards.json` (one record per server
+connection, from `Game.log` and `logbackups`), a "last drop" verdict (same / different server), a HUD drawer line and an amber status chip.
+Decisions: the server address is not stored (privacy; the shard id identifies the server); a connection with no disconnect line is "lost" (a
+crash), not hidden; the 10-minute wait and Retrieve-not-Claim advice is shown only as labelled community advice (rule 6: not from the game);
+no claim is made that the dashboard can put you back on a server (how the game chooses a shard is unknown to us). Rejected: a server-side
+service, storing addresses, parsing every line of 546 logs (a marker pre-filter makes the backfill take seconds, not minutes).

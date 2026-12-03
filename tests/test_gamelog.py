@@ -449,6 +449,104 @@ def test_disconnect_history_is_bounded_and_odd_values_are_safe():
     assert tr.snapshot()["server"]["disconnects"][-1]["avg_fps"] is None                                      # under a second: not a meaningful average
 
 
+# ---- shard history: which server each connection was on and how it ended (all fake data, documentation address 203.0.113.7)
+def _join(shard, t, addr="203.0.113.7"):
+    return ("<2026-12-03T%sZ> [Notice] <Join PU> address[%s] port[64333] shard[%s] locationId[1] [Team_GameServices][GI]" % (t, addr, shard))
+
+
+def _gone(cause, reason, t, rules="SC_Default"):
+    return ('<2026-12-03T%sZ> [Notice] <Channel Disconnected> cause=%s reason="%s" frame=9000 isRemote=0 viewState=eCVS_InGame ' % (t, cause, reason)) + CH % (rules, "Replicant", "100.0")
+
+
+def _ship(cls, t):
+    return ("<2026-12-03T%sZ> [Notice] <Vehicle Control Flow> CVehicleMovementBase::ClearDriver: Local client node [261415852690] releasing control token for '%s_967467874913' [967467874913] [Team_CGP4][Vehicle]" % (t, cls))
+
+
+S440, S217 = "pub_euw1b_13165946_440", "pub_euw1b_13165946_217"
+
+
+def test_connection_records_kind_ship_and_no_address():
+    tr = _feed([_join(S440, "03:00:00.000"), _ship("AEGS_Gladius", "03:10:00.000"), _gone("30016", "Remote Disconnect - Player requested disconnect", "03:20:00.000"),
+                _join(S217, "04:00:00.000"), _ship("ORIG_m80", "04:05:00.000"), _gone("30028", "Remote Disconnect - player inactive", "04:30:00.000")])
+    a, b = tr.drain_closed()
+    assert (a["shard"], a["kind"], a["cause"], a["ship"]) == (S440, "normal", "30016", "AEGS_Gladius")
+    assert (b["shard"], b["kind"], b["cause"], b["ship"], b["reason"]) == (S217, "dropped", "30028", "ORIG_m80", "Remote Disconnect - player inactive")
+    assert b["left_at"] > b["joined_at"] and b["avg_fps"] == 90.0 and tr.drain_closed() == []
+    assert "203.0.113.7" not in repr([a, b])                                                          # the address is never kept
+    assert gamelog.ship_class("AEGS_Gladius_967467874913") == "AEGS_Gladius" and gamelog.ship_class(None) is None
+
+
+def test_menu_connection_is_not_a_server_connection_and_ship_must_be_from_this_connection():
+    tr = _feed([_ship("OLD_ship", "02:00:00.000"), _gone("30010", "Nub destroyed", "02:30:00.000", "SC_Frontend"),
+                _join(S440, "03:00:00.000"), _gone("30010", "Nub destroyed", "03:30:00.000")])
+    (r,) = tr.drain_closed()
+    assert r["kind"] == "dropped" and r["ship"] is None                                               # the ship was flown before this connection
+
+
+def test_connection_without_a_disconnect_line_is_lost():
+    tr = _feed([_join(S440, "03:00:00.000"), _ship("AEGS_Gladius", "03:10:00.000")])
+    assert tr.drain_closed() == []                                                                    # still open
+    tr.handle({"kind": "log_started", "t": 9e9})                                                      # the next log begins: the game died or was closed
+    (r,) = tr.drain_closed()
+    assert (r["kind"], r["cause"], r["reason"], r["ship"]) == ("lost", None, None, "AEGS_Gladius") and r["left_at"] < 9e9
+    tr = _feed([_join(S440, "03:00:00.000"), _join(S217, "03:40:00.000")])                            # a new join with no disconnect before it
+    (r,) = tr.drain_closed()
+    assert r["shard"] == S440 and r["kind"] == "lost"
+    tr = _feed([_join(S440, "03:00:00.000")]); tr.finish()                                            # end of an old file
+    assert tr.drain_closed()[0]["kind"] == "lost"
+
+
+def test_history_store_merge_dedupe_damaged_file_and_last_drop_match():
+    from cockpit import shards
+    d = pathlib.Path(tempfile.mkdtemp())
+    f = d / "shards.json"
+    h = shards.ShardHistory(f)
+    tr = _feed([_join(S440, "03:00:00.000"), _gone("30016", "x", "03:20:00.000"), _join(S217, "04:00:00.000"),
+                _gone("30028", "Remote Disconnect - player inactive", "04:30:00.000")])
+    recs = tr.drain_closed()
+    assert h.merge(recs) and not h.merge(recs)                                                        # a second merge adds nothing
+    assert len(shards.ShardHistory(f).recs) == 2                                                      # survives a restart
+    on = lambda sh: {"connected": True, "shard": sh}                                                  # noqa: E731
+    v = h.view(on(S217))
+    assert v["last_drop"]["shard"] == S217 and v["match"] == "same" and v["last_drop"]["number"] == 217 and v["last_drop"]["current"] is True
+    assert h.view(on(S440))["match"] == "different" and h.view({"connected": False})["match"] is None and h.view(None)["match"] is None
+    assert [r["shard"] for r in v["recent"]] == [S217, S440]                                          # newest first
+    assert shards.ShardHistory(None).view(on(S440)) == {"recent": [], "last_drop": None, "match": None, "count": 0, "error": None}
+    only_normal = shards.ShardHistory(None); only_normal.merge(recs[:1])
+    assert only_normal.view(on(S440))["last_drop"] is None                                            # a logout is not a drop
+    f.write_text("{not json", encoding="utf-8")
+    assert shards.ShardHistory(f).recs == [] and (d / "shards.json.bad").exists()                    # damaged: kept aside, starts clean
+    f.write_text('{"connections": [{"id": 5, "shard": "x"}, {"id": "a", "shard": "s", "kind": "weird", "joined_at": "no"}]}', encoding="utf-8")
+    r = shards.ShardHistory(f).recs
+    assert len(r) == 1 and r[0]["kind"] == "dropped" and r[0]["joined_at"] is None                    # odd values are cleaned
+
+
+def test_backfill_reads_old_logs_once_and_the_reader_publishes_shards():
+    from cockpit import shards
+    d = pathlib.Path(tempfile.mkdtemp())
+    back = d / "logbackups"; back.mkdir()
+    old = ["<2026-12-02T01:00:00.000Z> Log started on Wed", "<2026-12-02T01:00:01.000Z> unrelated line"] + [
+        _join(S440, "01:00:02.000").replace("2026-12-03", "2026-12-02"), _ship("AEGS_Gladius", "01:10:00.000").replace("2026-12-03", "2026-12-02")]
+    (back / "Game Build(1) 02 Dec.log").write_text("\n".join(old) + "\n", encoding="utf-8")                # ends with the connection open
+    h = shards.ShardHistory(d / "shards.json")
+    assert shards.backfill(back, h) == 1 and h.recs[0]["kind"] == "lost" and h.recs[0]["ship"] == "AEGS_Gladius"
+    assert shards.backfill(back, h) == 0 and len(h.done) == 1                                         # each file is read once
+    # the live reader: a Game.log whose last connection dropped; the snapshot carries the shard view
+    log = d / "Game.log"
+    log.write_text("\n".join(["<2026-12-03T00:59:00.000Z> Log started on Thu", _join(S217, "01:00:00.000"), _gone("30028", "Remote Disconnect - player inactive", "01:30:00.000"),
+                              _join(S440, "02:00:00.000")]) + "\n", encoding="utf-8")
+    st, stop = State(), threading.Event()
+    th = threading.Thread(target=gamelog.run, args=(str(log), st, stop, None), kwargs={"history": h}, daemon=True)
+    th.start()
+    for _ in range(100):
+        sh = (st.snapshot().get("game") or {}).get("shards")
+        if sh and sh["last_drop"]:
+            break
+        time.sleep(0.05)
+    stop.set(); th.join(3)
+    assert sh["last_drop"]["shard"] == S217 and sh["match"] == "different"                            # dropped on 217, now on 440
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

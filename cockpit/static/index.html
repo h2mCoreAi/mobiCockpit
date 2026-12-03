@@ -257,6 +257,11 @@
   .chip.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
   .chip.crit { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
   .chip.off { color:#2f4556; }
+  .sv-verdict { margin:0 0 10px; padding:8px 10px; border:1px solid var(--line, #1a2b3a); border-radius:8px; font-size:13px; color:var(--dim); }
+  .sv-verdict.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
+  .sv-verdict.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
+  #srvchip.warn { color:var(--amber); }
+  .sv-recent .wr { padding:5px 0; font-size:13px; } .sv-recent .nm small { color:var(--dim); margin-left:8px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   .card .chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:8px; }
   .card .chips .chip { padding:10px 12px; border-radius:10px; font-size:13px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
@@ -1570,8 +1575,11 @@ const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mLog = mkC
 mLog.body.classList.add("logsink");
 // ---- server card (Missions tab) and status-strip chip: everything comes from Game.log; the game does not send server fps, population or ping
 const mSrv = mkCard(VM, "server", "Server", "c-server");
-const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["fps", "Client fps (past connections)"]]
+const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
+const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; mSrv.body.append(srvHint);
+const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"]]
   .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
+const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
 const srvNote = el("div", "empty", "The game does not report server fps, player counts or ping. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
 let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
@@ -1592,8 +1600,41 @@ function updateServer(g) {
   const fps = (sv.disconnects || []).filter(x => x.avg_fps).map(x => Math.round(x.avg_fps) + (x.gamerules === "SC_Frontend" ? " (menu)" : ""));
   setT(srvKV.fps, fps.length ? fps.join(", ") : "--");
   setT(mSrv.r, sv.shard ? srvShort(sv) : "");
+  updateShards((g && g.shards) || {});
 }
-const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min ago"; };
+// ---- shard history (shards.json on this PC, from Game.log and logbackups): the server of your last drop, and whether you are on it now
+const endText = r => r.kind === "lost" ? "game closed or crashed (no disconnect in the log)" : (r.reason || "disconnected");
+function updateShards(sh) {
+  const ld = sh.last_drop;
+  if (!ld) {
+    srvVerdict.style.display = "none"; setT(srvKV.drop, sh.count ? "none on record" : "--");
+  } else {
+    const where = srvShort(ld) || ld.shard, ship = ld.ship ? shipName(ld.ship) : "";
+    srvVerdict.style.display = ""; srvVerdict.className = "sv-verdict" + (sh.match === "same" ? " ok" : sh.match === "different" ? " warn" : "");
+    setT(srvVerdict, sh.match === "same" ? "You are on the same server as your last drop (" + where + ")."
+      : sh.match === "different" ? "Different server from your last drop (" + where + "). A ship left on that server may not show up here."
+      : "Your last drop was on " + where + ". You are not on a server right now.");
+    setT(srvKV.drop, where + ", " + ago(ld.left_at || ld.joined_at) + ", " + endText(ld) + (ship ? ", last ship " + ship : "") + (ld.area ? ", " + ld.area : ""));
+  }
+  // community advice (unofficial, from player guides and the community wiki, not from the game): shown for 30 minutes after a drop
+  const since = ld ? (Date.now() / 1000 - (ld.left_at || ld.joined_at)) / 60 : 1e9;
+  if (ld && since < 30) {
+    srvHint.style.display = "";
+    setT(srvHint, "Community advice, not from the game: if the server crashed, fully close the game and launcher and wait about 10 minutes before logging in (" +
+      (since < 10 ? "about " + Math.ceil(10 - since) + " min left" : "that time is up") + "). At the ASOP terminal use Retrieve; do not click Claim for a ship that should still be out there, because Claim files an insurance claim.");
+  } else srvHint.style.display = "none";
+  const rk = JSON.stringify(sh.recent || []);
+  if (srvRecent.dataset.k !== rk) {
+    srvRecent.dataset.k = rk; srvRecent.textContent = "";
+    for (const r of sh.recent || []) {
+      const row = el("div", "wr"), nm = el("span", "nm", srvShort(r) || r.shard), sm = el("small", "", [ago(r.left_at || r.joined_at), r.uptime ? fmtDur(r.uptime) : "", r.ship ? shipName(r.ship) : ""].filter(Boolean).join(" · "));
+      nm.append(sm); nm.title = endText(r);
+      row.append(nm, el("span", "chip " + (r.kind === "normal" ? "ok" : "warn"), r.kind === "normal" ? "logout" : r.kind === "lost" ? "lost" : "dropped"));
+      srvRecent.append(row);
+    }
+  }
+}
+const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s >= 172800 ? Math.floor(s / 86400) + " days ago" : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min ago"; };
 function contractCard(m, i, full) {
   const c = el("div", "ct"), k = el("div", "ct-k", String(i + 1).padStart(2, "0") + (m.rep ? "  ·  " + m.rep : ""));
   if ((m.flags || []).includes("BP")) { const bp = el("span", "bp", "  BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; k.append(bp); }
@@ -1645,7 +1686,8 @@ function updateBottom(s) {
   const zbox = $("zonechips"), zk = zc.join("|");
   if (zbox.dataset.k !== zk) { zbox.dataset.k = zk; zbox.textContent = ""; for (const t of zc) zbox.append(el("span", "", t)); }
   $("sess").textContent = g.session === "game" ? "In game" : g.session === "menu" ? "In menu" : "";
-  const sv = g.server || {}, chip = sv.connected ? srvShort(sv) : ""; setT($("srvchip"), chip); $("srvchip").style.display = chip ? "" : "none";
+  const sv = g.server || {}, diff = ((g.shards || {}).match === "different"), chip = sv.connected ? srvShort(sv) + (diff ? "  (not your drop server)" : "") : "";
+  setT($("srvchip"), chip); $("srvchip").style.display = chip ? "" : "none"; $("srvchip").classList.toggle("warn", diff);
 }
 function updateDash(s) {
   if (!document.body.classList.contains("tabbed")) return;

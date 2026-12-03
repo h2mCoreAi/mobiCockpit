@@ -13,7 +13,7 @@ AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
 # paths that legitimately do not exist in a clean checkout (generated, per-user, or examples)
 OPTIONAL = {
-    "cockpit/static/labels.json", "schema_dump.json", "labels.json", "labels.meta.json", "settings.json", "window.json",
+    "cockpit/static/labels.json", "schema_dump.json", "labels.json", "labels.meta.json", "settings.json", "shards.json", "window.json",
     "logs/telemetry.log", "logs/missions.log", "logs/unknown_events.log", "dist/mobiCockpit", "docs/DECISIONS.md",
     "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "tray.log", "StarCitizen.exe", "build_manifest.id",   # game files / generated logs
 }

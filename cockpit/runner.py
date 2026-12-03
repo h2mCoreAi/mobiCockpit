@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import client, gamelog, logger, mock, winfx
+from . import client, gamelog, logger, mock, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -184,8 +184,9 @@ def start(a, hooks=None):
         log_path = pathlib.Path(a.log_dir) / "telemetry.log"
         threads.append(threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True))
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
+        history = shards.ShardHistory((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "shards.json")
         threads.append(threading.Thread(target=gamelog.run, daemon=True, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),
-                                        kwargs={"game_dir": lambda: setup.game_dir}))
+                                        kwargs={"game_dir": lambda: setup.game_dir, "history": history}))
     for t in threads:
         t.start()
     print("Dashboard: http://127.0.0.1:%d  (telemetry: %s%s)" % (a.port, target, ", MOCK" if a.mock else ""))

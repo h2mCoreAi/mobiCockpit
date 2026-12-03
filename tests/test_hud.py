@@ -181,6 +181,19 @@ def test_server_lines_in_the_drawer():
     assert shut.size[0] == hw                                                                           # collapsed: still just the handle
 
 
+def test_drop_line_and_drawer_height():
+    ld = {"shard": "pub_euw1b_1_440", "region_code": "euw1", "zone": "b", "number": 440}
+    sv = {"connected": True, "shard": "pub_euw1b_1_217", "region_code": "euw1", "zone": "b", "region_name": "Europe West", "number": 217, "joined_at": 1000.0}
+    snap = lambda m, last=ld: {"game": {"missions": MISSIONS["missions"], "server": sv, "shards": {"last_drop": last, "match": m}}}      # noqa: E731
+    assert hud.drop_line(snap("different")) == ("Not your last drop server (EUW1B 440)", "warn")
+    assert hud.drop_line(snap("same")) == ("Same server as your last drop", "ok")
+    assert hud.drop_line(snap(None)) is None and hud.drop_line(snap("same", None)) is None and hud.drop_line({}) is None and hud.drop_line({"game": None}) is None
+    assert hud.drop_line(snap("different", {"shard": "x"}))[0] == "Not your last drop server (x)"                      # an undecodable shard shows as is
+    with_drop, _ = hud.render_drawer(snap("different"), CFG, 1.0, 1.0, False, 1.0, 1600.0)
+    plain, _ = hud.render_drawer(snap(None), CFG, 1.0, 1.0, False, 1.0, 1600.0)
+    assert with_drop.size[1] > plain.size[1]                                                                             # room for the extra line
+
+
 def test_overlay_window_wrapper():
     if sys.platform != "win32":
         return
