@@ -16,7 +16,7 @@ Last full review: 2026-12-03, release `v0.1.1`, HEAD `7ec61eb` (rules 1 and 2 am
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the eight test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the nine test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -104,6 +104,12 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
     more keys than the one configured combination (`RegisterHotKey`, or the key state of just that combination). Tests post
     `WM_HOTKEY` to our own window instead of pressing keys. See `docs/HUD.md` section 2.
 
+12. **Game controllers may be read, read-only (owner, 2026-12-03).** mobiCockpit may read the position of the player's OWN game controllers
+    (axis values through the Windows joystick interface, `winmm` `joyGetPosEx`, and the device list with names from the registry) to
+    show a throttle bar, as the owner's standalone mobiThrottle does. It never sends anything to a controller, never remaps or
+    changes a device, never reads buttons for any purpose other than what the player configured, and never touches the game. No
+    keyboard hook (rule 11). The feature is off by default. Plan and gates: `docs/THROTTLE_PLAN.md`.
+
 ## 3. Handover protocol (do this after EVERY commit)
 
 Docs are part of the product. A fresh agent must be able to rely on them without reading git history.
@@ -135,7 +141,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All eight test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All nine test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -205,6 +211,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
 | `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary, per-connection records for the shard history (`conn`, `closed`, `drain_closed`, `finish`, `last_ship` from the `ClearDriver` line), and `server`: build, shard, region, address, connection time, disconnects with average client fps; see `docs/GAMELOG.md` "Server and connection"), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/shards.py` | Shard history: `ShardHistory` (finished server connections in `shards.json` next to `settings.json`: shard id, join/leave times, cause and reason, kind normal/dropped/lost, last ship piloted, last area; no server address; 300 kept; damaged file kept as `.bad`), `view()` (recent connections, the last drop, `match` same/different against the server you are on now, only for a drop in the last 24 h: `DROP_WINDOW`; a `menu` flag marks a connection that went back to the menu with no disconnect line) and `backfill()` (reads `logbackups` once, read-only, parsing only the lines it needs; each file remembered by name and size). Why: after a drop your ship is on the server you were on |
+| `cockpit/joy.py` | Game-controller reading (rule 12, read-only) and the throttle logic ported from the owner's mobiThrottle: `Winmm` (device list with real names from the registry, per-axis ranges, `joyGetPosEx` reads, no handle kept), `normalise`, `shape` (reverse, deadzone), `pick_axis`/`Detector` (auto-detect), `AxisStats`, `detent_crossed`, `device_key`/`find_device` (a device is saved by vid:pid and nth, never by winmm id). Phase 1 of `docs/THROTTLE_PLAN.md`; nothing uses it yet |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
 | `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap; a damaged file is kept as `settings.json.bad` |
 | `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot; only then is the port probed for a twin, because Windows needs 0.6 s to refuse a connection to a free port), `relaunch_command()` / `wait_until_port_free()` (elevated restart), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` / `clean_popouts()` / `on_screen_xy()` (saved geometry made safe, including the scaled -32000 a minimised window reports), `POP_TABS`, `default_log_dir()`, `lan_urls()` (router-facing address) |
@@ -231,6 +238,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
 | `tests/test_hud.py` | HUD settings clamping, server lines in the drawer, context and alert logic, layer independence (backdrop gone, values solid), alerts never faded, drawer geometry, window wrapper on a real hidden window, placement, `/api/hud` |
 | `tests/test_winfx.py` | Opacity, click-through and title-bar calls on a real hidden Win32 window, clamping, icon file |
+| `tests/test_joy.py` | Normalising, reverse and deadzone, detent crossing, throttle auto-detect (a sprung stick axis loses), axis statistics, device identity across plug orders, a fake device layer with unplug, and a read-only smoke test of the real winmm layer |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
@@ -254,7 +262,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 .venv\Scripts\python -m cockpit.app             # native window + tray (needs requirements-window.txt)
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all eight
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all nine
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
