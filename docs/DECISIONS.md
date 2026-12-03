@@ -303,6 +303,17 @@ rejected the competitor's way of adding spare keys on its own, unasked; here the
 break the player's keybinds (the backup and restore are the answer); the file is the player's own and CIG supports custom keybinds, but this
 is not an official dashboard API. Build order: reader, conflict check, then the write. Rule 1 is unaffected (this sends no input).
 
+## 2026-12-03: Throttle bar inside mobiCockpit, ported, not embedded; controllers may be read (rule 12)
+Owner request: bring the standalone mobiThrottle (PySide6 + pygame-ce, owner's own, MIT) into mobiCockpit. Decision: port its features and tested
+logic (device list and axis pulldown, Detect, axis stats, reverse and deadzone, detents, home chirp, disconnect alert, two saved positions, setup
+guide) onto what mobiCockpit already has (Pillow overlay, web settings page, hotkeys); do not embed Qt or pygame. Reasons: a second GUI framework
+and event loop, about 55 to 70 MB more, pygame's joystick handles caused the owner's earlier crash (use-after-free), while `joyGetPosEx` is
+stateless. Checked on the owner's PC: winmm sees the VKB with 6 axes like SDL, its real name is in the registry, a read costs 0.5 microseconds.
+New rule 12 allows reading the player's own controllers, read-only. Off by default. Phased plan with a verification gate per phase:
+`docs/THROTTLE_PLAN.md`. Rejected: running the standalone app next to ours (two tray icons, two configs, Qt memory).
+
+Phase 1 result (same day): live check on the owner's VKB Gladiator EVO L: winmm and SDL read the same values on all six axes while moving; winmm R, U, V are SDL 5, 4, 3. So the throttle axis is saved by winmm name, not index.
+
 ## 2026-12-03: The other dashboard is not named in tracked files
 The repo is public and that dashboard's beta is for invited testers. Its name, folder location and file names were removed from
 `AGENTS.md`, this file and `NEXT_VERSION_OUTLINE.md` (older entries above were edited for that reason only; their meaning is unchanged).
