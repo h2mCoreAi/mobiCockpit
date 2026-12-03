@@ -239,6 +239,21 @@ def test_overlay_window_wrapper():
     assert isinstance(hudwin.foreground_title(), str)
 
 
+def test_collapsed_and_full_hud_keep_separate_positions():
+    from cockpit import hudwin
+    full = hud.merge_config(CFG, {"x": 100, "y": 200, "monitor": 1})
+    both = hud.merge_config(full, {"sx": 30, "sy": 40, "smonitor": 0})
+    assert hud.position_of(both) == {"monitor": 1, "x": 100, "y": 200}
+    small = hud.merge_config(both, {"collapsed": True})
+    assert hud.position_of(small) == {"monitor": 0, "x": 30, "y": 40}
+    moved = hud.merge_config(small, hud.position_patch(small, 1, 500, 60))      # drag the strip: the full panel stays put
+    assert hud.position_of(moved) == {"monitor": 1, "x": 500, "y": 60} and hud.position_of(hud.merge_config(moved, {"collapsed": False}))["x"] == 100
+    assert hud.position_of(hud.merge_config(CFG, {"collapsed": True}))["x"] is None            # nothing saved yet: top centre
+    assert hud.clean_config({"sx": 5})["sx"] is None and hud.clean_config({"sx": 5, "sy": 6})["sy"] == 6   # a half position is dropped
+    mon = (0, 0, 1920, 1080)
+    assert hudwin.placement(hud.position_of(small), mon, (400, 80), 1.0) == (30, 40)
+
+
 def test_placement():
     from cockpit import hudwin
     mon = (0, 0, 2560, 1440)

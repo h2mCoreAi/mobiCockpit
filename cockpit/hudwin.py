@@ -286,7 +286,7 @@ def inside(pt, rect):
 
 
 def placement(cfg, mon, size, k):
-    """Screen position of the main panel: saved offset from its monitor, else top centre; kept on its monitor."""
+    """Screen position of the main panel: saved offset from its monitor, else top centre; kept on its monitor. `cfg` needs x and y (hud.position_of)."""
     ml, mt, mr, mb = mon
     w, h = size
     if cfg.get("x") is None:
@@ -425,8 +425,9 @@ class Hud:
         mons = monitors()
         r = self.main.rect()
         cx, cy = (r[0] + r[2]) // 2, (r[1] + r[3]) // 2
-        idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), min(cfg["monitor"], len(mons) - 1))
-        self.set_cfg({"monitor": idx, "x": r[0] - mons[idx][0], "y": r[1] - mons[idx][1]})
+        cur = hud.position_of(cfg)
+        idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), min(cur["monitor"], len(mons) - 1))
+        self.set_cfg(hud.position_patch(cfg, idx, r[0] - mons[idx][0], r[1] - mons[idx][1]))
 
     def _hotkey_fired(self):
         """The combination was pressed (either method). Remember when and over which window, for the Settings diagnostics."""
@@ -491,7 +492,8 @@ class Hud:
             return
         a = _load()
         mons = monitors()
-        mon = mons[min(cfg["monitor"], len(mons) - 1)]
+        pos = hud.position_of(cfg)                          # the collapsed strip and the full panel each have their own spot
+        mon = mons[min(pos["monitor"], len(mons) - 1)]
         k = max(0.5, a["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
         snap = self.get_snapshot()
         pt = cursor()
@@ -506,7 +508,7 @@ class Hud:
         if cfg["edit"] and self.main.shown:
             self.main.present(img)                          # the system is moving it: do not fight the position
         else:
-            x, y = placement(cfg, mon, img.size, k)
+            x, y = placement(pos, mon, img.size, k)
             self.main.present(img, x, y)
 
         # drawer

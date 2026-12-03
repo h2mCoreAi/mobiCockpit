@@ -14,7 +14,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
   as unofficial.
 
 ### Added (collapsible HUD)
-- **Collapsed HUD.** Click the HUD (or tick Collapsed in the HUD settings or the tray's HUD menu) to switch it between the full panel and a one-line strip of icons and values, no bars: on foot health, O2, food, water, heart rate and temperature; in flight speed, altitude, heading, G, H2, QT, boost and the IN FLIGHT/LANDED, GEAR and COUPLED pills. Alerts still show above it. The choice is saved. While the HUD is click-through the click is noticed by watching the left button over the panel, and the game receives that click too.
+- **Collapsed HUD.** Click the HUD (or tick Collapsed in the HUD settings or the tray's HUD menu) to switch it between the full panel and a one-line strip of icons and values, no bars: on foot health, O2, food, water, heart rate and temperature; in flight speed, altitude, heading, G, H2, QT, boost and the IN FLIGHT/LANDED, GEAR and COUPLED pills. Alerts still show above it. The choice is saved, and the collapsed strip and the full panel each remember their own screen position (switching snaps to the right one). While the HUD is click-through the click is noticed by watching the left button over the panel, and the game receives that click too.
 
 ### Fixed
 - A text field whose value happened to look like a valid protobuf message (for example a short ship name) could be shown as numbers; the

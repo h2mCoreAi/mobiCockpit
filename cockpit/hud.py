@@ -35,6 +35,7 @@ DEFAULTS = {
     "edit": False,                                    # runtime only (never saved): drag the HUD to move it
     "monitor": 0,                                     # index into the monitor list
     "x": None, "y": None,                             # main panel offset from its monitor's top-left (None = top centre)
+    "smonitor": 0, "sx": None, "sy": None,            # the same for the collapsed one-line HUD: it has a position of its own
     "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (click the HUD to toggle)
     "drawer": True,
     "drawer_edge": "right",
@@ -132,14 +133,30 @@ def clean_config(raw):
     out["scale"] = _num(raw.get("scale"), *SCALE_RANGE, d["scale"])
     out["drawer_y"] = _num(raw.get("drawer_y"), 0.0, 0.9, d["drawer_y"])
     out["close_after"] = int(_num(raw.get("close_after"), *CLOSE_AFTER_RANGE, d["close_after"]))
-    m = raw.get("monitor")
-    out["monitor"] = m if isinstance(m, int) and not isinstance(m, bool) and 0 <= m < 16 else 0
-    for k in ("x", "y"):
-        v = raw.get(k)
-        out[k] = int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and -20000 < v < 20000 else None
-    if out["x"] is None or out["y"] is None:
-        out["x"] = out["y"] = None
+    for mk, xk, yk in POSITION_KEYS:
+        m = raw.get(mk)
+        out[mk] = m if isinstance(m, int) and not isinstance(m, bool) and 0 <= m < 16 else 0
+        for k in (xk, yk):
+            v = raw.get(k)
+            out[k] = int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and -20000 < v < 20000 else None
+        if out[xk] is None or out[yk] is None:
+            out[xk] = out[yk] = None
     return out
+
+
+POSITION_KEYS = (("monitor", "x", "y"), ("smonitor", "sx", "sy"))      # full panel, collapsed strip: (monitor, x, y) setting names
+
+
+def position_of(cfg):
+    """{'monitor', 'x', 'y'} of the view in use: the collapsed strip and the full panel are placed separately."""
+    mk, xk, yk = POSITION_KEYS[1 if cfg.get("collapsed") else 0]
+    return {"monitor": cfg.get(mk, 0), "x": cfg.get(xk), "y": cfg.get(yk)}
+
+
+def position_patch(cfg, monitor, x, y):
+    """The settings to save when the view in use was dropped at (monitor, x, y)."""
+    mk, xk, yk = POSITION_KEYS[1 if cfg.get("collapsed") else 0]
+    return {mk: monitor, xk: x, yk: y}
 
 
 def merge_config(cur, want):

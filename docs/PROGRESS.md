@@ -20,7 +20,7 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (106 in eight files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (107 in eight files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
@@ -29,7 +29,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (23), `test_docs.py` (5): 106 in all.
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (24), `test_docs.py` (5): 107 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt for `v0.1.1`; the release zip `mobiCockpit-0.1.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.1.1.
@@ -39,7 +39,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 ## Collapsible HUD (2026-12-03)
 
-`collapsed` HUD setting (`hud.py`: `render_small`, `small_cells`, `small_chips`, `_icon`, `main_size(ctx, k, collapsed)`; icons are drawn from shapes, no image files; the layout is the owner's own mock-up with the bars removed: on foot six cells (health, O2, food, water, heart rate, temperature) 438x34 logical px, in flight seven cells (speed, altitude, heading, G with a unit line; H2, QT, BOOST) plus IN FLIGHT/LANDED, GEAR and COUPLED pills, 822x46). Click toggles it: `Hud._toggle_collapsed` via the window's click when the HUD is not click-through, `Hud._poll_click` (left button state while the pointer is over the panel) when it is. Also in the page's HUD settings and the tray HUD menu. Verified: 106 tests, rendered previews the owner approved. Not verified: the click over the real game (a click over the HUD also reaches the game), the strip on screen over the game. `dist\` rebuilt from it.
+`collapsed` HUD setting (`hud.py`: `render_small`, `small_cells`, `small_chips`, `_icon`, `main_size(ctx, k, collapsed)`; icons are drawn from shapes, no image files; the layout is the owner's own mock-up with the bars removed: on foot six cells (health, O2, food, water, heart rate, temperature) 438x34 logical px, in flight seven cells (speed, altitude, heading, G with a unit line; H2, QT, BOOST) plus IN FLIGHT/LANDED, GEAR and COUPLED pills, 822x46). The strip and the full panel have separate saved positions (`smonitor`/`sx`/`sy` next to `monitor`/`x`/`y`; `hud.position_of`/`position_patch`; an unplaced strip starts top centre). Click toggles it: `Hud._toggle_collapsed` via the window's click when the HUD is not click-through, `Hud._poll_click` (left button state while the pointer is over the panel) when it is. Also in the page's HUD settings and the tray HUD menu. Verified: 106 tests, rendered previews the owner approved. Not verified: the click over the real game (a click over the HUD also reaches the game), the strip on screen over the game. `dist\` rebuilt from it.
 
 ## Code sweep (2026-12-03, after `d0c3b8f`)
 

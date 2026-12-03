@@ -1181,7 +1181,7 @@ function buildHudSettings() {
   box.append(el("div", "sl", "Behaviour"));
   hudCheck(box, "Click-through: the mouse goes to the game", "locked");
   hudCheck(box, "Hide unless Star Citizen is the front window", "game_only");
-  if ((h.monitors || 1) > 1) hudSelect(box, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, x: null, y: null }));
+  if ((h.monitors || 1) > 1) hudSelect(box, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, smonitor: +v, x: null, y: null, sx: null, sy: null }));
   if (h.error) box.append(el("div", "note err", "HUD problem: " + h.error));
 }
 function showTabMenu(e, id) {
