@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import __version__, brand, hud, hudwin, runner, winfx  # noqa: E402
+from . import BRAND, __version__, brand, hud, hudwin, runner, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -104,6 +104,7 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="with browser mode: do not launch the browser (tests)")
     ap.add_argument("--report", help="with --selftest: also write the timings to this file")
     ap.add_argument("--selftest", type=float, metavar="SECS", help="open, report timings, quit after SECS")
+    ap.add_argument("--after-restart", action="store_true", help="used by the elevated restart: wait for the old copy to exit first")
     a = ap.parse_args()
 
     url = "http://127.0.0.1:%d/" % a.port
@@ -118,19 +119,22 @@ def main():
                 pathlib.Path(a.report).write_text(json.dumps(extra), encoding="utf-8")
         elif text and sys.platform == "win32":
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, text, "mobiCockpit", 0x40)
+            ctypes.windll.user32.MessageBoxW(None, text, BRAND, 0x40)
 
-    # ---- already running? Starting the app twice (it hides to the tray) must show the first one, not a twin.
-    if runner.running_instance(a.port):
-        shown = runner.ask_to_show(a.port)
-        if not shown and not a.no_open and not a.selftest:
-            webbrowser.open(url)                 # an older build or browser mode: its page is the next best thing
-        return bail("", {"already_running": True, "asked_to_show": shown})
-
+    if a.after_restart:                      # started by "Restart as administrator": the old copy is closing
+        _splash.status("Restarting...")
+        runner.wait_until_port_free(a.port)
     hooks = {}
     try:
         srv, stop, info = runner.start(a, hooks)
     except OSError as e:
+        # The port is taken. Probe only now (Windows needs 0.6 s to refuse a connection to a free port, which would slow every
+        # launch): a copy of this app means "show it, do not start a twin"; anything else is somebody else's port.
+        if runner.running_instance(a.port):
+            shown = runner.ask_to_show(a.port)
+            if not shown and not a.no_open and not a.selftest:
+                webbrowser.open(url)             # an older build or browser mode: its page is the next best thing
+            return bail("", {"already_running": True, "asked_to_show": shown})
         return bail("mobiCockpit cannot use port %d: another program is using it.\n\n%s\n\nClose that program, or start "
                     "mobiCockpit with --port and another number." % (a.port, e), {"port_error": str(e)})
     _splash.status("Opening the window...")
@@ -192,7 +196,7 @@ def main():
             except OSError:
                 pass
             if icon:
-                icon.notify("Could not change tablet access: %s" % e, "mobiCockpit")
+                icon.notify("Could not change tablet access: %s" % e, BRAND)
             return
         lan["on"] = new
         try:
@@ -308,7 +312,7 @@ def main():
                     pass
                 return True
             g = geo(tab)
-            w = webview.create_window("mobiCockpit - " + pop_label[tab], pop_url(tab), width=g["w"], height=g["h"],
+            w = webview.create_window(BRAND + " - " + pop_label[tab], pop_url(tab), width=g["w"], height=g["h"],
                                       x=g.get("x"), y=g.get("y"), on_top=bool(g.get("top")), background_color="#04070b",
                                       min_size=runner.POP_MIN)
             pops[tab] = w
@@ -392,12 +396,34 @@ def main():
 
     hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels)
 
+    def restart_elevated(icon=None, item=None):
+        """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
+        administrator: Windows then keeps a normal program from seeing hotkeys and key state while the game has focus."""
+        if hudwin.is_admin() or sys.platform != "win32":
+            return False
+        import ctypes
+        prog, params = runner.relaunch_command(sys.argv[1:])
+        shell = ctypes.WinDLL("shell32")
+        shell.ShellExecuteW.restype = ctypes.c_void_p
+        shell.ShellExecuteW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_int]
+        r = shell.ShellExecuteW(None, "runas", prog, params, os.getcwd(), 1)
+        if (r or 0) <= 32:                   # the user said no to the prompt, or it failed: stay as we are
+            return False
+        threading.Timer(1.0, quit_all).start()
+        return True
+
+    hooks["restart_admin"] = restart_elevated
+
     def hud_hook(want):
         """GET/POST /api/hud: read or change the HUD settings; drawer_open opens or closes the contracts drawer."""
         if want:
             if "drawer_open" in want:
                 hud_ctl.toggle_drawer(bool(want["drawer_open"]))
-            hud_set({k: v for k, v in want.items() if k != "drawer_open"})
+            if want.get("restart_admin"):
+                return {"restart_admin": restart_elevated(), **dict(st["hud"]), **hud_ctl.info}
+            if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
+                hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
+            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin")})
         out = dict(st["hud"])
         out.update(hud_ctl.info, titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
@@ -465,9 +491,51 @@ def main():
     items += [pystray.MenuItem("HUD", pystray.Menu(
         hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
         hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
-        hud_item("Hide unless Star Citizen is in front", "game_only")))]
+        hud_item("Hide unless Star Citizen is in front", "game_only"),
+        pystray.MenuItem("Restart as administrator (if the hotkey fails in the game)", restart_elevated, visible=lambda item: not hudwin.is_admin())))]
     items += [pystray.MenuItem("Quit", quit_all)]
-    tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit " + __version__,pystray.Menu(*items))
+    class Tray(pystray.Icon):
+        """The tray icon with a DPI-aware message thread. pystray starts that thread before the window toolkit sets the
+        process DPI mode, so on a scaled display (125 %) its menu popped up far from the cursor: GetCursorPos returned real
+        pixels while the menu window was still treated as scaled. One consistent mode for the whole thread fixes it."""
+        aware = None
+
+        def _run_detached(self):
+            def target():
+                self.aware = winfx.per_monitor_aware()
+                self._run()
+            threading.Thread(target=target).start()
+
+        def _on_notify(self, wparam, lparam):
+            """pystray's handler with one change: the menu is opened at the cursor converted for the menu window (see
+            winfx.menu_anchor) instead of the raw GetCursorPos value, and the numbers are logged to tray.log."""
+            from pystray._util import win32 as pw
+            if lparam == pw.WM_LBUTTONUP:
+                self()
+            elif self._menu_handle and lparam == pw.WM_RBUTTONUP:
+                pw.SetForegroundWindow(self._hwnd)
+                x, y, info = winfx.menu_anchor(self._menu_hwnd)
+                try:
+                    tlog = pathlib.Path(sp).parent / "tray.log"
+                    if tlog.exists() and tlog.stat().st_size > 64 * 1024:
+                        tlog.unlink()
+                    with open(tlog, "a", encoding="utf-8") as fh:
+                        fh.write("%s menu at (%d, %d) from %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), x, y, info))
+                except OSError:
+                    pass
+                def log_where():                              # a moment after it opens: where did Windows really put the menu?
+                    try:
+                        with open(pathlib.Path(sp).parent / "tray.log", "a", encoding="utf-8") as fh:
+                            fh.write("    menu window (real pixels): %s" % (winfx.popup_menu_rect(),) + chr(10))
+                    except OSError:
+                        pass
+                threading.Timer(0.35, log_where).start()
+                hmenu, descriptors = self._menu_handle
+                index = pw.TrackPopupMenuEx(hmenu, pw.TPM_RIGHTALIGN | pw.TPM_BOTTOMALIGN | pw.TPM_RETURNCMD, x, y, self._menu_hwnd, None)
+                if index > 0:
+                    descriptors[index - 1](self)
+
+    tray = Tray("mobiCockpit", tray_image(), BRAND + " " + __version__, pystray.Menu(*items))
     tray.run_detached()
 
     def report(extra=None):
@@ -499,7 +567,7 @@ def main():
     # ---- run
     if use_window:
         try:
-            win = webview.create_window("mobiCockpit " + __version__, url, width=st["w"], height=st["h"],
+            win = webview.create_window(BRAND + " " + __version__, url, width=st["w"], height=st["h"],
                                         x=st.get("x"), y=st.get("y"), on_top=st["top"], background_color="#04070b")
 
             main_max = {"v": False}            # maximised or minimised: its size is not the one to come back to
@@ -549,6 +617,7 @@ def main():
                 extra = {"close_hides": hid, "toggle_shows_after_close": shown}
                 extra.update(pop_selftest())
                 extra.update(hud_selftest())
+                extra["tray_dpi_aware"] = tray.aware is True                  # the tray menu pops up at the cursor on scaled displays
                 extra.update(lan_selftest())
                 time.sleep(max(a.selftest - 1, 1))
                 report(extra)
@@ -573,6 +642,32 @@ def main():
                 hud_hook({"drawer_open": False})
                 time.sleep(0.9)
                 out["hud_drawer_closes"] = hud_ctl.openness < 0.01
+                hud_hook({"hotkey": "Ctrl+Alt+Shift+F11", "drawer": True, "hotkey_mode": "system"})
+                time.sleep(0.5)
+                i = hud_hook(None)
+                out["hud_hotkey_registered"] = bool(i["hotkey_active"] and not i["hotkey_error"])
+                hud_ctl.main.on_hotkey()                          # what WM_HOTKEY does: the same code path, no key is sent
+                time.sleep(0.9)
+                out["hud_hotkey_toggles_drawer"] = hud_hook(None)["drawer_open"] is True
+                hud_hook({"hotkey": "F10", "hotkey_mode": "poll"})                      # compatibility method, a plain key: no registration
+                time.sleep(0.5)
+                i = hud_hook(None)
+                out["hud_hotkey_poll_mode"] = bool(i["hotkey_active"] and hud_ctl.main.hotkey is None and hud_ctl.poller is not None)
+                hud_hook({"hotkey_mode": "system"})                                  # the standard method refuses a plain key
+                time.sleep(0.5)
+                out["hud_plain_key_refused_in_standard"] = hud_ctl.main.hotkey is None and "Compatibility" in (hud_hook(None)["hotkey_error"] or "")
+                hud_hook({"hotkey": "Ctrl+Alt+Shift+F11"})
+                time.sleep(0.5)
+                out["hud_hotkey_back_to_system"] = hud_ctl.main.hotkey is not None and hud_ctl.poller is None
+                out["hud_press_counted"] = hud_hook(None)["hotkey_presses"] >= 1 and hud_hook(None)["hotkey_last"] is not None
+                out["hud_admin_flag"] = isinstance(hud_hook(None)["admin"], bool)
+                hud_hook({"hotkey_pause": True})
+                time.sleep(0.4)
+                out["hud_hotkey_paused"] = hud_hook(None)["hotkey_active"] is False and hud_ctl.main.hotkey is None
+                hud_hook({"hotkey_pause": False, "drawer_open": False})
+                time.sleep(0.4)
+                hud_hook({"hotkey": "not a hotkey"})
+                out["hud_bad_hotkey_dropped"] = st["hud"]["hotkey"] == ""
                 hud_hook({"layers": {"values": 0.0, "panel": 0.0}})      # values may not be faded away; the backdrop may
                 out["hud_layers_clamped"] = st["hud"]["layers"]["values"] == hud.VALUES_FLOOR and st["hud"]["layers"]["panel"] == 0.0
                 hud_hook({"enabled": before["enabled"], "layers": before["layers"], "edit": False})
@@ -637,7 +732,7 @@ def main():
         if not a.no_open:
             webbrowser.open(url)
         try:
-            tray.notify("Dashboard opened in your browser (%s). Use this icon to quit." % reason, "mobiCockpit")
+            tray.notify("Dashboard opened in your browser (%s). Use this icon to quit." % reason, BRAND)
         except Exception:
             pass
         if a.selftest:

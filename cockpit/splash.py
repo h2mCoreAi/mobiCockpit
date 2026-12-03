@@ -14,10 +14,12 @@ import threading
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import AUTHOR, BRAND
+
 WIDTH, HEIGHT, RADIUS = 320, 150, 10
 BG_VOID, ACCENT, TEXT_PRIMARY, TEXT_MUTED = "#04080d", "#6ec8ff", "#e4e9f5", "#8194a6"
 LEFT, RIGHT = "mobi", "Cockpit"
-BY_LEFT, BY_RIGHT = "by ", "TheRealKestryl"
+BY_LEFT, BY_RIGHT = "by ", AUTHOR
 MAX_SECONDS = 30                                         # the splash closes by itself after this long
 _SS = 3                                                 # supersampling factor for smooth edges
 FONT = pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf"
@@ -158,7 +160,7 @@ class Splash:
         area = w.RECT()
         u32.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)          # SPI_GETWORKAREA
         x, y = (area.left + area.right - PW) // 2, (area.top + area.bottom - PH) // 2
-        hwnd = u32.CreateWindowExW(EX, cls.lpszClassName, "mobiCockpit", WS_POPUP, x, y, PW, PH, None, None,
+        hwnd = u32.CreateWindowExW(EX, cls.lpszClassName, BRAND, WS_POPUP, x, y, PW, PH, None, None,
                                    cls.hInstance, None)
         if not hwnd:
             return

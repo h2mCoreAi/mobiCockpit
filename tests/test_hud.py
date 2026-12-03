@@ -204,6 +204,157 @@ def test_placement():
     assert hudwin.drawer_position(hud.merge_config(CFG, {"drawer_y": 0.9}), mon, (30, 700))[1] <= 1440 - 700
 
 
+def test_hotkey_parsing_and_config():
+    ok = {"Ctrl+Alt+C": (3, 0x43, "Ctrl+Alt+C"), "ctrl+shift+f5": (6, 0x74, "Ctrl+Shift+F5"), "F13": (0, 0x7C, "F13"),
+          "alt+Num5": (1, 0x65, "Alt+Num5"), "shift+space": (4, 0x20, "Shift+Space"), "Shift+Ctrl+Left": (6, 0x25, "Ctrl+Shift+Left"),
+          " Ctrl + 7 ": (2, 0x37, "Ctrl+7")}
+    for text, want in ok.items():
+        assert hud.parse_hotkey(text) == want, text
+    for bad in ("F5", "C", "Space", "Ctrl", "Ctrl+Ctrl+C", "Ctrl+A+B", "Ctrl+Alt+Bogus", "Ctrl+Alt+Delete", "+", "Ctrl+", "", "  ", None, 5,
+                ["Ctrl+C"], "Ctrl+Alt+C" * 10):
+        assert hud.parse_hotkey(bad) is None, bad
+    assert hud.clean_config({"hotkey": "alt+ctrl+c"})["hotkey"] == "Ctrl+Alt+C"
+    assert hud.clean_config({"hotkey": "C"})["hotkey"] == "" and hud.clean_config({})["hotkey"] == ""
+    assert hud.merge_config(hud.clean_config({"hotkey": "Ctrl+Alt+C"}), {"scale": 1.2})["hotkey"] == "Ctrl+Alt+C"
+    assert hud.merge_config(hud.clean_config({"hotkey": "Ctrl+Alt+C"}), {"hotkey": ""})["hotkey"] == ""
+    assert hud.merge_config(hud.clean_config({"hotkey": "Ctrl+Alt+C"}), {"hotkey": "junk"})["hotkey"] == ""      # a bad value clears, never keeps
+
+
+def test_hotkey_registration_on_a_real_window():
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from cockpit import hudwin
+    combo = hud.parse_hotkey("Ctrl+Alt+Shift+F9")
+    fired = []
+    o = hudwin.Overlay(on_hotkey=lambda: fired.append(1)).create()
+    u = ctypes.WinDLL("user32")
+    u.RegisterHotKey.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_uint, ctypes.c_uint]
+    u.UnregisterHotKey.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    u.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
+    try:
+        assert o.register_hotkey(combo[0], combo[1]) == (True, None) and o.hotkey == (combo[0], combo[1])
+        assert o.register_hotkey(combo[0], combo[1]) == (True, None)             # re-registering the same one is fine
+        u.PostMessageW(o.hwnd, hudwin.WM_HOTKEY, hudwin.HOTKEY_ID, 0)                # what Windows sends; no key is pressed
+        from ctypes import wintypes as w
+        msg = w.MSG()
+        for _ in range(20):
+            while u.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
+                u.TranslateMessage(ctypes.byref(msg))
+                u.DispatchMessageW(ctypes.byref(msg))
+            if fired:
+                break
+            time.sleep(0.02)
+        assert fired == [1]
+        o.unregister_hotkey()
+        assert o.hotkey is None
+        assert u.RegisterHotKey(None, 77, combo[0], combo[1])                          # another program takes it
+        try:
+            ok, err = o.register_hotkey(combo[0], combo[1])
+            assert ok is False and "already uses" in err and o.hotkey is None
+        finally:
+            u.UnregisterHotKey(None, 77)
+        assert o.register_hotkey(combo[0], combo[1])[0] is True                        # free again
+    finally:
+        o.destroy()
+    assert u.RegisterHotKey(None, 78, combo[0], combo[1])                              # destroy released it
+    u.UnregisterHotKey(None, 78)
+
+
+def test_plain_keys_only_for_the_compatibility_method():
+    for text in ("F10", "f1", "Insert", "Delete", "Home", "End", "PageUp", "PageDown", "Num5", "F24"):
+        assert hud.parse_hotkey(text) is None or text in ("F24",), text                       # the standard method: no (F13+ excepted)
+        assert hud.parse_hotkey(text, bare=True)[0] == 0, text
+    for text in ("C", "7", "Space", "Left", "Up", "Tab", "Backquote", "Enter"):
+        assert hud.parse_hotkey(text, bare=True) is None, text                                # typing and movement keys never
+    assert hud.parse_hotkey("Ctrl+C", bare=True)[2] == "Ctrl+C"
+    assert hud.clean_config({"hotkey": "F10"})["hotkey"] == "F10"                              # kept; the standard method refuses it later
+    assert hud.clean_config({"hotkey": "C"})["hotkey"] == ""
+    assert hud.system_ok(hud.parse_hotkey("Ctrl+F10")) and not hud.system_ok(hud.parse_hotkey("F10", bare=True)) and hud.system_ok(hud.parse_hotkey("F13"))
+
+
+def test_hotkey_mode_setting():
+    assert hud.clean_config({})["hotkey_mode"] == "poll" and hud.clean_config({"hotkey_mode": "system"})["hotkey_mode"] == "system"
+    assert hud.clean_config({"hotkey_mode": "hook"})["hotkey_mode"] == "poll"                    # nothing but the two known methods
+    assert hud.merge_config(hud.clean_config({"hotkey": "Ctrl+F10"}), {"hotkey_mode": "poll"})["hotkey"] == "Ctrl+F10"
+
+
+def test_key_state_poller_for_games_that_hide_hotkeys():
+    from cockpit import hudwin
+    down = set()
+    ks = lambda vk: 0x8000 if vk in down else 0                                                  # noqa: E731
+    mods, vk, _ = hud.parse_hotkey("Ctrl+F10")
+    p = hudwin.HotkeyPoller(mods, vk, ks)
+    assert p.update() is False
+    down.add(0x11)
+    assert p.update() is False                                                                   # modifier alone: nothing
+    down.add(0x79)                                                                               # F10
+    assert p.update() is True                                                                    # pressed
+    assert p.update() is False and p.update() is False                                           # held: once only
+    down.discard(0x79)
+    assert p.update() is False
+    down.add(0x79)
+    assert p.update() is True                                                                    # a second press fires again
+    down.add(0x10)                                                                               # Ctrl+Shift+F10 is another combination
+    down.discard(0x79)
+    p.update()
+    down.add(0x79)
+    assert p.update() is False
+    down.clear()
+    p.update()
+    down.update({0x79})
+    assert p.update() is False                                                                   # F10 without Ctrl
+    w = hudwin.HotkeyPoller(*hud.parse_hotkey("Win+Alt+F10")[:2], ks)
+    down.clear()
+    down.update({0x5C, 0x12, 0x79})                                                              # right Windows key counts too
+    assert w.update() is True
+
+
+def test_press_diagnostics_and_admin_flag():
+    if sys.platform != "win32":
+        return
+    from cockpit import hudwin
+    assert isinstance(hudwin.is_admin(), bool)
+    h = hudwin.Hud(lambda: {}, lambda: CFG, lambda d: None)
+    assert h.info["hotkey_presses"] == 0 and h.info["hotkey_last"] is None and h.info["admin"] == hudwin.is_admin()
+    h._hotkey_fired()
+    h._hotkey_fired()
+    assert h.info["hotkey_presses"] == 2 and h.info["hotkey_last"]["at"] > 0 and isinstance(h.info["hotkey_last"]["front"], str)
+    assert [c for c, _ in h._cmd] == ["hotkey", "hotkey"]
+
+
+def test_hotkey_follows_the_hud_state():
+    if sys.platform != "win32":
+        return
+    from cockpit import hudwin
+    h = hudwin.Hud(lambda: {}, lambda: CFG, lambda d: None)
+    h.main = hudwin.Overlay().create()
+    try:
+        on = hud.merge_config(CFG, {"hotkey": "Ctrl+Alt+Shift+F9", "drawer": True, "enabled": True, "hotkey_mode": "system"})
+        h._sync_hotkey(on)
+        assert h.main.hotkey and h.info["hotkey_active"] and h.info["hotkey_error"] is None
+        h._sync_hotkey(None)                                                           # HUD hidden or recording: let go of it
+        assert h.main.hotkey is None and h.info["hotkey_active"] is False
+        h._sync_hotkey(hud.merge_config(on, {"hotkey": "Ctrl+Alt+Shift+F8"}))
+        assert h.main.hotkey and h.main.hotkey[1] == 0x77                              # a changed combination is re-registered
+        h._sync_hotkey(hud.merge_config(on, {"hotkey": ""}))
+        assert h.main.hotkey is None and h.info["hotkey_error"] is None
+        bare = hud.merge_config(on, {"hotkey": "F10"})
+        h._sync_hotkey(bare)                                                               # standard method + plain key: refused, explained
+        assert h.main.hotkey is None and h.info["hotkey_active"] is False and "Compatibility" in h.info["hotkey_error"]
+        h._sync_hotkey(hud.merge_config(bare, {"hotkey_mode": "poll"}))                     # compatibility: a plain F10 is fine
+        assert h.poller is not None and h.poller.mods == 0 and h.poller.vk == 0x79 and h.info["hotkey_active"] is True
+        h._sync_hotkey(hud.merge_config(on, {"hotkey_mode": "poll"}))                       # compatibility: nothing registered
+        assert h.main.hotkey is None and h.poller is not None and h.info["hotkey_active"] is True
+        h._sync_hotkey(on)
+        assert h.poller is None and h.main.hotkey is not None                              # and back
+        h._sync_hotkey(hud.merge_config(on, {"hotkey_mode": "poll"}))
+        h._sync_hotkey(None)
+        assert h.poller is None and h.main.hotkey is None and h.info["hotkey_active"] is False
+    finally:
+        h.main.destroy()
+
+
 def _req(url, body=None, headers=None):
     r = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers=headers or {})
     try:

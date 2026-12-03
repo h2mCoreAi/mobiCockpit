@@ -53,6 +53,17 @@ def test_effects_are_quiet_without_a_window():
         assert winfx.set_opacity(0x7FFF0, 0.5) is False                                                   # a handle that is no window
 
 
+def test_tray_thread_dpi_awareness():
+    if sys.platform != "win32":
+        return
+    import threading
+    got = {}
+    t = threading.Thread(target=lambda: got.update(aware=winfx.per_monitor_aware()))
+    t.start()
+    t.join()
+    assert got["aware"] is True                                  # the tray's thread reads and draws in real pixels
+
+
 def test_app_icon():
     from PIL import Image
     im = brand.icon_image(64)

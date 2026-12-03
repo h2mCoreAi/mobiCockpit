@@ -90,7 +90,7 @@ independent fading of backdrop, outline, labels and values, real click-through, 
    only clickable part (the game keeps every other click).
 
 **Four independent layers**, each 0 to 100 %: Backdrop, Outline, Labels, Values (text and bars). Alerts ignore all of them.
-Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
+Plus an optional **drawer hotkey** (recorded in Settings; the game does not receive that combination while the HUD shows). Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
 at once on an alert or pointer. No layer can go fully invisible by accident (minimum 0 % allowed per layer on purpose,
 because "text only" is a real preference, but Values has a 30 % floor and alerts are never faded).
 
@@ -100,7 +100,7 @@ the foreground, edit (drag to move) and lock.
 
 ## 7. Not done / ideas
 
-- Global hotkeys to toggle (deliberately left out: a system-wide hotkey next to a game is more intrusive than a tray toggle).
+- More hotkeys (Show/hide HUD). The drawer has one (recorded in Settings, plain `RegisterHotKey`, only while the HUD shows; see DECISIONS.md).
 - More widgets (power, weapons, loadout), per-widget enable.
 - Voice/sound variants for alerts; colour-blind palettes.
 - Over exclusive fullscreen nothing can be shown; no workaround is planned.

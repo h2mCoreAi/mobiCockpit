@@ -6,6 +6,7 @@ Two checks that make the handover protocol in AGENTS.md hard to forget:
 """
 import pathlib
 import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
@@ -14,7 +15,7 @@ AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 OPTIONAL = {
     "cockpit/static/labels.json", "schema_dump.json", "labels.json", "labels.meta.json", "settings.json", "window.json",
     "logs/telemetry.log", "logs/missions.log", "logs/unknown_events.log", "dist/mobiCockpit", "docs/DECISIONS.md",
-    "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "StarCitizen.exe", "build_manifest.id",   # game files / generated logs
+    "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "tray.log", "StarCitizen.exe", "build_manifest.id",   # game files / generated logs
 }
 
 
@@ -73,6 +74,27 @@ def test_handover_has_a_start_section_and_a_next_action():
     assert len(body) > 600, "the Next action is too thin to start from"
     for word in ("Steps", "Acceptance"):
         assert word in body, "the Next action needs a '%s' part" % word
+
+
+def test_branding_is_spelled_out_everywhere():
+    """Wherever a person sees the product name spelled out it reads "mobiCockpit by TheRealKestryl" (the byline of the sibling
+    apps). A new screen, title or message that says only "mobiCockpit" should use cockpit.BRAND instead."""
+    sys.path.insert(0, str(ROOT))
+    from cockpit import AUTHOR, BRAND
+    assert BRAND == "mobiCockpit by TheRealKestryl" and AUTHOR == "TheRealKestryl"
+    html = (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "<title>mobiCockpit by TheRealKestryl</title>" in html
+    assert 'class="by">by <b>TheRealKestryl</b>' in html                      # header byline next to the wordmark
+    assert "mobiCockpit by <span" in html                                    # about line in Settings
+    assert (ROOT / "tools" / "START-HERE.txt").read_text(encoding="utf-8").startswith("mobiCockpit by TheRealKestryl")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "mobiCockpit by TheRealKestryl" in readme[:400] and "TheRealKestryl" in (ROOT / "LICENSE").read_text(encoding="utf-8")
+    from cockpit import splash
+    assert splash.BY_LEFT + splash.BY_RIGHT == "by " + AUTHOR
+    src = (ROOT / "cockpit" / "app.py").read_text(encoding="utf-8")
+    for needle in ("create_window(BRAND + \" \" + __version__", "create_window(BRAND + \" - \"", "BRAND + \" \" + __version__, pystray.Menu"):
+        assert needle in src, "app.py lost the branded title: " + needle
+    assert 'MessageBoxW(None, text, BRAND' in src and ", BRAND)" in src        # message box and tray notifications
 
 
 if __name__ == "__main__":

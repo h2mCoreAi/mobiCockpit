@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mobiCockpit</title>
+<title>mobiCockpit by TheRealKestryl</title>
 <style>
   :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
           --cyan:#35d0ee; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
@@ -15,6 +15,8 @@
   /* wordmark: same style as the startup splash (and mobiOverlay / mobiThrottle): "mobi" white, product name ice-blue */
   h1 { font:700 20px Orbitron, sans-serif; margin:0; letter-spacing:0; color:#6ec8ff; }
   h1 span { color:#e4e9f5; }
+  .by { color:#e4e9f5; font:700 11px Orbitron, sans-serif; letter-spacing:.04em; white-space:nowrap; margin-left:-6px; } .by b { color:#6ec8ff; }   /* the splash's byline */
+  @media (max-width:1180px) { .by { display:none; } }
   .pill { display:inline-flex; align-items:center; gap:7px; padding:2px 12px; border:1px solid var(--line); border-radius:999px; color:var(--dim); font-size:12px; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); }
   .pill.ok { color:var(--green); border-color:#4be3a055; } .pill.ok .dot { background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.6s infinite; }
@@ -413,7 +415,7 @@
   <label class="pb-g" for="pb-op">Opacity <input id="pb-op" type="range" min="30" max="100" step="5" value="100"> <span class="pb-v" id="pb-opv">100%</span></label>
   <span class="pb-g"><button id="pb-pin" title="Keep this window above other windows">Pin</button></span></div>
 <header>
-  <h1><span>mobi</span>Cockpit</h1><span id="ver" style="color:var(--dim);font-size:11px"></span>
+  <h1><span>mobi</span>Cockpit</h1><span class="by">by <b>TheRealKestryl</b></span><span id="ver" style="color:var(--dim);font-size:11px"></span>
   <nav id="tabs"></nav>
   <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
   <span id="fps" class="pill">0 fps</span>
@@ -453,7 +455,8 @@
   <section><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
   <section><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
-    <button id="setclose" class="hbtn">Close</button></div></section></dialog>
+    <button id="setclose" class="hbtn">Close</button></div></section>
+  <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
 <div id="banner"></div>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
@@ -1090,6 +1093,60 @@ function hudSelect(box, label, opts, get, set) {
   const r = el("div", "hudrow"), s = el("select"); for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.append(o); }
   s.value = String(get()); s.onchange = () => set(s.value); r.append(el("span", "", label), s); box.append(r);
 }
+// ---- drawer hotkey: recorded here, registered by the app (RegisterHotKey), only while the HUD is showing
+function hotkeyName(code) {
+  let m;
+  if ((m = /^Key([A-Z])$/.exec(code))) return m[1];
+  if ((m = /^Digit(\d)$/.exec(code))) return m[1];
+  if (/^F([1-9]|1\d|2[0-4])$/.test(code)) return code;
+  if ((m = /^Numpad(\d)$/.exec(code))) return "Num" + m[1];
+  if ((m = /^Arrow(Left|Right|Up|Down)$/.exec(code))) return m[1];
+  return ({ Space: "Space", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Backquote: "Backquote", Tab: "Tab" })[code] || null;
+}
+function hudHotkeyRow(box) {
+  const h = hudState, r = el("div", "row"), cur = el("code", "", h.hotkey || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear");
+  const msg = el("div", "hudhint", "Toggles the drawer from anywhere while the HUD shows. Compatibility (recommended) only watches the keys, takes nothing from the game and works over a game run as administrator: a plain F-key such as F10 is fine, but the game also receives it. Standard hands the combination to mobiCockpit so the game never sees it, needs Ctrl, Alt or Shift, and may not work over a game run as administrator.");
+  r.append(el("span", "note", "Drawer hotkey"), cur, rec, clr); box.append(r, msg);
+  if (h.hotkey_error) { msg.className = "note err"; msg.textContent = "Not active: " + h.hotkey_error + ". Record another combination."; }
+  else if (h.hotkey && h.enabled && !h.hotkey_active && h.visible) msg.textContent += " (It becomes active when the HUD is showing.)";
+  hudSelect(box, "Hotkey method", [["poll", "Compatibility (recommended)"], ["system", "Standard (Windows hotkey)"]], () => h.hotkey_mode || "poll", v => hudPost({ hotkey_mode: v }));
+  const st = el("div", "hudhint");
+  const pressText = j => { const n = j.hotkey_presses || 0, f = j.hotkey_last && j.hotkey_last.front;
+    return n ? "Pressed " + n + " time" + (n > 1 ? "s" : "") + " since the app started; last while \"" + (f || "?") + "\" is in front." : "Not pressed yet. Press it on the desktop and in the game, then look here."; };
+  st.textContent = pressText(h); box.append(st);
+  const help = el("div", "hudhint", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ":"));
+  box.append(help);
+  if (h.admin === false) {
+    const rb = el("button", "hbtn", "Restart as administrator"), rn = el("span", "note", ""); const rr = el("div", "row"); rr.append(rb, rn); box.append(rr);
+    rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ restart_admin: true }) });
+      const j = r.ok ? await r.json() : null; rn.textContent = j && j.restart_admin ? "Restarting..." : "Not restarted (the prompt was declined)."; } catch (e) { rn.textContent = "Restarting..."; } };
+  }
+  const tick = setInterval(async () => { if (!$("setdlg").open) return clearInterval(tick);
+    try { const j = await (await fetch("/api/hud")).json(); st.textContent = pressText(j); } catch (e) {} }, 1500);
+  clr.onclick = () => { hudPost({ hotkey: "" }); setTimeout(buildHudSettings, 300); };
+  rec.onclick = () => {
+    rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
+    const finish = combo => {
+      window.removeEventListener("keydown", on, true);
+      hudPost(combo ? { hotkey_pause: false, hotkey: combo } : { hotkey_pause: false }); setTimeout(buildHudSettings, 400);
+    };
+    const on = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === "Escape") return finish(null);
+      if (["Control", "Shift", "Alt", "Meta", "AltGraph"].includes(e.key)) return;
+      const k = hotkeyName(e.code), mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
+      const f13 = /^F(1[3-9]|2[0-4])$/.test(k || ""), bareOk = /^(F([1-9]|1\d|2[0-4])|Insert|Delete|Home|End|PageUp|PageDown|Num\d)$/.test(k || "");
+      if (!k) { msg.className = "note err"; msg.textContent = "That key cannot be used. Try a letter, digit, F-key, arrow or numpad key with Ctrl, Alt or Shift."; return; }
+      if (!mods.length && !f13 && !(hudState.hotkey_mode !== "system" && bareOk)) {
+        msg.className = "note err";
+        msg.textContent = bareOk ? "A plain key needs the Compatibility method (the standard one would take the key away from the game). Change the method above, then record again."
+          : "Hold Ctrl, Alt or Shift as well; plain letters, digits and arrows are for typing and flying. (Plain F-keys, Insert/Delete/Home/End/Page and numpad keys work with the Compatibility method.)"; return; }
+      if (mods.join("+") === "Ctrl+Alt" && k === "Delete") { msg.className = "note err"; msg.textContent = "Windows reserves Ctrl+Alt+Delete."; return; }
+      finish([...mods, k].join("+"));
+    };
+    window.addEventListener("keydown", on, true);
+  };
+}
 function buildHudSettings() {
   const box = $("sethud"); box.textContent = ""; if (!hudState) return;
   const h = hudState, top = el("div", "row");
@@ -1105,6 +1162,7 @@ function buildHudSettings() {
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
   box.append(el("div", "sl", "Contracts drawer"));
   hudCheck(box, "Show the drawer", "drawer");
+  hudHotkeyRow(box);
   hudSelect(box, "Screen edge", [["right", "Right"], ["left", "Left"]], () => h.drawer_edge, v => hudPost({ drawer_edge: v }));
   hudSlider(box, "Down the edge", () => h.drawer_y, v => hudPost({ drawer_y: v }), 0, 90, 5);
   hudSelect(box, "Closes after", [["0", "Never"], ["5", "5 s"], ["8", "8 s"], ["15", "15 s"], ["30", "30 s"]], () => h.close_after, v => hudPost({ close_after: +v }));

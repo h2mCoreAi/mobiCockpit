@@ -218,3 +218,28 @@ is opt-in (off by default); the owner accepted the risk by asking for it. Revisi
 ## 2026-12-02: Private ctypes DLL handles
 `ctypes.windll.user32` and friends are process-wide singletons: setting `argtypes` on them changes every caller. It broke
 pywebview's own `SetWindowPos` call. All our Win32 code now uses `ctypes.WinDLL(...)` handles of its own.
+
+## 2026-12-02: A drawer hotkey after all (reverses "no hotkey")
+The HUD design first left global hotkeys out as more intrusive than a tray toggle. The owner asked for a recordable hotkey
+for the contracts drawer, which is the thing you want to flip while flying. Kept as small as possible: Windows
+`RegisterHotKey` (the system hands us exactly one combination; no keyboard hook, no raw input, no key logging, nothing
+sent), registered only while the HUD is showing and released while it is hidden or while a new one is being recorded.
+A modifier is mandatory (a bare key would be swallowed in the game) except F13-F24; the settings page warns that the game
+never sees the combination. A conflict with another program is shown, not hidden. Rejected: `SetWindowsHookEx`/raw input
+(anti-cheat-sensitive and reads every key), and a hotkey that stays registered when the HUD is off.
+
+## 2026-12-02: Hotkey that fails over an elevated game: diagnostics first, then two opt-in fixes
+The owner's Ctrl+F10 works on the desktop but not with Star Citizen focused. The usual cause is UIPI: a normal program gets no
+hotkeys while an administrator window has focus. We may not open the game process, so we cannot confirm it. Instead the app
+now shows how often the combination arrived and which window was in front, and offers (1) a Compatibility method that only
+looks at the state of that one combination (no registration, no hook; the game also receives the keys; may be blocked by
+UIPI too) and (2) a user-approved restart as administrator (UAC prompt; never automatic; `--after-restart` hands the port
+over). Rejected: a low-level keyboard hook (reads every key, anti-cheat-sensitive, also blocked by UIPI), elevating by default
+(a bigger attack surface for a tool that also serves a LAN page), and a bundled manifest that demands administrator.
+
+## 2026-12-02: Compatibility (key-state watching) is the default hotkey method; plain F-keys allowed there
+Owner result: the registered (standard) hotkey never reached the app while Star Citizen had focus; the compatibility method
+did. It is also the gentler one: nothing is registered and the game still receives the keys. So `hotkey_mode` defaults to
+`poll`, and in that mode a plain F-key, Insert/Delete/Home/End/Page key or numpad digit may be used (the owner wanted F10).
+Letters, digits, arrows and Space stay refused (typing and movement). The standard method keeps its modifier rule because it
+would take the key away from the game. Trade-off accepted: with a plain key the game also reacts to it.

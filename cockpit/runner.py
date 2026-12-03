@@ -103,6 +103,29 @@ def on_screen_xy(x, y):
     return x > -10000 and y > -10000
 
 
+def relaunch_command(argv, frozen=None, executable=None):
+    """(program, parameter string) that starts this app again with the same options plus --after-restart, for an elevated restart.
+    A packaged exe is run directly; from source it is `python -m cockpit.app`."""
+    import subprocess
+    frozen = getattr(sys, "frozen", False) if frozen is None else frozen
+    exe = executable or sys.executable
+    args = [x for x in argv if x != "--after-restart"] + ["--after-restart"]
+    if frozen:
+        return exe, subprocess.list2cmdline(args)
+    return exe, subprocess.list2cmdline(["-m", "cockpit.app"] + args)
+
+
+def wait_until_port_free(port, seconds=20.0, step=0.4):
+    """After an elevated restart the old copy is still shutting down: wait for it instead of mistaking it for a twin."""
+    end = time.monotonic() + seconds
+    while True:
+        if running_instance(port) is None:
+            return True
+        if time.monotonic() >= end:
+            return False
+        time.sleep(step)
+
+
 def clean_window(st, bounds=None, default=MAIN_SIZE, minimum=MAIN_MIN):
     """Saved window geometry made safe to reuse. A minimised window reports x/y of -32000 and a tiny size, and a
     monitor can be unplugged: such values are dropped so the window never opens off-screen or unusably small.

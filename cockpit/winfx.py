@@ -19,6 +19,75 @@ DWMWA_DARK_MODE, DWMWA_BORDER, DWMWA_CAPTION, DWMWA_TEXT = 20, 34, 35, 36
 CAPTION_RGB, TEXT_RGB, BORDER_RGB = (7, 17, 26), (143, 166, 182), (26, 43, 58)
 
 
+def per_monitor_aware():
+    """Make the CALLING THREAD per-monitor DPI aware (v2). Do this at the start of a thread that creates windows or reads the cursor
+    for them (the tray icon): its windows and GetCursorPos then agree on real pixels. Returns True when the thread is aware."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        u = _user32()
+        u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        u.GetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        u.AreDpiAwarenessContextsEqual.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
+        return bool(u.AreDpiAwarenessContextsEqual(u.GetThreadDpiAwarenessContext(), ctypes.c_void_p(-4)))
+    except Exception:
+        return False
+
+
+def menu_anchor(hwnd):
+    """Where a popup menu owned by `hwnd` must be opened so that it appears at the mouse: (x, y, info). The cursor is read in
+    real screen pixels (GetPhysicalCursorPos, whatever DPI mode this thread is in) and converted into the coordinate space of the
+    window that owns the menu, which is the space TrackPopupMenuEx wants. `info` holds the raw numbers for the tray log."""
+    import ctypes
+    from ctypes import wintypes as w
+    u = _user32()
+    u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    u.GetPhysicalCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    u.PhysicalToLogicalPointForPerMonitorDPI.argtypes = [w.HWND, ctypes.POINTER(w.POINT)]
+    logical, phys = w.POINT(), w.POINT()
+    u.GetCursorPos(ctypes.byref(logical))
+    info = {"GetCursorPos": (logical.x, logical.y)}
+    point = w.POINT(logical.x, logical.y)
+    try:
+        if u.GetPhysicalCursorPos(ctypes.byref(phys)):
+            info["GetPhysicalCursorPos"] = (phys.x, phys.y)
+            point = w.POINT(phys.x, phys.y)
+            if u.PhysicalToLogicalPointForPerMonitorDPI(hwnd, ctypes.byref(point)):
+                info["for_menu_window"] = (point.x, point.y)
+            else:
+                point = w.POINT(logical.x, logical.y)
+    except Exception as e:                                   # an old Windows without these calls: the plain cursor position
+        info["error"] = type(e).__name__
+        point = w.POINT(logical.x, logical.y)
+    return point.x, point.y, info
+
+
+def popup_menu_rect():
+    """(left, top, right, bottom) in real pixels of the popup menu that is open right now, or None. Called from a helper thread (it
+    makes itself per-monitor aware first) to log where Windows really put a tray menu."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes as w
+        per_monitor_aware()
+        u = _user32()
+        u.FindWindowW.restype = w.HWND
+        u.FindWindowW.argtypes = [w.LPCWSTR, w.LPCWSTR]
+        u.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
+        h = u.FindWindowW("#32768", None)
+        if not h:
+            return None
+        r = w.RECT()
+        u.GetWindowRect(h, ctypes.byref(r))
+        return r.left, r.top, r.right, r.bottom
+    except Exception:
+        return None
+
+
 def clamp_opacity(v, default=1.0):
     try:
         v = float(v)

@@ -338,6 +338,37 @@ def test_window_endpoint_opacity_and_pin():
         srv.server_close()
 
 
+def test_elevated_restart_command():
+    from cockpit.runner import relaunch_command
+    exe = r"C:\Program Files\mobiCockpit\mobiCockpit.exe"
+    assert relaunch_command(["--port", "8750"], True, exe) == (exe, "--port 8750 --after-restart")
+    assert relaunch_command([], True, exe) == (exe, "--after-restart")
+    assert relaunch_command(["--after-restart", "--lan"], True, exe) == (exe, "--lan --after-restart")       # never twice
+    prog, params = relaunch_command(["--settings-dir", r"C:\My Folder\data"], False, r"C:\Py\python.exe")
+    assert prog == r"C:\Py\python.exe" and params.startswith("-m cockpit.app --settings-dir")
+    assert r'"C:\My Folder\data"' in params                                                                  # a path with a space stays one argument
+    assert params.endswith("--after-restart")
+
+
+def test_wait_until_port_free():
+    import time
+    from cockpit.runner import wait_until_port_free
+    t0 = time.monotonic()
+    assert wait_until_port_free(8778, seconds=2.0) is True and time.monotonic() - t0 < 1.0                   # nothing there: no waiting
+    srv = make_server("127.0.0.1", 8778, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Timer(0.8, lambda: (srv.shutdown(), srv.server_close())).start()
+    t0 = time.monotonic()
+    assert wait_until_port_free(8778, seconds=5.0) is True and 0.5 < time.monotonic() - t0 < 4.0             # waits for the old copy to go
+    srv2 = make_server("127.0.0.1", 8779, State())
+    threading.Thread(target=srv2.serve_forever, daemon=True).start()
+    try:
+        assert wait_until_port_free(8779, seconds=1.0) is False                                              # gives up, never hangs
+    finally:
+        srv2.shutdown()
+        srv2.server_close()
+
+
 def test_no_settings_object_means_no_api():
     srv = make_server("127.0.0.1", 8764, State())
     threading.Thread(target=srv.serve_forever, daemon=True).start()

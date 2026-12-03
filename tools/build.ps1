@@ -20,17 +20,30 @@ if (Test-Path $old) {
     catch { throw "Cannot replace $old - close mobiCockpit.exe first (or build elsewhere with -OutDir). $($_.Exception.Message)" }
 }
 
+# A source file with a syntax error would build an exe that crashes at start ("No module named cockpit.app"): stop here instead.
+& $Python -m compileall -q (Join-Path $root "cockpit") | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "cockpit/ does not compile: fix the syntax error first (python -m compileall cockpit)" }
+
 # The exe's file icon, the window icon and the taskbar icon all come from the same drawing (cockpit/brand.py).
 $ico = Join-Path $work "mobiCockpit.ico"
 & $Python -c "import sys; sys.path.insert(0, sys.argv[1]); from cockpit import brand; brand.write_ico(sys.argv[2])" $root $ico
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $ico)) { throw "could not write the app icon" }
 
-& $Python -m PyInstaller --noconfirm --onedir --windowed --name mobiCockpit --icon $ico `
+& $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name mobiCockpit --icon $ico `
     --distpath $dist --workpath $work --specpath $work --paths $root `
     --add-data "$root\cockpit\static\index.html;cockpit/static" `
     --add-data "$root\cockpit\assets\fonts;cockpit/assets/fonts" `
     "$root\mobicockpit_window.py"
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
+
+# PyInstaller only warns when it cannot import one of our modules; make that fatal, and require the entry module in the archive.
+$warn = Join-Path $work "mobiCockpit\warn-mobiCockpit.txt"
+if ((Test-Path $warn) -and (Select-String -Path $warn -Pattern "invalid module named cockpit" -Quiet)) { throw "PyInstaller could not import a cockpit module (see $warn)" }
+$toc = Join-Path $work "mobiCockpit\PYZ-00.toc"
+if (-not (Select-String -Path $toc -Pattern "'cockpit\.app'" -Quiet)) { throw "cockpit.app is missing from the packaged archive ($toc)" }
+# PyInstaller leaves an intermediate copy of the exe in its work folder. It is not a usable app (no data folder), and an old or
+# failed one is easy to double-click by mistake: remove it. The only exe to run is <dist>\mobiCockpit\mobiCockpit.exe.
+Remove-Item (Join-Path $work "mobiCockpit\mobiCockpit.exe") -Force -ErrorAction SilentlyContinue
 
 $out = Join-Path $dist "mobiCockpit"
 Copy-Item (Join-Path $PSScriptRoot "START-HERE.txt") (Join-Path $out "START-HERE.txt") -Force

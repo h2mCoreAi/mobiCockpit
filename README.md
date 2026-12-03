@@ -53,7 +53,10 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   flight or on-foot panel that switches by itself, and a **Contracts drawer** at the screen edge: click the slim tab to
   slide out your active contracts. Backdrop, outline, labels and values fade **separately**, so you can drop the
   background and keep the numbers; alerts never fade, and it can dim itself while everything is calm. Click-through by
-  default. Start it with the **HUD** button, a right-click on a tab, or the tray; tune it in Settings. It only reads
+  default. An optional **hotkey** (record it in Settings) opens and closes the drawer; pick a combination the game does not
+  use, because the game will not receive it while the HUD shows. The default Compatibility method only watches the keys
+  (so a plain F-key like F10 works, and the game still receives it); the Standard method hands the combination to mobiCockpit and may
+  not work while the game has focus, in which case use Compatibility or Restart as administrator (Settings, tray). Start it with the **HUD** button, a right-click on a tab, or the tray; tune it in Settings. It only reads
   this app's data and draws its own window: it never touches the game process or sends input. Unofficial; CIG has no
   published overlay policy, so use it at your own risk (details in `docs/HUD.md`).
 - **Settings** (header button): game folder, sound, the tablet address, pop-outs, version.

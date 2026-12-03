@@ -13,14 +13,15 @@ import time
 
 from PIL import Image, ImageChops
 
-from . import hud
+from . import BRAND, hud
 
 FPS = 15
 DRAWER_SECONDS = 0.18
 
 WS_POPUP = 0x80000000
 EX_LAYERED, EX_TRANSPARENT, EX_TOPMOST, EX_TOOLWINDOW, EX_NOACTIVATE = 0x80000, 0x20, 0x8, 0x80, 0x8000000
-WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE = 0x84, 0x21, 0x202, 0x232
+WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE, WM_HOTKEY = 0x84, 0x21, 0x202, 0x232, 0x312
+MOD_NOREPEAT, HOTKEY_ID = 0x4000, 0x4D43
 HTCLIENT, HTCAPTION, MA_NOACTIVATE = 1, 2, 3
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
 HWND_TOPMOST = -1
@@ -71,6 +72,10 @@ def _load():
     u.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
     u.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
     u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    u.GetAsyncKeyState.argtypes, u.GetAsyncKeyState.restype = [ctypes.c_int], ctypes.c_short
+    k.GetCurrentProcessId.restype = w.DWORD
+    u.RegisterHotKey.argtypes, u.RegisterHotKey.restype = [w.HWND, ctypes.c_int, ctypes.c_uint, ctypes.c_uint], w.BOOL
+    u.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
     u.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
     u.GetForegroundWindow.restype = w.HWND
     u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
@@ -100,6 +105,9 @@ def _wndproc(hwnd, msg, wp, lp):
         if msg == WM_EXITSIZEMOVE and o.on_moved:
             o.on_moved()
             return 0
+        if msg == WM_HOTKEY and o.on_hotkey:
+            o.on_hotkey()
+            return 0
     return _api["u"].DefWindowProcW(hwnd, msg, wp, lp)
 
 
@@ -121,8 +129,9 @@ def _register():
 class Overlay:
     """One layered window showing an RGBA image with per-pixel alpha."""
 
-    def __init__(self, on_click=None, on_moved=None):
-        self.on_click, self.on_moved, self.drag = on_click, on_moved, False
+    def __init__(self, on_click=None, on_moved=None, on_hotkey=None):
+        self.on_click, self.on_moved, self.on_hotkey, self.drag = on_click, on_moved, on_hotkey, False
+        self.hotkey = None                          # the combination currently registered for this window
         self.hwnd, self.pos, self.size, self.shown = None, (0, 0), (0, 0), False
         self._mem = self._bmp = self._bits = None
 
@@ -130,7 +139,7 @@ class Overlay:
         a = _register()
         c = a["ctypes"]
         ex = EX_LAYERED | EX_TOPMOST | EX_TOOLWINDOW | EX_NOACTIVATE
-        self.hwnd = a["u"].CreateWindowExW(ex, _class, "mobiCockpit HUD", WS_POPUP, 0, 0, 10, 10, None, None,
+        self.hwnd = a["u"].CreateWindowExW(ex, _class, BRAND + " HUD", WS_POPUP, 0, 0, 10, 10, None, None,
                                            a["k"].GetModuleHandleW(None), None)
         if not self.hwnd:
             raise OSError("could not create the HUD window")
@@ -171,6 +180,23 @@ class Overlay:
             a["u"].ShowWindow(self.hwnd, 4)               # SW_SHOWNOACTIVATE
             self.shown = True
 
+    def register_hotkey(self, mods, vk):
+        """Ask Windows to send this window WM_HOTKEY when the combination is pressed anywhere. It is a plain RegisterHotKey:
+        no keyboard hook, no key logging; the system delivers only this one combination (and the game then does not get
+        it). Returns (ok, error text)."""
+        a = _load()
+        self.unregister_hotkey()
+        if not a["u"].RegisterHotKey(self.hwnd, HOTKEY_ID, mods | MOD_NOREPEAT, vk):
+            code = a["ctypes"].GetLastError()
+            return False, "another program already uses that combination" if code == 1409 else "Windows refused it (error %d)" % code
+        self.hotkey = (mods, vk)
+        return True, None
+
+    def unregister_hotkey(self):
+        if self.hotkey and self.hwnd:
+            _load()["u"].UnregisterHotKey(self.hwnd, HOTKEY_ID)
+        self.hotkey = None
+
     def hide(self):
         if self.shown and self.hwnd:
             _load()["u"].ShowWindow(self.hwnd, 0)
@@ -195,6 +221,7 @@ class Overlay:
 
     def destroy(self):
         a = _load()
+        self.unregister_hotkey()
         if self.hwnd:
             _windows.pop(self.hwnd, None)
             a["u"].DestroyWindow(self.hwnd)
@@ -266,6 +293,35 @@ def drawer_position(cfg, mon, size):
     return (mr - w) if cfg.get("drawer_edge") == "right" else ml, max(mt, min(y, mb - h))
 
 
+def is_admin():
+    """True when this app runs elevated (as administrator). Windows lets a normal program neither receive hotkeys nor read key
+    state while an elevated window, such as a game started as administrator, has the keyboard."""
+    try:
+        import ctypes
+        return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+class HotkeyPoller:
+    """Compatibility method: watch the state of the hotkey's own keys (modifiers exact, so Ctrl+F10 does not fire on
+    Ctrl+Shift+F10). Nothing is registered, hooked or taken from the game, which still receives the keys; only this one combination
+    is looked at. `keystate` is injectable for tests. update() is True once per press."""
+    MODS = ((0x2, (0x11,)), (0x1, (0x12,)), (0x4, (0x10,)), (0x8, (0x5B, 0x5C)))
+
+    def __init__(self, mods, vk, keystate=None):
+        self.mods, self.vk, self.down = mods, vk, False
+        self.keystate = keystate or (lambda v: _load()["u"].GetAsyncKeyState(v))
+
+    def _is_down(self, vks):
+        return any(self.keystate(v) & 0x8000 for v in vks)
+
+    def update(self):
+        now = self._is_down((self.vk,)) and all(self._is_down(vks) == bool(self.mods & bit) for bit, vks in self.MODS)
+        fired, self.down = now and not self.down, now
+        return fired
+
+
 class Hud:
     """Owns the two windows and the 15 fps loop. Everything it needs comes through callables so the app stays in charge of
     configuration and state:
@@ -278,8 +334,11 @@ class Hud:
         self._thread = None
         self.main = self.drawer = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
+        self.hotkey_paused = False                      # True while the page records a new combination
         self._leave = None                              # when the pointer left the open drawer
-        self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None}
+        self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
+                     "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
+        self.poller = None
         self._cmd = []
 
     # ---- control (any thread)
@@ -303,7 +362,7 @@ class Hud:
         try:
             a = _load()
             a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
-            self.main = Overlay(on_moved=self._moved).create()
+            self.main = Overlay(on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -318,7 +377,10 @@ class Hud:
                 except Exception as e:                      # one bad frame must not end the HUD
                     self.info["error"] = "%s: %s" % (type(e).__name__, e)
                 last = now
-                self._stop.wait(max(0.0, 1.0 / FPS - (time.monotonic() - now)))
+                while not self._stop.is_set() and time.monotonic() - now < 1.0 / FPS:      # between frames: watch the hotkey (60 Hz)
+                    if self.poller is not None and self.poller.update():
+                        self._hotkey_fired()
+                    self._stop.wait(0.016)
         except Exception as e:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
@@ -338,6 +400,45 @@ class Hud:
         idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), min(cfg["monitor"], len(mons) - 1))
         self.set_cfg({"monitor": idx, "x": r[0] - mons[idx][0], "y": r[1] - mons[idx][1]})
 
+    def _hotkey_fired(self):
+        """The combination was pressed (either method). Remember when and over which window, for the Settings diagnostics."""
+        try:
+            front = foreground_title()[:60]
+        except Exception:
+            front = ""
+        self.info["hotkey_presses"] += 1
+        self.info["hotkey_last"] = {"at": time.time(), "front": front}
+        self._cmd.append(("hotkey", None))
+
+    def _sync_hotkey(self, cfg):
+        """Register the drawer hotkey only while the HUD is showing (and not while the page is recording a new one), so
+        the combination is never taken from other programs when it has no use."""
+        want = hud.parse_hotkey(cfg["hotkey"], bare=True) if cfg and cfg.get("hotkey") else None
+        have = self.main.hotkey
+        poll = bool(want and cfg.get("hotkey_mode") == "poll")
+        if poll:                                          # compatibility: no registration, just watch the keys
+            if have:
+                self.main.unregister_hotkey()
+            if self.poller is None or (self.poller.mods, self.poller.vk) != (want[0], want[1]):
+                self.poller = HotkeyPoller(want[0], want[1])
+            self.info.update(hotkey_active=True, hotkey_error=None)
+            return
+        self.poller = None
+        if want and not hud.system_ok(want):              # a plain key: the standard method would take it away from the game
+            if have:
+                self.main.unregister_hotkey()
+            self.info.update(hotkey_active=False, hotkey_error="%s: the standard method needs Ctrl, Alt or Shift (it would take the key from the game). Switch the method to Compatibility" % want[2])
+            return
+        if not want:
+            if have:
+                self.main.unregister_hotkey()
+            self.info.update(hotkey_active=False, hotkey_error=None if cfg is None or not cfg.get("hotkey") else self.info["hotkey_error"])
+            return
+        if have == (want[0], want[1]):
+            return
+        ok, err = self.main.register_hotkey(want[0], want[1])
+        self.info.update(hotkey_active=ok, hotkey_error=None if ok else "%s: %s" % (want[2], err))
+
     def _visible(self, cfg):
         if not cfg["enabled"]:
             return False
@@ -350,10 +451,12 @@ class Hud:
         cfg = self.get_cfg()
         for kind, arg in self._cmd[:]:
             self._cmd.remove((kind, arg))
-            if kind == "drawer":
+            if kind == "drawer" or (kind == "hotkey" and cfg["drawer"] and self.info["visible"]):
                 self.drawer_open = (not self.drawer_open) if arg is None else bool(arg)
                 self._leave = None
-        if not self._visible(cfg):
+        visible = self._visible(cfg)
+        self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
+        if not visible:
             self.main.hide()
             self.drawer.hide()
             self.info["visible"] = False

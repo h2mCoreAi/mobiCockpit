@@ -23,6 +23,7 @@ IDLE_RANGE = (0.15, 1.0)
 CLOSE_AFTER_RANGE = (0, 60)
 MODES = ("auto", "flight", "foot")
 EDGES = ("right", "left")
+HOTKEY_MODES = ("system", "poll")                  # RegisterHotKey, or watching the key state (for games that run as administrator)
 
 DEFAULTS = {
     "enabled": False,
@@ -39,6 +40,8 @@ DEFAULTS = {
     "drawer_y": 0.30,                                 # fraction of the monitor height
     "close_after": 8,                                 # seconds the drawer waits (pointer away) before closing; 0 = never
     "game_only": False,                               # show only while Star Citizen (or mobiCockpit) is the front window
+    "hotkey": "",                                     # toggles the contracts drawer, e.g. "Ctrl+Alt+C"; "" = none
+    "hotkey_mode": "poll",                            # "poll" works over games run as administrator and takes no key from the game
 }
 
 PANEL, ACCENT, WHITE, DIM = (4, 8, 13), (110, 200, 255), (228, 233, 245), (129, 148, 166)
@@ -49,6 +52,61 @@ ASSETS = pathlib.Path(__file__).with_name("assets") / "fonts"
 
 
 # ------------------------------------------------------------------ configuration
+# ------------------------------------------------------------------ hotkey
+MOD_BITS = (("Ctrl", 0x2), ("Alt", 0x1), ("Shift", 0x4), ("Win", 0x8))       # RegisterHotKey modifier flags, display order
+NAMED_KEYS = {"Space": 0x20, "PageUp": 0x21, "PageDown": 0x22, "End": 0x23, "Home": 0x24, "Left": 0x25, "Up": 0x26, "Right": 0x27,
+              "Down": 0x28, "Insert": 0x2D, "Delete": 0x2E, "Backquote": 0xC0, "Tab": 0x09}
+KEY_VK = dict(NAMED_KEYS)
+KEY_VK.update({chr(c): c for c in range(0x41, 0x5B)})                         # A-Z
+KEY_VK.update({str(d): 0x30 + d for d in range(10)})                          # 0-9
+KEY_VK.update({"F%d" % n: 0x70 + n - 1 for n in range(1, 25)})                 # F1-F24
+KEY_VK.update({"Num%d" % d: 0x60 + d for d in range(10)})                     # numpad 0-9
+
+
+BARE_OK = ("Insert", "Delete", "Home", "End", "PageUp", "PageDown") + tuple("F%d" % n for n in range(1, 25)) + tuple("Num%d" % d for d in range(10))
+
+
+def parse_hotkey(text, bare=False):
+    """"Ctrl+Alt+C" -> (modifier flags, virtual key, normalised text), or None when it is not an acceptable hotkey.
+    The standard method takes the combination over system-wide while the HUD runs (the game never sees it), so it must include
+    a modifier, except the rarely used F13-F24. With bare=True (the compatibility method, which takes nothing) a plain F-key,
+    editing key or numpad digit is accepted too; letters, digits, arrows and Space never are (they are typing and movement)."""
+    if not isinstance(text, str) or not text.strip() or len(text) > 40:
+        return None
+    parts = [p.strip() for p in text.split("+")]
+    if not parts or any(not p for p in parts):
+        return None
+    names = {"ctrl": "Ctrl", "control": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Win", "meta": "Win"}
+    mods, key = 0, None
+    for p in parts:
+        m = names.get(p.lower())
+        if m:
+            bit = dict(MOD_BITS)[m]
+            if mods & bit:
+                return None
+            mods |= bit
+        else:
+            if key is not None:
+                return None
+            key = next((k for k in KEY_VK if k.lower() == p.lower()), None)
+            if key is None:
+                return None
+    if key is None:
+        return None
+    if key == "Delete" and mods == 0x3:                 # Ctrl+Alt+Delete is reserved by Windows
+        return None
+    f = key[1:] if key[0] == "F" and key[1:].isdigit() else None
+    if not mods and not (f and int(f) >= 13) and not (bare and key in BARE_OK):
+        return None
+    text = "+".join([n for n, b in MOD_BITS if mods & b] + [key])
+    return mods, KEY_VK[key], text
+
+
+def system_ok(parsed):
+    """Can the standard (RegisterHotKey) method take this combination without costing the game a plain key?"""
+    return bool(parsed) and (parsed[0] != 0 or 0x7C <= parsed[1] <= 0x87)
+
+
 def _num(v, lo, hi, default):
     if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
         return default
@@ -62,6 +120,9 @@ def clean_config(raw):
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
+    out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
+    hk = parse_hotkey(raw.get("hotkey"), bare=True)               # bare keys are kept; the standard method refuses them at registration
+    out["hotkey"] = hk[2] if hk else ""
     out["drawer_edge"] = raw.get("drawer_edge") if raw.get("drawer_edge") in EDGES else d["drawer_edge"]
     lay = raw.get("layers") if isinstance(raw.get("layers"), dict) else {}
     out["layers"] = {n: _num(lay.get(n), VALUES_FLOOR if n == "values" else 0.0, 1.0, d["layers"][n]) for n in LAYERS}

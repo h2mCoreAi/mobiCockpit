@@ -12,6 +12,13 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - `--mock-scene demo|foot|flight|alerts` for the built-in fake telemetry.
 - README screenshots.
 
+- "by TheRealKestryl" in the window titles, tray tooltip, page title and header, Settings and START-HERE (as on the splash).
+- The build refuses to produce an exe whose modules did not import (a broken exe used to be possible).
+- The tray icon's menu now opens at the cursor on scaled (125 %) displays instead of far away.
+- The drawer hotkey now defaults to the Compatibility method (works while the game has focus) and accepts a plain F-key such as F10.
+- Hotkey troubleshooting for games run as administrator: press counter, a Compatibility method, and Restart as administrator.
+- HUD drawer hotkey: record a key combination in Settings to open and close the contracts drawer from anywhere (needs a modifier;
+  active only while the HUD is showing; the game does not see that combination).
 - HUD mode (opt-in): a see-through in-game overlay drawn by the app. A panel that switches between flight and on foot by
   itself, and a contracts drawer at a screen edge that expands on click. Backdrop, outline, labels and values fade
   separately (alerts never do); fade when calm; size, monitor, edge, click-through, drag to move, hide unless the game

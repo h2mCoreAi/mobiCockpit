@@ -21,11 +21,54 @@ CIG data, the release notes match the CHANGELOG. Never rebuild `dist\` while the
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-02, `8dc8116` (pushed) plus the window-look and HUD batches below (uncommitted until the owner says "Commit").
+- **Date / HEAD:** 2026-12-02, `43159dd` (committed, not pushed) plus the drawer hotkey below (uncommitted until the owner says "Commit").
   Release `v0.1.0` is the tag on `ce92c28`.
-- **Working tree:** window look + HUD, uncommitted. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Working tree:** drawer hotkey, uncommitted. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT); `main` and tag `v0.1.0` pushed; GitHub release `mobiCockpit-0.1.0-win64.zip` published.
-- **HUD batch (new, uncommitted):** owner asked for a HUD mode (auto flight/foot, contracts as an edge drawer, parts that
+- **Branding (new, uncommitted):** "by TheRealKestryl" added wherever "mobiCockpit" is spelled out for a person: page title,
+  header byline (hidden under 1180 px wide), Settings about line, window / pop-out titles, tray tooltip, message boxes,
+  tray notifications, the HUD window name, `START-HERE.txt` (the splash, README and LICENSE already had it). One constant:
+  `cockpit.BRAND`. Guarded by `test_docs.test_branding_is_spelled_out_everywhere`. Verified: the header in the browser pane
+  (no overflow), tests. Not verified: the native window and tray tooltip on screen (strings are set in code).
+- **Broken exe (new, uncommitted):** the owner got a crash dialog "No module named 'cockpit.app'" from a packaged exe. Cause: scratch/work-folder builds made while
+  `cockpit/app.py` had a syntax error from one of my edits (the `dist\` exe from 7:38 PM was fine: its self-test ran). Fixed the source and hardened
+  `build.ps1` (compile check, `--clean`, warn-file check, archive check, removes the intermediate exe). Verified: the checks fail on the old broken
+  build's files, a clean build passes, its self-test passes.
+- **Tray menu position (new, uncommitted):** the owner saw the tray's right-click menu appear far from the cursor. Cause: the
+  pystray thread (and its windows) were created before pywebview switched the process to system-DPI-aware, so the cursor
+  position (real pixels) and the menu window (scaled) disagreed at 125 %. Fix: `Tray` subclass puts its thread in per-monitor
+  v2 mode before it creates anything. Verified: unit test of the awareness call on a fresh thread, `--selftest` reports
+  `tray_dpi_aware: true`. The owner still saw the menu far from the cursor (about 0.8x the position, i.e. 1/1.25) after that fix, from the
+  hidden-icons flyout. I could not reproduce it: posting the tray's own right-click message to a packaged exe puts the menu exactly at the cursor (dx=dy=0).
+  So the menu now opens at `winfx.menu_anchor` (cursor converted for the menu window) and every open is logged to `%APPDATA%\mobiCockpit\tray.log`
+  (cursor numbers + the menu's real rectangle). **Next: owner right-clicks the tray icon once and I read `tray.log`.**
+- **Hotkey in game (uncommitted):** the owner bound Ctrl+F10; it works on the desktop and not while Star Citizen has focus. Most
+  likely cause: the game (or launcher) runs as administrator, and Windows (UIPI) then withholds hotkeys and key state from a
+  normal program. Not checkable by us (opening the game process is forbidden). Added: press counter and front-window title in
+  Settings (the owner can see whether presses arrive in game), a "Hotkey method" select (Standard = RegisterHotKey,
+  Compatibility = watch only that combination's key state at 60 Hz, nothing registered, the game still gets the keys), and
+  "Restart as administrator" (Settings button and tray item; UAC prompt; `--after-restart` waits for the old copy). Also fixed:
+  every launch lost 0.6 s probing for a twin before binding (now bind first, probe only on failure).
+  - Verified: 90 tests (poller edge/exactness/Win key, relaunch command, port wait, diagnostics, mode switching), `--selftest`
+    with poll mode and the counters, the Settings controls in the browser pane. Not verified: whether the owner's game is
+    elevated, whether Compatibility works over the game (key state may be withheld too if elevated), the real UAC restart.
+  - **Result from the owner:** the standard method does not work with the game focused; Compatibility does. So Compatibility is now the
+    default (`hotkey_mode: poll`) and allows a plain key such as F10 (F-keys, Insert/Delete/Home/End/Page, numpad digits; never
+    letters/digits/arrows/Space). The standard method keeps requiring a modifier and says so (`hotkey_error`) if given a plain key.
+    An existing saved `hotkey_mode: system` stays until changed in Settings. Verified: 92 tests, `--selftest` (poll mode with a plain
+    F10), the recording UI in both modes. Not verified: a real press of plain F10 in the game by the owner.
+- **Drawer hotkey (uncommitted):** Settings, HUD, "Drawer hotkey": Record (press the keys; Esc cancels), Clear. Stored as
+  text such as `Ctrl+Alt+C` in `window.json` (`hud.hotkey`). A modifier is required except F13-F24; Ctrl+Alt+Delete refused.
+  The app registers it with plain `RegisterHotKey` (no keyboard hook) only while the HUD is showing and the drawer is on, and
+  releases it while the page records and when the HUD is hidden; if another program owns the combination the Settings row
+  says so. This reverses the earlier "no hotkey" choice at the owner's request (DECISIONS.md).
+  - Verified: 84 tests (parsing table, a real window registering, a conflicting registration refused, `WM_HOTKEY` routed to
+    the drawer toggle by posting the message to our own window, registration following HUD state); `--selftest` (registered,
+    toggles the drawer, paused while recording, bad value dropped); the recording UI in the browser pane (bare key refused,
+    Ctrl+Alt+Delete refused, Ctrl+Alt+C saved, Esc keeps the old one, F13 accepted, Clear).
+  - Not verified: pressing a real key combination (by rule nothing here sends input), the combination over the real game,
+    and how a game that reads keys through raw input reacts to a swallowed combination.
+- **HUD batch (commit `43159dd`):** owner asked for a HUD mode (auto flight/foot, contracts as an edge drawer, parts that
   fade independently so nothing needed becomes invisible). Research, review and design: `docs/HUD.md`.
   - CIG policy: no published rule for overlays; a separate topmost window that only reads our own state is the low-risk
     kind (no injection, no input, no focus steal); owner accepts the residual risk; opt-in, off by default.
@@ -94,8 +137,8 @@ CIG data, the release notes match the CHANGELOG. Never rebuild `dist\` while the
   scan before publishing: no personal names, paths or handles in tracked files; fixtures use the nickname
   "TestPilot". The zip is the same `dist\mobiCockpit` build smoke-tested this session (unsigned; SmartScreen warns).
   Not verified: the release zip on a clean PC.
-- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (22), `test_settings.py` (20), `test_schema.py` (5),
-  `test_splash.py` (3), `test_winfx.py` (4), `test_hud.py` (13), `test_docs.py` (4): 81 in all.
+- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (22), `test_settings.py` (22), `test_schema.py` (5),
+  `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (20), `test_docs.py` (5): 92 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt on 2026-12-02 from the code of commit `1495d6b` (identical to the
@@ -186,7 +229,7 @@ packaged exe with Python removed from PATH and an empty `%APPDATA%`; simulated m
 2. **Owner tries the M8a batch** (pop-outs on real monitors, tray submenu, Settings), then release 0.1.1.
    Follow-ups if wanted: per-window on-top, a Debug pop-out, a layout tuned for narrow pop-outs.
 3. **HUD follow-ups after the owner's trial:** more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes,
-   optional hotkey (deliberately omitted so far). Policy and design: `docs/HUD.md`.
+   more hotkeys if wanted (Show/hide HUD). Policy and design: `docs/HUD.md`.
 4. Per-device layouts for the classic view (layouts are shared by all devices, scaled by width).
 5. Quality of life from the original ideas: an OBS-friendly stream view (`?tab=..&bare=1` is most of it),
    death/downed/respawn log from events (only seat events were tested), ship-specific tiles.
