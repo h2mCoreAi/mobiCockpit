@@ -254,6 +254,23 @@ def test_collapsed_and_full_hud_keep_separate_positions():
     assert hudwin.placement(hud.position_of(small), mon, (400, 80), 1.0) == (30, 40)
 
 
+def test_throttle_settings_live_in_the_hud_config_and_state_carries_the_picture():
+    from cockpit.state import State
+    assert CFG["throttle"]["enabled"] is False and CFG["throttle"]["axis"] == "Z"                  # off by default
+    c = hud.merge_config(CFG, {"throttle": {"enabled": True, "axis": "R", "deadzone": 5, "bogus": 1}, "scale": 1.2})
+    assert c["throttle"]["enabled"] is True and c["throttle"]["axis"] == "R" and c["throttle"]["deadzone"] == 0.3 and "bogus" not in c["throttle"]
+    assert hud.merge_config(c, {"throttle": {"reverse": True}})["throttle"]["axis"] == "R"          # a partial change keeps the rest
+    assert hud.merge_config(c, {"throttle": "junk"})["throttle"] == c["throttle"]
+    assert hud.clean_config({"throttle": {"axis": "nope"}})["throttle"]["axis"] == "Z"
+    assert hud.DEFAULTS["throttle"]["enabled"] is False and hud.clean_config(hud.clean_config(c)) == hud.clean_config(c)
+    s = State()
+    assert s.snapshot()["throttle"] == {}
+    before = s.snapshot()["seq"]
+    s.set_throttle({"enabled": True, "value": 0.5})
+    snap = s.snapshot()
+    assert snap["throttle"]["value"] == 0.5 and snap["seq"] == before + 1
+
+
 def test_placement():
     from cockpit import hudwin
     mon = (0, 0, 2560, 1440)

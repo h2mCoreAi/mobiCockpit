@@ -26,10 +26,17 @@ class State:
         self._ev_t = 0.0
         self.game = {}                        # Game.log tracker output (cockpit/gamelog.py)
         self.setup = {}                       # first-run / schema status (cockpit/schema.py)
+        self.throttle = {}                    # throttle axis picture (cockpit/joy.py), empty until the feature runs
 
     def set_setup(self, setup):
         with self.cond:
             self.setup = setup
+            self.seq += 1
+            self.cond.notify_all()
+
+    def set_throttle(self, throttle):
+        with self.cond:
+            self.throttle = throttle
             self.seq += 1
             self.cond.notify_all()
 
@@ -67,7 +74,8 @@ class State:
         with self.cond:
             return {"seq": self.seq, "connected": self.connected,
                     "status": self.status, "fps": round(self.fps, 1),
-                    "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup}
+                    "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup,
+                    "throttle": self.throttle}
 
     def wait(self, last_seq, timeout=15):
         with self.cond:

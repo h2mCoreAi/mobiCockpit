@@ -7,6 +7,8 @@ The device layer (`Winmm`) is injectable, so everything else here is pure and te
 """
 import math
 import sys
+import threading
+import time
 
 AXIS_NAMES = ("X", "Y", "Z", "R", "U", "V")              # winmm order
 JOYERR_NOERROR, JOYERR_UNPLUGGED = 0, 167
@@ -20,6 +22,45 @@ DETECT_MIN_TRAVEL = 0.25                                  # an axis must sweep a
 DETECT_CENTER_BAND = 0.15                                 # a final value this close to its start = a sprung stick axis
 REST_WINDOW, REST_SPAN = 30, 0.05                         # ~0.5 s at 60 Hz; a window this still counts as "at rest"
 MIN_DEADZONE = 0.02
+
+
+RESCAN_SECONDS = 5.0                                      # how often to look for a missing device (cheap: no re-init of anything)
+POLL_HZ = 30
+PUBLISH_HZ = 10                                           # the page and its stream get the value at most this often, in 1 % steps
+DEADZONE_RANGE = (0.0, 0.3)
+
+DEFAULTS = {
+    "enabled": False,                                     # off by default: a player without a stick pays nothing
+    "device": None, "device_name": None,                  # the saved controller: device_key() and its name
+    "axis": "Z",                                          # a winmm axis NAME (never an index; see docs/THROTTLE_PLAN.md)
+    "reverse": False, "deadzone": 0.0,
+    "detents": [None, None],                              # two axis values in -1..1, or None
+}
+
+
+def clean_config(raw):
+    """Saved or posted throttle settings made safe: unknown keys dropped, types and ranges enforced."""
+    raw = raw if isinstance(raw, dict) else {}
+    d = DEFAULTS
+    out = {"enabled": raw.get("enabled") is True, "reverse": raw.get("reverse") is True}
+    for k in ("device", "device_name"):
+        v = raw.get(k)
+        out[k] = v[:80] if isinstance(v, str) and v else None
+    out["axis"] = raw.get("axis") if raw.get("axis") in AXIS_NAMES else d["axis"]
+    dz = raw.get("deadzone")
+    out["deadzone"] = min(DEADZONE_RANGE[1], max(DEADZONE_RANGE[0], float(dz))) if isinstance(dz, (int, float)) and not isinstance(dz, bool) and dz == dz else d["deadzone"]
+    det = raw.get("detents") if isinstance(raw.get("detents"), list) else []
+    out["detents"] = [min(1.0, max(-1.0, float(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+                      for v in (det + [None, None])[:2]]
+    return out
+
+
+def merge_config(cur, want):
+    """A partial change over the current settings, cleaned."""
+    new = dict(cur)
+    if isinstance(want, dict):
+        new.update({k: v for k, v in want.items() if k in DEFAULTS})
+    return clean_config(new)
 
 
 class DeviceGone(Exception):
@@ -215,3 +256,137 @@ class Winmm:
             raise DeviceGone("joystick %d is not available" % did)
         pos = {"X": info.dwXpos, "Y": info.dwYpos, "Z": info.dwZpos, "R": info.dwRpos, "U": info.dwUpos, "V": info.dwVpos}
         return {a: normalise(pos[a], *device["ranges"][a]) for a in device["axes"]}
+
+
+# ------------------------------------------------------------------ the engine
+class Engine:
+    """One throttle axis: finds the saved device, reads it, shapes the value, and says what is going on. No threads and no clock of its
+    own (`now` is passed in) so it is fully testable; `backend` is a Winmm or a fake. Never keeps a device handle."""
+
+    def __init__(self, backend, cfg=None):
+        self.backend, self.cfg = backend, clean_config(cfg)
+        self.device = None                                # the listing entry in use
+        self.devices = []                                 # the last listing (for the settings pulldown)
+        self.value = 0.0                                  # shaped, what the bar shows
+        self.raw = 0.0
+        self.connected = False
+        self.stats = AxisStats()
+        self.detector = None
+        self.detected = None                              # (device_key, axis) once a detect run finished
+        self._scan_at = -1e9
+        self._prev = 0.0
+        self.crossed = []                                 # detents crossed on the last tick (indexes 0/1), for the chirp (Phase 5)
+
+    def configure(self, cfg):
+        cfg = clean_config(cfg)
+        if (cfg["device"], cfg["axis"]) != (self.cfg["device"], self.cfg["axis"]):
+            self.device = None                            # a different device or axis: look again, forget the old statistics
+            self._scan_at = -1e9
+            self.stats.reset()
+        self.cfg = cfg
+
+    def rescan(self, now=None):
+        """Refresh the device list and find the saved device (or, with none saved, the first with an axis)."""
+        self.devices = self.backend.list()
+        self._scan_at = time.monotonic() if now is None else now
+        d = find_device(self.devices, self.cfg["device"], self.cfg["device_name"])
+        self.device = d or (None if self.cfg["device"] or self.cfg["device_name"] else (self.devices[0] if self.devices else None))
+        return self.device
+
+    def start_detect(self):
+        self.detector, self.detected = Detector(), None
+        self.rescan()
+
+    def tick(self, now):
+        """One poll. Returns True when the published picture changed."""
+        before = (self.connected, round(self.value, 2), self.device and self.device["key"])
+        self.crossed = []
+        if self.detector is not None:
+            self._detect_step(now)
+        elif not self.cfg["enabled"]:
+            self.connected = False
+        else:
+            if self.device is None and now - self._scan_at >= RESCAN_SECONDS:
+                self.rescan(now)
+            if self.device is not None and self.cfg["axis"] in self.device["axes"]:
+                try:
+                    self.raw = self.backend.read(self.device["id"], self.device)[self.cfg["axis"]]
+                    self.connected = True
+                    self.stats.add(self.raw)
+                    self.value = shape(self.raw, self.cfg["reverse"], self.cfg["deadzone"])
+                    for i, pos in enumerate(self.cfg["detents"]):
+                        if pos is not None and detent_crossed(self._prev, self.value, pos):
+                            self.crossed.append(i)
+                    self._prev = self.value
+                except DeviceGone:
+                    self.device, self.connected = None, False       # never touch it again; the next rescan finds it if it comes back
+                    self._scan_at = now
+                except (KeyError, OSError):
+                    self.device, self.connected = None, False
+                    self._scan_at = now
+            else:
+                self.connected = False
+        return before != (self.connected, round(self.value, 2), self.device and self.device["key"])
+
+    def _detect_step(self, now):
+        if self.detector.samples == 0:
+            self._detect_from = now
+        reads = {}
+        for d in self.devices:
+            try:
+                for a, v in self.backend.read(d["id"], d).items():
+                    reads[(d["key"], a)] = v
+            except (DeviceGone, KeyError, OSError):
+                continue
+        self.detector.feed(reads)
+        if now - self._detect_from >= DETECT_SECONDS:
+            self.detected, self.detector = self.detector.result(), None
+
+    def snapshot(self):
+        """What the page and the stream get."""
+        return {"enabled": self.cfg["enabled"], "connected": self.connected, "device": self.device["name"] if self.device else self.cfg["device_name"],
+                "axis": self.cfg["axis"], "value": round(self.value, 2), "detecting": self.detector is not None}
+
+
+class Service:
+    """The poll thread. Idle (a half-second wait) while the feature is off; 30 Hz while it is on. `get_cfg()` returns the live settings,
+    `publish(snapshot)` is called when the picture changed, at most PUBLISH_HZ times a second."""
+
+    def __init__(self, get_cfg, publish, backend=None):
+        self.get_cfg, self.publish = get_cfg, publish
+        self.engine = Engine(backend or Winmm(), get_cfg())
+        self._stop = threading.Event()
+        self._thread = None
+        self.error = None
+
+    def start(self):
+        if self._thread is None:
+            self._thread = threading.Thread(target=self._run, daemon=True, name="throttle")
+            self._thread.start()
+
+    def stop(self, wait=1.0):
+        self._stop.set()
+        if self._thread:
+            self._thread.join(wait)
+        self._thread = None
+
+    def _run(self):
+        last_pub, was_on, pending = 0.0, False, False
+        while not self._stop.is_set():
+            try:
+                self.engine.configure(self.get_cfg())
+                on = self.engine.cfg["enabled"] or self.engine.detector is not None
+                now = time.monotonic()
+                if on:
+                    pending |= self.engine.tick(now)
+                if on != was_on:                          # switched on or off: say so at once
+                    was_on, pending = on, True
+                    if not on:
+                        self.engine.connected = False
+                if pending and now - last_pub >= 1.0 / PUBLISH_HZ:       # a change is never lost: it waits for the next slot
+                    self.publish(self.engine.snapshot())
+                    last_pub, pending = now, False
+                self.error = None
+            except Exception as e:                        # a controller driver can misbehave; never end the thread over it
+                self.error = "%s: %s" % (type(e).__name__, e)
+            self._stop.wait(1.0 / POLL_HZ if (self.engine.cfg["enabled"] or self.engine.detector is not None) else 0.5)

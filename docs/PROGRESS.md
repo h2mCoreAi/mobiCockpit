@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**First: Phase 2 of `docs/THROTTLE_PLAN.md` (poll engine and state; Phase 1 passed). Also: have the owner try the collapsed HUD (click it) and the shard history on a real drop (committed, swept for edge cases and in the rebuilt `dist\`; see "Shard history" and "Code sweep" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
+**First: Phase 3 of `docs/THROTTLE_PLAN.md` (the bar: preview images for the owner first; Phases 1 and 2 passed). Also: have the owner try the collapsed HUD (click it) and the shard history on a real drop (committed, swept for edge cases and in the rebuilt `dist\`; see "Shard history" and "Code sweep" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -20,7 +20,7 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (115 in nine files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (129 in nine files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
@@ -29,7 +29,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (24), `test_joy.py` (8), `test_docs.py` (5): 115 in all.
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (25), `test_joy.py` (14), `test_docs.py` (5): 129 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt for `v0.1.1`; the release zip `mobiCockpit-0.1.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.1.1.
@@ -37,9 +37,9 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
-## Throttle bar, Phase 1 (2026-12-03, uncommitted)
+## Throttle bar, Phases 1 and 2 (2026-12-03; phase 1 committed `110a15f`, phase 2 uncommitted)
 
-Owner approved the plan in `docs/THROTTLE_PLAN.md` and the rule change (rule 12: controllers may be read, read-only). Built: `cockpit/joy.py` (winmm device layer + the ported throttle logic) and `tests/test_joy.py` (8 tests). NOT wired into anything yet. Verified: unit tests; on the owner's PC winmm and SDL read the same values at rest on all six axes of the VKB (the throttle-like axis rests at -0.39 in both). Gate PASSED: the owner-assisted live comparison (`local/joy_compare.py`, untracked) showed winmm and SDL identical on all six axes while moving (difference 0.000), but numbered differently (winmm R, U, V = SDL 5, 4, 3), so axes are saved by winmm name. Next: Phase 2 (poll engine and state).
+Owner approved the plan in `docs/THROTTLE_PLAN.md` and the rule change (rule 12: controllers may be read, read-only). Built: `cockpit/joy.py` (winmm device layer + the ported throttle logic) and `tests/test_joy.py` (8 tests). NOT wired into anything yet. Verified: unit tests; on the owner's PC winmm and SDL read the same values at rest on all six axes of the VKB (the throttle-like axis rests at -0.39 in both). Gate PASSED: the owner-assisted live comparison (`local/joy_compare.py`, untracked) showed winmm and SDL identical on all six axes while moving (difference 0.000), but numbered differently (winmm R, U, V = SDL 5, 4, 3), so axes are saved by winmm name. Phase 2 built: `joy.Engine`, `joy.Service`, `throttle` settings inside the HUD settings, `State.set_throttle` (snapshot key `throttle`), started in `app.py`; script gate on the owner's VKB: 0.000 percent CPU off, 0.35 percent on, no heap growth. Not verified: the `app.py` wiring in a running app, unplug/replug on hardware. Next: Phase 3 (the bar), after previews the owner approves.
 
 ## Collapsible HUD (2026-12-03)
 

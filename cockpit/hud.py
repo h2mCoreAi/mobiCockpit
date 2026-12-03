@@ -15,6 +15,8 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
+from . import joy
+
 LAYERS = ("panel", "frame", "labels", "values")
 LAYER_TITLES = {"panel": "Backdrop", "frame": "Outline", "labels": "Labels", "values": "Values"}
 VALUES_FLOOR = 0.3                 # Values may be faded, but never to invisible
@@ -36,6 +38,7 @@ DEFAULTS = {
     "monitor": 0,                                     # index into the monitor list
     "x": None, "y": None,                             # main panel offset from its monitor's top-left (None = top centre)
     "smonitor": 0, "sx": None, "sy": None,            # the same for the collapsed one-line HUD: it has a position of its own
+    "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
     "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (click the HUD to toggle)
     "drawer": True,
     "drawer_edge": "right",
@@ -129,6 +132,7 @@ def clean_config(raw):
     out["drawer_edge"] = raw.get("drawer_edge") if raw.get("drawer_edge") in EDGES else d["drawer_edge"]
     lay = raw.get("layers") if isinstance(raw.get("layers"), dict) else {}
     out["layers"] = {n: _num(lay.get(n), VALUES_FLOOR if n == "values" else 0.0, 1.0, d["layers"][n]) for n in LAYERS}
+    out["throttle"] = joy.clean_config(raw.get("throttle"))
     out["idle"] = _num(raw.get("idle"), *IDLE_RANGE, d["idle"])
     out["scale"] = _num(raw.get("scale"), *SCALE_RANGE, d["scale"])
     out["drawer_y"] = _num(raw.get("drawer_y"), 0.0, 0.9, d["drawer_y"])
@@ -166,6 +170,10 @@ def merge_config(cur, want):
     for k, v in want.items():
         if k == "layers" and isinstance(v, dict):
             new["layers"] = dict(cur.get("layers", {}), **v)
+        elif k == "throttle" and isinstance(v, dict):
+            new["throttle"] = joy.merge_config(cur.get("throttle", {}), v)
+        elif k == "throttle":
+            continue                                          # not a settings object: ignore it, never wipe what is saved
         elif k in DEFAULTS:
             new[k] = v
     if "edit" in want:

@@ -111,6 +111,118 @@ def test_real_winmm_layer_is_read_only_and_safe_with_any_hardware():
             pass
 
 
+def _fake(raw=None, key="1:2#0", axes=("X", "Y", "Z")):
+    info = {"id": 3, "key": key, "name": "Fake Stick", "axes": list(axes), "ranges": {a: (0, 100) for a in axes}}
+    return FakeWinmm({3: {"info": info, "raw": dict(raw or {"X": 50, "Y": 50, "Z": 0})}}), info
+
+
+def test_config_is_made_safe():
+    d = joy.clean_config({})
+    assert d == joy.DEFAULTS and d["enabled"] is False and d["axis"] == "Z"
+    c = joy.clean_config({"enabled": 1, "axis": "Q", "deadzone": 9, "reverse": "yes", "device": "x" * 500, "detents": [5, "a", 0.3],
+                          "evil": True})
+    assert c["enabled"] is False and c["reverse"] is False and c["axis"] == "Z" and c["deadzone"] == joy.DEADZONE_RANGE[1]
+    assert len(c["device"]) == 80 and c["detents"] == [1.0, None] and "evil" not in c
+    assert joy.clean_config("junk") == joy.clean_config(None) == joy.DEFAULTS
+    assert joy.clean_config({"deadzone": float("nan")})["deadzone"] == 0.0 and joy.clean_config({"deadzone": True})["deadzone"] == 0.0
+    assert joy.clean_config(joy.clean_config({"axis": "V", "enabled": True})) == joy.clean_config({"axis": "V", "enabled": True})
+    assert joy.merge_config({"enabled": True, "axis": "R"}, {"reverse": True, "nope": 1})["axis"] == "R"
+
+
+def test_engine_off_reads_nothing_and_on_follows_the_axis():
+    layer, info = _fake({"X": 50, "Y": 50, "Z": 100})
+    e = joy.Engine(layer, {"enabled": False, "device": "1:2#0", "axis": "Z"})
+    reads = []
+    real = layer.read
+    layer.read = lambda *a: (reads.append(1), real(*a))[1]
+    e.tick(0.0)
+    assert not reads and e.connected is False                                       # off: not a single read
+    e.configure({"enabled": True, "device": "1:2#0", "axis": "Z"})
+    assert e.tick(1.0) is True and e.connected and e.value == 1.0 and e.snapshot()["device"] == "Fake Stick"
+    layer.devices[3]["raw"]["Z"] = 0
+    assert e.tick(1.03) and e.value == -1.0
+    assert e.tick(1.06) is False                                                    # no change, nothing to publish
+    e.configure({"enabled": True, "device": "1:2#0", "axis": "Z", "reverse": True, "deadzone": 0.1})
+    e.tick(1.1)
+    assert e.value == 1.0 and e.raw == -1.0
+    e.configure({"enabled": False, "device": "1:2#0", "axis": "Z"})
+    e.tick(2.0)
+    assert e.connected is False
+
+
+def test_engine_survives_unplug_and_finds_the_device_again():
+    layer, info = _fake()
+    e = joy.Engine(layer, {"enabled": True, "device": "1:2#0", "axis": "X"})
+    assert e.tick(0.0) and e.connected
+    layer.devices[3]["gone"] = True
+    assert e.tick(0.1) and e.connected is False and e.device is None               # unplugged: the handle is dropped, nothing raises
+    layer.read = lambda *a: (_ for _ in ()).throw(AssertionError("must not read a device that is gone"))
+    for i in range(10):
+        e.tick(0.2 + i * 0.1)                                                      # inside the rescan window: no reads, no listing
+    layer.devices[3]["gone"] = False
+    layer.read = FakeWinmm.read.__get__(layer)
+    assert e.tick(0.1 + joy.RESCAN_SECONDS + 0.1) is True                          # after the rescan interval it is found and read at once
+    assert e.connected is True and e.device["key"] == "1:2#0"
+
+
+def test_engine_wrong_device_or_axis_is_not_connected_and_does_not_guess():
+    layer, info = _fake(axes=("X", "Y"))
+    e = joy.Engine(layer, {"enabled": True, "device": "9:9#0", "axis": "X"})
+    e.tick(0.0)
+    assert e.connected is False and e.device is None                                # a saved device that is absent is not swapped for another
+    e = joy.Engine(layer, {"enabled": True, "device": "1:2#0", "axis": "V"})
+    e.tick(0.0)
+    assert e.connected is False                                                     # the device has no axis V
+    e = joy.Engine(layer, {"enabled": True, "axis": "Y"})                           # nothing saved yet: the first device is used
+    e.tick(0.0)
+    assert e.connected is True and e.device["key"] == "1:2#0"
+    assert joy.Engine(FakeWinmm({}), {"enabled": True}).tick(0.0) is False         # no devices at all
+
+
+def test_engine_detents_and_detect():
+    layer, info = _fake({"X": 0, "Y": 50, "Z": 0})
+    e = joy.Engine(layer, {"enabled": True, "device": "1:2#0", "axis": "X", "detents": [0.0, None]})
+    e.tick(0.0)
+    layer.devices[3]["raw"]["X"] = 100
+    e.tick(0.1)
+    assert e.crossed == [0]                                                         # -1 -> 1 crossed the detent at 0
+    e.tick(0.2)
+    assert e.crossed == []
+    e.start_detect()
+    raw = layer.devices[3]["raw"]
+    for i in range(int(joy.DETECT_SECONDS * 30) + 3):
+        raw["Z"] = min(100, i * 2)                                                  # Z sweeps and stays; X (the stick) sprang back
+        raw["X"] = 50 + (30 if i % 2 else 0)
+        e.tick(1.0 + i / 30.0)
+    assert e.detected == ("1:2#0", "Z") and e.detector is None
+
+
+def test_service_publishes_changes_at_a_limited_rate_and_stops():
+    import threading
+    import time
+    layer, info = _fake({"X": 0, "Y": 0, "Z": 0})
+    cfg = {"enabled": False, "device": "1:2#0", "axis": "Z"}
+    got = []
+    svc = joy.Service(lambda: cfg, got.append, layer)
+    svc.start()
+    time.sleep(0.7)
+    assert got == [] or all(g["enabled"] is False for g in got)                     # off: at most one "I am off" message
+    n0 = len(got)
+    cfg["enabled"] = True
+    for i in range(30):
+        layer.devices[3]["raw"]["Z"] = i * 3
+        time.sleep(0.02)
+    time.sleep(0.4)
+    assert got and got[-1]["connected"] and got[-1]["value"] > 0.7                  # the last change was published, not dropped
+    assert len(got) - n0 <= joy.PUBLISH_HZ * 2 + 3                                  # about 0.6 s of motion: rate limited
+    cfg["enabled"] = False
+    time.sleep(0.8)
+    assert got[-1]["enabled"] is False and got[-1]["connected"] is False
+    svc.stop()
+    assert not any(t.name == "throttle" for t in threading.enumerate())
+    assert svc.error is None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
