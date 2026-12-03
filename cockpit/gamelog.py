@@ -44,6 +44,21 @@ _ZONES = (("monitored", True, re.compile(r"^Entered Monitored Space$")), ("monit
           ("armistice", True, re.compile(r"^Entering Armistice Zone")), ("armistice", False, re.compile(r"^Leaving Armistice Zone")),
           ("jurisdiction", None, re.compile(r"^Entered (.+) Jurisdiction$")))
 _LOAD = re.compile(r"Loading GameModeRecord='(\w+)'")
+# server / connection facts (docs/GAMELOG.md "Server")
+_BUILD = re.compile(r'^<[^>]+> BackupNameAttachment="\s*(?:\w+ )?Build\((\d+)\)')
+_BUILT = re.compile(r"^<[^>]+> Built on (.+?)\s*$")
+_ENVIRON = re.compile(r"\[Trace\] Environment:\s+(\S+)")
+_ENVSESS = re.compile(r"\[Trace\] @env_session:\s+'([^']+)'")
+_JOIN = re.compile(r"<Join PU> address\[([\d.]+)\] port\[(\d+)\] shard\[([^\]]+)\](?: locationId\[(\d+)\])?")
+_SHARDID = re.compile(r"<Update Shard Id> New Shard Id: (\S+?)\.(?:\s|$)")
+_SHARD = re.compile(r"^([a-z]+)_([a-z]+\d)([a-z]?)_(\d+)_(\d+)$")
+_CAUSE, _REASON, _FRAME, _UPTIME = (re.compile(p) for p in (r"cause=(\d+)", r'reason="([^"]*)"', r"frame=(\d+)", r"uptime_secs=([\d.]+)"))
+_HOST, _MAP = re.compile(r'hostType="(\w+)"'), re.compile(r'map="([^"]*)"')
+# region code letters -> a readable name. These are GUESSES from the code (the log gives only the code), shown as such.
+REGIONS = {"use": "US East", "usw": "US West", "euw": "Europe West", "euc": "Europe Central", "eun": "Europe North",
+           "apse": "Asia Pacific South-East", "apne": "Asia Pacific North-East", "aps": "Asia Pacific South", "sae": "South America",
+           "cac": "Canada", "afs": "Africa South", "mes": "Middle East"}
+MAX_DISCONNECTS = 5
 _RULES =re.compile(r'<Channel Connection Complete> .*?gamerules="(\w+)"')
 
 # tags seen in [Missions] lines that are known noise or handled elsewhere
@@ -57,6 +72,16 @@ _SHOW = re.compile(r"^(Armor_|backpack$|wep_|utility_attach|medPen_attach|oxyPen
 _ORDER = ("Armor_Helmet", "Armor_Torso", "Armor_Arms", "Armor_Legs", "Armor_Undersuit", "backpack", "wep_sidearm", "wep_")
 RESYNC_MIN = 15
 KNOWN_END = {"Complete": "completed", "Fail": "failed", "Abandon": "abandoned"}
+
+
+def parse_shard(shard):
+    """'pub_euw1b_13165946_440' -> {env, region_code ('euw1'), zone ('b'), build, number, region_name (a guess)} or None."""
+    m = _SHARD.match(shard) if isinstance(shard, str) else None
+    if not m:
+        return None
+    env, loc, zone, build, num = m.groups()
+    letters = re.sub(r"\d+$", "", loc)
+    return {"env": env, "region_code": loc, "zone": zone, "build": build, "number": int(num), "region_name": REGIONS.get(letters)}
 
 
 def _order(port):
@@ -153,10 +178,40 @@ def parse_line(entry):
     mm = _MODE.search(entry) or _LOAD.search(entry)
     if mm and ("Requesting game mode" in entry[:80] or "Loading GameModeRecord" in entry[:80]):
         return {"kind": "menu" if mm.group(1) == "SC_Frontend" else "game", "t": t}
+    if "BackupNameAttachment" in entry[:60]:
+        mm = _BUILD.match(entry)
+        if mm:
+            return {"kind": "header", "t": t, "build": mm.group(1)}
+    elif "Built on " in entry[:60]:
+        mm = _BUILT.match(entry)
+        if mm:
+            return {"kind": "header", "t": t, "built": mm.group(1)}
+    elif "[Trace]" in entry[:60]:
+        mm = _ENVIRON.search(entry)
+        if mm:
+            return {"kind": "header", "t": t, "environment": mm.group(1)}
+        mm = _ENVSESS.search(entry)
+        if mm:
+            return {"kind": "header", "t": t, "env_session": mm.group(1)}
     tm = _TAG.match(entry)
     tag = tm.group(1) if tm else None
     if tag is None:
         return None
+    if tag == "Join PU":
+        mm = _JOIN.search(entry)
+        return {"kind": "join", "t": t, "address": mm.group(1), "port": int(mm.group(2)), "shard": mm.group(3)} if mm else None
+    if tag == "Update Shard Id":
+        mm = _SHARDID.search(entry)
+        return {"kind": "shard", "t": t, "shard": mm.group(1)} if mm else None
+    if tag == "Channel Disconnected":
+        host = _HOST.search(entry)
+        if not host or host.group(1) != "Replicant":               # the same connection is logged twice (GameClient + Replicant): keep one
+            return None
+        g = lambda rx: (rx.search(entry) or [None, None])[1]            # noqa: E731
+        up, fr = g(_UPTIME), g(_FRAME)
+        mm = _RULES.search(entry) or re.search(r'gamerules="(\w+)"', entry)
+        return {"kind": "disconnect", "t": t, "cause": g(_CAUSE), "reason": g(_REASON), "map": g(_MAP),
+                "gamerules": mm.group(1) if mm else None, "uptime": float(up) if up else None, "frames": int(fr) if fr else None}
     if tag == "Channel Connection Complete":
         mm = _RULES.search(entry)
         if mm and 'hostType="Replicant"' in entry:
@@ -235,6 +290,16 @@ class GameTracker:
         self.items = {}                               # entity id -> {"port", "cls"}: what the player has attached
         self._grp = {"t": None, "items": {}}          # attachments arriving in the same instant
         self._resynced = False
+        self.server = self._new_server()                  # what the log says about the build, shard and connection
+
+    @staticmethod
+    def _new_server(keep=None):
+        s = {"build": None, "built": None, "environment": None, "env_session": None, "shard": None, "address": None, "port": None,
+             "joined_at": None, "connected": False, "disconnects": []}
+        for k in ("build", "built", "environment", "env_session"):          # the header lines arrive around "Log started": keep them
+            if keep and keep.get(k):
+                s[k] = keep[k]
+        return s
 
     def _get(self, mid, t):
         m = self.missions.get(mid)
@@ -268,11 +333,29 @@ class GameTracker:
             self._clear_active(t)
             self.session, self.zone, self.session_t = None, {}, None
             self.items.clear()
+            self.server = self._new_server(self.server if k == "log_started" else None)
+        elif k == "header":
+            for f in ("build", "built", "environment", "env_session"):
+                if ev.get(f):
+                    self.server[f] = ev[f]
+        elif k == "join":
+            sv = self.server
+            sv.update(address=ev["address"], port=ev["port"], shard=ev["shard"], joined_at=t, connected=True)
+        elif k == "shard":
+            self.server["shard"] = ev["shard"]
+        elif k == "disconnect":
+            sv, up, fr = self.server, ev.get("uptime"), ev.get("frames")
+            sv["disconnects"].append({"t": t, "cause": ev.get("cause"), "reason": ev.get("reason"), "gamerules": ev.get("gamerules"),
+                                      "uptime": up, "avg_fps": round(fr / up, 1) if up and up > 1 and fr else None})
+            del sv["disconnects"][:-MAX_DISCONNECTS]
+            if ev.get("gamerules") != "SC_Frontend":              # leaving the menu's own local connection is not leaving the server
+                sv["connected"] = False
         elif k == "zone":
             self.zone[ev["what"]] = ev["value"]
             self.feed.append({"t": t, "kind": "zone", "text": ev["text"], "mission_id": None, "hist": hist})
         elif k == "menu":
             if self.session != "menu":
+                self.server["connected"] = False
                 self._clear_active(t)
                 self.items.clear()                    # loadout is rebuilt by the burst on the next spawn
                 self.zone = {}
@@ -380,7 +463,14 @@ class GameTracker:
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
                 "feed": list(self.feed), "loadout": self.loadout(),
-                "zone": dict(self.zone), "summary": self.summary()}
+                "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view()}
+
+    def server_view(self):
+        sv = dict(self.server, disconnects=list(self.server["disconnects"]))
+        info = parse_shard(sv["shard"])
+        sv.update({k: info[k] for k in ("region_code", "zone", "number", "region_name")} if info else
+                  {"region_code": None, "zone": None, "number": None, "region_name": None})
+        return sv
 
 
 # ------------------------------------------------------------- file logs

@@ -116,3 +116,33 @@ not during the initial replay): that file is the early warning that a patch chan
 - Fixtures are **scrubbed**: the player handle becomes `TestPilot`, player and entity ids and GUIDs
   are mapped to fake numbers of the same shape. A scrubbed fixture must be shown to the owner before
   it is committed. Re-check them after each game patch.
+
+## Server and connection (added 2026-12-03, read from `Game.log` only)
+
+The telemetry stream has **no** server, shard, fps, ping or population fields (its schema is only vehicle, weapons, events,
+actor, force feedback and turret). `Game.log` has the following; everything else the owner asked about (server fps, server or
+shard population, ping, live player fps) is **not logged anywhere we can read**.
+
+| Line (tag) | Format and what we take from it |
+|---|---|
+| header `BackupNameAttachment=" Build(13220821) ..."` | game build number |
+| header `Built on Nov 18 2026 13:20:14` | build date |
+| header `[Trace] Environment:   PUB` | environment (PUB = live) |
+| header `[Trace] @env_session:  'pub-sc-alpha-4100-13165946'` | environment session / patch id |
+| `<Join PU> address[a.b.c.d] port[64333] shard[pub_euw1b_13165946_440] locationId[...]` | the server we joined: address, port, shard |
+| `<Update Shard Id> New Shard Id: pub_euw1b_13165946_440. Old Shard Id` | shard id (same value, logged a moment later) |
+| `<Channel Disconnected> cause=30010 reason="Nub destroyed" frame=1938 ... uptime_secs=27.33 hostType="Replicant"` | a connection ended; `frame / uptime_secs` = the client's **average fps over that connection** (only known afterwards) |
+| `<Channel Connection Complete> ... uptime_secs=...` | connection started (already used for menu/game detection) |
+| `<Session Manager [Request Connect]> Connecting a.b.c.d:64333!` | same address, logged when connecting |
+
+- **Shard id** `pub_euw1b_13165946_440` = environment `pub`, region code `euw1` + zone `b`, build `13165946`, shard number `440`.
+  Codes seen in the owner's 25 most recent logs: `use1b` (19), `euw1b` (3), `apse2a` (1). The readable region name (US East, Europe
+  West, Asia Pacific South-East ...) is a **guess** from the letters (`gamelog.REGIONS`); the card says so. Unknown letters show the code only.
+- Each connection is logged twice (`hostType="GameClient"` and `"Replicant"`); the parser keeps the Replicant line. The menu's own
+  local connection (`gamerules="SC_Frontend"`, remote `<local>`) disconnects when you join the server; that is not a server disconnect.
+- `GameTracker.server` / `snapshot()["server"]`: `build`, `built`, `environment`, `env_session`, `shard`, `address`, `port`,
+  `joined_at`, `connected`, `disconnects` (last 5: `t`, `cause`, `reason`, `gamerules`, `uptime`, `avg_fps`) plus the decoded
+  `region_code`, `zone`, `number`, `region_name`. A new log file resets it; `Log started` keeps the build lines (they arrive around it).
+- **Privacy:** the address is shown hidden by default in the dashboard (click to show; remembered per device) because people stream
+  their dashboards. It is still in `/api/state` and `/events`, which a tablet on the home network can read.
+- Not tried: `logbackups` (544 old logs on the owner's PC) would give a history of shards and regions per session.

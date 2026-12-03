@@ -162,6 +162,25 @@ def test_drawer_handle_and_expansion():
     assert big.size[1] <= 520 + 2                                                   # capped; the rest is "+N more"
 
 
+def test_server_lines_in_the_drawer():
+    import time as tm
+    sv = {"connected": True, "shard": "pub_euw1b_1_440", "region_code": "euw1", "zone": "b", "region_name": "Europe West", "number": 440, "joined_at": 1000.0}
+    snap = {"game": {"missions": MISSIONS["missions"], "server": sv}}
+    assert hud.server_lines(snap, 1000.0 + 2400) == ("Europe West (EUW1B)  -  shard 440", "connected 40 min")
+    assert hud.server_lines({"game": {"server": dict(sv, connected=False)}}) is None and hud.server_lines({}) is None and hud.server_lines({"game": None}) is None
+    assert hud.server_lines({"game": {"server": dict(sv, shard=None)}}) is None
+    unk = hud.server_lines({"game": {"server": dict(sv, region_name=None)}}, 1050.0)
+    assert unk[0] == "EUW1B  -  shard 440" and unk[1] == "connected under 2 min"                          # an unknown region shows its code
+    assert hud.server_lines({"game": {"server": dict(sv, region_code=None, zone=None, region_name=None, number=None, joined_at=None)}}) == ("server", "connected")
+    assert [hud.fmt_dur(x) for x in (0, 89, 90, 3599, 3600, 4500, 7260)] == ["under 2 min", "under 2 min", "2 min", "60 min", "1 h 0 min", "1 h 15 min", "2 h 1 min"]
+    assert hud.fmt_dur(None) == hud.fmt_dur(-5) == hud.fmt_dur(float("nan")) == "--"
+    with_srv, _ = hud.render_drawer(snap, CFG, 1.0, 1.0, False, 1.0, 1000.0 + 600)
+    without, _ = hud.render_drawer({"game": {"missions": MISSIONS["missions"]}}, CFG, 1.0, 1.0, False, 1.0)
+    assert with_srv.size[1] > without.size[1]                                                           # the drawer grows to hold the server lines
+    shut, hw = hud.render_drawer(snap, CFG, 1.0, 0.0, False)
+    assert shut.size[0] == hw                                                                           # collapsed: still just the handle
+
+
 def test_overlay_window_wrapper():
     if sys.platform != "win32":
         return

@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-02, HEAD `d3d6d1b` (every section re-read against the code after the HUD, hotkey, tray and build work).
+Last full review: 2026-12-03, HEAD `552fec5` (+ server information).
 
 ---
 
@@ -181,7 +181,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/state.py` | Thread-safe latest frame, fps, status, deque of game **events** (field 5 is transient), `game` (Game.log tracker output) and `setup` (schema status). `set_*` bump `seq` |
 | `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `GET /api/app` (what this device may do: `local`, `popout`, `window`, `lan`, `lan_urls`), `GET/POST /api/window` (opacity and always-on-top of one window: `main` or a pop-out tab), `GET/POST /api/hud` (HUD settings; `drawer_open` opens the drawer), `POST /api/setup`, `POST /api/show` and `POST /api/popout` (all of these write/act endpoints **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
-| `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
+| `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary, and `server`: build, shard, region, address, connection time, disconnects with average client fps; see `docs/GAMELOG.md` "Server and connection"), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
 | `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap; a damaged file is kept as `settings.json.bad` |
 | `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot; only then is the port probed for a twin, because Windows needs 0.6 s to refuse a connection to a free port), `relaunch_command()` / `wait_until_port_free()` (elevated restart), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` / `clean_popouts()` / `on_screen_xy()` (saved geometry made safe, including the scaled -32000 a minimised window reports), `POP_TABS`, `default_log_dir()`, `lan_urls()` (router-facing address) |
@@ -203,10 +203,10 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py`, `tools/probe_reflection.py` | Debug helpers (change recorder; reflection probe, which the game does not support) |
 | `tests/test_wire_and_stream.py` | Decoder, mock stream and scenes, logger (late-arriving labels, unwritable folder), event timestamps, client survives errors, end-to-end |
-| `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary, many-finished-contracts logout, unclosed notification, chunked reads, reader following the game folder and surviving bad lines (fixtures in `tests/fixtures/`) |
+| `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary, server facts (synthetic lines), shard decoding, many-finished-contracts logout, unclosed notification, chunked reads, reader following the game folder and surviving bad lines (fixtures in `tests/fixtures/`) |
 | `tests/test_settings.py` | Settings store/API (incl. damaged file), origin, client and `Host` guards, exclusive port, second-launch detection and `/api/show`, window and pop-out geometry, `/api/app` and `/api/popout`, log dir and version, font route, LAN URL, query-string serving |
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
-| `tests/test_hud.py` | HUD settings clamping, context and alert logic, layer independence (backdrop gone, values solid), alerts never faded, drawer geometry, window wrapper on a real hidden window, placement, `/api/hud` |
+| `tests/test_hud.py` | HUD settings clamping, server lines in the drawer, context and alert logic, layer independence (backdrop gone, values solid), alerts never faded, drawer geometry, window wrapper on a real hidden window, placement, `/api/hud` |
 | `tests/test_winfx.py` | Opacity, click-through and title-bar calls on a real hidden Win32 window, clamping, icon file |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
@@ -273,6 +273,7 @@ functions. Two views share all data code:
 - Drawing rules: `onState()` runs for every frame (~17/s). The classic board is drawn only while it is the view on
   screen (`classicShown()`), nothing is drawn while the page is hidden, and tiles/cards only touch the DOM when a
   value changed (`setTile`, `chipSet`, `dataset.k` keys). Logging, alerts and alarms always run. Keep it that way.
+- Server card: Missions tab (`#c-server`, `updateServer`) and a status-strip chip (`#srvchip`, region+zone and shard number, shown while connected). Data is `game.server` from `Game.log`. The address is hidden until clicked (`dash-ip` per device). The page says plainly that the game gives no server fps, population or ping.
 - HUD controls: header `#hudbtn` (hidden unless `/api/app` says `hud`), tab right-click menu `#ctxmenu` (Pop out / Start HUD / HUD settings), and the Settings "HUD" section built by `buildHudSettings()` from `/api/hud`. The page only edits settings; the HUD is drawn by the app (`hud.py`/`hudwin.py`), never by this page.
 - Drawer hotkey: `hudHotkeyRow()` records a combination from `keydown` (capture phase), validates like `hud.parse_hotkey`, and posts it; the app registers it. While recording the page posts `hotkey_pause` so the old combination is released.
 - Settings dialog (`#setdlg`, header Settings button): sections for game folder (`/api/setup`; disabled with a note on
@@ -303,7 +304,8 @@ functions. Two views share all data code:
 - Frames are full snapshots ~17 per second; events (field 5) exist only on the frame they happen.
 - Enum names come from `labels.json`; never hard-code enum numbers without checking.
 - Not available on LIVE: weapon fire/ammo/heat, quantum fuel (field exists, never sent), hull,
-  shield level, location. Don't promise them.
+  shield level, location, **server fps, server or shard population, ping, live player fps** (not in the telemetry or `Game.log`; the log does give build,
+  shard, region code, server address and, after a connection ends, its average client fps). Don't promise them.
 - `Game.log`: tags are the contract; unknown tags are logged to `logs/unknown_events.log`.
 
 ## 10. Running and testing safely

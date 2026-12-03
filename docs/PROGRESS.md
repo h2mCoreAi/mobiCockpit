@@ -32,12 +32,12 @@ Never rebuild `dist\` while the owner's exe runs.
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-02, `d3d6d1b` on `main`, pushed. Release `v0.1.0` is the tag on `ce92c28`; `main` is 6 commits
+- **Date / HEAD:** 2026-12-03, `552fec5` on `main` (not pushed); `d3d6d1b` is the last pushed commit. Release `v0.1.0` is the tag on `ce92c28`; `main` is 6 commits
   ahead of it.
-- **Working tree:** this full documentation review, uncommitted until the owner says "Commit". Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Working tree:** the server information feature, uncommitted until the owner says "Commit" (the docs review is committed as `552fec5`). Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
-- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (22), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (20), `test_docs.py` (5): 92 in all.
+- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (27), `test_settings.py` (22),
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (21), `test_docs.py` (5): 98 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt on 2026-12-02 from `d3d6d1b` (the owner runs it). The release zip
@@ -45,6 +45,20 @@ Never rebuild `dist\` while the owner's exe runs.
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
+
+## Server information (new, uncommitted)
+
+Owner asked what server information the game gives (name/location, server fps, population, shard population, player fps).
+Findings (details in `docs/GAMELOG.md` and `docs/TELEMETRY.md`): the telemetry schema has none of it; `Game.log` has the build,
+environment, the joined server's address and port, the shard id (region code + zone + shard number), connection uptime and
+disconnect reason, and each ended connection's `frame` count and `uptime_secs` (average client fps afterwards). Server fps,
+server/shard population, ping and live player fps are not available. Built: parser and `GameTracker.server`, a Server card on the
+Missions tab, a status-strip chip, two lines in the HUD drawer. Region names are labelled as guesses (rule 6). The address is hidden
+until clicked. Verified: 98 tests (synthetic lines only, documentation address 203.0.113.7); parsed the owner's real `Game.log`
+(build, shard `euw1b`/440, connected, the menu connection's 71 fps); the card, chip and click-to-reveal in the browser pane
+against the real log; the drawer render. Not verified: the HUD drawer lines over the real game, a mid-session server hop,
+`logbackups` history (not built), Windows 10. Ideas not built: a per-session shard history from `logbackups`; an ETW (PresentMon-style)
+fps reader for live player fps (needs administrator rights and sits close to the game: the owner must ask for it).
 
 ## Since v0.1.0 (committed, unreleased)
 

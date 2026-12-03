@@ -6,6 +6,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 ### Added
+- **Server information** (from `Game.log`): a Server card on the Missions tab, a status-strip chip and two lines in the HUD drawer: shard,
+  region, game build, connected time, server address (hidden until clicked), last disconnect and the average client fps of past
+  connections. The game does not provide server fps, population or ping.
 - **HUD (opt-in):** a see-through in-game overlay drawn by the app: a panel that switches between flight and on foot by
   itself, a contracts drawer at a screen edge that expands on click, alerts that always show at full strength. Backdrop,
   outline, labels and values fade separately; fade when calm; size, monitor, edge, click-through, drag to move, hide unless

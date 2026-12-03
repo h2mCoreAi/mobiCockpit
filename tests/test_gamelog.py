@@ -353,6 +353,102 @@ def test_reader_follows_the_game_folder_and_survives_a_bad_line():
             gamelog.find_game_log, gamelog.POLL_MISSING, gamelog.parse_line = saved
 
 
+# ---- server / connection facts (synthetic lines: documentation address 203.0.113.x, nickname TestPilot)
+SRV_HEADER = [
+    '<2026-12-03T02:38:23.050Z> BackupNameAttachment=" Build(13220821) 02 Dec 26 (21 38 19)"  -- used by backup system',
+    "<2026-12-03T02:38:23.050Z> Log started on Thu Dec  3 02:38:23 2026",
+    "<2026-12-03T02:38:23.050Z> Built on Nov 18 2026 13:20:14",
+    "<2026-12-03T02:38:23.050Z> [Trace] Environment:   PUB",
+    "<2026-12-03T02:38:23.050Z> [Trace] @env_session:  'pub-sc-alpha-4100-13165946'",
+]
+CH = ('map="megamap" gamerules="%s" hostType="%s" remoteAddr=<local>:16 localAddr=<local>:12300 connection={1, 0} session=abc node_id=def '
+      'nickname="TestPilot" playerGEID=1 uptime_secs=%s [Team_Network][Network][Gateway]')
+
+
+def _disc(gamerules, host, frames, up, t="02:39:05.725"):
+    return ('<2026-12-03T%sZ> [Notice] <Channel Disconnected> cause=30010 reason="Nub destroyed" frame=%d isRemote=0 viewState=eCVS_InGame '
+            % (t, frames)) + CH % (gamerules, host, up)
+
+
+JOIN = "<2026-12-03T02:39:05.708Z> [Notice] <Join PU> address[203.0.113.7] port[64333] shard[pub_euw1b_13165946_440] locationId[1234567890] [Team_GameServices][GI]"
+SHARD = "<2026-12-03T02:39:06.160Z> [Notice] <Update Shard Id> New Shard Id: pub_euw1b_13165946_440. Old Shard Id [Team_OnlineTech][Telemetry][Services]"
+
+
+def _feed(lines, tr=None):
+    tr = tr or GameTracker()
+    for l in lines:
+        ev = parse_line(l)
+        if ev:
+            tr.handle(ev)
+    return tr
+
+
+def test_shard_id_is_decoded():
+    from cockpit.gamelog import parse_shard
+    assert parse_shard("pub_euw1b_13165946_440") == {"env": "pub", "region_code": "euw1", "zone": "b", "build": "13165946", "number": 440,
+                                                     "region_name": "Europe West"}
+    assert parse_shard("pub_use1b_13165946_330")["region_name"] == "US East" and parse_shard("pub_apse2a_1_2")["region_name"] == "Asia Pacific South-East"
+    assert parse_shard("pub_xyz9c_1_2")["region_name"] is None and parse_shard("pub_xyz9c_1_2")["region_code"] == "xyz9"      # unknown region: the code only
+    for bad in ("", None, "local_shard", "pub_euw1b", "PUB_EUW1B_1_2", 5):
+        assert parse_shard(bad) is None, bad
+
+
+def test_server_facts_parsed_from_the_log():
+    assert parse_line(SRV_HEADER[0]) == {"kind": "header", "t": parse_line(SRV_HEADER[0])["t"], "build": "13220821"}
+    assert parse_line(SRV_HEADER[2])["built"] == "Nov 18 2026 13:20:14" and parse_line(SRV_HEADER[3])["environment"] == "PUB"
+    assert parse_line(SRV_HEADER[4])["env_session"] == "pub-sc-alpha-4100-13165946"
+    j = parse_line(JOIN)
+    assert (j["kind"], j["address"], j["port"], j["shard"]) == ("join", "203.0.113.7", 64333, "pub_euw1b_13165946_440")
+    assert parse_line(SHARD)["shard"] == "pub_euw1b_13165946_440"
+    d = parse_line(_disc("SC_Default", "Replicant", 7200, "100.0"))
+    assert (d["kind"], d["cause"], d["reason"], d["gamerules"], d["frames"], d["uptime"]) == ("disconnect", "30010", "Nub destroyed", "SC_Default", 7200, 100.0)
+    assert parse_line(_disc("SC_Default", "GameClient", 7200, "100.0")) is None                   # the duplicate line of the same connection
+    assert parse_line("<2026-12-03T02:38:23.050Z> [Trace] something else entirely") is None       # other Trace lines are still ignored
+
+
+def test_server_state_follows_join_disconnect_and_menu():
+    tr = _feed(SRV_HEADER)
+    v = tr.snapshot()["server"]
+    assert (v["build"], v["environment"], v["env_session"], v["connected"], v["shard"]) == ("13220821", "PUB", "pub-sc-alpha-4100-13165946", False, None)
+    _feed([_disc("SC_Frontend", "Replicant", 1938, "27.333269"), JOIN, SHARD], tr)
+    v = tr.snapshot()["server"]
+    assert v["connected"] and v["address"] == "203.0.113.7" and v["port"] == 64333 and v["joined_at"] > 0
+    assert (v["region_code"], v["zone"], v["number"], v["region_name"]) == ("euw1", "b", 440, "Europe West")
+    assert v["disconnects"][0]["avg_fps"] == 70.9 and v["disconnects"][0]["gamerules"] == "SC_Frontend"        # 1938 frames in 27.3 s
+    _feed([_disc("SC_Default", "Replicant", 90000, "1000.0", "03:39:05.000")], tr)                           # leaving the server
+    v = tr.snapshot()["server"]
+    assert v["connected"] is False and v["disconnects"][-1]["avg_fps"] == 90.0 and v["shard"] == "pub_euw1b_13165946_440"
+    _feed([JOIN], tr)
+    assert tr.snapshot()["server"]["connected"] is True
+    tr.handle({"kind": "menu", "t": 1.0})                                                                     # back to the menu: not on a server
+    assert tr.snapshot()["server"]["connected"] is False
+
+
+def test_server_state_survives_log_started_but_not_a_new_log():
+    tr = _feed(SRV_HEADER[:1] + [JOIN, SHARD])                                                                # build line, then the join
+    tr.handle({"kind": "log_started", "t": 5.0})                                                              # the build line arrives just before this
+    v = tr.snapshot()["server"]
+    assert v["build"] == "13220821" and v["shard"] is None and v["connected"] is False                       # build kept, connection forgotten
+    tr = _feed(SRV_HEADER + [JOIN, SHARD])
+    tr.handle({"kind": "log_reset", "t": None})
+    v = tr.snapshot()["server"]
+    assert v["build"] is None and v["shard"] is None and v["disconnects"] == [] and v["region_name"] is None
+    assert GameTracker().snapshot()["server"]["connected"] is False                                           # a fresh tracker is quiet
+
+
+def test_disconnect_history_is_bounded_and_odd_values_are_safe():
+    tr = GameTracker()
+    for i in range(gamelog.MAX_DISCONNECTS + 4):
+        _feed([_disc("SC_Default", "Replicant", 10 * (i + 1), "10.0", "03:%02d:00.000" % i)], tr)
+    assert len(tr.snapshot()["server"]["disconnects"]) == gamelog.MAX_DISCONNECTS
+    ev = parse_line('<2026-12-03T02:39:05.725Z> [Notice] <Channel Disconnected> hostType="Replicant" [Team_Network]')
+    tr.handle(ev)                                                                                             # no frame/uptime: no crash, no fps
+    assert tr.snapshot()["server"]["disconnects"][-1]["avg_fps"] is None
+    short = parse_line(_disc("SC_Default", "Replicant", 5, "0.4"))
+    tr.handle(short)
+    assert tr.snapshot()["server"]["disconnects"][-1]["avg_fps"] is None                                      # under a second: not a meaningful average
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

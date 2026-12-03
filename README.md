@@ -35,7 +35,10 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   countermeasures, power, flight computer, weapons.
 - **On foot:** oxygen, food, water, body temperature, atmosphere, outside temperature, pressure,
   gravity, radiation, zone, status, activity.
-- **Missions:** active contracts with every objective, finished contracts, this session's counts.
+- **Missions:** active contracts with every objective, finished contracts, this session's counts, and a **Server** card:
+  region (a guess from the shard code), shard, game build, how long you have been connected, the server address (hidden until
+  you click it), the last disconnect, and the average client fps of past connections. A small chip with the region and shard
+  number is always in the status strip, and the HUD drawer shows the same two lines. All of it comes from `Game.log`.
 - **Debug:** the raw stream, with pins.
 - Always visible: a left rail (ship or "no vehicle", health, heart rate, vitals, loadout), a contracts
   rail, and a status strip (overall state, ship status lights, zone, session, clock).
@@ -160,7 +163,8 @@ lines the parser did not recognise (the early warning after a patch).
 ## Known limits
 
 - The HUD cannot show over exclusive fullscreen, and only over the game's window, not over other programs' fullscreen.
-- Not sent by the game on LIVE: weapon fire/ammo/heat, quantum fuel, hull and shield levels, location.
+- Not sent by the game on LIVE: weapon fire/ammo/heat, quantum fuel, hull and shield levels, location, and **server fps, server or
+  shard population, ping and live player fps** (the game does not write them anywhere we can read).
 - The COOL light reads "off" even with coolers powered; its meaning is unknown (cooler power is in the
   Power indicators).
 - The zone comes from HUD notices and is unknown until the first one appears after a restart.

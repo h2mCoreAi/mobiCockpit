@@ -494,7 +494,7 @@ class Hud:
                         self.drawer_open, self._leave = False, None
             step = dt / DRAWER_SECONDS
             self.openness = min(1.0, self.openness + step) if self.drawer_open else max(0.0, self.openness - step)
-            dimg, _ = hud.render_drawer(snap, cfg, k, self.openness, over_drawer, self.fade)
+            dimg, _ = hud.render_drawer(snap, cfg, k, self.openness, over_drawer, self.fade, time.time())
             dx, dy = drawer_position(cfg, mon, dimg.size)
             self.drawer.present(dimg, dx, dy)
         else:

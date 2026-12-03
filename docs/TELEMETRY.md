@@ -89,3 +89,10 @@ power pip counts. Don't build features that need them.
   yes; MISL major was never seen live, only forced in tests).
 - Whether the manufacturer field (`3.2.3`) is ever filled (it was empty on all ships seen).
 - Quantum fuel/hull/shield levels may appear on later patches or the PTU.
+
+## What the telemetry does not contain (checked 2026-12-03)
+
+No server name, shard, region, server or client fps, ping, packet loss or population. The schema (176 fields in
+`sc.game.telemetry.v1`) has only `vehicle`, `weapons`, `events`, `actor`, `force_feedback` and `turret`, and one RPC
+(`TelemetryStream`). The ~17 frames per second are the stream rate, not the game's frame rate. Server and connection facts come from
+`Game.log`, see `docs/GAMELOG.md` "Server and connection".

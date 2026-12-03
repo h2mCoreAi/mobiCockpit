@@ -242,6 +242,31 @@ def contracts(snap):
     return out
 
 
+def fmt_dur(seconds):
+    """'under 2 min', '17 min', '1 h 12 min'."""
+    if not isinstance(seconds, (int, float)) or seconds != seconds or seconds < 0:
+        return "--"
+    if seconds < 90:
+        return "under 2 min"
+    if seconds < 3600:
+        return "%d min" % round(seconds / 60)
+    return "%d h %d min" % (seconds // 3600, round(seconds % 3600 / 60) % 60)
+
+
+def server_lines(snap, now=None):
+    """The two lines the drawer shows about the server (from Game.log), or None when not on a server:
+    ('Europe West (EUW1B)  -  shard 440', 'connected 12 min'). The region name is a guess from the shard code."""
+    import time as _t
+    sv = (snap.get("game") or {}).get("server") or {}
+    if not sv.get("connected") or not sv.get("shard"):
+        return None
+    code = ((sv.get("region_code") or "") + (sv.get("zone") or "")).upper()
+    where = ("%s (%s)" % (sv["region_name"], code) if sv.get("region_name") and code else code or "server")
+    num = sv.get("number")
+    up = (now if now is not None else _t.time()) - sv["joined_at"] if sv.get("joined_at") else None
+    return where + ("  -  shard %s" % num if num else ""), ("connected " + fmt_dur(up)) if up is not None else "connected"
+
+
 def fmt_alt(v):
     if v is None:
         return "--", "m"
@@ -459,22 +484,23 @@ def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
 HANDLE_W, HANDLE_H, DRAWER_W = 28, 132, 352
 
 
-def drawer_content_size(items, k):
+def drawer_content_size(items, k, extra=0):
     lines = 0
     for c in items[:6]:
         lines += 2 + min(len(c["open"]), 3) + 1
-    h = 44 + (lines * 15 + 12 * min(len(items), 6) if items else 34) + (16 if len(items) > 6 else 0)
+    h = 44 + (lines * 15 + 12 * min(len(items), 6) if items else 34) + (16 if len(items) > 6 else 0) + extra
     return int(DRAWER_W * k), int(min(max(h, HANDLE_H), 520) * k)
 
 
-def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0):
+def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     """The contracts drawer. Returns (image, handle_width): the image already holds the handle on the screen-edge side and
     is cropped to the current openness (0 = handle only, 1 = fully out)."""
     items = contracts(snap)
     edge = cfg.get("drawer_edge", "right")
     u = lambda v: int(round(v * k))                                      # noqa: E731
     hw, cw_full = u(HANDLE_W), int(DRAWER_W * k)
-    chw, ch = drawer_content_size(items, k)
+    srv = server_lines(snap, now)
+    chw, ch = drawer_content_size(items, k, 46 if srv else 0)
     H = max(u(HANDLE_H), ch)
     W = hw + chw
 
@@ -516,6 +542,12 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0):
             y += u(12)
         if len(items) > 6:
             _text(ld, (cx + u(PAD), y + u(4)), "+%d more in the dashboard" % (len(items) - 6), "ui", u(10), DIM)
+            y += u(16)
+        if srv:
+            y += u(10)
+            _text(ld, (cx + u(PAD), y + u(4)), "SERVER", "ui", u(10), DIM)
+            _text(vd, (cx + u(PAD), y + u(20)), srv[0], "ui", u(12), WHITE)
+            _text(ld, (cx + u(PAD), y + u(35)), srv[1], "ui", u(11), DIM)
     full = cv.compose(cfg.get("layers", {}), 1.0 if hover else fade)
     cur_w = hw + int((W - hw) * max(0.0, min(1.0, openness)))
     box = (W - cur_w, 0, W, H) if edge == "right" else (0, 0, cur_w, H)

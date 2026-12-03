@@ -531,6 +531,7 @@
   <span class="sp"></span>
   <span id="ctx" class="hide-s"></span>
   <span id="zonechips" class="hide-s"></span>
+  <span id="srvchip" class="hide-s" title="Server shard from Game.log. The region name is a guess from the code."></span>
   <span class="sep hide-s">|</span>
   <span id="sess" class="hide-s"></span>
   <span class="sep">|</span>
@@ -1562,6 +1563,31 @@ function updateFlightTab() {
 const VM = $("v-missions");
 const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mLog = mkCard(VM, "mlog", "Activity"), mDone = mkCard(VM, "done", "Finished");
 mLog.body.classList.add("logsink");
+// ---- server card (Missions tab) and status-strip chip: everything comes from Game.log; the game does not send server fps, population or ping
+const mSrv = mkCard(VM, "server", "Server", "c-server");
+const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["fps", "Client fps (past connections)"]]
+  .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
+const srvNote = el("div", "empty", "The game does not report server fps, player counts or ping. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
+let showIp = lget("ip", false);
+srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
+srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
+let lastGame = null;
+const fmtDur = s => s < 90 ? "under 2 min" : s < 3600 ? Math.round(s / 60) + " min" : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min";
+const setT = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+function srvShort(sv) { return sv && sv.region_code ? (sv.region_code + (sv.zone || "")).toUpperCase() + " " + sv.number : ""; }
+function updateServer(g) {
+  lastGame = g; const sv = (g && g.server) || {};
+  setT(srvKV.region, sv.region_code ? (sv.region_name ? sv.region_name + " (" : "(") + (sv.region_code + (sv.zone || "")).toUpperCase() + ")" : "--");
+  setT(srvKV.shard, sv.shard ? sv.shard + (sv.number ? "  (#" + sv.number + ")" : "") : "--");
+  setT(srvKV.build, sv.build ? sv.build + (sv.environment ? "  " + sv.environment : "") : "--");
+  setT(srvKV.up, sv.connected && sv.joined_at ? fmtDur(Date.now() / 1000 - sv.joined_at) : sv.shard ? "Not connected" : "--");
+  setT(srvKV.addr, sv.address ? (showIp ? sv.address + ":" + sv.port : "hidden (click to show)") : "--");
+  const d = (sv.disconnects || []).filter(x => x.gamerules !== "SC_Frontend"), last = d[d.length - 1];
+  setT(srvKV.last, last ? (last.reason || "disconnected") + (last.cause ? " (" + last.cause + ")" : "") + ", " + ago(last.t) : "--");
+  const fps = (sv.disconnects || []).filter(x => x.avg_fps).map(x => Math.round(x.avg_fps) + (x.gamerules === "SC_Frontend" ? " (menu)" : ""));
+  setT(srvKV.fps, fps.length ? fps.join(", ") : "--");
+  setT(mSrv.r, sv.shard ? srvShort(sv) : "");
+}
 const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min ago"; };
 function contractCard(m, i, full) {
   const c = el("div", "ct"), k = el("div", "ct-k", String(i + 1).padStart(2, "0") + (m.rep ? "  ·  " + m.rep : ""));
@@ -1614,10 +1640,11 @@ function updateBottom(s) {
   const zbox = $("zonechips"), zk = zc.join("|");
   if (zbox.dataset.k !== zk) { zbox.dataset.k = zk; zbox.textContent = ""; for (const t of zc) zbox.append(el("span", "", t)); }
   $("sess").textContent = g.session === "game" ? "In game" : g.session === "menu" ? "In menu" : "";
+  const sv = g.server || {}, chip = sv.connected ? srvShort(sv) : ""; setT($("srvchip"), chip); $("srvchip").style.display = chip ? "" : "none";
 }
 function updateDash(s) {
   if (!document.body.classList.contains("tabbed")) return;
-  updateRail(s.game); updateContracts(s.game);
+  updateRail(s.game); updateContracts(s.game); updateServer(s.game);
   if (curTab === "foot") updateFootTab(s.game);
   if (curTab === "flight") updateFlightTab();
 }
