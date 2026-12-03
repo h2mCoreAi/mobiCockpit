@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**First: the shard history is uncommitted and not in the owner's exe (see "Shard history" below): after "Commit", rebuild with the exe closed and have the owner try a real drop. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
+**First: have the owner try the shard history on a real drop (it is committed and in the rebuilt `dist\`; see "Shard history" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -25,7 +25,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, release commit for `v0.1.1` on `main`, pushed and tagged `v0.1.1` (release with `mobiCockpit-0.1.1-win64.zip`).
+- **Date / HEAD:** 2026-12-03, `main` after the shard history commit `a9b16c8`, pushed. Release `v0.1.1` is tagged (`3922ecf`); the shard history is unreleased.
 - **Working tree:** clean after the commit (telemetry port list, one-row header, tray-log DPI report, drawer overlap fix). Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (27), `test_settings.py` (22),
@@ -37,7 +37,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
-## Shard history and last-drop check (2026-12-03, uncommitted until the owner says "Commit")
+## Shard history and last-drop check (2026-12-03, commit `a9b16c8`)
 
 Owner need: after a game drop the ship is gone unless you log back onto the same server. Built: `cockpit/shards.py` (`shards.json` in the
 settings folder: one record per server connection, how it ended normal/dropped/lost, last ship piloted, last area; no address; 300 kept;
@@ -47,8 +47,7 @@ Claim; unofficial, from web research, labelled), an amber status chip, and a dra
 `docs/GAMELOG.md` "Dropped connections". Verified: 100 tests (5 new in `test_gamelog.py`, 1 in `test_hud.py`); a real backfill of the owner's
 logs (800 connections in 24 s, 300 kept; 214 normal, 69 lost, 17 dropped), read-only; the card, verdict, hint, list and chip in the browser
 pane against a synthetic log on port 8751 (stopped). Not verified: over the real game after a real drop, the HUD drawer line on screen, a
-mid-session server hop, whether the "lost" kind matches the owner's experience. The exe in `dist\` does not have it yet (rebuild with the
-owner's exe closed). The shard-lock rules (how the game picks your server) could not be read; nothing claims the app can put you back.
+mid-session server hop, whether the "lost" kind matches the owner's experience. `dist\mobiCockpit` was rebuilt from it (51.3 MB); not launched yet. The shard-lock rules (how the game picks your server) could not be read; nothing claims the app can put you back.
 
 ## Server information (commit `877ad14`)
 
