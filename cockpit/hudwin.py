@@ -1,0 +1,405 @@
+"""The HUD's windows: layered, always-on-top, never-activating Win32 windows with per-pixel alpha, driven by one thread.
+
+Two windows (several small overlays beat one big transparent one):
+  main     the context panel (flight / on foot) with the alert strip; click-through while locked, draggable in edit mode
+  drawer   the contracts drawer at a screen edge: a slim tab that expands on click; the only clickable part when locked
+
+Neither window takes focus (WS_EX_NOACTIVATE, MA_NOACTIVATE), so the game keeps keyboard and mouse. The thread only reads
+this app's own state and the cursor position; it sends no input and touches no other process. Windows only.
+"""
+import sys
+import threading
+import time
+
+from PIL import Image, ImageChops
+
+from . import hud
+
+FPS = 15
+DRAWER_SECONDS = 0.18
+
+WS_POPUP = 0x80000000
+EX_LAYERED, EX_TRANSPARENT, EX_TOPMOST, EX_TOOLWINDOW, EX_NOACTIVATE = 0x80000, 0x20, 0x8, 0x80, 0x8000000
+WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE = 0x84, 0x21, 0x202, 0x232
+HTCLIENT, HTCAPTION, MA_NOACTIVATE = 1, 2, 3
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
+HWND_TOPMOST = -1
+
+_windows = {}                                  # hwnd -> Overlay (the window procedure finds its object here)
+_api = {}
+
+
+def _load():
+    """ctypes setup, once, on first use."""
+    if _api:
+        return _api
+    import ctypes
+    from ctypes import wintypes as w
+    # private DLL handles: setting argtypes on the shared ctypes.windll objects would change calls made by other code
+    # in this process (pywebview's own user32 calls broke that way)
+    u, g, k = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32"), ctypes.WinDLL("kernel32")
+    LRESULT = ctypes.c_ssize_t
+    WNDPROC = ctypes.WINFUNCTYPE(LRESULT, w.HWND, ctypes.c_uint, w.WPARAM, w.LPARAM)
+
+    class WNDCLASS(ctypes.Structure):
+        _fields_ = [("style", ctypes.c_uint), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int), ("cbWndExtra", ctypes.c_int),
+                    ("hInstance", w.HINSTANCE), ("hIcon", w.HICON), ("hCursor", w.HANDLE), ("hbrBackground", w.HBRUSH),
+                    ("lpszMenuName", w.LPCWSTR), ("lpszClassName", w.LPCWSTR)]
+
+    class BLEND(ctypes.Structure):
+        _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte), ("fmt", ctypes.c_ubyte)]
+
+    class BMIH(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_uint32), ("w", ctypes.c_int32), ("h", ctypes.c_int32), ("planes", ctypes.c_uint16),
+                    ("bpp", ctypes.c_uint16), ("comp", ctypes.c_uint32), ("img", ctypes.c_uint32), ("xppm", ctypes.c_int32),
+                    ("yppm", ctypes.c_int32), ("used", ctypes.c_uint32), ("imp", ctypes.c_uint32)]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("size", w.DWORD), ("monitor", w.RECT), ("work", w.RECT), ("flags", w.DWORD)]
+
+    u.DefWindowProcW.argtypes = [w.HWND, ctypes.c_uint, w.WPARAM, w.LPARAM]
+    u.DefWindowProcW.restype = LRESULT
+    u.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                  w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID]
+    u.CreateWindowExW.restype = w.HWND
+    u.UpdateLayeredWindow.argtypes = [w.HWND, w.HDC, ctypes.POINTER(w.POINT), ctypes.POINTER(w.SIZE), w.HDC,
+                                      ctypes.POINTER(w.POINT), w.COLORREF, ctypes.POINTER(BLEND), w.DWORD]
+    u.GetDC.argtypes, u.GetDC.restype = [w.HWND], w.HDC
+    u.ReleaseDC.argtypes = [w.HWND, w.HDC]
+    u.GetWindowLongPtrW.restype, u.GetWindowLongPtrW.argtypes = ctypes.c_ssize_t, [w.HWND, ctypes.c_int]
+    u.SetWindowLongPtrW.restype, u.SetWindowLongPtrW.argtypes = ctypes.c_ssize_t, [w.HWND, ctypes.c_int, ctypes.c_ssize_t]
+    u.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+    u.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
+    u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    u.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
+    u.GetForegroundWindow.restype = w.HWND
+    u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+    u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+    u.GetDpiForSystem.restype = ctypes.c_uint
+    g.CreateCompatibleDC.argtypes, g.CreateCompatibleDC.restype = [w.HDC], w.HDC
+    g.CreateDIBSection.argtypes = [w.HDC, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p), w.HANDLE, w.DWORD]
+    g.CreateDIBSection.restype = w.HBITMAP
+    g.SelectObject.argtypes, g.SelectObject.restype = [w.HDC, w.HGDIOBJ], w.HGDIOBJ
+    g.DeleteObject.argtypes = [w.HGDIOBJ]
+    g.DeleteDC.argtypes = [w.HDC]
+    _api.update(ctypes=ctypes, w=w, u=u, g=g, k=k, WNDPROC=WNDPROC, WNDCLASS=WNDCLASS, BLEND=BLEND, BMIH=BMIH,
+                MONITORINFO=MONITORINFO, MONITORENUMPROC=ctypes.WINFUNCTYPE(ctypes.c_int, w.HANDLE, w.HDC, ctypes.POINTER(w.RECT), w.LPARAM))
+    return _api
+
+
+def _wndproc(hwnd, msg, wp, lp):
+    o = _windows.get(hwnd)
+    if o is not None:
+        if msg == WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE                           # a click never takes focus from the game
+        if msg == WM_NCHITTEST and o.drag:
+            return HTCAPTION                               # edit mode: the whole window drags
+        if msg == WM_LBUTTONUP and o.on_click:
+            o.on_click()
+            return 0
+        if msg == WM_EXITSIZEMOVE and o.on_moved:
+            o.on_moved()
+            return 0
+    return _api["u"].DefWindowProcW(hwnd, msg, wp, lp)
+
+
+_proc = None
+_class = "mobiCockpitHud"
+
+
+def _register():
+    global _proc
+    a = _load()
+    if _proc is None:
+        _proc = a["WNDPROC"](_wndproc)
+        cls = a["WNDCLASS"]()
+        cls.lpfnWndProc, cls.hInstance, cls.lpszClassName = _proc, a["k"].GetModuleHandleW(None), _class
+        a["u"].RegisterClassW(a["ctypes"].byref(cls))
+    return a
+
+
+class Overlay:
+    """One layered window showing an RGBA image with per-pixel alpha."""
+
+    def __init__(self, on_click=None, on_moved=None):
+        self.on_click, self.on_moved, self.drag = on_click, on_moved, False
+        self.hwnd, self.pos, self.size, self.shown = None, (0, 0), (0, 0), False
+        self._mem = self._bmp = self._bits = None
+
+    def create(self):
+        a = _register()
+        c = a["ctypes"]
+        ex = EX_LAYERED | EX_TOPMOST | EX_TOOLWINDOW | EX_NOACTIVATE
+        self.hwnd = a["u"].CreateWindowExW(ex, _class, "mobiCockpit HUD", WS_POPUP, 0, 0, 10, 10, None, None,
+                                           a["k"].GetModuleHandleW(None), None)
+        if not self.hwnd:
+            raise OSError("could not create the HUD window")
+        _windows[self.hwnd] = self
+        self._screen = a["u"].GetDC(None)
+        self._mem = a["g"].CreateCompatibleDC(self._screen)
+        return self
+
+    def _surface(self, w, h):
+        a = _load()
+        c = a["ctypes"]
+        if self._bmp is not None and self.size == (w, h):
+            return
+        if self._bmp is not None:
+            a["g"].SelectObject(self._mem, self._old)
+            a["g"].DeleteObject(self._bmp)
+        bmi = a["BMIH"](c.sizeof(a["BMIH"]), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+        bits = c.c_void_p()
+        self._bmp = a["g"].CreateDIBSection(self._screen, c.byref(bmi), 0, c.byref(bits), None, 0)
+        self._old = a["g"].SelectObject(self._mem, self._bmp)
+        self._bits, self.size = bits, (w, h)
+
+    def present(self, img, x=None, y=None, alpha=255):
+        """Show `img` (straight-alpha RGBA). x/y None keeps the window where it is (while the user drags it)."""
+        a = _load()
+        c, w = a["ctypes"], a["w"]
+        iw, ih = img.size
+        self._surface(iw, ih)
+        r, g, b, al = img.split()
+        pm = Image.merge("RGBA", (ImageChops.multiply(b, al), ImageChops.multiply(g, al), ImageChops.multiply(r, al), al))
+        c.memmove(self._bits, pm.tobytes(), iw * ih * 4)
+        if x is not None:
+            self.pos = (int(x), int(y))
+        dst = w.POINT(*self.pos) if x is not None else None
+        a["u"].UpdateLayeredWindow(self.hwnd, self._screen, c.byref(dst) if dst else None, c.byref(w.SIZE(iw, ih)), self._mem,
+                                   c.byref(w.POINT(0, 0)), 0, c.byref(a["BLEND"](0, 0, alpha, 1)), 2)
+        if not self.shown:
+            a["u"].ShowWindow(self.hwnd, 4)               # SW_SHOWNOACTIVATE
+            self.shown = True
+
+    def hide(self):
+        if self.shown and self.hwnd:
+            _load()["u"].ShowWindow(self.hwnd, 0)
+            self.shown = False
+
+    def click_through(self, on):
+        a = _load()
+        u = a["u"]
+        ex = u.GetWindowLongPtrW(self.hwnd, -20)
+        want = (ex | EX_TRANSPARENT) if on else (ex & ~EX_TRANSPARENT)
+        if want != ex:
+            u.SetWindowLongPtrW(self.hwnd, -20, want)
+
+    def is_click_through(self):
+        return bool(_load()["u"].GetWindowLongPtrW(self.hwnd, -20) & EX_TRANSPARENT)
+
+    def rect(self):
+        a = _load()
+        r = a["w"].RECT()
+        a["u"].GetWindowRect(self.hwnd, a["ctypes"].byref(r))
+        return r.left, r.top, r.right, r.bottom
+
+    def destroy(self):
+        a = _load()
+        if self.hwnd:
+            _windows.pop(self.hwnd, None)
+            a["u"].DestroyWindow(self.hwnd)
+            self.hwnd = None
+        if self._bmp is not None:
+            a["g"].SelectObject(self._mem, self._old)
+            a["g"].DeleteObject(self._bmp)
+            self._bmp = None
+        if self._mem:
+            a["g"].DeleteDC(self._mem)
+            self._mem = None
+        if getattr(self, "_screen", None):
+            a["u"].ReleaseDC(None, self._screen)
+            self._screen = None
+
+
+def monitors():
+    """[(left, top, right, bottom)] of every monitor, primary first, in physical pixels (call from a DPI-aware thread)."""
+    a = _load()
+    c, w = a["ctypes"], a["w"]
+    out = []
+
+    def cb(hmon, hdc, rect, data):
+        mi = a["MONITORINFO"]()
+        mi.size = c.sizeof(mi)
+        if a["u"].GetMonitorInfoW(hmon, c.byref(mi)):
+            m = mi.monitor
+            out.append((bool(mi.flags & 1), (m.left, m.top, m.right, m.bottom)))
+        return 1
+    fn = a["MONITORENUMPROC"](cb)
+    a["u"].EnumDisplayMonitors(None, None, fn, 0)
+    out.sort(key=lambda t: (not t[0], t[1][0], t[1][1]))
+    return [r for _, r in out] or [(0, 0, 1920, 1080)]
+
+
+def foreground_title():
+    a = _load()
+    buf = a["ctypes"].create_unicode_buffer(256)
+    a["u"].GetWindowTextW(a["u"].GetForegroundWindow(), buf, 256)
+    return buf.value
+
+
+def cursor():
+    a = _load()
+    p = a["w"].POINT()
+    a["u"].GetCursorPos(a["ctypes"].byref(p))
+    return p.x, p.y
+
+
+def inside(pt, rect):
+    return rect[0] <= pt[0] < rect[2] and rect[1] <= pt[1] < rect[3]
+
+
+def placement(cfg, mon, size, k):
+    """Screen position of the main panel: saved offset from its monitor, else top centre; kept on its monitor."""
+    ml, mt, mr, mb = mon
+    w, h = size
+    if cfg.get("x") is None:
+        x, y = ml + (mr - ml - w) // 2, mt + int(8 * k)
+    else:
+        x, y = ml + cfg["x"], mt + cfg["y"]
+    return max(ml - w + 40, min(x, mr - 40)), max(mt - 10, min(y, mb - 40))
+
+
+def drawer_position(cfg, mon, size):
+    ml, mt, mr, mb = mon
+    w, h = size
+    y = mt + int(cfg.get("drawer_y", 0.3) * (mb - mt))
+    return (mr - w) if cfg.get("drawer_edge") == "right" else ml, max(mt, min(y, mb - h))
+
+
+class Hud:
+    """Owns the two windows and the 15 fps loop. Everything it needs comes through callables so the app stays in charge of
+    configuration and state:
+        get_snapshot()   latest State.snapshot()         get_cfg()  live HUD settings (hud.clean_config)
+        get_labels()     schema labels (enum names)      set_cfg(d) persist a change (position)"""
+
+    def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}):
+        self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
+        self._stop = threading.Event()
+        self._thread = None
+        self.main = self.drawer = None
+        self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
+        self._leave = None                              # when the pointer left the open drawer
+        self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None}
+        self._cmd = []
+
+    # ---- control (any thread)
+    def start(self):
+        if sys.platform != "win32" or self._thread:
+            return
+        self._thread = threading.Thread(target=self._run, daemon=True, name="hud")
+        self._thread.start()
+
+    def stop(self, wait=2.0):
+        self._stop.set()
+        if self._thread:
+            self._thread.join(wait)
+        self._thread = None
+
+    def toggle_drawer(self, to=None):
+        self._cmd.append(("drawer", to))
+
+    # ---- thread
+    def _run(self):
+        try:
+            a = _load()
+            a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
+            self.main = Overlay(on_moved=self._moved).create()
+            self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
+            self.info["running"] = True
+            msg, last = a["w"].MSG(), time.monotonic()
+            while not self._stop.is_set():
+                now = time.monotonic()
+                try:
+                    while a["u"].PeekMessageW(a["ctypes"].byref(msg), None, 0, 0, 1):
+                        a["u"].TranslateMessage(a["ctypes"].byref(msg))
+                        a["u"].DispatchMessageW(a["ctypes"].byref(msg))
+                    self._frame(now, now - last)
+                    self.info["error"] = None
+                except Exception as e:                      # one bad frame must not end the HUD
+                    self.info["error"] = "%s: %s" % (type(e).__name__, e)
+                last = now
+                self._stop.wait(max(0.0, 1.0 / FPS - (time.monotonic() - now)))
+        except Exception as e:
+            self.info["error"] = "%s: %s" % (type(e).__name__, e)
+        finally:
+            self.info["running"] = False
+            for o in (self.main, self.drawer):
+                try:
+                    o and o.destroy()
+                except Exception:
+                    pass
+
+    def _moved(self):
+        """The user dropped the HUD somewhere: remember it as an offset from its monitor."""
+        cfg = self.get_cfg()
+        mons = monitors()
+        r = self.main.rect()
+        cx, cy = (r[0] + r[2]) // 2, (r[1] + r[3]) // 2
+        idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), min(cfg["monitor"], len(mons) - 1))
+        self.set_cfg({"monitor": idx, "x": r[0] - mons[idx][0], "y": r[1] - mons[idx][1]})
+
+    def _visible(self, cfg):
+        if not cfg["enabled"]:
+            return False
+        if cfg["game_only"]:
+            t = foreground_title()
+            return t.startswith("Star Citizen") or t.startswith("mobiCockpit")
+        return True
+
+    def _frame(self, now, dt):
+        cfg = self.get_cfg()
+        for kind, arg in self._cmd[:]:
+            self._cmd.remove((kind, arg))
+            if kind == "drawer":
+                self.drawer_open = (not self.drawer_open) if arg is None else bool(arg)
+                self._leave = None
+        if not self._visible(cfg):
+            self.main.hide()
+            self.drawer.hide()
+            self.info["visible"] = False
+            return
+        a = _load()
+        mons = monitors()
+        mon = mons[min(cfg["monitor"], len(mons) - 1)]
+        k = max(0.5, a["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
+        snap = self.get_snapshot()
+        pt = cursor()
+        al = hud.alerts(snap)
+        ctx = hud.context(snap, cfg)
+
+        # main panel
+        img = hud.render_main(snap, cfg, k, now, self.fade, self.get_labels())
+        self.main.drag = cfg["edit"]
+        self.main.click_through(cfg["locked"] and not cfg["edit"])
+        over_main = inside(pt, self.main.rect()) if self.main.shown else False
+        if cfg["edit"] and self.main.shown:
+            self.main.present(img)                          # the system is moving it: do not fight the position
+        else:
+            x, y = placement(cfg, mon, img.size, k)
+            self.main.present(img, x, y)
+
+        # drawer
+        over_drawer = False
+        if cfg["drawer"]:
+            over_drawer = self.drawer.shown and inside(pt, self.drawer.rect())
+            if self.drawer_open:
+                if over_drawer:
+                    self._leave = None
+                elif cfg["close_after"]:
+                    self._leave = self._leave or now
+                    if now - self._leave > cfg["close_after"]:
+                        self.drawer_open, self._leave = False, None
+            step = dt / DRAWER_SECONDS
+            self.openness = min(1.0, self.openness + step) if self.drawer_open else max(0.0, self.openness - step)
+            dimg, _ = hud.render_drawer(snap, cfg, k, self.openness, over_drawer, self.fade)
+            dx, dy = drawer_position(cfg, mon, dimg.size)
+            self.drawer.present(dimg, dx, dy)
+        else:
+            self.drawer.hide()
+            self.drawer_open = False
+
+        # calm fade: everything eases to the idle level unless something needs you or the pointer is here
+        calm = not al and not over_main and not over_drawer and not cfg["edit"] and not self.drawer_open
+        target = cfg["idle"] if calm else 1.0
+        self.fade += (target - self.fade) * 0.18
+        self.info.update(visible=True, context=ctx, monitors=len(mons), drawer_open=self.drawer_open, fade=round(self.fade, 2))

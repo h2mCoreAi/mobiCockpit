@@ -3,13 +3,14 @@ import json
 import pathlib
 import socket
 import sys
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import __version__
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions")       # tabs that can open in their own window (runner.POP_TABS)
+WINDOW_IDS = ("main",) + POP_TAB_IDS               # windows whose opacity / always-on-top the page may set
 try:
     _HOSTNAME = socket.gethostname().lower()
 except OSError:
@@ -112,6 +113,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/popout" and "popout" in hooks:
                 pass
+            elif self.path == "/api/window" and "window" in hooks:
+                pass
+            elif self.path == "/api/hud" and "hud" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
@@ -130,6 +135,21 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if not 0 < n <= 1024 * 1024:
                     raise ValueError("bad length")
                 changes = json.loads(self.rfile.read(n))
+                if self.path == "/api/hud":
+                    if not isinstance(changes, dict):
+                        raise ValueError("expected a JSON object of HUD settings")
+                    return self._send(200, "application/json", json.dumps(hooks["hud"](changes)).encode())
+                if self.path == "/api/window":
+                    wid = changes.get("win") if isinstance(changes, dict) else None
+                    if wid not in WINDOW_IDS:
+                        raise ValueError("expected {\"win\": \"main\" | \"flight\" | \"foot\" | \"missions\"}")
+                    want = {k: changes[k] for k in ("opacity", "top") if k in changes}
+                    if "opacity" in want and (isinstance(want["opacity"], bool) or not isinstance(want["opacity"], (int, float))):
+                        raise ValueError("opacity must be a number from 0.3 to 1")
+                    if "top" in want and not isinstance(want["top"], bool):
+                        raise ValueError("top must be true or false")
+                    got = hooks["window"](wid, want)
+                    return self._send(200, "application/json", json.dumps(got if got is not None else {"ok": False}).encode())
                 if self.path == "/api/popout":
                     tab = changes.get("tab") if isinstance(changes, dict) else None
                     if tab not in POP_TAB_IDS:
@@ -151,12 +171,19 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
         def do_GET(self):
             if self._refuse_public():
                 return
+            raw_path = self.path
             self.path = self.path.split("?", 1)[0]        # deep links such as /?tab=flight&bare=1 serve the same page
             if self.path == "/api/settings" and settings is not None:
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
+            elif self.path == "/api/hud" and "hud" in hooks and is_loopback(self.client_address[0]):
+                self._send(200, "application/json", json.dumps(hooks["hud"](None)).encode())
+            elif self.path == "/api/window" and "window" in hooks and is_loopback(self.client_address[0]):
+                wid = parse_qs(urlparse(raw_path).query).get("win", [""])[0]
+                got = hooks["window"](wid, None) if wid in WINDOW_IDS else None
+                self._send(200 if got is not None else 404, "application/json", json.dumps(got or {}).encode())
             elif self.path == "/api/app":                    # what this page may offer (Settings dialog, pop-outs)
                 local = is_loopback(self.client_address[0])
-                info = {"version": __version__, "local": local, "popout": local and "popout" in hooks,
+                info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": local and "hud" in hooks,
                         "lan": None, "lan_urls": []}
                 try:
                     if "lan_on" in hooks:

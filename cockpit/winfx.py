@@ -1,0 +1,141 @@
+"""Small Windows window effects for the native host (all through ctypes; every function is a quiet no-op when the
+platform or the window does not support it, so the dashboard never depends on them).
+
+  style_titlebar   dark title bar in the dashboard's colours (Windows 10 2004+ dark mode, Windows 11 caption colours)
+  set_opacity      whole-window transparency, 0.3..1.0 (layered window)
+  set_click_through  mouse clicks pass through the window to whatever is behind it
+  hwnd_of          the native handle of a pywebview window
+"""
+import sys
+
+OPACITY_MIN = 0.3
+
+GWL_EXSTYLE = -20
+WS_EX_LAYERED, WS_EX_TRANSPARENT = 0x80000, 0x20
+LWA_ALPHA = 0x2
+# DwmSetWindowAttribute ids
+DWMWA_DARK_MODE, DWMWA_BORDER, DWMWA_CAPTION, DWMWA_TEXT = 20, 34, 35, 36
+# the dashboard header's colours, as COLORREF (0x00BBGGRR)
+CAPTION_RGB, TEXT_RGB, BORDER_RGB = (7, 17, 26), (143, 166, 182), (26, 43, 58)
+
+
+def clamp_opacity(v, default=1.0):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return default
+    if v != v:                                           # NaN
+        return default
+    return min(1.0, max(OPACITY_MIN, v))
+
+
+def _ref(rgb):
+    return rgb[0] | rgb[1] << 8 | rgb[2] << 16
+
+
+def hwnd_of(win):
+    """Native window handle of a pywebview window, or None (not shown yet, or not the WinForms backend)."""
+    try:
+        h = int(win.native.Handle.ToInt64())
+        return h or None
+    except Exception:
+        return None
+
+
+_dll = {}
+
+
+def _user32():
+    import ctypes
+    if "u" in _dll:
+        return _dll["u"]
+    u = _dll["u"] = ctypes.WinDLL("user32")        # private handle: argtypes here must not leak into other code
+    u.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+    u.GetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    u.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+    u.SetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+    u.SetLayeredWindowAttributes.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_ubyte, ctypes.c_uint]
+    u.GetLayeredWindowAttributes.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    return u
+
+
+def style_titlebar(hwnd):
+    """Dark title bar whose colour is the dashboard header's, so the window reads as one surface. Returns True when
+    the dark mode attribute was accepted (Windows 11 also takes the caption, text and border colours)."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        import ctypes
+        dwm = ctypes.WinDLL("dwmapi")
+        dwm.DwmSetWindowAttribute.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
+
+        def attr(i, v):
+            val = ctypes.c_uint(v)
+            return dwm.DwmSetWindowAttribute(hwnd, i, ctypes.byref(val), 4) == 0
+        ok = attr(DWMWA_DARK_MODE, 1)
+        attr(DWMWA_CAPTION, _ref(CAPTION_RGB))           # Windows 11 only: older builds return an error, which is fine
+        attr(DWMWA_TEXT, _ref(TEXT_RGB))
+        attr(DWMWA_BORDER, _ref(BORDER_RGB))
+        return ok
+    except Exception:
+        return False
+
+
+def set_opacity(hwnd, opacity):
+    """Whole-window transparency (the page and the title bar). 1.0 removes the layered style again."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        u = _user32()
+        a = clamp_opacity(opacity)
+        ex = u.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+        if a >= 0.999 and not ex & WS_EX_TRANSPARENT:
+            u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED)
+            return True
+        u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED)
+        return bool(u.SetLayeredWindowAttributes(hwnd, 0, round(a * 255), LWA_ALPHA))
+    except Exception:
+        return False
+
+
+def get_opacity(hwnd):
+    """The opacity set on the window (1.0 when it is not layered). For tests and self-checks."""
+    if sys.platform != "win32" or not hwnd:
+        return None
+    try:
+        import ctypes
+        u = _user32()
+        if not u.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED:
+            return 1.0
+        alpha = ctypes.c_ubyte()
+        if not u.GetLayeredWindowAttributes(hwnd, None, ctypes.byref(alpha), None):
+            return None
+        return round(alpha.value / 255, 2)
+    except Exception:
+        return None
+
+
+def is_click_through(hwnd):
+    if sys.platform != "win32" or not hwnd:
+        return None
+    try:
+        return bool(_user32().GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TRANSPARENT)
+    except Exception:
+        return None
+
+
+def set_click_through(hwnd, on, opacity=1.0):
+    """While on, mouse clicks fall through to the window behind (a layered, transparent window). The window must
+    stay layered, so a full-opacity ghost keeps alpha 255 instead of dropping the style."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        u = _user32()
+        ex = u.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+        if on:
+            u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED | WS_EX_TRANSPARENT)
+            return bool(u.SetLayeredWindowAttributes(hwnd, 0, round(clamp_opacity(opacity) * 255), LWA_ALPHA))
+        u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_TRANSPARENT)
+        return set_opacity(hwnd, opacity)
+    except Exception:
+        return False

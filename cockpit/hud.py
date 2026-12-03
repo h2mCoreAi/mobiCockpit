@@ -1,0 +1,461 @@
+"""The HUD, drawn by us: configuration, context logic and Pillow renderers. No Win32 in here (see hudwin.py), so all of
+it is testable without a display.
+
+Why it draws itself: an HTML (WebView2) window cannot be see-through per pixel (measured, docs/HUD.md section 5), and a
+single window-wide opacity fades text together with the background. Here every look element lives on one of four layers
+with its own opacity, plus an alert layer that is never faded:
+
+  panel   the dark backdrop       frame   outline and corner ticks
+  labels  small captions          values  numbers, bars, chips
+
+Everything is laid out in logical pixels and multiplied by `k` (display scale times the user's HUD size).
+"""
+import pathlib
+from functools import lru_cache
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+
+LAYERS = ("panel", "frame", "labels", "values")
+LAYER_TITLES = {"panel": "Backdrop", "frame": "Outline", "labels": "Labels", "values": "Values"}
+VALUES_FLOOR = 0.3                 # Values may be faded, but never to invisible
+SCALE_RANGE = (0.7, 1.8)
+IDLE_RANGE = (0.15, 1.0)
+CLOSE_AFTER_RANGE = (0, 60)
+MODES = ("auto", "flight", "foot")
+EDGES = ("right", "left")
+
+DEFAULTS = {
+    "enabled": False,
+    "mode": "auto",                                   # auto-switch on boarding, or pin Flight / On foot
+    "layers": {"panel": 0.6, "frame": 0.8, "labels": 0.85, "values": 1.0},
+    "idle": 1.0,                                      # opacity everything eases to while calm (1.0 = never fades)
+    "scale": 1.0,
+    "locked": True,                                   # click-through: the mouse goes to the game
+    "edit": False,                                    # runtime only (never saved): drag the HUD to move it
+    "monitor": 0,                                     # index into the monitor list
+    "x": None, "y": None,                             # main panel offset from its monitor's top-left (None = top centre)
+    "drawer": True,
+    "drawer_edge": "right",
+    "drawer_y": 0.30,                                 # fraction of the monitor height
+    "close_after": 8,                                 # seconds the drawer waits (pointer away) before closing; 0 = never
+    "game_only": False,                               # show only while Star Citizen (or mobiCockpit) is the front window
+}
+
+PANEL, ACCENT, WHITE, DIM = (4, 8, 13), (110, 200, 255), (228, 233, 245), (129, 148, 166)
+GREEN, YELLOW, AMBER, RED = (53, 232, 160), (230, 214, 74), (255, 180, 67), (255, 92, 92)
+ALERT_H, PAD = 30, 16                                 # logical px: reserved alert strip above the panel, inner padding
+
+ASSETS = pathlib.Path(__file__).with_name("assets") / "fonts"
+
+
+# ------------------------------------------------------------------ configuration
+def _num(v, lo, hi, default):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
+        return default
+    return min(hi, max(lo, float(v)))
+
+
+def clean_config(raw):
+    """Saved or posted HUD settings made safe: unknown keys dropped, numbers clamped, runtime flags never kept."""
+    raw = raw if isinstance(raw, dict) else {}
+    d = DEFAULTS
+    out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
+           "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
+    out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
+    out["drawer_edge"] = raw.get("drawer_edge") if raw.get("drawer_edge") in EDGES else d["drawer_edge"]
+    lay = raw.get("layers") if isinstance(raw.get("layers"), dict) else {}
+    out["layers"] = {n: _num(lay.get(n), VALUES_FLOOR if n == "values" else 0.0, 1.0, d["layers"][n]) for n in LAYERS}
+    out["idle"] = _num(raw.get("idle"), *IDLE_RANGE, d["idle"])
+    out["scale"] = _num(raw.get("scale"), *SCALE_RANGE, d["scale"])
+    out["drawer_y"] = _num(raw.get("drawer_y"), 0.0, 0.9, d["drawer_y"])
+    out["close_after"] = int(_num(raw.get("close_after"), *CLOSE_AFTER_RANGE, d["close_after"]))
+    m = raw.get("monitor")
+    out["monitor"] = m if isinstance(m, int) and not isinstance(m, bool) and 0 <= m < 16 else 0
+    for k in ("x", "y"):
+        v = raw.get(k)
+        out[k] = int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and -20000 < v < 20000 else None
+    if out["x"] is None or out["y"] is None:
+        out["x"] = out["y"] = None
+    return out
+
+
+def merge_config(cur, want):
+    """Apply a partial change (from the page) to the current settings; layers merge one by one."""
+    new = dict(cur)
+    want = want if isinstance(want, dict) else {}
+    for k, v in want.items():
+        if k == "layers" and isinstance(v, dict):
+            new["layers"] = dict(cur.get("layers", {}), **v)
+        elif k in DEFAULTS:
+            new[k] = v
+    if "edit" in want:
+        new["edit"] = bool(want["edit"])
+    keep_edit = new.get("edit", False)
+    new = clean_config(new)
+    new["edit"] = bool(keep_edit)                     # runtime flag survives a merge, never a save
+    return new
+
+
+# ------------------------------------------------------------------ data
+def val(f, p, zero=False):
+    return f[p] if p in f else (0 if zero else None)
+
+
+def in_ship(f):
+    return "3.2.1" in f or "3.2.2" in f
+
+
+def context(snap, cfg):
+    """'flight' or 'foot': pinned by the user, else whatever the telemetry says right now."""
+    mode = cfg.get("mode", "auto")
+    if mode in ("flight", "foot"):
+        return mode
+    return "flight" if in_ship(snap.get("fields") or {}) else "foot"
+
+
+def enum_name(labels, path, v):
+    """Enum value to a short lower-case name, like the page does (shared prefix removed)."""
+    m = ((labels or {}).get(path) or {}).get("enum")
+    if not m or str(v) not in m:
+        return str(v)
+    names = list(m.values())
+    pre = names[0]
+    for n in names:
+        while not n.startswith(pre):
+            pre = pre[:-1]
+    pre = pre[:pre.rfind("_") + 1]
+    return m[str(v)][len(pre):].lower().replace("_", " ")
+
+
+def vital_frac(f, cur, mx):
+    c, m = f.get(cur), f.get(mx)
+    if not isinstance(c, (int, float)) or not isinstance(m, (int, float)) or m <= 0:
+        return None
+    return max(0.0, min(1.0, c / m))
+
+
+VITALS = (("HEALTH", "6.1.1.1", "6.1.1.2"), ("OXYGEN", "6.1.2.1", "6.1.2.2"),
+          ("FOOD", "6.1.3.1", "6.1.3.2"), ("WATER", "6.1.4.1", "6.1.4.2"))
+
+
+def vital_color(frac):
+    return RED if frac < .15 else AMBER if frac < .35 else YELLOW if frac < .6 else GREEN
+
+
+def alerts(snap):
+    """[(level, text)] worst first. Level 2 = flashing red, 1 = amber. Same rules as the dashboard, plus critical vitals
+    (the HUD has no separate alarm card)."""
+    f = snap.get("fields") or {}
+    out = []
+    if in_ship(f):
+        for p, text in (("3.2.7.10", "MISSILE WARNING"), ("3.2.7.9", "HIT WARNING")):
+            s = f.get(p, 0)
+            if isinstance(s, int) and s >= 3:
+                out.append((2 if s >= 5 else 1, text))
+    loco = f.get("6.2.1")
+    if loco in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
+        out.append((2, "NO BREATHABLE AIR"))
+    for name, c, m in VITALS:
+        fr = vital_frac(f, c, m)
+        if fr is not None and fr < .15:
+            out.append((2, "%s CRITICAL %d%%" % (name, round(fr * 100))))
+    return sorted(out, key=lambda a: -a[0])
+
+
+def contracts(snap):
+    """Active contracts for the drawer: [{title, rep, open: [objective text], done, total}]."""
+    out = []
+    for m in (snap.get("game") or {}).get("missions", []):
+        if m.get("status") != "active":
+            continue
+        seen = {}
+        for o in m.get("objectives", []):
+            if o.get("text") and not o.get("hidden"):
+                p = seen.get(o["text"])
+                if p is None or (p["state"] == "completed" and o.get("state") != "completed"):
+                    seen[o["text"]] = o
+        obs = list(seen.values())
+        out.append({"title": m.get("title") or "(title unknown)", "rep": m.get("rep"),
+                    "open": [o["text"] for o in obs if o.get("state") != "completed"],
+                    "done": sum(1 for o in obs if o.get("state") == "completed"), "total": len(obs)})
+    return out
+
+
+def fmt_alt(v):
+    if v is None:
+        return "--", "m"
+    return ("%.1f" % (v / 1000), "km") if abs(v) >= 10000 else ("{:,}".format(round(v)), "m")
+
+
+def card8(h):
+    return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][int(round(((h % 360) + 360) % 360 / 45)) % 8]
+
+
+# ------------------------------------------------------------------ drawing kit
+@lru_cache(maxsize=64)
+def _font(kind, px):
+    px = max(6, int(px))
+    names = {"num": [str(ASSETS / "Orbitron-Bold.ttf")], "ui": ["segoeui.ttf", "arial.ttf"], "mono": ["consola.ttf", "cour.ttf"]}[kind]
+    for n in names:
+        try:
+            return ImageFont.truetype(n, px)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+@lru_cache(maxsize=128)
+def _lut(f):
+    return [min(255, int(round(i * f / 100.0))) for i in range(256)]
+
+
+def fade_layer(img, f):
+    """Scale a layer's alpha by f (0..1); colours untouched."""
+    pct = int(round(max(0.0, min(1.0, f)) * 100))
+    if pct >= 100:
+        return img
+    out = img.copy()
+    out.putalpha(img.getchannel("A").point(_lut(pct)))
+    return out
+
+
+class Canvas:
+    """The five layers of one widget at one size. compose() applies each layer's own opacity."""
+    ORDER = LAYERS + ("alert",)
+
+    def __init__(self, w, h, static=None):
+        self.size = (w, h)
+        self.im = dict(static or {})
+        for n in self.ORDER:
+            self.im.setdefault(n, Image.new("RGBA", self.size, (0, 0, 0, 0)))
+        self.dr = {n: ImageDraw.Draw(self.im[n]) for n in self.ORDER}
+
+    def compose(self, layers, fade=1.0):
+        out = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        for n in self.ORDER:
+            f = 1.0 if n == "alert" else layers.get(n, 1.0) * fade          # alerts are never faded
+            if f <= 0.004:
+                continue
+            out = Image.alpha_composite(out, fade_layer(self.im[n], f))
+        return out
+
+
+def _shape_layers(w, h, k, top=0):
+    """Backdrop (rounded panel) and outline (frame + corner ticks) for a panel of w x h starting `top` px down. Drawn at 3x
+    and scaled down so the edges are smooth."""
+    ss = 3
+    r = int(8 * k * ss)
+    panel = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+    frame = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+    box = (1, top * ss + 1, w * ss - 2, h * ss - 2)
+    ImageDraw.Draw(panel).rounded_rectangle(box, radius=r, fill=PANEL + (255,))
+    fd = ImageDraw.Draw(frame)
+    fd.rounded_rectangle(box, radius=r, outline=ACCENT + (150,), width=max(1, int(k * ss * 0.9)))
+    t = int(14 * k * ss)                                    # brighter corner ticks
+    for (x0, y0, dx, dy) in ((box[0], box[1], 1, 1), (box[2], box[1], -1, 1), (box[0], box[3], 1, -1), (box[2], box[3], -1, -1)):
+        fd.line([(x0, y0 + dy * r), (x0, y0 + dy * (r + t))], fill=ACCENT + (255,), width=max(2, int(k * ss * 1.6)))
+        fd.line([(x0 + dx * r, y0), (x0 + dx * (r + t), y0)], fill=ACCENT + (255,), width=max(2, int(k * ss * 1.6)))
+    return panel.resize((w, h), Image.LANCZOS), frame.resize((w, h), Image.LANCZOS)
+
+
+_static_cache = {}
+
+
+def _static(kind, w, h, k, top, draw_labels):
+    """Layers that do not change frame to frame (backdrop, outline, captions), cached per widget and size."""
+    key = (kind, w, h, round(k, 3))
+    hit = _static_cache.get(key)
+    if hit is None:
+        if len(_static_cache) > 24:
+            _static_cache.clear()
+        panel, frame = _shape_layers(w, h, k, top)
+        labels = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw_labels(labels)
+        hit = _static_cache[key] = {"panel": panel, "frame": frame, "labels": labels}
+    return hit
+
+
+def _text(d, xy, s, kind, px, fill, anchor="ls"):
+    d.text(xy, s, font=_font(kind, px), fill=fill + (255,), anchor=anchor)
+
+
+def _bar(d, x, y, w, h, frac, color, track=(26, 43, 58)):
+    d.rectangle((x, y, x + w, y + h), fill=track + (255,))
+    if frac and frac > 0:
+        d.rectangle((x, y, x + max(1, int(w * frac)), y + h), fill=color + (255,))
+
+
+def _wrap(s, font, width, max_lines):
+    words, lines, cur = str(s).split(), [], ""
+    for wd in words:
+        t = (cur + " " + wd).strip()
+        if font.getlength(t) <= width or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = wd
+    if cur:
+        lines.append(cur)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        while lines[-1] and font.getlength(lines[-1] + "...") > width:
+            lines[-1] = lines[-1][:-1]
+        lines[-1] = lines[-1].rstrip() + "..."
+    return lines
+
+
+# ------------------------------------------------------------------ main panel
+FLIGHT_SIZE, FOOT_SIZE = (420, 116), (336, 104)
+
+
+def main_size(ctx, k):
+    w, h = FLIGHT_SIZE if ctx == "flight" else FOOT_SIZE
+    return int(w * k), int((h + ALERT_H) * k)
+
+
+def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
+    """The main HUD panel as a straight-alpha RGBA image (alert strip on top, panel below). `t` drives the flashing."""
+    ctx = context(snap, cfg)
+    W, H = main_size(ctx, k)
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    top = u(ALERT_H)
+    f = snap.get("fields") or {}
+
+    def static_labels(img):
+        d = ImageDraw.Draw(img)
+        if ctx == "flight":
+            for i, name in enumerate(("SPEED", "ALTITUDE", "HEADING", "G-LOAD")):
+                _text(d, (u(PAD + i * 92), top + u(24)), name, "ui", u(10), DIM)
+        else:
+            for i, (name, _, _) in enumerate(VITALS):
+                _text(d, (u(PAD), top + u(27 + i * 20)), name, "ui", u(10), DIM)
+            _text(d, (u(250), top + u(24)), "HEART", "ui", u(10), DIM)
+            _text(d, (u(250), top + u(70)), "BODY", "ui", u(10), DIM)
+    st = _static("main-" + ctx, W, H, k, top, static_labels)
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
+    cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd, ad = ImageDraw.Draw(cv.im["values"]), cv.dr["alert"]
+
+    if not snap.get("connected") and not f:
+        _text(vd, (W // 2, top + (H - top) // 2 + u(4)), "WAITING FOR THE GAME", "num", u(12), DIM, "ms")
+    elif ctx == "flight":
+        ship = in_ship(f)
+        spd = val(f, "3.2.8.3.1", ship) if ship else None
+        alt = val(f, "3.2.8.3.6") if ship else None
+        hdg = val(f, "3.2.8.3.10", ship) if ship else None
+        gl = val(f, "3.2.8.3.4.1", ship) if ship else None
+        av, au = fmt_alt(alt)
+        cells = [(("%d" % round(spd)) if spd is not None else "--", "m/s"), (av, au),
+                 (("%03d" % (round(hdg) % 360)) if hdg is not None else "--", card8(hdg) if hdg is not None else ""),
+                 (("%.1f" % gl) if gl is not None else "--", "G")]
+        for i, (v, unit) in enumerate(cells):
+            _text(vd, (u(PAD + i * 92), top + u(50)), v, "num", u(21), WHITE)
+            _text(vd, (u(PAD + i * 92), top + u(66)), unit, "ui", u(11), DIM)
+        for i, (name, p, zero) in enumerate((("H2", "3.2.8.3.2", True), ("QT", "3.2.8.3.3", False), ("BOOST", "3.2.8.3.5.3", True))):
+            v = val(f, p, zero) if ship else None
+            x = PAD + i * 132
+            _text(vd, (u(x), top + u(86)), name, "ui", u(10), DIM)
+            fr = max(0.0, min(1.0, v)) if isinstance(v, (int, float)) else None
+            _bar(vd, u(x + 36), top + u(79), u(54), u(6), fr, RED if fr is not None and fr < .15 else AMBER if fr is not None and fr < .35 else ACCENT)
+            _text(vd, (u(x + 116), top + u(86)), ("%d%%" % round(fr * 100)) if fr is not None else "--", "ui", u(10), WHITE, "rs")
+        chips = []
+        if ship:
+            gear = enum_name(labels, "3.2.8.1.2", f.get("3.2.8.1.2", 0))
+            chips += [("LANDED" if f.get("3.2.8.1.1") else "IN FLIGHT", ACCENT), ("GEAR " + gear.upper(), GREEN if gear == "deployed" else AMBER if gear not in ("retracted", "0") else DIM),
+                      ("COUPLED" if f.get("3.2.8.2.1.2") else "DECOUPLED", ACCENT if f.get("3.2.8.2.1.2") else AMBER)]
+            for name, p in (("MISL", "3.2.7.10"), ("HIT", "3.2.7.9")):
+                s = f.get(p, 0)
+                chips.append((name, RED if s >= 5 else AMBER if s >= 3 else DIM))
+        x = PAD
+        for text, color in chips:
+            _text(vd, (u(x), top + u(106)), text, "ui", u(10), color)
+            x += int(_font("ui", u(10)).getlength(text) / k) + 12
+    else:
+        for i, (name, c, m) in enumerate(VITALS):
+            fr = vital_frac(f, c, m)
+            y = 27 + i * 20
+            _bar(vd, u(78), top + u(y - 8), u(116), u(7), fr, vital_color(fr) if fr is not None else DIM)
+            _text(vd, (u(222), top + u(y)), ("%d%%" % round(fr * 100)) if fr is not None else "--", "ui", u(11),
+                  vital_color(fr) if fr is not None else DIM, "rs")
+        hr, bt = f.get("6.1.7"), f.get("6.1.5.1")
+        _text(vd, (u(250), top + u(50)), ("%d" % round(hr)) if isinstance(hr, (int, float)) else "--", "num", u(21), WHITE)
+        _text(vd, (u(250), top + u(88)), ("%.1f C" % bt) if isinstance(bt, (int, float)) else "--", "ui", u(13), WHITE)
+
+    al = alerts(snap)
+    if al:
+        on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 stays on
+        color = RED if al[0][0] >= 2 else AMBER
+        if on:
+            ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))
+            _text(ad, (W // 2, top // 2), "  /  ".join(a[1] for a in al[:2]), "num", u(11), (20, 8, 8), "mm")
+    if cfg.get("edit"):
+        ad.rectangle((0, top, W - 1, H - 1), outline=WHITE + (200,), width=max(1, u(1)))
+        _text(ad, (W // 2, H - u(8)), "DRAG TO MOVE  -  Settings: Done", "ui", u(10), WHITE, "ms")
+    return cv.compose(cfg.get("layers", {}), fade)
+
+
+# ------------------------------------------------------------------ contracts drawer
+HANDLE_W, HANDLE_H, DRAWER_W = 28, 132, 352
+
+
+def drawer_content_size(items, k):
+    lines = 0
+    for c in items[:6]:
+        lines += 2 + min(len(c["open"]), 3) + 1
+    h = 44 + (lines * 15 + 12 * min(len(items), 6) if items else 34) + (16 if len(items) > 6 else 0)
+    return int(DRAWER_W * k), int(min(max(h, HANDLE_H), 520) * k)
+
+
+def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0):
+    """The contracts drawer. Returns (image, handle_width): the image already holds the handle on the screen-edge side and
+    is cropped to the current openness (0 = handle only, 1 = fully out)."""
+    items = contracts(snap)
+    edge = cfg.get("drawer_edge", "right")
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    hw, cw_full = u(HANDLE_W), int(DRAWER_W * k)
+    chw, ch = drawer_content_size(items, k)
+    H = max(u(HANDLE_H), ch)
+    W = hw + chw
+
+    def static_labels(img):                                              # the handle's caption, drawn rotated
+        tag = Image.new("RGBA", (u(HANDLE_H), hw), (0, 0, 0, 0))
+        _text(ImageDraw.Draw(tag), (u(HANDLE_H) // 2, hw // 2 + u(1)), "CONTRACTS", "ui", u(11), DIM, "mm")
+        rot = tag.rotate(90 if edge == "left" else -90, expand=True)
+        img.paste(rot, ((W - hw) if edge == "right" else 0, u(40)), rot)
+    st = _static("drawer-" + edge, W, H, k, 0, static_labels)                 # shape + caption only; the list is drawn per frame
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"].copy()})
+    cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd, ld = ImageDraw.Draw(cv.im["values"]), ImageDraw.Draw(cv.im["labels"])
+    hx = (W - hw) if edge == "right" else 0
+    cx = 0 if edge == "right" else hw
+    n = len(items)
+    badge = ACCENT if n else DIM
+    _text(vd, (hx + hw // 2, u(26)), str(n), "num", u(15), badge, "mm")
+    if hover:
+        vd.rectangle((hx + u(3), u(8), hx + hw - u(4), u(10)), fill=ACCENT + (255,))
+    if openness > 0.01:
+        fl, fb = _font("ui", u(12)), _font("ui", u(11))
+        y = u(18)
+        _text(ld, (cx + u(PAD), y + u(2)), "ACTIVE CONTRACTS", "ui", u(10), DIM)
+        y += u(20)
+        if not items:
+            _text(vd, (cx + u(PAD), y + u(12)), "No active contracts", "ui", u(13), DIM)
+        for c in items[:6]:
+            for line in _wrap(c["title"], _font("ui", u(13)), chw - u(2 * PAD), 2):
+                y += u(15)
+                _text(vd, (cx + u(PAD), y), line, "ui", u(13), WHITE)
+            for o in c["open"][:3]:
+                for line in _wrap(o, fb, chw - u(2 * PAD + 12), 1):
+                    y += u(15)
+                    _text(vd, (cx + u(PAD + 12), y), line, "ui", u(11), ACCENT)
+                    vd.ellipse((cx + u(PAD + 2), y - u(8), cx + u(PAD + 7), y - u(3)), outline=ACCENT + (255,))
+            if c["total"]:
+                y += u(15)
+                _text(ld, (cx + u(PAD + 12), y), "%d of %d done%s" % (c["done"], c["total"], ("  -  " + c["rep"]) if c.get("rep") else ""), "ui", u(10), DIM)
+            y += u(12)
+        if len(items) > 6:
+            _text(ld, (cx + u(PAD), y + u(4)), "+%d more in the dashboard" % (len(items) - 6), "ui", u(10), DIM)
+    full = cv.compose(cfg.get("layers", {}), 1.0 if hover else fade)
+    cur_w = hw + int((W - hw) * max(0.0, min(1.0, openness)))
+    box = (W - cur_w, 0, W, H) if edge == "right" else (0, 0, cur_w, H)
+    return full.crop(box), hw

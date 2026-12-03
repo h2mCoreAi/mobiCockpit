@@ -10,8 +10,8 @@ same commit as any change (see "Handover protocol" in `AGENTS.md`).
 if their message does, do that instead.
 
 Steps:
-1. Ask the owner to try the rebuilt exe (pop-outs on their monitors, Settings, the alerts scene
-   `mobiCockpit.exe --mock --mock-scene alerts --port 8751`) and fix what they report.
+1. Ask the owner to try the rebuilt exe (pop-outs and their opacity/pin on their monitors, the title bar, Settings,
+   the alerts scene `mobiCockpit.exe --mock --mock-scene alerts --port 8751`) and fix what they report.
 2. Only when they say so: release 0.1.1 by AGENTS.md section 3b (bump `cockpit/__init__.py`, move the
    "Unreleased" CHANGELOG section to `[0.1.1]`, rebuild, tag, push, `gh release create` with the zip).
 3. Then M8b, the game overlay: read CIG's current third-party overlay policy first and record it in `DECISIONS.md`.
@@ -21,11 +21,51 @@ CIG data, the release notes match the CHANGELOG. Never rebuild `dist\` while the
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-02, `8c89c25` (pushed) plus the M8a batch below (uncommitted until the owner says "Commit").
+- **Date / HEAD:** 2026-12-02, `8dc8116` (pushed) plus the window-look and HUD batches below (uncommitted until the owner says "Commit").
   Release `v0.1.0` is the tag on `ce92c28`.
-- **Working tree:** M8a batch, uncommitted. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Working tree:** window look + HUD, uncommitted. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT); `main` and tag `v0.1.0` pushed; GitHub release `mobiCockpit-0.1.0-win64.zip` published.
-- **M8a batch (new, uncommitted):**
+- **HUD batch (new, uncommitted):** owner asked for a HUD mode (auto flight/foot, contracts as an edge drawer, parts that
+  fade independently so nothing needed becomes invisible). Research, review and design: `docs/HUD.md`.
+  - CIG policy: no published rule for overlays; a separate topmost window that only reads our own state is the low-risk
+    kind (no injection, no input, no focus steal); owner accepts the residual risk; opt-in, off by default.
+  - Why it draws itself: WebView2 cannot be see-through per pixel (measured). `hud.py` renders four layers (Backdrop,
+    Outline, Labels, Values) with Pillow, each with its own opacity, plus an alert layer that is never faded;
+    `hudwin.py` shows them in layered Win32 windows with true per-pixel alpha.
+  - Two windows: main panel (flight: speed/altitude/heading/G, hydrogen/quantum/boost bars, gear, coupled, MISL/HIT;
+    on foot: health/O2/food/water, heart rate, body temp; alert strip) and a contracts drawer (slim tab with count at
+    the screen edge; click to slide out the active contracts; closes on click or after N seconds away).
+  - Also: Fade when calm (eases down while nothing is wrong and the pointer is away, back at once on an alert or
+    pointer), size, monitor, edge, mode (auto/flight/foot), click-through lock, drag-to-move edit mode, hide unless
+    Star Citizen is in front. Start: header HUD button, tab right-click menu, tray, Settings. Saved in `window.json`.
+  - Bug found: setting `argtypes` on the shared `ctypes.windll.user32` broke pywebview's `move()`; all three of my
+    Win32 modules now use private `WinDLL` handles (AGENTS.md gotcha).
+  - Verified: 81 tests (renderers, layer independence, alert strength, drawer, a real hidden window, endpoint);
+    standalone run of the real windows (see-through over live content with solid text, drawer slides, click-through
+    on/off, edit drag flag, clean stop); `cockpit.app --selftest` with the HUD (hud_running, context, click-through,
+    edit, drawer open/close, layers clamped); the page (menu, HUD button, every Settings control, clamping) against a
+    stub host in the browser pane.
+  - Not verified: the HUD over the real game (needs Borderless/windowed; owner to try), dragging it by hand, clicking the
+    drawer by hand, two-monitor placement beyond the unit tests, Windows 10, CPU cost over a long session (a frame
+    renders in about 5 ms at 15 fps by measurement).
+- **Window look batch (uncommitted):** from the owner's first test of the pop-outs (they wanted a transparency
+  slider as overlay apps have, and a title bar that blends in).
+  - Overlay-style controls: per-window opacity (30 to 100 %) and Pin (always on top) for every pop-out (`#popbar`,
+    under the title bar) and for the main window (Settings, "This window"); both saved in `window.json`. Tray:
+    "Click-through (mouse passes through)" for all pop-outs (runtime only). New `GET/POST /api/window`.
+  - Sleek window: dark title bar in the header's colours (Windows 11 caption/text/border colours; dark mode on 10),
+    new "mC" app icon in the title bar, taskbar, tray and the exe file. Native frame kept on purpose (resize, snap,
+    maximise, keyboard shortcuts keep working); a fully custom frameless frame was rejected, see DECISIONS.md.
+  - Bug found by the self-test: click-through stayed on after toggling it off. Fixed (`fx` clears it explicitly).
+  - Verified: 68 tests (the Win32 effects on a real hidden window); `cockpit.app --selftest` from source and from
+    a scratch packaged build (fx_titlebar, fx_opacity, fx_saved, fx_clamped, fx_ghost_on/off, fx_main_opacity,
+    fx_main_reset all true; exe carries the icon); a real pop-out grabbed from the screen at 70 % (title bar and
+    bar match, icon shows, desktop visible through it); the Settings "This window" section in the browser pane
+    against a stub window host (slider 55 %, Pin, server state updated).
+  - Not verified: the main window's title bar on Windows 10 (only the dark-mode attribute applies there), the
+    tray click-through toggle clicked by hand, dragging the slider by hand in the native window, transparency
+    over the game in fullscreen (the game must be Borderless/windowed for any overlay to show; untested).
+- **M8a batch (commit `8dc8116`):**
   - Pop-out windows: Flight / On foot / Missions in their own native windows from a tab right-click, the tray
     ("Pop out" submenu, ticks show open ones, "Pop-outs always on top") or Settings. One geometry per tab in
     `window.json`, all through `runner.clean_popouts`; pop-outs open at Quit reopen at the next start; closing a
@@ -54,8 +94,8 @@ CIG data, the release notes match the CHANGELOG. Never rebuild `dist\` while the
   scan before publishing: no personal names, paths or handles in tracked files; fixtures use the nickname
   "TestPilot". The zip is the same `dist\mobiCockpit` build smoke-tested this session (unsigned; SmartScreen warns).
   Not verified: the release zip on a clean PC.
-- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (22),
-  `test_settings.py` (19), `test_schema.py` (5), `test_splash.py` (3), `test_docs.py` (4): 63 in all.
+- **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (22), `test_settings.py` (20), `test_schema.py` (5),
+  `test_splash.py` (3), `test_winfx.py` (4), `test_hud.py` (13), `test_docs.py` (4): 81 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (packaged exe on port 8750 and
   source on 8751 against the owner's game, in a Gladius with 2 active contracts and 19 loadout items).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt on 2026-12-02 from the code of commit `1495d6b` (identical to the
@@ -145,8 +185,8 @@ packaged exe with Python removed from PATH and an empty `%APPDATA%`; simulated m
    START-HERE.txt are done, see Current status.)
 2. **Owner tries the M8a batch** (pop-outs on real monitors, tray submenu, Settings), then release 0.1.1.
    Follow-ups if wanted: per-window on-top, a Debug pop-out, a layout tuned for narrow pop-outs.
-3. **M8b game-screen overlay:** Borderless only; **first read CIG's current third-party overlay policy and
-   record it in `docs/DECISIONS.md`**. Owner plays fullscreen, so this is last.
+3. **HUD follow-ups after the owner's trial:** more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes,
+   optional hotkey (deliberately omitted so far). Policy and design: `docs/HUD.md`.
 4. Per-device layouts for the classic view (layouts are shared by all devices, scaled by width).
 5. Quality of life from the original ideas: an OBS-friendly stream view (`?tab=..&bare=1` is most of it),
    death/downed/respawn log from events (only seat events were tested), ship-specific tiles.

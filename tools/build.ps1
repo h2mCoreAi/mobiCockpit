@@ -20,7 +20,12 @@ if (Test-Path $old) {
     catch { throw "Cannot replace $old - close mobiCockpit.exe first (or build elsewhere with -OutDir). $($_.Exception.Message)" }
 }
 
-& $Python -m PyInstaller --noconfirm --onedir --windowed --name mobiCockpit `
+# The exe's file icon, the window icon and the taskbar icon all come from the same drawing (cockpit/brand.py).
+$ico = Join-Path $work "mobiCockpit.ico"
+& $Python -c "import sys; sys.path.insert(0, sys.argv[1]); from cockpit import brand; brand.write_ico(sys.argv[2])" $root $ico
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $ico)) { throw "could not write the app icon" }
+
+& $Python -m PyInstaller --noconfirm --onedir --windowed --name mobiCockpit --icon $ico `
     --distpath $dist --workpath $work --specpath $work --paths $root `
     --add-data "$root\cockpit\static\index.html;cockpit/static" `
     --add-data "$root\cockpit\assets\fonts;cockpit/assets/fonts" `

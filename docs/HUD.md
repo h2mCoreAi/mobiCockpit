@@ -1,0 +1,106 @@
+# HUD / overlay: review, findings and design
+
+Written 2026-12-02 after the owner's first test of the pop-outs. Rules in `AGENTS.md` still apply (read-only: the HUD only
+draws; it never sends input and never touches the game process).
+
+## 1. What the owner asked for
+
+- A **HUD mode**, started as easily as a pop-out, that **auto-switches** between On foot and Flight.
+- **Contracts as a drawer**: minimised at the screen edge until clicked, then it expands to all current contracts.
+- **Independent fading**: a single transparency slider that fades everything equally makes the HUD useless. Fade the
+  *aspects* separately (backdrop, outline, labels, values) so what matters stays visible.
+- Parts of it **at the very edge of the screen**, revealed when selected or moused over.
+
+## 2. CIG policy check (needed before any overlay, `AGENTS.md` roadmap 3)
+
+Searched 2026-12-02. **No published CIG rule allows or bans overlays as such.** What exists: Easy Anti-Cheat; a stated
+tougher stance on tools that read or manipulate game data; permanent bans for cheating and for tools that exploit the
+game. Community overlays exist (for example "Star Citizen Overlays", a transparent Ops HUD with a compact mode and a
+click-through lock). Overwolf-style overlays **hook the game's renderer**; that is the category anti-cheat dislikes.
+
+What the mobiCockpit HUD does and does not do:
+
+| It does | It never does |
+|---|---|
+| Draw its own separate, always-on-top window (like a second app) | Inject into, hook or read the game process or its renderer |
+| Read the game's own local telemetry stream and `Game.log` (already the app's basis) | Send keys, mouse or game actions |
+| Pass mouse clicks through to the game (click-through) | Take focus from the game (windows are no-activate) |
+
+This is the same risk class as the existing second-screen dashboard plus a topmost window; it is **not** risk-free and
+CIG could change its mind. **Owner accepts that risk by using it; it stays opt-in (off by default).** A HUD only shows over
+the game when Star Citizen runs **Borderless/windowed**; over exclusive fullscreen no overlay of this kind can appear.
+
+## 3. What players want from a HUD or overlay (research and common practice)
+
+Sources: Overwolf product guidelines, Discord's overlay redesign, Tobii "clean UI", stream-overlay guides, the Star Citizen
+Spectrum threads on overlays/companion apps, GameGlass/Titan ACS reviews.
+
+1. **Glanceable, minimal**: few numbers, big, high contrast; nothing that needs reading. Clutter loses.
+2. **Never block play**: click-through by default, no focus stealing, no popups.
+3. **Opacity is a design problem, not a slider**: semi-transparent widgets bleed the scene through and hurt legibility
+   (Overwolf warns against it). Keep text solid; fade backgrounds/frames/labels; guides suggest backdrops at ~70% or
+   less. A uniform fade to invisible is the classic failure.
+4. **Fade what is calm, never what is urgent**: "clean UI" fades idle elements (Tobii default 20%) and restores them on
+   attention. Alerts must always be full strength.
+5. **State-aware**: show what matters now (on foot vs flying); hide the rest.
+6. **Edge docking and reveal**: secondary info lives at the screen edge and appears on hover/click.
+7. **Position, size, per-element visibility remembered**; an edit/lock mode to move things; hide when the game is not
+   focused.
+8. **Star Citizen specific**: ship state both ways is impossible (no API for controls), but players want status:
+   speed/altitude/heading/G, fuel/hydrogen/quantum, gear, power, missile/hit warnings, and **mission objectives** at a
+   glance (mobiGlas is too slow in flight). Contracts as a drawer matches this.
+
+## 4. Review of what existed vs those wants
+
+| Want | State before this work |
+|---|---|
+| Glanceable HUD mode | Missing: only a full dashboard window |
+| Auto context (foot/flight) | Existed in the dashboard (auto-tab), not in a HUD |
+| Contracts at a glance | A rail/tab in the dashboard; no edge drawer |
+| Window opacity | One whole-window slider: fades text with the background (the owner's complaint) |
+| Click-through | Tray toggle for pop-outs only; all-or-nothing |
+| Fade idle, alerts full | Missing |
+| Remembered position, edit/lock | Pop-outs yes; no HUD |
+| Hide when game not focused | Missing |
+| Edge dock + reveal | Missing |
+| Alerts | Existed in the dashboard (banner, alarm) |
+
+## 5. Technical findings (why the HUD is not a web page)
+
+Experiments with the existing window stack (pywebview / WebView2):
+
+- Whole-window alpha works (used for pop-outs) but fades *everything* equally.
+- A transparent WebView2 background shows the form's colour, not the desktop (grey 240 measured).
+- DWM glass behind it gives a static dark glass, not the game.
+- Colour-key transparency is not honoured by WebView2's surface (keyed pixels stayed visible).
+
+So an HTML window cannot be see-through per pixel here. The HUD therefore **draws itself**: Pillow renders each layer and
+a layered Win32 window shows it with **true per-pixel alpha** (the same technique as the startup splash). That gives exact
+independent fading of backdrop, outline, labels and values, real click-through, and no browser process.
+
+## 6. Design
+
+**Two small windows, no big transparent canvas** (Overwolf's own guidance: several small overlays beat one big one):
+
+1. **Main HUD**: one panel that switches by context. *Flight*: speed, altitude, heading, G, hydrogen/quantum/boost bars,
+   gear, landed/flying, coupled, MISL/HIT lights. *On foot*: health, oxygen, food, water, heart rate, body temperature.
+   A reserved alert strip above it shows warnings at full strength, flashing. Click-through when locked.
+2. **Contracts drawer** at a screen edge: a slim tab (count badge) that brightens on hover; a click slides it out to list
+   every active contract with its open objectives; a click on it, or leaving it for a few seconds, closes it. It is the
+   only clickable part (the game keeps every other click).
+
+**Four independent layers**, each 0 to 100 %: Backdrop, Outline, Labels, Values (text and bars). Alerts ignore all of them.
+Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
+at once on an alert or pointer. No layer can go fully invisible by accident (minimum 0 % allowed per layer on purpose,
+because "text only" is a real preference, but Values has a 30 % floor and alerts are never faded).
+
+**Start it**: header *HUD* button, right-click a tab, tray menu, Settings. Everything is configured from Settings (HUD
+section) and remembered: layers, size, drawer edge and height, monitor, auto/flight/foot, hide when the game is not in
+the foreground, edit (drag to move) and lock.
+
+## 7. Not done / ideas
+
+- Global hotkeys to toggle (deliberately left out: a system-wide hotkey next to a game is more intrusive than a tray toggle).
+- More widgets (power, weapons, loadout), per-widget enable.
+- Voice/sound variants for alerts; colour-blind palettes.
+- Over exclusive fullscreen nothing can be shown; no workaround is planned.

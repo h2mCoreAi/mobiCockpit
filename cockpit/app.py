@@ -17,7 +17,6 @@ import webbrowser
 T0 = time.perf_counter()
 
 import pystray  # noqa: E402
-from PIL import Image, ImageDraw  # noqa: E402
 
 from .splash import Splash  # noqa: E402
 
@@ -30,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import __version__, runner  # noqa: E402
+from . import __version__, brand, hud, hudwin, runner, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -96,11 +95,7 @@ def desktop_bounds():
 
 
 def tray_image():
-    im = Image.new("RGBA", (64, 64), (4, 7, 11, 255))
-    d = ImageDraw.Draw(im)
-    d.rectangle((6, 6, 57, 57), outline=(53, 208, 238, 255), width=4)
-    d.rectangle((20, 20, 43, 43), fill=(53, 208, 238, 255))
-    return im
+    return brand.icon_image(64)
 
 
 def main():
@@ -158,6 +153,7 @@ def main():
     raw, bounds = load_settings(sp), desktop_bounds()
     st = runner.clean_window(raw, bounds)                              # never off-screen, minimised or tiny
     st.update(runner.clean_popouts(raw, bounds))                       # same rules for each pop-out window
+    st["hud"] = hud.clean_config(raw.get("hud"))                       # the HUD (hud.py): layers, drawer, position
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
     win = None
@@ -219,6 +215,7 @@ def main():
             tray.stop()
         except Exception:
             pass
+        hud_ctl.stop()
         for w in list(pops.values()):
             try:
                 w.destroy()
@@ -257,6 +254,23 @@ def main():
     # ---- pop-out windows (M8a): one tab per window, each with its own remembered geometry
     pops, pop_lock = {}, threading.Lock()              # tab -> open pywebview window
     pop_label = dict(runner.POP_TABS)
+    ghost = {"on": False}                              # pop-outs ignore the mouse (runtime only, never saved)
+
+    def geo(wid):
+        """The saved settings of one window: "main" or a pop-out tab."""
+        if wid == "main":
+            return st
+        return st["pop"].get(wid) or dict(runner.clean_window({}, None, runner.POP_SIZE, runner.POP_MIN), top=st["pop_top"])
+
+    def fx(w, wid):
+        """Title bar in the dashboard's colours, the saved opacity, and click-through for ghosted pop-outs."""
+        h = winfx.hwnd_of(w)
+        if not h:
+            return False
+        winfx.style_titlebar(h)
+        op = geo(wid).get("opacity", 1.0)
+        winfx.set_click_through(h, ghost["on"] and wid != "main", op)       # off also clears a leftover click-through
+        return True
 
     def pop_url(tab):
         return url + "?tab=%s&bare=1&pop=1" % tab
@@ -293,9 +307,9 @@ def main():
                 except Exception:
                     pass
                 return True
-            g = st["pop"].get(tab) or runner.clean_window({}, None, runner.POP_SIZE, runner.POP_MIN)
+            g = geo(tab)
             w = webview.create_window("mobiCockpit - " + pop_label[tab], pop_url(tab), width=g["w"], height=g["h"],
-                                      x=g.get("x"), y=g.get("y"), on_top=st["pop_top"], background_color="#04070b",
+                                      x=g.get("x"), y=g.get("y"), on_top=bool(g.get("top")), background_color="#04070b",
                                       min_size=runner.POP_MIN)
             pops[tab] = w
 
@@ -327,6 +341,8 @@ def main():
         w.events.resized += resized
         w.events.closing += closing
         w.events.closed += closed
+        w.events.shown += lambda: fx(w, tab)
+        w.events.loaded += lambda: fx(w, tab)
         w.events.maximized += lambda: live.update(max=True)
         w.events.restored += lambda: live.update(max=False)
         w.events.minimized += lambda: live.update(max=True)       # the restore event clears it again
@@ -346,6 +362,59 @@ def main():
 
     hooks["popout"] = pop_open
 
+    def window_hook(wid, want):
+        """GET/POST /api/window: read or change one window's opacity and always-on-top. None = no such window."""
+        w = win if wid == "main" else pops.get(wid)
+        if w is None:
+            return None
+        if want:
+            def keep(**kw):
+                remember(**kw) if wid == "main" else remember_pop(wid, **kw)
+            if "opacity" in want:
+                keep(opacity=winfx.clamp_opacity(want["opacity"], geo(wid).get("opacity", 1.0)))
+            if "top" in want:
+                keep(top=bool(want["top"]))
+                try:
+                    w.on_top = bool(want["top"])
+                except Exception:
+                    pass
+            fx(w, wid)
+        g = geo(wid)
+        return {"opacity": g.get("opacity", 1.0), "top": bool(g.get("top")), "min": winfx.OPACITY_MIN,
+                "click_through": bool(ghost["on"] and wid != "main")}
+
+    hooks["window"] = window_hook
+
+    # ---- HUD: drawn by hudwin.Hud on its own thread; this is its configuration and the page's handle on it
+    def hud_set(patch):
+        st["hud"] = hud.merge_config(st["hud"], patch)
+        remember()
+
+    hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels)
+
+    def hud_hook(want):
+        """GET/POST /api/hud: read or change the HUD settings; drawer_open opens or closes the contracts drawer."""
+        if want:
+            if "drawer_open" in want:
+                hud_ctl.toggle_drawer(bool(want["drawer_open"]))
+            hud_set({k: v for k, v in want.items() if k != "drawer_open"})
+        out = dict(st["hud"])
+        out.update(hud_ctl.info, titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
+                   values_floor=hud.VALUES_FLOOR)
+        return out
+
+    hooks["hud"] = hud_hook
+    hud_ctl.start()
+
+    def hud_item(label, key, invert=False):
+        def act(icon, item):
+            hud_set({key: (not st["hud"][key]) if not invert else st["hud"][key]})
+            try:
+                tray.update_menu()
+            except Exception:
+                pass
+        return pystray.MenuItem(label, act, checked=lambda item: bool(st["hud"][key]))
+
     def pop_item(tab):
         def act(icon, item):
             pop_close(tab) if tab in pops else pop_open(tab)
@@ -356,12 +425,23 @@ def main():
 
     def pops_on_top(icon, item):
         st["pop_top"] = not st["pop_top"]
-        for w in list(pops.values()):
+        for tab, w in list(pops.items()):
             try:
                 w.on_top = st["pop_top"]
             except Exception:
                 pass
+            remember_pop(tab, top=st["pop_top"])
         remember(pop_top=st["pop_top"])
+
+    def pops_ghost(icon=None, item=None):
+        """Click-through: the pop-outs become a see-through overlay the mouse passes through. Undo it here."""
+        ghost["on"] = not ghost["on"]
+        for tab, w in list(pops.items()):
+            fx(w, tab)
+        try:
+            tray.update_menu()
+        except Exception:
+            pass
 
     def on_top(icon, item):
         st["top"] = not st.get("top")
@@ -379,10 +459,13 @@ def main():
     pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:
         pop_items += [pystray.Menu.SEPARATOR,
-                      pystray.MenuItem("Pop-outs always on top", pops_on_top, checked=lambda item: st["pop_top"])]
+                      pystray.MenuItem("Pop-outs always on top", pops_on_top, checked=lambda item: st["pop_top"]),
+                      pystray.MenuItem("Click-through (mouse passes through)", pops_ghost, checked=lambda item: ghost["on"])]
     items += [pystray.MenuItem("Pop out", pystray.Menu(*pop_items))]
-    if use_window:
-        items += [pystray.MenuItem("Game overlay (later)", None, enabled=False)]       # placeholder for M8b
+    items += [pystray.MenuItem("HUD", pystray.Menu(
+        hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
+        hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
+        hud_item("Hide unless Star Citizen is in front", "game_only")))]
     items += [pystray.MenuItem("Quit", quit_all)]
     tray = pystray.Icon("mobiCockpit", tray_image(), "mobiCockpit " + __version__,pystray.Menu(*items))
     tray.run_detached()
@@ -431,6 +514,8 @@ def main():
 
             win.events.moved += moved
             win.events.resized += resized
+            win.events.shown += lambda: fx(win, "main")
+            win.events.loaded += lambda: fx(win, "main")
             win.events.maximized += lambda: main_max.update(v=True)
             win.events.minimized += lambda: main_max.update(v=True)
             win.events.restored += lambda: main_max.update(v=False)
@@ -463,10 +548,37 @@ def main():
                 shown = not state["hidden"]
                 extra = {"close_hides": hid, "toggle_shows_after_close": shown}
                 extra.update(pop_selftest())
+                extra.update(hud_selftest())
                 extra.update(lan_selftest())
                 time.sleep(max(a.selftest - 1, 1))
                 report(extra)
                 quit_all()
+
+            def hud_selftest():
+                out = {}
+                before = dict(st["hud"])
+                hud_hook({"enabled": True, "locked": True, "edit": False, "game_only": False, "mode": "auto"})
+                time.sleep(2.0)
+                i = hud_hook(None)
+                out["hud_running"] = bool(i["running"] and i["visible"] and not i["error"])
+                out["hud_context"] = i["context"] in ("flight", "foot")
+                out["hud_click_through"] = hud_ctl.main.is_click_through() is True
+                hud_hook({"edit": True})
+                time.sleep(0.6)
+                out["hud_edit_unlocks"] = hud_ctl.main.is_click_through() is False and hud_ctl.main.drag is True
+                hud_hook({"edit": False})
+                hud_hook({"drawer_open": True})
+                time.sleep(0.9)
+                out["hud_drawer_opens"] = hud_hook(None)["drawer_open"] is True and hud_ctl.openness > 0.99
+                hud_hook({"drawer_open": False})
+                time.sleep(0.9)
+                out["hud_drawer_closes"] = hud_ctl.openness < 0.01
+                hud_hook({"layers": {"values": 0.0, "panel": 0.0}})      # values may not be faded away; the backdrop may
+                out["hud_layers_clamped"] = st["hud"]["layers"]["values"] == hud.VALUES_FLOOR and st["hud"]["layers"]["panel"] == 0.0
+                hud_hook({"enabled": before["enabled"], "layers": before["layers"], "edit": False})
+                time.sleep(0.5)
+                out["hud_restored"] = st["hud"]["enabled"] == before["enabled"] and not hud_hook(None)["error"]
+                return out
 
             def pop_selftest():
                 out = {"pop_restored": [t for t in restore if t in pops]}
@@ -481,6 +593,22 @@ def main():
                 g = st["pop"].get("missions") or {}
                 out["pop_geometry_saved"] = g.get("w") == 500 and g.get("h") == 640
                 out["pop_reopen_listed"] = "missions" in st["pop_open"]
+                h = winfx.hwnd_of(pops["missions"])
+                out["fx_titlebar"] = winfx.style_titlebar(h)
+                got = window_hook("missions", {"opacity": 0.6, "top": True})
+                out["fx_opacity"] = abs((winfx.get_opacity(h) or 0) - 0.6) < 0.02 and got["opacity"] == 0.6 and got["top"]
+                out["fx_saved"] = st["pop"]["missions"]["opacity"] == 0.6 and st["pop"]["missions"]["top"] is True
+                window_hook("missions", {"opacity": 0.1})          # below the minimum: clamped, never invisible
+                out["fx_clamped"] = abs((winfx.get_opacity(h) or 0) - winfx.OPACITY_MIN) < 0.02
+                pops_ghost()
+                out["fx_ghost_on"] = winfx.is_click_through(h) is True
+                pops_ghost()
+                out["fx_ghost_off"] = winfx.is_click_through(h) is False and ghost["on"] is False
+                hm = winfx.hwnd_of(win)
+                window_hook("main", {"opacity": 0.8})
+                out["fx_main_opacity"] = abs((winfx.get_opacity(hm) or 0) - 0.8) < 0.02 and st["opacity"] == 0.8
+                window_hook("main", {"opacity": 1.0})
+                out["fx_main_reset"] = winfx.get_opacity(hm) == 1.0
                 pops["missions"].destroy()       # the close button
                 time.sleep(1.5)
                 out["pop_closed"] = "missions" not in pops and "missions" not in st["pop_open"]
@@ -490,7 +618,11 @@ def main():
             restore = list(st["pop_open"])     # pop-outs that were open at the last Quit come back
             for t in restore:
                 pop_open(t)
-            webview.start(selftest if a.selftest else None, gui="edgechromium")   # never the old IE engine
+            try:
+                ico = str(brand.write_ico(pathlib.Path(sp).parent / "app.ico"))
+            except OSError:
+                ico = None
+            webview.start(selftest if a.selftest else None, gui="edgechromium", icon=ico)   # never the old IE engine
             if not state["quitting"]:
                 raise RuntimeError("the window closed without Quit")
         except Exception as e:

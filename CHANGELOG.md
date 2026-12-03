@@ -12,6 +12,14 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - `--mock-scene demo|foot|flight|alerts` for the built-in fake telemetry.
 - README screenshots.
 
+- HUD mode (opt-in): a see-through in-game overlay drawn by the app. A panel that switches between flight and on foot by
+  itself, and a contracts drawer at a screen edge that expands on click. Backdrop, outline, labels and values fade
+  separately (alerts never do); fade when calm; size, monitor, edge, click-through, drag to move, hide unless the game
+  is in front. Start it from the header, a tab right-click, the tray or Settings. See `docs/HUD.md`.
+- Window transparency: an opacity slider and Pin for every pop-out and for the main window (Settings), saved per
+  window; a tray toggle makes pop-outs click-through.
+- Dark, header-coloured title bar and a new app icon (window, taskbar, tray, exe).
+
 ### Fixed
 - Window positions from a minimised or closing window are no longer saved (at 125 % scaling Windows reports
   -25600, which slipped past the old check).

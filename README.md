@@ -46,6 +46,16 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
   that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
   the ones open when you quit come back next time. The tray has "Pop-outs always on top".
+- **See-through windows:** every pop-out has an opacity slider and a Pin button (always on top) under its title
+  bar; the main window has the same in Settings. The tray's Pop out menu can make pop-outs click-through so the
+  mouse goes to the game behind them. (Over a game this needs the game in windowed or borderless mode.)
+- **HUD (opt-in):** a see-through overlay for the game (use the game in windowed or borderless mode). It shows a
+  flight or on-foot panel that switches by itself, and a **Contracts drawer** at the screen edge: click the slim tab to
+  slide out your active contracts. Backdrop, outline, labels and values fade **separately**, so you can drop the
+  background and keep the numbers; alerts never fade, and it can dim itself while everything is calm. Click-through by
+  default. Start it with the **HUD** button, a right-click on a tab, or the tray; tune it in Settings. It only reads
+  this app's data and draws its own window: it never touches the game process or sends input. Unofficial; CIG has no
+  published overlay policy, so use it at your own risk (details in `docs/HUD.md`).
 - **Settings** (header button): game folder, sound, the tablet address, pop-outs, version.
 
 ## Download

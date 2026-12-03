@@ -1,0 +1,253 @@
+r"""HUD tests: settings, context and alert logic, the layer renderers, the Win32 window wrapper and the /api/hud endpoint.
+Plain asserts; no window is shown. Run: .venv\Scripts\python tests\test_hud.py"""
+import json
+import pathlib
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from cockpit import hud, mock  # noqa: E402
+from cockpit.state import State  # noqa: E402
+from cockpit.web import make_server  # noqa: E402
+from cockpit.wire import flatten  # noqa: E402
+
+LABELS = {"3.2.8.1.2": {"enum": {"0": "X_UNSPECIFIED", "1": "X_RETRACTED", "3": "X_DEPLOYED"}}}
+CFG = hud.clean_config({})
+
+
+def snap(scene, t=5.0, game=None):
+    return {"connected": True, "fields": flatten(mock.frame(t, scene)), "game": game or {}}
+
+
+MISSIONS = {"missions": [
+    {"status": "active", "title": "Combat Gauntlet", "rep": "100 Rep", "objectives": [
+        {"text": "Go to the base", "state": "inprogress"}, {"text": "Go to the base", "state": "completed"},
+        {"text": "Return", "state": "completed"}, {"text": "secret", "state": "inprogress", "hidden": True}]},
+    {"status": "completed", "title": "Old", "objectives": []},
+    {"status": "active", "title": "Courier", "objectives": [{"text": "Deliver", "state": "inprogress"}]}]}
+
+
+def test_config_is_made_safe():
+    d = hud.clean_config({})
+    assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"
+    c = hud.clean_config({"enabled": 1, "edit": True, "mode": "evil", "drawer_edge": "top", "scale": 99, "idle": 0,
+                          "drawer_y": 5, "close_after": -4, "monitor": -2, "x": 10, "y": None,
+                          "layers": {"panel": 7, "frame": -1, "labels": "x", "values": 0.0, "bogus": 1}})
+    assert c["edit"] is False and c["mode"] == "auto" and c["drawer_edge"] == "right"            # runtime flag never kept
+    assert c["scale"] == hud.SCALE_RANGE[1] and c["idle"] == hud.IDLE_RANGE[0] and c["drawer_y"] == 0.9 and c["close_after"] == 0
+    assert c["monitor"] == 0 and c["x"] is None and c["y"] is None                                # a half position is dropped
+    assert c["layers"] == {"panel": 1.0, "frame": 0.0, "labels": hud.DEFAULTS["layers"]["labels"], "values": hud.VALUES_FLOOR}
+    assert hud.clean_config("junk") == hud.clean_config(None) == hud.clean_config([])
+    assert hud.clean_config({"x": 40, "y": 60})["x"] == 40 and hud.clean_config({"x": float("nan"), "y": 1})["x"] is None
+    assert hud.clean_config(hud.clean_config({"scale": 1.3, "layers": {"panel": .2}})) == hud.clean_config({"scale": 1.3, "layers": {"panel": .2}})
+
+
+def test_merge_keeps_what_was_not_changed():
+    cur = hud.clean_config({"layers": {"panel": .4, "frame": .5}, "scale": 1.2})
+    new = hud.merge_config(cur, {"layers": {"labels": .1}, "idle": .5, "nonsense": 3})
+    assert new["layers"]["panel"] == .4 and new["layers"]["frame"] == .5 and new["layers"]["labels"] == .1
+    assert new["scale"] == 1.2 and new["idle"] == .5 and "nonsense" not in new
+    assert hud.merge_config(cur, {"edit": True})["edit"] is True                                   # a runtime flag can be set...
+    assert hud.merge_config(hud.merge_config(cur, {"edit": True}), {"scale": 1.0})["edit"] is True  # ...and survives other edits
+    assert hud.merge_config(cur, {"layers": {"values": 0.0}})["layers"]["values"] == hud.VALUES_FLOOR
+    assert hud.merge_config(cur, "junk") == cur
+
+
+def test_context_follows_the_telemetry_or_the_pin():
+    assert hud.context(snap("foot"), CFG) == "foot" and hud.context(snap("flight"), CFG) == "flight"
+    assert hud.context(snap("foot"), hud.merge_config(CFG, {"mode": "flight"})) == "flight"
+    assert hud.context(snap("flight"), hud.merge_config(CFG, {"mode": "foot"})) == "foot"
+    assert hud.context({"fields": {}}, CFG) == "foot" and hud.context({}, CFG) == "foot"
+
+
+def test_alerts():
+    assert hud.alerts(snap("foot")) == [] and hud.alerts(snap("flight")) == []
+    a = hud.alerts(snap("alerts", 5.0))
+    assert a[0] == (2, "MISSILE WARNING") and (1, "HIT WARNING") in a and any("OXYGEN CRITICAL" in t for _, t in a)
+    assert [lv for lv, _ in a] == sorted((lv for lv, _ in a), reverse=True)                        # worst first
+    eva = hud.alerts(snap("alerts", 30.0))                                                        # EVA without air
+    assert (2, "NO BREATHABLE AIR") in eva and not any("MISSILE" in t for _, t in eva)
+    assert hud.alerts({"fields": {"6.2.1": 1, "6.3.3": True, "6.1.1.1": 90.0, "6.1.1.2": 100.0}}) == []
+    assert hud.alerts({}) == [] and hud.alerts({"fields": None}) == []
+
+
+def test_contracts_for_the_drawer():
+    c = hud.contracts({"game": MISSIONS})
+    assert [x["title"] for x in c] == ["Combat Gauntlet", "Courier"]
+    g = c[0]
+    assert g["open"] == ["Go to the base"] and g["done"] == 1 and g["total"] == 2     # duplicates count once, open if any copy is open; hidden ones never show
+    assert c[1]["open"] == ["Deliver"] and c[1]["done"] == 0
+    assert hud.contracts({}) == [] and hud.contracts({"game": {}}) == []
+
+
+def test_formatting_helpers():
+    assert hud.fmt_alt(None) == ("--", "m") and hud.fmt_alt(4481) == ("4,481", "m") and hud.fmt_alt(12300) == ("12.3", "km")
+    assert hud.card8(0) == "N" and hud.card8(271) == "W" and hud.card8(-10) == "N" and hud.card8(359) == "N"
+    assert hud.enum_name(LABELS, "3.2.8.1.2", 3) == "deployed" and hud.enum_name(LABELS, "3.2.8.1.2", 9) == "9" and hud.enum_name({}, "x", 1) == "1"
+    assert hud.vital_frac({"a": 5, "b": 10}, "a", "b") == .5 and hud.vital_frac({}, "a", "b") is None and hud.vital_frac({"a": 1, "b": 0}, "a", "b") is None
+
+
+def _alpha(img, x, y):
+    return img.getpixel((x, y))[3]
+
+
+def test_layers_fade_independently():
+    s = snap("flight")
+    full = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 1.0, "frame": 1.0, "labels": 1.0, "values": 1.0}}), 1.0, 0.0, 1.0, LABELS)
+    assert full.mode == "RGBA" and full.size == hud.main_size("flight", 1.0)
+    top = hud.ALERT_H
+    px, py = 200, top + 50                                                   # inside the panel, away from text
+    assert _alpha(full, px, py) in (255, 254)                                # solid backdrop
+    half = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": .5}}), 1.0, 0.0, 1.0, LABELS)
+    assert abs(_alpha(half, px, py) - 127) <= 3
+    none = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 0.0}}), 1.0, 0.0, 1.0, LABELS)
+    assert _alpha(none, px, py) == 0                                        # no backdrop at all: see-through
+    txt = [im for im in (full, none) if max(im.getpixel((x, top + 40))[3] for x in range(16, 90)) > 200]
+    assert len(txt) == 2, "values must stay solid with the backdrop gone"
+    quiet = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 0.0, "frame": 0.0, "labels": 0.0}}), 1.0, 0.0, 1.0, LABELS)
+    assert max(quiet.getpixel((x, top + 40))[3] for x in range(16, 90)) > 200       # only values left, still readable
+    assert max(quiet.getpixel((x, top + 18))[3] for x in range(16, 70)) == 0        # captions are gone
+    faded = hud.render_main(s, CFG, 1.0, 0.0, 0.2, LABELS)                          # calm fade scales the layers
+    assert _alpha(faded, px, py) < _alpha(hud.render_main(s, CFG, 1.0, 0.0, 1.0, LABELS), px, py)
+
+
+def test_alerts_are_never_faded():
+    a = snap("alerts", 5.0)
+    off = hud.merge_config(CFG, {"layers": {"panel": 0.0, "frame": 0.0, "labels": 0.0, "values": 0.3}, "idle": 0.15})
+    img = hud.render_main(a, off, 1.0, 0.0, 0.1, LABELS)                            # t=0: flash is in its "on" half
+    assert _alpha(img, 40, 8) == 235 or _alpha(img, 40, 8) > 200                    # the red strip is at full strength
+    calm = hud.render_main(snap("flight"), off, 1.0, 0.0, 0.1, LABELS)
+    assert _alpha(calm, 40, 8) == 0                                                 # and absent when nothing is wrong
+    edit = hud.render_main(snap("flight"), hud.merge_config(CFG, {"edit": True}), 1.0, 0.0, 0.1, LABELS)
+    assert max(edit.getpixel((x, hud.main_size("flight", 1.0)[1] - 9))[3] for x in range(100, 300)) > 100   # edit hint shows
+
+
+def test_render_handles_odd_data_and_scales():
+    for sc in ({"connected": False, "fields": {}, "game": {}}, {}, {"connected": True, "fields": {"3.2.2": "AEGS_Gladius_1"}},
+               {"fields": {"6.1.1.1": "bad", "6.1.1.2": None}}):
+        for mode in ("auto", "flight", "foot"):
+            for k in (0.5, 1.0, 2.2):
+                hud.render_main(sc, hud.merge_config(CFG, {"mode": mode, "scale": 1.0}), k, 1.0, 1.0, LABELS)
+    big = hud.render_main(snap("foot"), CFG, 2.0, 0.0, 1.0)
+    assert big.size == hud.main_size("foot", 2.0) and big.size[0] == 2 * hud.main_size("foot", 1.0)[0]
+    t0 = time.perf_counter()
+    for i in range(10):
+        hud.render_main(snap("flight", 5 + i), CFG, 1.25, i * .1, 1.0, LABELS)
+    assert (time.perf_counter() - t0) / 10 < 0.1                                    # well inside the 15 fps budget
+
+
+def test_drawer_handle_and_expansion():
+    s = {"connected": True, "fields": {}, "game": MISSIONS}
+    shut, hw = hud.render_drawer(s, CFG, 1.0, 0.0, False)
+    assert shut.size[0] == hw == hud.HANDLE_W
+    out, _ = hud.render_drawer(s, CFG, 1.0, 1.0, False)
+    assert out.size[0] > shut.size[0] + 300 and out.size[1] >= shut.size[1]
+    mid, _ = hud.render_drawer(s, CFG, 1.0, 0.5, False)
+    assert shut.size[0] < mid.size[0] < out.size[0]
+    left = hud.merge_config(CFG, {"drawer_edge": "left"})
+    lo, _ = hud.render_drawer(s, left, 1.0, 1.0, False)
+    # the handle sits on the screen-edge side: its caption/badge pixels are at the right edge for "right", at the left for "left"
+    def ink(im, x0, x1):
+        return sum(im.getpixel((x, y))[3] > 0 for x in range(x0, x1) for y in range(0, 60))
+    assert ink(out, out.size[0] - hw, out.size[0]) > 0 and ink(lo, 0, hw) > 0
+    none, _ = hud.render_drawer({"connected": True, "fields": {}, "game": {}}, CFG, 1.0, 1.0, False)
+    assert none.size[0] > hw
+    many = {"game": {"missions": [{"status": "active", "title": "Contract %d with a rather long title that has to wrap" % i,
+                                   "objectives": [{"text": "Objective one is long enough to need a second line to fit", "state": "inprogress"}] * 4}
+                                  for i in range(12)]}}
+    big, _ = hud.render_drawer(many, CFG, 1.0, 1.0, False)
+    assert big.size[1] <= 520 + 2                                                   # capped; the rest is "+N more"
+
+
+def test_overlay_window_wrapper():
+    if sys.platform != "win32":
+        return
+    from PIL import Image
+    from cockpit import hudwin
+    o = hudwin.Overlay().create()
+    try:
+        assert o.hwnd and not o.shown
+        assert o.is_click_through() is False
+        o.click_through(True)
+        assert o.is_click_through() is True
+        o.click_through(False)
+        assert o.is_click_through() is False
+        o.present(Image.new("RGBA", (40, 30), (255, 0, 0, 128)), 10, 10)               # layered window with per-pixel alpha
+        assert o.shown and o.size == (40, 30)
+        l, t, r, b = o.rect()
+        assert (r - l, b - t) == (40, 30)
+        o.hide()
+        assert not o.shown
+    finally:
+        o.destroy()
+    assert o.hwnd is None
+    mons = hudwin.monitors()
+    assert mons and all(m[2] > m[0] and m[3] > m[1] for m in mons)
+    assert isinstance(hudwin.foreground_title(), str)
+
+
+def test_placement():
+    from cockpit import hudwin
+    mon = (0, 0, 2560, 1440)
+    x, y = hudwin.placement(CFG, mon, (500, 180), 1.0)
+    assert x == (2560 - 500) // 2 and 0 <= y < 40                                  # default: top centre
+    assert hudwin.placement(hud.merge_config(CFG, {"x": 100, "y": 200}), mon, (500, 180), 1.0) == (100, 200)
+    far = hudwin.placement(hud.merge_config(CFG, {"x": 90000, "y": 90000}), mon, (500, 180), 1.0)
+    assert far[0] < 2560 and far[1] < 1440                                         # a stale position never leaves the monitor
+    second = (2560, 0, 4480, 1080)
+    assert hudwin.placement(hud.merge_config(CFG, {"x": 10, "y": 10}), second, (500, 180), 1.0) == (2570, 10)
+    assert hudwin.drawer_position(CFG, mon, (380, 235)) == (2560 - 380, int(0.3 * 1440))
+    assert hudwin.drawer_position(hud.merge_config(CFG, {"drawer_edge": "left", "drawer_y": 0.9}), mon, (30, 235))[0] == 0
+    assert hudwin.drawer_position(hud.merge_config(CFG, {"drawer_y": 0.9}), mon, (30, 700))[1] <= 1440 - 700
+
+
+def _req(url, body=None, headers=None):
+    r = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers=headers or {})
+    try:
+        with urllib.request.urlopen(r, timeout=3) as x:
+            return x.status, x.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def test_hud_endpoint():
+    cur = {"v": hud.clean_config({})}
+
+    def hook(want):
+        if want:
+            cur["v"] = hud.merge_config(cur["v"], {k: v for k, v in want.items() if k != "drawer_open"})
+        return dict(cur["v"], running=True, monitors=2)
+    srv = make_server("127.0.0.1", 8776, State(), hooks={"hud": hook})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:8776"
+    try:
+        assert json.loads(_req(base + "/api/app")[1])["hud"] is True
+        code, body = _req(base + "/api/hud")
+        assert code == 200 and json.loads(body)["enabled"] is False and json.loads(body)["monitors"] == 2
+        code, body = _req(base + "/api/hud", {"enabled": True, "layers": {"panel": 0.25, "values": 0.0}, "scale": 50})
+        got = json.loads(body)
+        assert code == 200 and got["enabled"] and got["layers"]["panel"] == 0.25 and got["layers"]["values"] == hud.VALUES_FLOOR
+        assert got["scale"] == hud.SCALE_RANGE[1]                                                  # clamped by the merge, not trusted
+        assert _req(base + "/api/hud", ["x"])[0] == 400 and _req(base + "/api/hud", "text")[0] == 400
+        assert _req(base + "/api/hud", {"enabled": False}, {"Origin": "http://evil.example"})[0] == 403 and cur["v"]["enabled"] is True
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv = make_server("127.0.0.1", 8777, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert json.loads(_req("http://127.0.0.1:8777/api/app")[1])["hud"] is False
+        assert _req("http://127.0.0.1:8777/api/hud")[0] == 404 and _req("http://127.0.0.1:8777/api/hud", {"enabled": True})[0] == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

@@ -213,6 +213,27 @@
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   body.tabbed #bottom { display:flex; order:10; flex:none; }
   body.bare header, body.bare #banner { display:none !important; }
+  #ctxmenu { position:fixed; z-index:50; min-width:190px; background:#0a1420; border:1px solid var(--cyan); border-radius:8px; padding:4px; box-shadow:0 8px 28px #000a; }
+  #ctxmenu button { display:block; width:100%; text-align:left; background:none; border:0; color:var(--text); font:inherit; font-size:13px; padding:9px 12px; border-radius:5px; cursor:pointer; }
+  #ctxmenu button:hover { background:#0f2233; color:var(--cyan); } #ctxmenu hr { border:0; border-top:1px solid var(--edge); margin:4px 0; }
+  #hudbtn.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  .hudrow { display:grid; grid-template-columns:minmax(110px,150px) 1fr 44px; gap:8px; align-items:center; margin:6px 0; font-size:12px; color:var(--dim); }
+  .hudrow input[type=range] { width:100%; accent-color:var(--cyan); } .hudrow select { grid-column:2 / 4; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:inherit; }
+  .hudrow .pv { text-align:right; font-variant-numeric:tabular-nums; } .hudrow label.chk { grid-column:1 / 4; display:flex; gap:8px; align-items:center; color:var(--text); }
+  .hudhint { font-size:11px; color:var(--dim); margin:2px 0 8px; line-height:1.4; }
+  /* pop-out bar: sits directly under the native title bar, same colour, so the two read as one header.
+     It is quiet (low contrast) until the pointer is over it. */
+  #popbar { display:none; flex:none; align-items:center; gap:14px; height:32px; padding:0 12px; background:#07111a; border-bottom:1px solid var(--edge);
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); user-select:none; }
+  body.pop #popbar { display:flex; }
+  #popbar .pb-t { color:var(--cyan); letter-spacing:.14em; }
+  #popbar .pb-g { display:flex; align-items:center; gap:8px; opacity:.55; transition:opacity .2s; }
+  #popbar:hover .pb-g, #popbar:focus-within .pb-g { opacity:1; }
+  #popbar input[type=range] { width:120px; accent-color:var(--cyan); }
+  #popbar .pb-v { min-width:34px; text-align:right; font-variant-numeric:tabular-nums; }
+  #popbar .pb-sp { flex:1; }
+  #popbar button { background:none; border:1px solid var(--line); color:var(--dim); border-radius:5px; padding:2px 9px; font:inherit; letter-spacing:.1em; cursor:pointer; text-transform:uppercase; }
+  #popbar button:hover, #popbar button.on { color:var(--cyan); border-color:var(--cyan); }
 
   /* tabs: pill buttons with an accent underline */
   #tabs button { height:42px; padding:0 20px; border:1px solid transparent; border-radius:10px; background:none; color:var(--dim); cursor:pointer;
@@ -388,6 +409,9 @@
 </style>
 </head>
 <body class="tabbed">
+<div id="popbar" hidden><span class="pb-t" id="pb-title"></span><span class="pb-sp"></span>
+  <label class="pb-g" for="pb-op">Opacity <input id="pb-op" type="range" min="30" max="100" step="5" value="100"> <span class="pb-v" id="pb-opv">100%</span></label>
+  <span class="pb-g"><button id="pb-pin" title="Keep this window above other windows">Pin</button></span></div>
 <header>
   <h1><span>mobi</span>Cockpit</h1><span id="ver" style="color:var(--dim);font-size:11px"></span>
   <nav id="tabs"></nav>
@@ -398,6 +422,7 @@
   <button id="soundbtn" class="hbtn">Sound off</button>
   <button id="autobtn" class="hbtn on" title="Switch between Flight and On foot by itself when you board or leave a ship">Auto</button>
   <button id="lockbtn" class="hbtn" title="Cockpit lock: blocks stray touches. Tap to lock, hold to unlock.">Lock<i></i></button>
+  <button id="hudbtn" class="hbtn" title="Show or hide the in-game HUD. Right-click a tab for more." hidden>HUD</button>
   <button id="setbtn" class="hbtn" title="Settings">Settings</button>
   <button id="viewbtn" class="hbtn" title="Switch between the tabbed layout and the free-form card board">Classic</button>
   <button id="editbtn" class="hbtn">Edit layout</button>
@@ -409,11 +434,19 @@
     <input id="importfile" type="file" accept="application/json,.json" style="display:none">
   </span>
 </header>
+<div id="ctxmenu" hidden></div>
 <dialog id="setdlg"><h3>Settings</h3>
   <section><div class="sl">Game folder</div>
     <label for="setdir" class="note">The LIVE folder, the one that contains Bin64</label>
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></section>
+  <section id="sethudsec" hidden><div class="sl">HUD</div>
+    <div class="hudhint">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
+    <div id="sethud"></div></section>
+  <section id="setwinsec" hidden><div class="sl">This window</div>
+    <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
+      <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
+    <div class="row"><button id="setpin" class="hbtn">Always on top</button></div></section>
   <section id="setpopsec" hidden><div class="sl">Pop out</div>
     <div class="note">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
     <div class="row" id="setpops"></div></section>
@@ -989,8 +1022,113 @@ function updateSetup(su) {
   $("setupform").style.display = bad ? "" : "none";
 }
 // what this server lets this device do (/api/app): pop-outs and the game folder only on the PC itself
-let appInfo = { local: true, popout: false, lan: null, lan_urls: [] };
+let appInfo = { local: true, popout: false, window: false, hud: false, lan: null, lan_urls: [] };
 const loadAppInfo = () => fetch("/api/app").then(r => r.ok ? r.json() : null).then(j => { if (j) appInfo = j; }).catch(() => {});
+// ---- window controls: opacity and always-on-top of the window that shows this page (native window only)
+const WIN = (q => q.get("pop") === "1" && ["flight", "foot", "missions"].includes(q.get("tab")) ? q.get("tab") : "main")(new URLSearchParams(location.search));
+let winState = null, winPend = null, winT = null;
+function winPost(change) {
+  Object.assign(winState || (winState = {}), change); Object.assign(winPend || (winPend = {}), change);
+  if (!winT) winT = setTimeout(() => {
+    const body = Object.assign({ win: WIN }, winPend); winPend = null; winT = null;
+    fetch("/api/window", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(r => r.ok ? r.json() : null).then(j => { if (j && j.opacity !== undefined) { winState = j; paintWin(); } }).catch(() => {});
+  }, 120);
+  paintWin();
+}
+function paintWin() {
+  if (!winState) return;
+  const pct = Math.round((winState.opacity ?? 1) * 100), min = Math.round((winState.min ?? .3) * 100);
+  for (const [id, vid] of [["pb-op", "pb-opv"], ["setop", "setopv"]]) {
+    const s = $(id); if (s.min != min) s.min = min; if (+s.value !== pct && document.activeElement !== s) s.value = pct; $(vid).textContent = pct + "%";
+  }
+  for (const id of ["pb-pin", "setpin"]) $(id).classList.toggle("on", !!winState.top);
+}
+async function initWin() {
+  if (!appInfo.window) return;
+  try { const r = await fetch("/api/window?win=" + WIN); if (r.ok) winState = await r.json(); } catch (e) {}
+  if (!winState) return;
+  if (WIN !== "main") { document.body.classList.add("pop"); $("popbar").hidden = false; $("pb-title").textContent = ({ flight: "Flight", foot: "On foot", missions: "Missions" })[WIN]; }
+  paintWin();
+}
+$("pb-op").oninput = e => winPost({ opacity: e.target.value / 100 });
+$("setop").oninput = e => winPost({ opacity: e.target.value / 100 });
+$("pb-pin").onclick = $("setpin").onclick = () => winPost({ top: !(winState && winState.top) });
+// ---- HUD: settings live in the app (window.json); the HUD itself is drawn by the app, not by this page
+let hudState = null, hudPend = null, hudT = null;
+function hudPost(change) {
+  if (!hudState) return;
+  const layers = Object.assign({}, hudState.layers, change.layers || {});
+  hudState = Object.assign({}, hudState, change, change.layers ? { layers } : {});
+  hudPend = Object.assign(hudPend || {}, change, change.layers ? { layers: Object.assign({}, (hudPend && hudPend.layers) || {}, change.layers) } : {});
+  if (!hudT) hudT = setTimeout(() => {
+    const body = hudPend; hudPend = null; hudT = null;
+    fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(r => r.ok ? r.json() : null).then(j => { if (j) { hudState = j; paintHudBtn(); } }).catch(() => {});
+  }, 120);
+  paintHudBtn();
+}
+function paintHudBtn() { if (!hudState) return; $("hudbtn").classList.toggle("on", !!hudState.enabled); $("hudbtn").textContent = hudState.enabled ? "HUD on" : "HUD"; }
+async function initHud() {
+  if (!appInfo.hud) return;
+  try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {}
+  if (!hudState) return;
+  $("hudbtn").hidden = false; paintHudBtn();
+}
+$("hudbtn").onclick = () => hudPost({ enabled: !(hudState && hudState.enabled) });
+function hudSlider(box, label, get, set, lo, hi, step) {
+  const r = el("div", "hudrow"), s = el("input"), v = el("span", "pv");
+  s.type = "range"; s.min = lo; s.max = hi; s.step = step; s.value = Math.round(get() * 100); v.textContent = s.value + "%";
+  s.oninput = () => { v.textContent = s.value + "%"; set(s.value / 100); };
+  r.append(el("span", "", label), s, v); box.append(r);
+}
+function hudCheck(box, label, key, invert) {
+  const r = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = invert ? !hudState[key] : !!hudState[key];
+  c.onchange = () => hudPost({ [key]: invert ? !c.checked : c.checked }); l.append(c, label); r.append(l); box.append(r);
+}
+function hudSelect(box, label, opts, get, set) {
+  const r = el("div", "hudrow"), s = el("select"); for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.append(o); }
+  s.value = String(get()); s.onchange = () => set(s.value); r.append(el("span", "", label), s); box.append(r);
+}
+function buildHudSettings() {
+  const box = $("sethud"); box.textContent = ""; if (!hudState) return;
+  const h = hudState, top = el("div", "row");
+  const on = el("button", "hbtn" + (h.enabled ? " on" : ""), h.enabled ? "HUD is on" : "Show HUD"); on.onclick = () => { hudPost({ enabled: !h.enabled }); setTimeout(buildHudSettings, 250); };
+  const ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move HUD"); ed.title = "Unlocks the HUD so you can drag it; click again to lock it";
+  ed.onclick = () => { hudPost({ edit: !h.edit, enabled: true }); setTimeout(buildHudSettings, 250); };
+  top.append(on, ed); box.append(top);
+  hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
+  box.append(el("div", "sl", "Fade each part"));
+  for (const [k, t] of Object.entries(h.titles || {})) hudSlider(box, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
+  hudSlider(box, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
+  box.append(el("div", "hudhint", "Backdrop, Outline, Labels and Values fade separately; Values stay readable. Fade when calm dims everything while nothing is wrong and the pointer is away. Alerts always show at full strength."));
+  const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
+  box.append(el("div", "sl", "Contracts drawer"));
+  hudCheck(box, "Show the drawer", "drawer");
+  hudSelect(box, "Screen edge", [["right", "Right"], ["left", "Left"]], () => h.drawer_edge, v => hudPost({ drawer_edge: v }));
+  hudSlider(box, "Down the edge", () => h.drawer_y, v => hudPost({ drawer_y: v }), 0, 90, 5);
+  hudSelect(box, "Closes after", [["0", "Never"], ["5", "5 s"], ["8", "8 s"], ["15", "15 s"], ["30", "30 s"]], () => h.close_after, v => hudPost({ close_after: +v }));
+  box.append(el("div", "sl", "Behaviour"));
+  hudCheck(box, "Click-through: the mouse goes to the game", "locked");
+  hudCheck(box, "Hide unless Star Citizen is the front window", "game_only");
+  if ((h.monitors || 1) > 1) hudSelect(box, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, x: null, y: null }));
+  if (h.error) box.append(el("div", "note err", "HUD problem: " + h.error));
+}
+function showTabMenu(e, id) {
+  if (!appInfo.popout && !appInfo.hud) return;                    // not the native app: leave the browser's own menu
+  e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
+  const add = (text, fn) => { const b = el("button", "", text); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); };
+  const label = Object.fromEntries(TABS);
+  if (appInfo.popout && id !== "debug") add("Pop out " + label[id], () => popout(id));
+  if (appInfo.hud) {
+    if (m.children.length) m.append(el("hr"));
+    add(hudState && hudState.enabled ? "Stop HUD" : "Start HUD (overlay for the game)", () => hudPost({ enabled: !(hudState && hudState.enabled) }));
+    add("HUD settings...", () => $("setbtn").click());
+  }
+  m.hidden = false; const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + "px";
+}
+for (const ev of ["pointerdown", "keydown", "resize", "blur"]) window.addEventListener(ev, e => { if (!$("ctxmenu").hidden && !e.target.closest?.("#ctxmenu")) $("ctxmenu").hidden = true; });
 function popout(tab) {
   if (!appInfo.popout) return false;
   fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab }) }).catch(() => {});
@@ -1004,6 +1142,9 @@ $("setbtn").onclick = async () => {
   $("setdir").disabled = $("setdirgo").disabled = !appInfo.local;
   if (!appInfo.local) note("setnote", "Can only be changed on the PC that runs mobiCockpit.");
   $("setsound").textContent = soundOn ? "On" : "Off";
+  $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
+  if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  $("sethudsec").hidden = !(appInfo.hud && hudState); buildHudSettings(); paintHudBtn();
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
   for (const [id, label] of TABS.filter(t => t[0] !== "debug")) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
   const lan = $("setlan"); lan.textContent = "";
@@ -1433,9 +1574,9 @@ function setTab(t, fromUser) {
 }
 for (const [id, label] of TABS) {
   const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b);
-  if (id !== "debug") b.addEventListener("contextmenu", e => { if (popout(id)) e.preventDefault(); });   // right-click: own window
+  b.addEventListener("contextmenu", e => showTabMenu(e, id));                                          // right-click: pop out or HUD
 }
-loadAppInfo().then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (b.dataset.t !== "debug") b.title = "Right-click to open in its own window"; });
+loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (b.dataset.t !== "debug") b.title = "Right-click to open in its own window"; });
 function setView(v) {
   const tabbed = v !== "classic"; lset("view", tabbed ? "tabs" : "classic");
   document.body.classList.toggle("tabbed", tabbed);

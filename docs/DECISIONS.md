@@ -184,3 +184,37 @@ port juggling).
 Alerts and alarms were only checked by forcing values in tests. `--mock-scene alerts` produces the real field
 numbers for missile/hit warnings, critical oxygen and EVA without air, so the banner, flashing and alarm can
 be checked any time. Values are invented; field meanings follow `docs/TELEMETRY.md`.
+
+## 2026-12-02: Window look: keep the native frame, style it; opacity is per window
+Owner found the standard Windows title bar off-putting and wanted a transparency slider as overlay apps have.
+Typical overlay apps offer: opacity slider, always-on-top (pin), click-through that is switched off from somewhere
+that still receives clicks (tray or hotkey), compact chrome, remembered per window. Done: opacity and pin per window
+(pop-out bar and Settings), click-through as a tray toggle that is never saved. The title bar keeps the native frame
+(resize, snap, maximise, accessibility) but is dark and header-coloured through DWM (`DWMWA_CAPTION_COLOR` etc.),
+with the new app icon. Opacity is a layered-window alpha for the whole window and is clamped to 30 % so a window
+can never be made invisible. Rejected: a frameless window with an HTML title bar (pywebview's frameless mode loses
+edge resizing and snap layouts on Windows; we would have to rebuild them) and a global hotkey for click-through
+(registering system-wide hotkeys next to a game is more intrusive than a tray toggle; revisit only if asked).
+Windows 10 gets only the dark title bar (no caption colour API before Windows 11).
+
+## 2026-12-02: The HUD draws itself (Pillow + layered Win32), not a web page
+Owner wanted a HUD whose parts fade independently, a contracts drawer at the screen edge and auto flight/foot. Measured
+with the existing stack: whole-window alpha works but fades text with the background; a transparent WebView2 background
+shows the form colour; DWM glass gives a static dark glass; a colour key is ignored. So an HTML window cannot be
+see-through per pixel. The HUD is rendered with Pillow into four layers (Backdrop, Outline, Labels, Values), each with
+its own opacity, plus an alert layer that is never faded, and shown with `UpdateLayeredWindow` (true per-pixel alpha, the
+splash's technique). Two small windows (main panel, drawer) rather than one big transparent canvas (also Overwolf's own
+advice). Rejected: a transparent webview hack (no clean way), one big window (click-through is all-or-nothing per
+window, `HTTRANSPARENT` only reaches windows of the same thread), a global hotkey (more intrusive than a tray toggle).
+Values may be faded but have a 30 % floor; Backdrop/Outline/Labels may go to 0 ("text only" is a real preference).
+
+## 2026-12-02: CIG overlay policy (required by the roadmap before any overlay)
+Searched 2026-12-02: CIG has published no rule that allows or bans overlays; it uses Easy Anti-Cheat and has said it is
+tightening action against tools that read or manipulate game data (permanent bans reported). Overwolf-style overlays hook
+the renderer; ours does not: a separate always-on-top window that reads only this app's own state, sends no input,
+never takes focus and touches no game process. Same risk class as the second-screen dashboard, not zero risk. The HUD
+is opt-in (off by default); the owner accepted the risk by asking for it. Revisit if CIG publishes a policy.
+
+## 2026-12-02: Private ctypes DLL handles
+`ctypes.windll.user32` and friends are process-wide singletons: setting `argtypes` on them changes every caller. It broke
+pywebview's own `SetWindowPos` call. All our Win32 code now uses `ctypes.WinDLL(...)` handles of its own.

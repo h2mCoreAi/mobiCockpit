@@ -170,15 +170,15 @@ def test_damaged_settings_file_is_kept_as_a_copy():
 def test_window_geometry_is_made_safe():
     from cockpit.runner import clean_window
     desk = (0, 0, 3840, 1080)
-    assert clean_window({"x": 2000, "y": 40, "w": 1280, "h": 720, "top": 1}, desk) == {"x": 2000, "y": 40, "w": 1280, "h": 720, "top": True}
-    assert clean_window({"x": -32000, "y": -32000, "w": 160, "h": 28}, desk) == {"top": False, "w": 1300, "h": 850}   # minimised
+    assert clean_window({"x": 2000, "y": 40, "w": 1280, "h": 720, "top": 1}, desk) == {"x": 2000, "y": 40, "w": 1280, "h": 720, "top": True, "opacity": 1.0}
+    assert clean_window({"x": -32000, "y": -32000, "w": 160, "h": 28}, desk) == {"top": False, "w": 1300, "h": 850, "opacity": 1.0}   # minimised
     for v in (-25600, -16000):                                  # the same, as reported at 125 % and 200 % scaling
         assert "x" not in clean_window({"x": v, "y": v, "w": 1000, "h": 700})
     assert "x" not in clean_window({"x": 5000, "y": 100, "w": 1000, "h": 700}, desk)             # monitor unplugged
     assert "x" not in clean_window({"x": 100, "y": 5000, "w": 1000, "h": 700}, desk)
     assert clean_window({"x": -800, "y": 10, "w": 1000, "h": 700}, desk)["x"] == -800            # partly off the left edge is fine
-    assert clean_window({"x": "a", "y": None, "w": "wide", "h": True}) == {"top": False, "w": 1300, "h": 850}
-    assert clean_window(["not", "a", "dict"]) == {"top": False, "w": 1300, "h": 850}
+    assert clean_window({"x": "a", "y": None, "w": "wide", "h": True}) == {"top": False, "w": 1300, "h": 850, "opacity": 1.0}
+    assert clean_window(["not", "a", "dict"]) == {"top": False, "w": 1300, "h": 850, "opacity": 1.0}
     assert clean_window({"x": 10, "y": 10})["x"] == 10                                            # no desktop size known
 
 
@@ -262,12 +262,12 @@ def test_popout_geometry_is_made_safe():
     from cockpit.runner import POP_MIN, POP_SIZE, clean_popouts
     desk = (0, 0, 3840, 1080)
     assert clean_popouts(None) == {"pop": {}, "pop_open": [], "pop_top": True}             # first run
-    got = clean_popouts({"pop": {"flight": {"x": 2000, "y": 50, "w": 480, "h": 600},
+    got = clean_popouts({"pop": {"flight": {"x": 2000, "y": 50, "w": 480, "h": 600, "opacity": 0.6},
                                  "missions": {"x": -32000, "y": -32000, "w": 160, "h": 28},  # closed while minimised
                                  "debug": {"x": 1, "y": 1}, "evil": "x"},
                          "pop_open": ["missions", "nope", "flight", "flight"], "pop_top": False}, desk)
-    assert got["pop"]["flight"] == {"top": False, "x": 2000, "y": 50, "w": 480, "h": 600}
-    assert got["pop"]["missions"] == {"top": False, "w": POP_SIZE[0], "h": POP_SIZE[1]}       # no position: the OS places it
+    assert got["pop"]["flight"] == {"top": False, "x": 2000, "y": 50, "w": 480, "h": 600, "opacity": 0.6}
+    assert got["pop"]["missions"] == {"top": False, "w": POP_SIZE[0], "h": POP_SIZE[1], "opacity": 1.0}       # no position: the OS places it
     assert set(got["pop"]) == {"flight", "missions"} and got["pop_open"] == ["flight", "missions"] and not got["pop_top"]
     small = clean_popouts({"pop": {"foot": {"w": POP_MIN[0], "h": POP_MIN[1]}}})["pop"]["foot"]
     assert (small["w"], small["h"]) == POP_MIN                                                 # pop-outs may be small
@@ -297,6 +297,42 @@ def test_app_info_and_popout_endpoint():
         info = json.loads(_req("http://127.0.0.1:8773/api/app")[1])
         assert not info["popout"] and info["lan"] is None and info["lan_urls"] == []
         assert _req("http://127.0.0.1:8773/api/popout", {"tab": "flight"})[0] == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_window_endpoint_opacity_and_pin():
+    got = {}
+
+    def hook(wid, want):
+        if wid == "flight" and want is not None:
+            got.update(want)
+        return {"opacity": got.get("opacity", 1.0), "top": got.get("top", False), "min": 0.3, "click_through": False} if wid != "foot" else None
+    srv = make_server("127.0.0.1", 8774, State(), hooks={"window": hook})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:8774"
+    try:
+        assert json.loads(_req(base + "/api/app")[1])["window"] is True
+        code, body = _req(base + "/api/window?win=main")
+        assert code == 200 and json.loads(body)["opacity"] == 1.0
+        assert _req(base + "/api/window?win=foot")[0] == 404 and _req(base + "/api/window?win=evil")[0] == 404
+        code, body = _req(base + "/api/window", {"win": "flight", "opacity": 0.55, "top": True})
+        assert code == 200 and got == {"opacity": 0.55, "top": True} and json.loads(body)["opacity"] == 0.55
+        for bad in ({"win": "debug", "opacity": 0.5}, {"opacity": 0.5}, {"win": "flight", "opacity": "half"},
+                    {"win": "flight", "opacity": True}, {"win": "flight", "top": "yes"}, ["flight"]):
+            assert _req(base + "/api/window", bad)[0] == 400, bad
+        assert _req(base + "/api/window", {"win": "flight", "opacity": 0.4}, {"Origin": "http://evil.example"})[0] == 403
+        assert got["opacity"] == 0.55
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv = make_server("127.0.0.1", 8775, State())                      # no window host
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert json.loads(_req("http://127.0.0.1:8775/api/app")[1])["window"] is False
+        assert _req("http://127.0.0.1:8775/api/window?win=main")[0] == 404
+        assert _req("http://127.0.0.1:8775/api/window", {"win": "main", "opacity": 0.5})[0] == 404
     finally:
         srv.shutdown()
         srv.server_close()

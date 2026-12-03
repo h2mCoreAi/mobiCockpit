@@ -9,14 +9,14 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-02, HEAD `8c89c25` (+ M8a pop-outs, Settings upgrade, mock scenes, touch pass, screenshots).
+Last full review: 2026-12-02, HEAD `8dc8116` (+ window look, HUD with drawer and layered fading).
 
 ---
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the six test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the eight test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -113,7 +113,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All six test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All eight test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -137,7 +137,7 @@ Everything in `docs/BUILD_PLAN.md` except M8 is built and committed. Working on 
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
 | Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.1.0` (2026-12-02) with `mobiCockpit-0.1.0-win64.zip` |
 | M8a pop-out windows | Done (uncommitted until "Commit"): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
-| M8b game overlay | **Not started** (see Roadmap) |
+| M8b game overlay (the HUD) | Done (uncommitted until "Commit"): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
 
 Verified vs not: see `docs/PROGRESS.md` "Not verified". Biggest open items: real tablet touch,
 real alerts (missile/critical vital) in the new view, and a smoke test of the release zip on a clean PC.
@@ -149,7 +149,7 @@ real alerts (missile/critical vital) in the new view, and a smoke test of the re
    decision, README screenshots.
 2. **Pop-out windows (M8a):** done. Possible follow-ups: per-window on-top (today one setting for all pop-outs),
    a Debug pop-out, a smaller layout tuned for narrow pop-outs.
-3. **Game-screen overlay (M8b, owner plays fullscreen so it is last):** transparent, topmost,
+3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`).** Original note kept for the policy: transparent, topmost,
    click-through window, Borderless only. First read CIG's current overlay/third-party-tool policy and
    record it in `docs/DECISIONS.md`.
 4. Verification debt and ideas: `docs/PROGRESS.md`.
@@ -171,17 +171,21 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/wire.py` | Protobuf wire-format decoder to a flat `{"path": value}` map (path = dotted field numbers, `[n]` for repeated). Schema types make floats decode correctly; FLT_MAX/NaN become `None`. Also an encoder for the mock/tests |
 | `cockpit/client.py` | The only gRPC code. Reconnects forever; empty request to `TelemetryStream`. Takes the shared `types` dict. Catches every exception (a bad frame is skipped, anything else retries in 2 s) so the thread never dies |
 | `cockpit/state.py` | Thread-safe latest frame, fps, status, deque of game **events** (field 5 is transient), `game` (Game.log tracker output) and `setup` (schema status). `set_*` bump `seq` |
-| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `GET /api/app` (what this device may do: `local`, `popout`, `lan`, `lan_urls`), `POST /api/setup`, `POST /api/show` and `POST /api/popout` (all three **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
+| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `GET /api/app` (what this device may do: `local`, `popout`, `window`, `lan`, `lan_urls`), `GET/POST /api/window` (opacity and always-on-top of one window: `main` or a pop-out tab), `GET/POST /api/hud` (HUD settings; `drawer_open` opens the drawer), `POST /api/setup`, `POST /api/show` and `POST /api/popout` (all of these write/act endpoints **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
 | `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
 | `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap; a damaged file is kept as `settings.json.bad` |
 | `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` / `clean_popouts()` / `on_screen_xy()` (saved geometry made safe, including the scaled -32000 a minimised window reports), `POP_TABS`, `default_log_dir()`, `lan_urls()` (router-facing address) |
-| `cockpit/app.py` | Native window host: splash, single-instance check (second launch shows the first and exits), port-in-use message, WebView2 check, window (geometry via `clean_window`, saved 0.5 s after the last move, not while maximised, minimised or closing), pop-out windows (`pop_open`/`pop_close`, one geometry per tab in `window.json`, reopened at start), tray menu (Show/hide, Always on top, Open in browser, Tablet access, Pop out submenu with "Pop-outs always on top", Quit), browser fallback, `--selftest` (covers pop-outs too) |
+| `cockpit/app.py` | Native window host: splash, single-instance check (second launch shows the first and exits), port-in-use message, WebView2 check, window (geometry via `clean_window`, saved 0.5 s after the last move, not while maximised, minimised or closing), pop-out windows (`pop_open`/`pop_close`, one geometry per tab in `window.json` incl. `opacity` and `top`, reopened at start), `window_hook` (the `/api/window` backend), `fx()` (title-bar style + opacity + click-through applied on `shown`/`loaded`), `hud_hook` and the HUD tray submenu (Show, Edit position, Click-through, Contracts drawer, Hide unless Star Citizen is in front), tray menu (Show/hide, Always on top, Open in browser, Tablet access, Pop out submenu with "Pop-outs always on top" and "Click-through", HUD, Quit), browser fallback, `--selftest` (covers pop-outs too) |
 | `cockpit/__main__.py` | `python -m cockpit`: browser-only mode; exits with a message if a copy already serves the port or the port is taken |
 | `cockpit/__init__.py` | Holds `__version__` (shown in the page header, window title, tray tooltip; `version` key in `/api/state` and `/events`) |
 | `cockpit/mock.py` | Fake gRPC server for UI work without the game (`--mock`). Game-shaped frames (real field numbers, zero values omitted) and scenes via `--mock-scene`: `demo` (on foot 20 s, flying 40 s), `foot`, `flight`, `alerts` (missile/hit warnings and critical O2 seated, then no air on EVA) |
 | `cockpit/splash.py` | Startup splash, same look as mobiOverlay/mobiThrottle (320x150, two-tone Orbitron "mobiCockpit", "by TheRealKestryl", status line). Pillow-drawn, shown in a layered Win32 window via ctypes (no Qt), DPI-aware; shown first in `app.py`, closed when the page loads |
+| `cockpit/winfx.py` | Windows window effects via ctypes, all quiet no-ops when unsupported: `style_titlebar` (dark title bar in the header's colours; caption/text/border colours on Windows 11), `set_opacity` (0.3 to 1.0, layered window), `set_click_through`, `hwnd_of(pywebview window)` |
+| `cockpit/brand.py` | The app icon ("m" white + "C" blue on the splash background): `icon_image(size)` for the tray, `write_ico()` for the window, taskbar and exe (`build.ps1` calls it, `--icon`) |
+| `cockpit/hud.py` | The HUD without Win32, so it is testable: settings (`clean_config`, `merge_config`; layers Backdrop/Outline/Labels/Values, idle fade, scale, drawer, monitor, lock), context (`context`: flight or foot), `alerts`, `contracts`, and the Pillow renderers `render_main` / `render_drawer` (four layers each with its own opacity plus an alert layer that is never faded). Design and research: `docs/HUD.md` |
+| `cockpit/hudwin.py` | The HUD's Win32 side: `Overlay` (layered, topmost, no-activate window with per-pixel alpha, click-through, drag), `Hud` (one 15 fps thread, two windows: main panel and contracts drawer; calm-fade, drawer animation and auto-close, monitor placement), `monitors()` |
 | `cockpit/assets/fonts/` | Orbitron-Bold.ttf (SIL OFL, from mobiThrottle) for the splash and the header wordmark; served at `/fonts/Orbitron-Bold.ttf`; bundled by `build.ps1` |
 | `cockpit/static/index.html` | The whole UI: one file, vanilla JS/CSS, no build step, no CDN (see section 8) |
 | `cockpit/static/labels.json` | Dev-only generated schema map. Gitignored. Used only if no per-user copy exists |
@@ -194,6 +198,8 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_gamelog.py` | Tailer, parser, missions, loadout, zone, summary, many-finished-contracts logout, unclosed notification, chunked reads, reader following the game folder and surviving bad lines (fixtures in `tests/fixtures/`) |
 | `tests/test_settings.py` | Settings store/API (incl. damaged file), origin, client and `Host` guards, exclusive port, second-launch detection and `/api/show`, window and pop-out geometry, `/api/app` and `/api/popout`, log dir and version, font route, LAN URL, query-string serving |
 | `tests/test_schema.py` | Extraction from a synthetic exe, first run, patch refresh, setup endpoint |
+| `tests/test_hud.py` | HUD settings clamping, context and alert logic, layer independence (backdrop gone, values solid), alerts never faded, drawer geometry, window wrapper on a real hidden window, placement, `/api/hud` |
+| `tests/test_winfx.py` | Opacity, click-through and title-bar calls on a real hidden Win32 window, clamping, icon file |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
@@ -217,11 +223,13 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 .venv\Scripts\python -m cockpit.app             # native window + tray (needs requirements-window.txt)
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all six
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all eight
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
 .venv\Scripts\python tests\test_splash.py
+.venv\Scripts\python tests\test_winfx.py
+.venv\Scripts\python tests\test_hud.py
 .venv\Scripts\python tests\test_docs.py
 ```
 
@@ -257,9 +265,16 @@ functions. Two views share all data code:
 - Drawing rules: `onState()` runs for every frame (~17/s). The classic board is drawn only while it is the view on
   screen (`classicShown()`), nothing is drawn while the page is hidden, and tiles/cards only touch the DOM when a
   value changed (`setTile`, `chipSet`, `dataset.k` keys). Logging, alerts and alarms always run. Keep it that way.
+- HUD controls: header `#hudbtn` (hidden unless `/api/app` says `hud`), tab right-click menu `#ctxmenu` (Pop out / Start HUD / HUD settings), and the Settings "HUD" section built by `buildHudSettings()` from `/api/hud`. The page only edits settings; the HUD is drawn by the app (`hud.py`/`hudwin.py`), never by this page.
 - Settings dialog (`#setdlg`, header Settings button): sections for game folder (`/api/setup`; disabled with a note on
   a non-PC device), Pop out (only when `/api/app` says `popout`), sound, tablet access (read-only state and address),
   version. Errors show in red in `#setnote`. No LAN control on purpose. `appInfo` / `loadAppInfo()` hold `/api/app`.
+- Window look: native frame kept (resize, snap, maximise all work) but the title bar is dark and header-coloured
+  (`winfx.style_titlebar`: Windows 11 caption/text/border colours, dark mode on 10), with the "mC" app icon. Pop-outs
+  start with `#popbar` (flush under the title bar, same colour; opacity slider and Pin, quiet until hovered);
+  the main window gets the same two controls in Settings ("This window"). Both talk to `/api/window` through
+  `winPost()` (debounced). Opacity is the whole window (0.3 to 1.0, never invisible); click-through is a tray
+  toggle only and is never saved, so a restart always gives you clickable windows back.
 - Pop-outs: a tab right-click calls `popout(tab)` (`POST /api/popout`). A pop-out loads `/?tab=X&bare=1&pop=1`; any
   `?tab=` page never auto-switches tabs. Word tiles (`.tl.word`) shrink with the tile and wrap to two lines.
 - Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
@@ -320,6 +335,16 @@ functions. Two views share all data code:
   being destroyed at Quit fires one last move/resize with junk (it once saved a maximised-looking 1934x1094). Saving
   either made the next start open off-screen. `runner.on_screen_xy`, `clean_window` and the keep-guards in `app.py`
   (not quitting, not closing, not maximised/minimised) handle it.
+- Opacity and click-through are Win32 layered-window styles (`winfx`). `fx()` must run again after the window is shown
+  and loaded (WebView2 start-up can reset styles), and turning click-through off must clear `WS_EX_TRANSPARENT`
+  explicitly: `set_opacity` alone leaves it (the self-test caught this).
+- **Never set `argtypes`/`restype` on `ctypes.windll.user32` (or other shared `windll` DLL objects).** They are shared by every
+  caller in the process; my HUD set `SetWindowPos` argtypes and pywebview's own `move()` then crashed with
+  `ArgumentError`. `winfx`, `hudwin` and `splash` use private `ctypes.WinDLL(...)` handles.
+- A WebView2 window cannot be see-through per pixel (transparent background shows the form colour, colour-key is ignored,
+  DWM glass is static): hence the HUD draws itself with Pillow and a layered window. Details: `docs/HUD.md` section 5.
+- `HTTRANSPARENT` only passes clicks to windows of the *same thread*; click-through to the game needs `WS_EX_TRANSPARENT`
+  (all or nothing per window), which is why the drawer is its own small window.
 - Headless Edge (`msedge --headless --screenshot`) writes nothing on the owner's PC. README screenshots were made with
   a frameless pywebview window grabbed with Pillow (see `docs/PROGRESS.md`).
 - `--selftest` toggles LAN by rebinding to 127.0.0.2 for a few seconds: a second test instance started in that
@@ -330,7 +355,7 @@ functions. Two views share all data code:
   role, not the seat.
 - The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing
   address is shown now.
-- Tests start servers on ports 8761-8773; keep them unique when adding tests.
+- Tests start servers on ports 8761-8777; keep them unique when adding tests.
 
 ## 12. Owner preferences
 
@@ -355,5 +380,6 @@ functions. Two views share all data code:
 | Game.log formats and findings | `docs/GAMELOG.md` |
 | Early Game.log feature brainstorm (historical) | `docs/NEXT_VERSION_OUTLINE.md` |
 | End-user usage | `README.md`, `tools/START-HERE.txt` (ships in the package) |
+| HUD: research, review of wants, technical findings, design | `docs/HUD.md` |
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | Short pointer for Claude Code sessions | `CLAUDE.md` |

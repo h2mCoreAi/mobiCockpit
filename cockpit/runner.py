@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import client, gamelog, logger, mock
+from . import client, gamelog, logger, mock, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -110,7 +110,7 @@ def clean_window(st, bounds=None, default=MAIN_SIZE, minimum=MAIN_MIN):
     def n(v):
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     st = st if isinstance(st, dict) else {}
-    out = {"top": bool(st.get("top")), "w": default[0], "h": default[1]}
+    out = {"top": bool(st.get("top")), "w": default[0], "h": default[1], "opacity": winfx.clamp_opacity(st.get("opacity"))}
     if n(st.get("w")) and minimum[0] <= st["w"] <= 20000:
         out["w"] = int(st["w"])
     if n(st.get("h")) and minimum[1] <= st["h"] <= 20000:
