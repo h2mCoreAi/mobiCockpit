@@ -45,21 +45,48 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   board (drag, resize, per-ship layouts, opacity) instead.
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
   that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
-  the ones open when you quit come back next time. The tray has "Pop-outs always on top".
+  the ones open when you quit come back next time.
 - **See-through windows:** every pop-out has an opacity slider and a Pin button (always on top) under its title
   bar; the main window has the same in Settings. The tray's Pop out menu can make pop-outs click-through so the
-  mouse goes to the game behind them. (Over a game this needs the game in windowed or borderless mode.)
-- **HUD (opt-in):** a see-through overlay for the game (use the game in windowed or borderless mode). It shows a
-  flight or on-foot panel that switches by itself, and a **Contracts drawer** at the screen edge: click the slim tab to
-  slide out your active contracts. Backdrop, outline, labels and values fade **separately**, so you can drop the
-  background and keep the numbers; alerts never fade, and it can dim itself while everything is calm. Click-through by
-  default. An optional **hotkey** (record it in Settings) opens and closes the drawer; pick a combination the game does not
-  use, because the game will not receive it while the HUD shows. The default Compatibility method only watches the keys
-  (so a plain F-key like F10 works, and the game still receives it); the Standard method hands the combination to mobiCockpit and may
-  not work while the game has focus, in which case use Compatibility or Restart as administrator (Settings, tray). Start it with the **HUD** button, a right-click on a tab, or the tray; tune it in Settings. It only reads
-  this app's data and draws its own window: it never touches the game process or sends input. Unofficial; CIG has no
-  published overlay policy, so use it at your own risk (details in `docs/HUD.md`).
-- **Settings** (header button): game folder, sound, the tablet address, pop-outs, version.
+  mouse goes to the game behind them. The title bar is dark and matches the header.
+- **Settings** (header button): game folder, this window's opacity and Pin, the HUD, pop-outs, sound, the tablet
+  address and the version.
+
+## HUD (opt-in)
+
+A see-through overlay for the game. **The game must run windowed or borderless**; no overlay can show over exclusive
+fullscreen. Start it with the header **HUD** button, a right-click on a tab, the tray's HUD menu or Settings; it is
+off until you do.
+
+- **Main panel:** flight (speed, altitude, heading, G-load, hydrogen/quantum/boost, gear, MISL/HIT) or on foot (health,
+  oxygen, food, water, heart rate, body temperature); it switches by itself when you board or leave a ship. Warnings
+  flash in a strip above it at full strength.
+- **Contracts drawer:** a slim tab at the screen edge with your contract count. Click it to slide out the active
+  contracts and their open objectives; click again, or move away for a few seconds, to close it. An optional
+  **hotkey** (record it in Settings) does the same.
+- **Fade each part separately:** Backdrop, Outline, Labels and Values have their own sliders, so you can drop the
+  background and keep the numbers solid (Values stay at 30 % or more). **Fade when calm** dims everything while nothing
+  is wrong and the pointer is away. Alerts never fade.
+- **Also:** size, monitor, drawer edge and height, click-through (the mouse goes to the game; on by default), drag to
+  move (Settings, Move HUD), and hide unless Star Citizen is the front window.
+- **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
+  while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
+  combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as
+  administrator (then use Compatibility, or Restart as administrator in Settings or the tray).
+- **Safety:** the HUD only reads this app's own data and draws its own window. It never touches the game process or its
+  renderer, never sends input and never takes focus. CIG has published no overlay policy, so it is unofficial and at your
+  own risk; the research and design are in [`docs/HUD.md`](docs/HUD.md).
+
+## Troubleshooting
+
+- **Hotkey works on the desktop but not in the game:** switch the method to Compatibility (Settings, HUD, Drawer hotkey), or
+  use Restart as administrator. The press counter there shows whether presses arrive and which window was in front.
+- **Tray menu opens far from the cursor:** `%APPDATA%\mobiCockpit\tray.log` records where each menu was placed; please send
+  the last lines when reporting it.
+- **"No module named cockpit.app" crash dialog:** you started a broken or intermediate build. Run
+  `dist\mobiCockpit\mobiCockpit.exe` (or the unzipped release); `tools\build.ps1` refuses to produce a broken one.
+- **"Port 8750 is in use":** another program has it (or a second copy: starting the app again just brings the first
+  one forward). Start with `--port N`.
 
 ## Download
 
@@ -71,7 +98,7 @@ publisher": choose More info, then Run anyway. No Python needed and no game data
 ## Run
 
 **Packaged app** (no Python needed): run `mobiCockpit.exe`. It opens a window and a tray icon
-(Show/hide, Always on top, Open in browser, Tablet access, Pop out, Quit). The dashboard is at
+(Show/hide, Always on top, Open in browser, Tablet access, Pop out, HUD, Quit). The dashboard is at
 `http://127.0.0.1:8750` in any browser on the PC. If the window cannot start (no WebView2) it opens
 your browser instead. On first start it reads the field names from your own `StarCitizen.exe` (a few
 seconds); if it cannot find the game it asks for the `LIVE` folder.
@@ -106,7 +133,8 @@ tab bar. Your tab choice, view and lock are remembered per device.
 ## Where things are saved
 
 - `%APPDATA%\mobiCockpit\`: `settings.json` (layouts, pins, labels, sound), `labels.json` and
-  `labels.meta.json` (the field names generated from your own game files), `window.json`.
+  `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
+  settings, including the hotkey), `tray.log` (where the tray menu opened).
 - Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below) in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
   contain your player name and aUEC balance: do not post them publicly.
@@ -131,6 +159,7 @@ lines the parser did not recognise (the early warning after a patch).
 
 ## Known limits
 
+- The HUD cannot show over exclusive fullscreen, and only over the game's window, not over other programs' fullscreen.
 - Not sent by the game on LIVE: weapon fire/ammo/heat, quantum fuel, hull and shield levels, location.
 - The COOL light reads "off" even with coolers powered; its meaning is unknown (cooler power is in the
   Power indicators).
@@ -147,6 +176,8 @@ lines the parser did not recognise (the early warning after a patch).
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
 .venv\Scripts\python tests\test_splash.py
+.venv\Scripts\python tests\test_winfx.py
+.venv\Scripts\python tests\test_hud.py
 .venv\Scripts\python tests\test_docs.py
 ```
 

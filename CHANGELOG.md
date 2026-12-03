@@ -6,32 +6,41 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 ### Added
-- Pop-out windows: Flight, On foot or Missions in their own window (right-click a tab, the tray's Pop out menu,
-  or Settings). Each remembers its place; pop-outs open at Quit come back at the next start.
-- Settings dialog shows the tablet address and state, offers pop-outs, and explains refusals.
-- `--mock-scene demo|foot|flight|alerts` for the built-in fake telemetry.
-- README screenshots.
-
+- **HUD (opt-in):** a see-through in-game overlay drawn by the app: a panel that switches between flight and on foot by
+  itself, a contracts drawer at a screen edge that expands on click, alerts that always show at full strength. Backdrop,
+  outline, labels and values fade separately; fade when calm; size, monitor, edge, click-through, drag to move, hide unless
+  the game is in front. Start it from the header, a tab right-click, the tray or Settings. See `docs/HUD.md`.
+- **Drawer hotkey:** record a key combination in Settings to open and close the contracts drawer from anywhere. The
+  default Compatibility method watches only that combination (a plain F-key such as F10 is allowed, the game still gets
+  it); the Standard method registers it with Windows. Settings shows how often it arrived and which window was in front.
+- **Restart as administrator** (Settings, tray) for games run as administrator.
+- **Pop-out windows:** Flight, On foot or Missions in their own window (right-click a tab, the tray's Pop out menu, or
+  Settings); each remembers its place and reopens at the next start.
+- **Window transparency:** opacity slider and Pin for every pop-out and for the main window (Settings), saved per window;
+  a tray toggle makes pop-outs click-through.
+- Dark, header-coloured title bar and a new "mC" app icon (window, taskbar, tray, exe).
 - "by TheRealKestryl" in the window titles, tray tooltip, page title and header, Settings and START-HERE (as on the splash).
-- The build refuses to produce an exe whose modules did not import (a broken exe used to be possible).
-- The tray icon's menu now opens at the cursor on scaled (125 %) displays instead of far away.
-- The drawer hotkey now defaults to the Compatibility method (works while the game has focus) and accepts a plain F-key such as F10.
-- Hotkey troubleshooting for games run as administrator: press counter, a Compatibility method, and Restart as administrator.
-- HUD drawer hotkey: record a key combination in Settings to open and close the contracts drawer from anywhere (needs a modifier;
-  active only while the HUD is showing; the game does not see that combination).
-- HUD mode (opt-in): a see-through in-game overlay drawn by the app. A panel that switches between flight and on foot by
-  itself, and a contracts drawer at a screen edge that expands on click. Backdrop, outline, labels and values fade
-  separately (alerts never do); fade when calm; size, monitor, edge, click-through, drag to move, hide unless the game
-  is in front. Start it from the header, a tab right-click, the tray or Settings. See `docs/HUD.md`.
-- Window transparency: an opacity slider and Pin for every pop-out and for the main window (Settings), saved per
-  window; a tray toggle makes pop-outs click-through.
-- Dark, header-coloured title bar and a new app icon (window, taskbar, tray, exe).
+- Settings shows the tablet address and state, offers pop-outs, and explains refusals.
+- `--mock-scene demo|foot|flight|alerts` for the built-in fake telemetry; README screenshots.
+
+### Changed
+- Starting the app is 0.6 s faster (the port is bound first; a running copy is looked for only if that fails).
+- Windows 11 dark title bar colours; the dashboard draws only what is on screen and only changed values.
 
 ### Fixed
-- Window positions from a minimised or closing window are no longer saved (at 125 % scaling Windows reports
-  -25600, which slipped past the old check).
+- Tray menu: the tray thread now works in real pixels, and the menu is opened at the cursor converted for its own window
+  (each open is logged to `tray.log`); it popped up far from the cursor on a 125 % display.
+- The drawer hotkey did not reach the app while the game had focus with the registered method: Compatibility is now the default.
+- Window positions from a minimised or closing window are no longer saved (at 125 % scaling Windows reports -25600).
 - Pages opened for one tab (pop-outs, `/?tab=` links) no longer auto-switch to another tab.
 - Long words in the Atmosphere and Zone tiles are no longer cut off; vital rows are easier to tap on tablets.
+- The build refuses to produce an exe whose modules did not import (a broken exe used to be possible).
+- Code review: the `Game.log` reader no longer dies after 50 finished contracts, on odd lines or on a changed game folder;
+  two copies can no longer share the port; a damaged `settings.json` is kept as `.bad`; and more (see `docs/PROGRESS.md`).
+
+### Security
+- Tablet mode: the game folder and window actions can only be changed on the PC itself; requests must address this PC
+  directly (stops DNS rebinding).
 
 ## [0.1.0] - 2026-12-02
 

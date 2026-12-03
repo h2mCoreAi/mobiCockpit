@@ -1,6 +1,6 @@
 # HUD / overlay: review, findings and design
 
-Written 2026-12-02 after the owner's first test of the pop-outs. Rules in `AGENTS.md` still apply (read-only: the HUD only
+Written 2026-12-02 after the owner's first test of the pop-outs; built the same day (commit `43159dd`, hotkey `d3d6d1b`). Rules in `AGENTS.md` still apply (read-only: the HUD only
 draws; it never sends input and never touches the game process).
 
 ## 1. What the owner asked for
@@ -90,7 +90,7 @@ independent fading of backdrop, outline, labels and values, real click-through, 
    only clickable part (the game keeps every other click).
 
 **Four independent layers**, each 0 to 100 %: Backdrop, Outline, Labels, Values (text and bars). Alerts ignore all of them.
-Plus an optional **drawer hotkey** (recorded in Settings; the game does not receive that combination while the HUD shows). Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
+Plus an optional **drawer hotkey** recorded in Settings, with two methods: *Compatibility* (default; watches only that combination's key state, takes nothing, works while the game has focus, a plain F-key is allowed) and *Standard* (`RegisterHotKey`; needs a modifier; the game never sees the combination; did not reach us over the owner's game, probably because it is elevated). Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
 at once on an alert or pointer. No layer can go fully invisible by accident (minimum 0 % allowed per layer on purpose,
 because "text only" is a real preference, but Values has a 30 % floor and alerts are never faded).
 
@@ -100,7 +100,7 @@ the foreground, edit (drag to move) and lock.
 
 ## 7. Not done / ideas
 
-- More hotkeys (Show/hide HUD). The drawer has one (recorded in Settings, plain `RegisterHotKey`, only while the HUD shows; see DECISIONS.md).
+- More hotkeys (Show/hide HUD). The drawer has one (recorded in Settings; see DECISIONS.md for why it exists and why Compatibility is the default).
 - More widgets (power, weapons, loadout), per-widget enable.
 - Voice/sound variants for alerts; colour-blind palettes.
 - Over exclusive fullscreen nothing can be shown; no workaround is planned.

@@ -7,7 +7,7 @@ short note in `PROGRESS.md`. Do not start a milestone whose owner decision is st
 
 ## Status (updated 2026-12-02; the live status is in `PROGRESS.md`)
 
-M0-M7 are **done and committed**, and v0.1.0 is released on GitHub (hashes in `PROGRESS.md`). M8 is **not started**. The milestone text
+M0-M8 are **done and committed**, and v0.1.0 is released on GitHub (hashes in `PROGRESS.md`); later work is unreleased. The milestone text
 below is kept as the original plan and reasoning; where the build differs, this is what actually
 happened:
 
@@ -22,7 +22,7 @@ happened:
   classic card board remains as an option.
 - Also added after the plan: Settings dialog, startup splash and wordmark, a code review pass (single instance per port,
   hardened LAN mode, resilient readers), and the public release (MIT, `CHANGELOG.md`). See `DECISIONS.md`.
-- M8 remains: pop-out windows, then the overlay (read CIG's overlay policy first).
+- M8 is built: pop-out windows (`8dc8116`) and the HUD overlay (`43159dd`); the CIG policy check and the design are in `DECISIONS.md` and `HUD.md`.
 
 ## Principles
 
@@ -170,7 +170,7 @@ Done when: card renders live data from the owner's game and from the fixture.
 - No CIG assets, no logs, no `labels.json`, no `schema_dump.json` in the package.
 - Smoke test on a clean Windows user without Python, if the owner can.
 
-## Milestone 8: Pop-outs and overlay (later; owner plays fullscreen)
+## Milestone 8: Pop-outs and overlay (done; see `HUD.md`, the text below is the original plan)
 
 - Pop-out: `/?card=p-missions` renders one card; host opens it as a frameless window with
   saved position and opacity.

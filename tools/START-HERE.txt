@@ -21,6 +21,14 @@ First run
 If Windows shows "unknown publisher" (SmartScreen), choose More info, Run anyway: the app is
 unsigned. If the window cannot open (no WebView2 runtime) it opens your browser instead.
 
+Pop-outs and the HUD
+--------------------
+Right-click the Flight, On foot or Missions tab to open it in its own window (opacity slider and Pin under the title
+bar). The HUD is a see-through overlay for the game: start it with the HUD button or the tray's HUD menu. The game must
+run windowed or borderless. Settings, HUD, lets you fade backdrop, outline, labels and values separately and record a
+hotkey for the contracts drawer. If the hotkey works on the desktop but not in the game, use the Compatibility method.
+The HUD never touches the game or sends input; it is unofficial and at your own risk.
+
 Tablet
 ------
 Tray icon, "Tablet access (LAN, no login)", then open the address it shows (like
@@ -33,6 +41,7 @@ Where things are saved
 Settings, layouts and field names:  %APPDATA%\mobiCockpit\
 Logs:                               %APPDATA%\mobiCockpit\logs\
   (telemetry.log, missions.log, unknown_events.log)
+Window and HUD settings:            %APPDATA%\mobiCockpit\window.json
 
 The logs contain your player name and aUEC balance. Do not post them publicly.
 To remove everything, delete the app folder and %APPDATA%\mobiCockpit\.
