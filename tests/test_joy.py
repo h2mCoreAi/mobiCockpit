@@ -129,6 +129,39 @@ def test_config_is_made_safe():
     assert joy.merge_config({"enabled": True, "axis": "R"}, {"reverse": True, "nope": 1})["axis"] == "R"
 
 
+def test_bar_and_position_settings_are_made_safe():
+    d = joy.clean_config({})
+    assert (d["orientation"], d["bar_w"], d["bar_h"], d["bg_opacity"], d["line_opacity"]) == ("vertical", 60, 260, 0.85, 1.0)
+    assert d["bar_visible"] is True and d["click_through"] is True and d["centre_zero"] is False                  # safe defaults
+    c = joy.clean_config({"orientation": "diagonal", "bar_w": 5, "bar_h": 99999, "bg_opacity": 7, "line_opacity": -1, "bar_visible": False,
+                          "click_through": False, "x": 10, "y": 20, "monitor": 3, "pos1": {"x": 1, "y": 2, "monitor": 1}, "pos2": {"x": "a"},
+                          "pos_active": 2})
+    assert c["orientation"] == "vertical" and c["bar_w"] == joy.BAR_SIZE_RANGE[0] and c["bar_h"] == joy.BAR_SIZE_RANGE[1]
+    assert c["bg_opacity"] == 1.0 and c["line_opacity"] == 0.1 and c["bar_visible"] is False and c["click_through"] is False
+    assert (c["monitor"], c["x"], c["y"]) == (3, 10, 20) and c["pos1"] == {"monitor": 1, "x": 1, "y": 2} and c["pos2"] is None
+    assert c["pos_active"] == 0                                                                                   # slot 2 is empty: not active
+    assert joy.clean_config({"bar_visible": 0})["bar_visible"] is True and joy.clean_config({"x": 5})["x"] is None and joy.clean_config({"pos1": {"x": 1, "y": 2}, "pos_active": 1})["pos_active"] == 1
+    assert joy.clean_config({"x": float("nan"), "y": 1})["x"] is None and joy.clean_config({"bar_w": float("nan")})["bar_w"] == 60
+    assert joy.clean_config(joy.clean_config(c)) == joy.clean_config(c)
+
+
+def test_home_flash_starts_when_the_value_comes_home():
+    layer, info = _fake({"X": 100, "Y": 50, "Z": 50})
+    e = joy.Engine(layer, {"enabled": True, "device": "1:2#0", "axis": "X"})
+    e.tick(0.0)
+    assert not e.home_entered and e.flash_until == 0.0
+    layer.devices[3]["raw"]["X"] = 50
+    e.tick(1.0)
+    assert e.home_entered and abs(e.flash_until - (1.0 + joy.HOME_FLASH_SECONDS)) < 1e-9
+    e.tick(1.1)
+    assert not e.home_entered                                                                                   # only on the tick it arrives
+    layer.devices[3]["raw"]["X"] = 100
+    e.tick(2.0)
+    layer.devices[3]["raw"]["X"] = 50
+    e.tick(3.0)
+    assert e.home_entered and e.flash_until > 3.0
+
+
 def test_engine_off_reads_nothing_and_on_follows_the_axis():
     layer, info = _fake({"X": 50, "Y": 50, "Z": 100})
     e = joy.Engine(layer, {"enabled": False, "device": "1:2#0", "axis": "Z"})

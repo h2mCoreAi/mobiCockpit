@@ -35,7 +35,27 @@ DEFAULTS = {
     "axis": "Z",                                          # a winmm axis NAME (never an index; see docs/THROTTLE_PLAN.md)
     "reverse": False, "deadzone": 0.0,
     "detents": [None, None],                              # two axis values in -1..1, or None
+    # the bar (ported from mobiThrottle's settings; sizes in logical pixels, scaled with the HUD size)
+    "orientation": "vertical", "bar_w": 60, "bar_h": 260,
+    "bg_opacity": 0.85, "line_opacity": 1.0, "centre_zero": False,
+    "bar_visible": True, "click_through": True,           # click-through: the mouse goes to the game (Edit mode still drags it)
+    "monitor": 0, "x": None, "y": None,                   # offset from that monitor's top-left; None = a default spot
+    "pos1": None, "pos2": None, "pos_active": 0,          # two saved spots ({monitor, x, y}), e.g. SCM and NAV, and which is in use
 }
+BAR_SIZE_RANGE = (14, 1200)
+HOME_BAND = 0.03                                          # |value| below this is "home" (centre): the knob pops
+HOME_FLASH_SECONDS = 0.18
+
+
+def _spot(raw):
+    """{monitor, x, y} made safe, or None."""
+    if not isinstance(raw, dict):
+        return None
+    n = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and -20000 < v < 20000   # noqa: E731
+    if not (n(raw.get("x")) and n(raw.get("y"))):
+        return None
+    m = raw.get("monitor")
+    return {"monitor": m if isinstance(m, int) and not isinstance(m, bool) and 0 <= m < 16 else 0, "x": int(raw["x"]), "y": int(raw["y"])}
 
 
 def clean_config(raw):
@@ -52,6 +72,21 @@ def clean_config(raw):
     det = raw.get("detents") if isinstance(raw.get("detents"), list) else []
     out["detents"] = [min(1.0, max(-1.0, float(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
                       for v in (det + [None, None])[:2]]
+    out["orientation"] = raw.get("orientation") if raw.get("orientation") in ("vertical", "horizontal") else d["orientation"]
+    for k in ("bar_w", "bar_h"):
+        v = raw.get(k)
+        out[k] = int(min(BAR_SIZE_RANGE[1], max(BAR_SIZE_RANGE[0], v))) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else d[k]
+    for k, lo in (("bg_opacity", 0.0), ("line_opacity", 0.1)):
+        v = raw.get(k)
+        out[k] = min(1.0, max(lo, float(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else d[k]
+    out["centre_zero"] = raw.get("centre_zero") is True
+    out["bar_visible"] = raw.get("bar_visible") is not False
+    out["click_through"] = raw.get("click_through") is not False
+    spot = _spot({"x": raw.get("x"), "y": raw.get("y"), "monitor": raw.get("monitor")})
+    out["monitor"], out["x"], out["y"] = (spot["monitor"], spot["x"], spot["y"]) if spot else (0, None, None)
+    out["pos1"], out["pos2"] = _spot(raw.get("pos1")), _spot(raw.get("pos2"))
+    pa = raw.get("pos_active")
+    out["pos_active"] = pa if pa in (1, 2) and out["pos%d" % pa] else 0
     return out
 
 
@@ -276,6 +311,9 @@ class Engine:
         self._scan_at = -1e9
         self._prev = 0.0
         self.crossed = []                                 # detents crossed on the last tick (indexes 0/1), for the chirp (Phase 5)
+        self.flash_until = 0.0                            # the knob pops until this time (it just came home)
+        self.home_entered = False                         # True on the tick the value came home (for the chirp, Phase 5)
+        self._in_home = False
 
     def configure(self, cfg):
         cfg = clean_config(cfg)
@@ -300,7 +338,7 @@ class Engine:
     def tick(self, now):
         """One poll. Returns True when the published picture changed."""
         before = (self.connected, round(self.value, 2), self.device and self.device["key"])
-        self.crossed = []
+        self.crossed, self.home_entered = [], False
         if self.detector is not None:
             self._detect_step(now)
         elif not self.cfg["enabled"]:
@@ -318,6 +356,10 @@ class Engine:
                         if pos is not None and detent_crossed(self._prev, self.value, pos):
                             self.crossed.append(i)
                     self._prev = self.value
+                    home = abs(self.value) < HOME_BAND
+                    if home and not self._in_home:
+                        self.home_entered, self.flash_until = True, now + HOME_FLASH_SECONDS
+                    self._in_home = home
                 except DeviceGone:
                     self.device, self.connected = None, False       # never touch it again; the next rescan finds it if it comes back
                     self._scan_at = now

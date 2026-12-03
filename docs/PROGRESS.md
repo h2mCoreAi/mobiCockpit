@@ -20,7 +20,7 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (129 in nine files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (130 in nine files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
@@ -29,7 +29,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (25), `test_joy.py` (14), `test_docs.py` (5): 129 in all.
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (26), `test_joy.py` (14), `test_docs.py` (5): 130 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt for `v0.1.1`; the release zip `mobiCockpit-0.1.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.1.1.
@@ -37,9 +37,9 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
-## Throttle bar, Phases 1 and 2 (2026-12-03; phase 1 committed `110a15f`, phase 2 uncommitted)
+## Throttle bar, Phases 1 to 3 (2026-12-03; phase 1 `110a15f`, phase 2 `a4595f3`, phase 3 previews uncommitted)
 
-Owner approved the plan in `docs/THROTTLE_PLAN.md` and the rule change (rule 12: controllers may be read, read-only). Built: `cockpit/joy.py` (winmm device layer + the ported throttle logic) and `tests/test_joy.py` (8 tests). NOT wired into anything yet. Verified: unit tests; on the owner's PC winmm and SDL read the same values at rest on all six axes of the VKB (the throttle-like axis rests at -0.39 in both). Gate PASSED: the owner-assisted live comparison (`local/joy_compare.py`, untracked) showed winmm and SDL identical on all six axes while moving (difference 0.000), but numbered differently (winmm R, U, V = SDL 5, 4, 3), so axes are saved by winmm name. Phase 2 built: `joy.Engine`, `joy.Service`, `throttle` settings inside the HUD settings, `State.set_throttle` (snapshot key `throttle`), started in `app.py`; script gate on the owner's VKB: 0.000 percent CPU off, 0.35 percent on, no heap growth. Not verified: the `app.py` wiring in a running app, unplug/replug on hardware. Next: Phase 3 (the bar), after previews the owner approves.
+Owner approved the plan in `docs/THROTTLE_PLAN.md` and the rule change (rule 12: controllers may be read, read-only). Built: `cockpit/joy.py` (winmm device layer + the ported throttle logic) and `tests/test_joy.py` (8 tests). NOT wired into anything yet. Verified: unit tests; on the owner's PC winmm and SDL read the same values at rest on all six axes of the VKB (the throttle-like axis rests at -0.39 in both). Gate PASSED: the owner-assisted live comparison (`local/joy_compare.py`, untracked) showed winmm and SDL identical on all six axes while moving (difference 0.000), but numbered differently (winmm R, U, V = SDL 5, 4, 3), so axes are saved by winmm name. Phase 2 built: `joy.Engine`, `joy.Service`, `throttle` settings inside the HUD settings, `State.set_throttle` (snapshot key `throttle`), started in `app.py`; script gate on the owner's VKB: 0.000 percent CPU off, 0.35 percent on, no heap growth. Not verified: the `app.py` wiring in a running app, unplug/replug on hardware. Phase 3 so far (renderers only, not yet shown in any window): `hud.render_throttle` (the standalone bar ported from mobiThrottle's `bar.py`: vertical or horizontal, centre-zero colours, detents, home flash, disconnected), a THR gauge in the full flight panel (it grows by `THR_PANEL_W` when the feature is on) and a THR cell in the collapsed flight strip (`THR_CELL_W`), `hud.throttle_on/throttle_text/indicator_color`. Previews approved. Phase 3 window BUILT (uncommitted): `hudwin.Hud` owns a third `Overlay` (`_throttle_frame`) for the bar; settings `orientation/bar_w/bar_h/bg_opacity/line_opacity/centre_zero/bar_visible/click_through/monitor/x/y/pos1/pos2`; default spot is 100 px in from the corner of the second monitor (or the only one); drag in Edit mode; saved spots 1/2 via hooks `throttle_save`/`throttle_goto`; home flash. Render cost 0.13 ms (static base cached). Verified: all test files pass, and `--selftest` on 8751 with the real engine and the owner's VKB (engine runs, bar shown click-through, Edit unlocks and drags, hides on bar_visible false; instance stopped). Not verified: the bar over the real game, unplug/replug, a second stick. Next: Phase 4, the settings UI and setup guide in the page (no UI yet, so the feature can only be turned on in settings.json).
 
 ## Collapsible HUD (2026-12-03)
 

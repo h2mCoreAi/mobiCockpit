@@ -437,8 +437,20 @@ FLIGHT_SIZE, FOOT_SIZE = (420, 116), (336, 104)
 SMALL_SIZE = {"flight": (822, 46), "foot": (438, 34)}      # the collapsed one-line HUD (the alert strip is added on top)
 
 
-def main_size(ctx, k, collapsed=False):
+THR_X = 440                                               # centre of the throttle bar in the full flight panel (logical px)
+THR_PANEL_W = 44                                          # the full flight panel grows by this much to make room for it
+THR_CELL_W = 76                                          # extra width of the throttle cell in the collapsed flight strip
+
+
+def throttle_on(cfg, ctx):
+    """True when the throttle readout belongs in this HUD view (the feature is on and the view is the flight one)."""
+    return bool((cfg.get("throttle") or {}).get("enabled")) and ctx == "flight"
+
+
+def main_size(ctx, k, collapsed=False, thr=False):
     w, h = SMALL_SIZE[ctx] if collapsed else FLIGHT_SIZE if ctx == "flight" else FOOT_SIZE
+    if thr and ctx == "flight":
+        w += THR_CELL_W if collapsed else THR_PANEL_W
     return int(w * k), int((h + ALERT_H) * k)
 
 
@@ -479,6 +491,9 @@ def _icon(d, kind, cx, cy, r, color):
         d.line((cx, cy + r // 8, cx + r // 3, cy - r // 3), fill=color + (255,), width=w)
     elif kind == "altitude":                                                # peak
         d.polygon([(cx - r // 2, cy + r // 2), (cx - r // 8, cy - r // 3), (cx + r // 8, cy + r // 12), (cx + r // 4, cy - r // 8), (cx + r // 2, cy + r // 2)], fill=color + (255,))
+    elif kind == "throttle":                                                # lever in its slot
+        d.rounded_rectangle((cx - r // 4, cy - r // 2, cx + r // 4, cy + r // 2), radius=max(2, r // 5), outline=color + (255,), width=max(1, w))
+        d.rounded_rectangle((cx - r // 2, cy - r // 8, cx + r // 2, cy + r // 4), radius=max(1, r // 8), fill=color + (255,), outline=PANEL + (255,))
     elif kind == "heading":                                                 # compass: ring and a needle
         d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), outline=color + (255,), width=w)
         d.polygon([(cx + r // 4, cy - r // 4), (cx + r // 12, cy + r // 12), (cx - r // 4, cy + r // 4), (cx - r // 12, cy - r // 12)], fill=color + (255,))
@@ -522,7 +537,13 @@ def _level_color(fr):
     return RED if fr is not None and fr < .15 else AMBER if fr is not None and fr < .35 else ACCENT
 
 
-def small_cells(snap, ctx, labels=None):
+def throttle_text(snap):
+    """Signed percent of full deflection (the bar is centre-zero), or "--" while there is no reading."""
+    th = snap.get("throttle") or {}
+    return ("%+d%%" % round(th["value"] * 100)) if th.get("connected") and isinstance(th.get("value"), (int, float)) else "--"
+
+
+def small_cells(snap, ctx, labels=None, thr=False):
     """What the collapsed HUD shows: [(icon, text, colour, sub)] in order; sub is a second small line (unit) or "". Same sources
     as the full panel; colour follows the value."""
     f = snap.get("fields") or {}
@@ -538,6 +559,8 @@ def small_cells(snap, ctx, labels=None):
                ("altitude", av if alt is not None else "--", WHITE, au),
                ("heading", ("%03d" % (round(hdg) % 360)) if hdg is not None else "--", WHITE, card8(hdg) if hdg is not None else ""),
                ("g", ("%.1f" % gl) if gl is not None else "--", WHITE, "G")]
+        if thr:
+            out.append(("throttle", throttle_text(snap), WHITE, "THR"))
         for icon, name, p, zero in (("fuel", "H2", "3.2.8.3.2", True), ("qt", "QT", "3.2.8.3.3", False), ("boost", "BOOST", "3.2.8.3.5.3", True)):
             v = val(f, p, zero) if ship else None
             fr = max(0.0, min(1.0, v)) if isinstance(v, (int, float)) else None
@@ -571,11 +594,12 @@ SMALL_PAD = 12
 
 
 def render_small(snap, cfg, k, t, fade, ctx, labels=None):
-    W, H = main_size(ctx, k, True)
+    thr = throttle_on(cfg, ctx)
+    W, H = main_size(ctx, k, True, thr)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    cells = small_cells(snap, ctx, labels)
-    widths = SMALL_CELL_W[ctx]
+    cells = small_cells(snap, ctx, labels, thr)
+    widths = SMALL_CELL_W[ctx][:4] + (THR_CELL_W,) + SMALL_CELL_W[ctx][4:] if thr else SMALL_CELL_W[ctx]
     starts = [SMALL_PAD + sum(widths[:i]) for i in range(len(cells))]
     mid = top + (H - top) // 2
 
@@ -583,7 +607,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
         d = ImageDraw.Draw(img)
         for x in starts[1:]:
             d.line((u(x), top + u(8), u(x), H - u(8)), fill=ACCENT + (110,), width=max(1, u(1)))
-    st = _static("small-" + ctx, W, H, k, top, static_dividers)
+    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
@@ -625,7 +649,8 @@ def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
     ctx = context(snap, cfg)
     if cfg.get("collapsed"):
         return render_small(snap, cfg, k, t, fade, ctx, labels)
-    W, H = main_size(ctx, k)
+    thr = throttle_on(cfg, ctx)
+    W, H = main_size(ctx, k, False, thr)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
     f = snap.get("fields") or {}
@@ -635,12 +660,14 @@ def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
         if ctx == "flight":
             for i, name in enumerate(("SPEED", "ALTITUDE", "HEADING", "G-LOAD")):
                 _text(d, (u(PAD + i * 92), top + u(24)), name, "ui", u(10), DIM)
+            if thr:
+                _text(d, (u(THR_X), top + u(24)), "THR", "ui", u(10), DIM, "mm")
         else:
             for i, (name, _, _) in enumerate(VITALS):
                 _text(d, (u(PAD), top + u(27 + i * 20)), name, "ui", u(10), DIM)
             _text(d, (u(250), top + u(24)), "HEART", "ui", u(10), DIM)
             _text(d, (u(250), top + u(70)), "BODY", "ui", u(10), DIM)
-    st = _static("main-" + ctx, W, H, k, top, static_labels)
+    st = _static("main-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_labels)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd, ad = ImageDraw.Draw(cv.im["values"]), cv.dr["alert"]
@@ -675,6 +702,24 @@ def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
             for name, p in (("MISL", "3.2.7.10"), ("HIT", "3.2.7.9")):
                 s = f.get(p, 0)
                 chips.append((name, RED if s >= 5 else AMBER if s >= 3 else DIM))
+        if thr:                                                         # a slim vertical throttle bar at the right edge
+            th = snap.get("throttle") or {}
+            live = bool(th.get("connected")) and isinstance(th.get("value"), (int, float))
+            v = max(-1.0, min(1.0, th["value"])) if live else 0.0
+            bx0, bx1, by0, by1 = u(THR_X - 5), u(THR_X + 5), top + u(32), top + u(92)            # a slim centre-zero gauge
+            vd.rounded_rectangle((bx0, by0, bx1, by1), radius=u(5), fill=(26, 43, 58, 255))
+            ymid = (by0 + by1) // 2
+            ypos = int(by1 - (v + 1.0) / 2.0 * (by1 - by0))
+            if live and abs(ypos - ymid) > 1:
+                vd.rectangle((bx0 + 1, min(ypos, ymid), bx1 - 1, max(ypos, ymid)), fill=indicator_color(v, ACCENT, True) + (255,))
+            for pos in (cfg.get("throttle") or {}).get("detents") or []:
+                if isinstance(pos, (int, float)):
+                    dy = int(by1 - (max(-1.0, min(1.0, pos)) + 1.0) / 2.0 * (by1 - by0))
+                    vd.line((bx0 - u(3), dy, bx1 + u(3), dy), fill=AMBER + (255,), width=max(1, u(1)))
+            vd.line((bx0 - u(2), ymid, bx1 + u(2), ymid), fill=(WHITE if live else GREY) + (200,), width=max(1, u(1)))
+            if live:
+                vd.rounded_rectangle((bx0 - u(2), ypos - u(2), bx1 + u(2), ypos + u(2)), radius=u(2), fill=WHITE + (255,))
+            _text(vd, (u(THR_X), top + u(103)), throttle_text(snap), "ui", u(10), WHITE if live else DIM, "mm")
         x = PAD
         for text, color in chips:
             _text(vd, (u(x), top + u(106)), text, "ui", u(10), color)
@@ -695,6 +740,110 @@ def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
         ad.rectangle((0, top, W - 1, H - 1), outline=WHITE + (200,), width=max(1, u(1)))
         _text(ad, (W // 2, H - u(8)), "DRAG TO MOVE  -  Settings: Done", "ui", u(10), WHITE, "ms")
     return cv.compose(cfg.get("layers", {}), fade)
+
+
+# ------------------------------------------------------------------ throttle bar (ported from mobiThrottle's bar.py)
+THROTTLE_LOOK = {"orientation": "vertical", "w": 60, "h": 260, "bg_opacity": 0.85, "line_opacity": 1.0, "centre_zero": False,
+                 "detents": [None, None]}
+FORWARD_COLOR, REVERSE_COLOR, GREY = (94, 224, 138), (255, 107, 90), (72, 88, 106)
+ZERO_BAND = 0.03
+
+
+def throttle_size(look, k=1.0):
+    """(width, height) in pixels: the long side is the travel."""
+    a, b = look.get("w", 60), look.get("h", 260)
+    long_, short = max(a, b), min(a, b)
+    return (int(round(short * k)), int(round(long_ * k))) if look.get("orientation", "vertical") != "horizontal" else (int(round(long_ * k)), int(round(short * k)))
+
+
+def _mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def indicator_color(value, line, centre_zero):
+    """Colour of the moving indicator: the line colour at zero shading to amber at full deflection, or (centre-zero mode) green above
+    zero and red below."""
+    if centre_zero:
+        return line if abs(value) < ZERO_BAND else FORWARD_COLOR if value > 0 else REVERSE_COLOR
+    return _mix(line, AMBER, max(0.0, min(1.0, (abs(value) - ZERO_BAND) / (1.0 - ZERO_BAND))))
+
+
+@lru_cache(maxsize=16)
+def _throttle_base(orientation, W, H, k, bg_opacity, line_opacity, connected, detents):
+    """Everything on the bar except the knob (panel, track, centre line, ticks, detent marks), drawn once per look and size."""
+    ss = 3
+    w, h = W * ss, H * ss
+    vertical = orientation != "horizontal"
+    length, thick = (h, w) if vertical else (w, h)
+    xy = (lambda along, cross: (cross, along)) if vertical else (lambda along, cross: (along, cross))
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    radius = int(min(40 * k, max(8 * k, min(W, H) * 0.22)) * ss)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=radius, fill=PANEL + (int(255 * max(0.0, min(1.0, bg_opacity))),))
+    line = GREY if not connected else ACCENT
+    lo = int(255 * max(0.0, min(1.0, line_opacity)) * (1.0 if connected else 0.45))
+    dim = _mix(line, PANEL, 0.45)
+    margin = int(10 * k * ss)
+    c0, c1 = margin, thick - margin
+    lw = max(1, int(k * ss))
+    box = [xy(0, c0), xy(length - 1, c1)]
+    d.rounded_rectangle((min(box[0][0], box[1][0]), min(box[0][1], box[1][1]), max(box[0][0], box[1][0]), max(box[0][1], box[1][1])),
+                        radius=radius, outline=dim + (lo,), width=lw)
+    mid = thick // 2
+    d.line([xy(0, mid), xy(length, mid)], fill=dim + (lo,), width=2 * lw)
+    for i in range(11):                                                  # ticks, skipped where the corner curves away
+        along = i / 10.0 * length
+        if along < radius or along > length - radius:
+            continue
+        major = abs(along - length / 2) < 2 * ss
+        tl = margin - (2 if major else 5) * ss
+        col = line if major else dim
+        for a0, a1 in ((c0 - tl, c0), (c1, c1 + tl)):
+            d.line([xy(along, a0), xy(along, a1)], fill=col + (lo,), width=(2 if major else 1) * lw)
+    for pos in detents:
+        along = (pos + 1.0) / 2.0 * length
+        d.line([xy(along, c0 - 6 * ss), xy(along, c1 + 6 * ss)], fill=AMBER + (lo,), width=2 * lw)
+    return img.resize((W, H), Image.LANCZOS)
+
+
+def render_throttle(value, look=None, k=1.0, connected=True, flash=False, fade=1.0):
+    """The throttle bar as a straight-alpha RGBA image: rounded panel, track, centre line, ticks, amber detent marks and the knob.
+    `value` is -1..1; `flash` pops the knob wider for a moment (a home crossing); `connected` False greys it out. The static parts are
+    cached; only the knob is drawn per call (about a tenth of the cost of drawing everything)."""
+    look = dict(THROTTLE_LOOK, **(look or {}))
+    W, H = throttle_size(look, k)
+    vertical = look["orientation"] != "horizontal"
+    dets = tuple(sorted(max(-1.0, min(1.0, float(p))) for p in (look.get("detents") or []) if isinstance(p, (int, float)) and not isinstance(p, bool) and p == p))
+    base = _throttle_base("vertical" if vertical else "horizontal", W, H, round(k, 3), round(float(look["bg_opacity"]), 3),
+                          round(float(look["line_opacity"]), 3), bool(connected), dets)
+    v = max(-1.0, min(1.0, float(value))) if isinstance(value, (int, float)) and value == value else 0.0
+    ss = 3
+    length, thick = (H, W) if vertical else (W, H)
+    margin = 10 * k
+    half = (11 if flash else 4) * k
+    pos = (v + 1.0) / 2.0 * length
+    a0, a1 = int(pos - half) - 1, int(pos + half) + 2                    # the knob's span along the travel, in whole pixels
+    lo = int(255 * max(0.0, min(1.0, float(look["line_opacity"]))) * (1.0 if connected else 0.45))
+    knob = GREY if not connected else indicator_color(v, ACCENT, bool(look.get("centre_zero")))
+    sw, sh = ((thick, a1 - a0) if vertical else (a1 - a0, thick))
+    sprite = Image.new("RGBA", (sw * ss, sh * ss), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sprite)
+    lw = max(1, int(k * ss))
+
+    def to(along, cross):                                                # (along, cross) in 1x px -> sprite px
+        al = (along - a0) * ss
+        return (cross * ss, al) if vertical else (al, cross * ss)
+    p0, p1 = to(pos - half, margin - 4 * k), to(pos + half, thick - margin + 4 * k)
+    sd.rounded_rectangle((min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])), radius=int(6 * k * ss),
+                         fill=knob + (lo,), outline=PANEL + (lo,), width=lw)
+    h0, h1 = to(pos - half + 2 * k, margin - 2 * k), to(pos - half + 2 * k, thick - margin + 2 * k)
+    sd.line([h0, h1], fill=WHITE + (lo,), width=lw)
+    sprite = sprite.resize((sw, sh), Image.LANCZOS)
+    img = base.copy()
+    img.alpha_composite(sprite, (0, a0) if vertical else (a0, 0)) if a0 >= 0 and a1 <= length else img.alpha_composite(
+        sprite.crop((0, max(0, -a0), sw, sh - max(0, a1 - length))) if vertical else sprite.crop((max(0, -a0), 0, sw - max(0, a1 - length), sh)),
+        (0, max(0, a0)) if vertical else (max(0, a0), 0))
+    return fade_layer(img, fade) if fade < 1.0 else img
 
 
 # ------------------------------------------------------------------ contracts drawer

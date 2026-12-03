@@ -271,6 +271,105 @@ def test_throttle_settings_live_in_the_hud_config_and_state_carries_the_picture(
     assert snap["throttle"]["value"] == 0.5 and snap["seq"] == before + 1
 
 
+def test_throttle_bar_and_readouts():
+    v = hud.render_throttle(0.5)
+    assert v.size == (60, 260) == hud.throttle_size({}) and v.mode == "RGBA"
+    h = hud.render_throttle(0.5, {"orientation": "horizontal"})
+    assert h.size == (260, 60) and hud.throttle_size({"w": 100, "h": 30, "orientation": "vertical"}, 2.0) == (60, 200)
+    assert hud.render_throttle(0.5, k=1.5).size == (90, 390)
+    for bad in (float("nan"), None, "x", 9, -9, True):                                # never raises, always the same size
+        assert hud.render_throttle(bad).size == (60, 260)
+    px = lambda im, x, y: im.getpixel((x, y))
+    lo, hi = hud.render_throttle(-1.0), hud.render_throttle(1.0)
+    assert px(lo, 30, 4)[3] > 100 and px(hi, 30, 255)[3] > 100 and px(lo, 30, 255) != px(hi, 30, 255)   # the knob moves end to end
+    assert hud.indicator_color(0.5, hud.ACCENT, True) == hud.FORWARD_COLOR and hud.indicator_color(-0.5, hud.ACCENT, True) == hud.REVERSE_COLOR
+    assert hud.indicator_color(0.0, hud.ACCENT, True) == hud.ACCENT and hud.indicator_color(1.0, hud.ACCENT, False) == hud.AMBER
+    assert hud.render_throttle(0.0, {"bg_opacity": 0.0}).getpixel((2, 2))[3] == 0                  # a transparent panel
+    assert hud.render_throttle(0.3, connected=False).tobytes() != hud.render_throttle(0.3).tobytes()
+    on = hud.merge_config(CFG, {"throttle": {"enabled": True}})
+    s = snap("flight")
+    s["throttle"] = {"enabled": True, "connected": True, "value": 0.62}
+    assert hud.throttle_text(s) == "+62%" and hud.throttle_text(snap("flight")) == "--"
+    s["throttle"]["value"] = -0.4
+    assert hud.throttle_text(s) == "-40%"
+    assert hud.throttle_on(on, "flight") and not hud.throttle_on(on, "foot") and not hud.throttle_on(CFG, "flight")
+    base = hud.main_size("flight", 1.0)
+    assert hud.main_size("flight", 1.0, False, True)[0] == base[0] + hud.THR_PANEL_W and hud.main_size("foot", 1.0, False, True) == hud.main_size("foot", 1.0)
+    assert hud.main_size("flight", 1.0, True, True)[0] == hud.main_size("flight", 1.0, True)[0] + hud.THR_CELL_W
+    for cfg in (on, hud.merge_config(on, {"collapsed": True})):                                  # sizes follow the setting, and nothing raises
+        for sn in (s, snap("flight"), {"connected": False, "fields": {}}):
+            img = hud.render_main(sn, cfg, 1.0, 0.0, 1.0, LABELS)
+            assert img.size == hud.main_size(hud.context(sn, cfg), 1.0, bool(cfg["collapsed"]), hud.throttle_on(cfg, hud.context(sn, cfg)))
+    assert hud.small_cells(s, "flight", None, True)[4] == ("throttle", "-40%", hud.WHITE, "THR") and len(hud.small_cells(s, "flight")) == 7
+    assert len(hud.small_cells(s, "flight", None, True)) == 8 == len(hud.SMALL_CELL_W["flight"]) + 1
+
+
+def test_throttle_bar_window_follows_the_settings():
+    if sys.platform != "win32":
+        return
+    from cockpit import hudwin, joy
+
+    class Eng:
+        value, connected, flash_until = 0.4, True, 0.0
+
+    box = {"cfg": hud.merge_config(CFG, {"throttle": {"enabled": True, "detents": [0.0, None]}})}
+
+    def set_cfg(patch):
+        box["cfg"] = hud.merge_config(box["cfg"], patch)
+
+    h = hudwin.Hud(lambda: {}, lambda: box["cfg"], set_cfg, get_throttle=lambda: Eng)
+    h.thr = hudwin.Overlay(on_moved=h._thr_moved).create()
+    try:
+        mons = hudwin.monitors()
+        k = 1.0
+        h._throttle_frame(box["cfg"], 0.0, mons, k)
+        assert h.thr.shown and h.thr.size == hud.throttle_size({}, k) and h.thr.is_click_through() is True      # on, default size, click-through
+        l, t, r, b = h.thr.rect()
+        mon = mons[1] if len(mons) > 1 else mons[0]
+        assert (l, t) == (mon[0] + 100, mon[1] + 100)                                                           # default spot: second monitor if any
+        set_cfg({"throttle": {"click_through": False, "bar_w": 100, "bar_h": 40, "orientation": "horizontal", "x": 300, "y": 200, "monitor": 0}})
+        h._throttle_frame(box["cfg"], 0.1, mons, k)
+        assert h.thr.is_click_through() is False and h.thr.size == hud.throttle_size({"w": 100, "h": 40, "orientation": "horizontal"}, k) == (100, 40)
+        assert h.thr.rect()[:2] == (mons[0][0] + 300, mons[0][1] + 200)                                          # the saved spot wins
+        set_cfg({"edit": True})
+        h._throttle_frame(box["cfg"], 0.2, mons, k)
+        assert h.thr.drag is True and h.thr.is_click_through() is False                                         # Edit mode: draggable
+        set_cfg({"edit": False, "throttle": {"click_through": True}})
+        Eng.connected = False
+        h._throttle_frame(box["cfg"], 0.3, mons, k)                                                             # unplugged: still shown, greyed
+        assert h.thr.shown and h.thr.is_click_through() is True
+        set_cfg({"throttle": {"bar_visible": False}})
+        h._throttle_frame(box["cfg"], 0.4, mons, k)
+        assert not h.thr.shown
+        set_cfg({"throttle": {"bar_visible": True, "enabled": False}})
+        h._throttle_frame(box["cfg"], 0.5, mons, k)
+        assert not h.thr.shown                                                                                  # feature off: no window
+        set_cfg({"throttle": {"enabled": True}})
+        h._throttle_frame(box["cfg"], 0.6, mons, k)
+        assert h.thr.shown
+        h.get_throttle = lambda: None                                                                           # no engine: nothing shown, no error
+        h._throttle_frame(box["cfg"], 0.7, mons, k)
+        assert not h.thr.shown
+        h.get_throttle = lambda: Eng
+        h._throttle_frame(box["cfg"], 0.8, mons, k)
+        # saved spots: save the current one as 1, move, save as 2, then jump between them
+        h._thr_commands(box["cfg"], "thr_save", 1)
+        assert box["cfg"]["throttle"]["pos1"] is not None and box["cfg"]["throttle"]["pos_active"] == 1
+        set_cfg({"throttle": {"monitor": 0, "x": 640, "y": 480}})
+        h._throttle_frame(box["cfg"], 0.9, mons, k)                                                             # the window moves; saving reads it
+        h._thr_commands(box["cfg"], "thr_save", 2)
+        assert box["cfg"]["throttle"]["pos2"]["x"] == 640 and box["cfg"]["throttle"]["pos_active"] == 2
+        h._thr_commands(box["cfg"], "thr_goto", None)                                                           # the other one
+        assert box["cfg"]["throttle"]["pos_active"] == 1 and box["cfg"]["throttle"]["x"] == box["cfg"]["throttle"]["pos1"]["x"]
+        h._thr_commands(box["cfg"], "thr_goto", 2)
+        assert box["cfg"]["throttle"]["pos_active"] == 2
+        h._thr_commands(hud.merge_config(CFG, {}), "thr_goto", None)                                            # nothing saved: no change, no error
+    finally:
+        h.thr.destroy()
+        assert h.thr.hwnd is None
+    assert joy.HOME_BAND > 0
+
+
 def test_placement():
     from cockpit import hudwin
     mon = (0, 0, 2560, 1440)
