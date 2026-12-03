@@ -207,6 +207,11 @@
   body.tabbed #editbtn, body.tabbed #editonly, body.tabbed #mode, body.tabbed #fps, body.tabbed #frame { display:none !important; }
   body.tabbed #banner, body.tabbed #setup { flex:none; margin:8px 14px 0; }
   body.tabbed #msg:empty { display:none; }
+  /* one row, always: the status text shrinks with an ellipsis instead of pushing buttons onto a second row */
+  body.tabbed > header { flex-wrap:nowrap; }
+  body.tabbed > header > * { flex:none; }
+  body.tabbed #tabs { flex-wrap:nowrap; }
+  body.tabbed #msg { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:300px minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
   body.tabbed.c-closed:not([data-tab="missions"]) #dash { grid-template-columns:300px minmax(0,1fr) 46px; }
   body.tabbed[data-tab="missions"] #dash { grid-template-columns:300px minmax(0,1fr); }

@@ -8,7 +8,9 @@ change or vanish in any patch. Mark anything not verified live as a guess.
 
 ## Connection
 
-- gRPC, plaintext (no TLS, no auth), `127.0.0.1:2942`.
+- gRPC, plaintext (no TLS, no auth). **Port: `127.0.0.1:50051` on LIVE 4.10 (found 2026-12-02 from the game's listening ports); earlier
+  builds used `2942`.** The app tries both (`--target 127.0.0.1:50051,127.0.0.1:2942`, a comma list tried in turn). If it shows offline
+  while the game runs, list the game's loopback listeners: `Get-NetTCPConnection -OwningProcess (Get-Process StarCitizen).Id -State Listen`.
 - Service `sc.game.telemetry.v1.GameTelemetryService`, method
   `/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream`: server-streaming, empty
   request, ~17 frames/s, response type `.sc.game.telemetry.v1.TelemetryStreamResponse`.

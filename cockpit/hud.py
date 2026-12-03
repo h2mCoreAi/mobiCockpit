@@ -527,6 +527,7 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
         y += u(20)
         if not items:
             _text(vd, (cx + u(PAD), y + u(12)), "No active contracts", "ui", u(13), DIM)
+            y += u(34)                                                   # the space drawer_content_size reserves: the server block starts below it
         for c in items[:6]:
             for line in _wrap(c["title"], _font("ui", u(13)), chw - u(2 * PAD), 2):
                 y += u(15)

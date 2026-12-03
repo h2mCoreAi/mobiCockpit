@@ -31,6 +31,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - Windows 11 dark title bar colours; the dashboard draws only what is on screen and only changed values.
 
 ### Fixed
+- HUD contracts drawer: with no accepted contracts, "No active contracts" and the Server block overlapped.
+- Telemetry showed "offline" on LIVE 4.10: the game now serves it on `127.0.0.1:50051` instead of `2942`. The app tries both ports.
+- The tabbed header jumped between one and two rows when the status text changed length (the Classic button wrapped): it is now
+  always one row and the status text shrinks with an ellipsis.
 - Tray menu: the tray thread now works in real pixels, and the menu is opened at the cursor converted for its own window
   (each open is logged to `tray.log`); it popped up far from the cursor on a 125 % display.
 - The drawer hotkey did not reach the app while the game had focus with the registered method: Compatibility is now the default.

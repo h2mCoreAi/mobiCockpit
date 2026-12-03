@@ -23,7 +23,8 @@ def default_log_dir():
 
 def make_parser(prog="mobicockpit"):
     ap = argparse.ArgumentParser(prog=prog, description="Read-only Star Citizen telemetry dashboard")
-    ap.add_argument("--target", default="127.0.0.1:2942", help="game telemetry address")
+    ap.add_argument("--target", default="127.0.0.1:50051,127.0.0.1:2942",
+                    help="game telemetry address; a comma-separated list is tried in turn (the game moved from 2942 to 50051)")
     ap.add_argument("--mock", action="store_true", help="run a fake telemetry server (no game needed)")
     ap.add_argument("--mock-scene", choices=mock.SCENES, default="demo",
                     help="what the fake telemetry shows: demo (on foot, then flying), foot, flight, alerts")

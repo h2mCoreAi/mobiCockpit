@@ -6,44 +6,37 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Task: close the open owner-test items, then release 0.1.1.** The owner has not named a different priority; if their
-message does, do that instead.
+**Task: release 0.1.1, when the owner says so.** The owner-test items are closed (2026-12-03): telemetry is live again on port
+50051 (the `--target` list `127.0.0.1:50051,127.0.0.1:2942`, in `dist\` since the 23:32 rebuild), the F10 drawer hotkey works in the
+game, and the tray menu is accepted: the owner sees it open correctly after the first time (the first right-click from the
+hidden-icons flyout can still land oddly; `tray.log` now also records the DPI state, thread and menu window both system-aware at
+120 DPI, and the logged menu rectangle reads 0.8x the cursor, probably a scaled read, so it is not proof of a fault). Not
+chased further by the owner's decision. If the owner names a different priority, do that instead.
 
-Context: since `v0.1.0` the app gained pop-out windows, window opacity and a styled title bar, the HUD with its contracts
-drawer and hotkey, branding, and many fixes (see "Since v0.1.0" below and `CHANGELOG.md` "Unreleased"). The owner has been
-testing it; two items are still open, and a third is waiting for a rebuild (the server card).
+Open: no test covers the telemetry port fallback (idea: the mock on two ports); the HUD drawer's server lines over the real game
+are unconfirmed.
 
 Steps:
-1. **Tray menu position.** The owner saw the tray's right-click menu appear far from the cursor (about 1/1.25 of the
-   cursor position) from the hidden-icons flyout, even after the DPI fix. The app now logs every menu open to
-   `%APPDATA%\mobiCockpit\tray.log` (cursor numbers and the menu window's real rectangle). Ask the owner to right-click
-   the tray icon once, read that file, and fix from the numbers (compare `GetCursorPos`, `GetPhysicalCursorPos`,
-   `for_menu_window` and the menu rectangle). If the menu is now correct, delete this item.
-1b. **Server card needs a rebuild.** `dist\mobiCockpit` predates the server information feature (`877ad14`). When the owner has quit the app:
-   rebuild (`tools\build.ps1`), relaunch, and ask them to look at the Missions tab Server card, the status chip and the HUD drawer
-   lines over the real game. The owner said not to worry about the tray menu for now: leave item 1 until they raise it.
-2. **Hotkey in the game.** The owner's drawer hotkey is plain `F10` on the Compatibility method (default). Ask whether it
-   now toggles the drawer in the game; if not, check the press counter in Settings (HUD, Drawer hotkey).
-3. **Release 0.1.1** only when the owner says so, following `AGENTS.md` section 3b: bump `cockpit/__init__.py`, turn
+1. **Release 0.1.1** only when the owner says so, following `AGENTS.md` section 3b: bump `cockpit/__init__.py`, turn
    `CHANGELOG.md` "Unreleased" into `[0.1.1]` with its link line, update the README download name, all eight test files,
    `tools\build.ps1` (owner's exe closed), smoke-run the build in a scratch `%APPDATA%`, commit, tag, push, zip,
    `gh release create`.
 
-Acceptance: every test passes; the tray menu opens at the cursor on the owner's PC; the hotkey works in the game; for the
-release, the zip contains no CIG data (the build check enforces it) and the release notes match the CHANGELOG.
+Acceptance: every test passes; for the release, the zip contains no CIG data (the build check enforces it) and the release
+notes match the CHANGELOG.
 Never rebuild `dist\` while the owner's exe runs.
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, `877ad14` on `main`, pushed. Release `v0.1.0` is the tag on `ce92c28`; `main` is 8 commits
+- **Date / HEAD:** 2026-12-03, `5ce3e25` plus the commit that adds this line, on `main`, pushed. Release `v0.1.0` is the tag on `ce92c28`; `main` is 9 commits
   ahead of it.
-- **Working tree:** clean after this status fix. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Working tree:** clean after the commit (telemetry port list, one-row header, tray-log DPI report, drawer overlap fix). Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (10), `test_gamelog.py` (27), `test_settings.py` (22),
   `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (21), `test_docs.py` (5): 98 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
-- **Build:** `dist\mobiCockpit` (51.2 MB) was last rebuilt on 2026-12-02 from `d3d6d1b` (the owner runs it); it lacks the server information feature (`877ad14`). The release zip
+- **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt on 2026-12-03 from the committed tree (the owner runs it); it has the server information feature, the port fix and the empty-drawer overlap fix. The release zip
   (`mobiCockpit-0.1.0-win64.zip`) is the older `v0.1.0` build and lacks everything under "Since v0.1.0".
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use

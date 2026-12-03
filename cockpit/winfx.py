@@ -65,6 +65,29 @@ def menu_anchor(hwnd):
     return point.x, point.y, info
 
 
+def dpi_report(hwnd):
+    """DPI state of the calling thread and of `hwnd` (awareness 0 unaware, 1 system, 2 per-monitor; DPI values), for tray.log.
+    Quiet: returns {} when unsupported."""
+    if sys.platform != "win32":
+        return {}
+    out = {}
+    try:
+        import ctypes
+        u = _user32()
+        u.GetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        u.GetAwarenessFromDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        u.GetWindowDpiAwarenessContext.restype = ctypes.c_void_p
+        u.GetWindowDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        u.GetDpiForWindow.argtypes = [ctypes.c_void_p]
+        out["thread_awareness"] = u.GetAwarenessFromDpiAwarenessContext(u.GetThreadDpiAwarenessContext())
+        out["window_awareness"] = u.GetAwarenessFromDpiAwarenessContext(u.GetWindowDpiAwarenessContext(hwnd))
+        out["window_dpi"] = u.GetDpiForWindow(hwnd)
+        out["system_dpi"] = u.GetDpiForSystem()
+    except Exception as e:
+        out["error"] = type(e).__name__
+    return out
+
+
 def popup_menu_rect():
     """(left, top, right, bottom) in real pixels of the popup menu that is open right now, or None. Called from a helper thread (it
     makes itself per-monitor aware first) to log where Windows really put a tray menu."""

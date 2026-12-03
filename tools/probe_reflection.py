@@ -8,7 +8,7 @@ import grpc
 
 from cockpit.wire import encode, flatten
 
-TARGET = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1:2942"
+TARGET = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1:50051"
 for svc in ("grpc.reflection.v1.ServerReflection", "grpc.reflection.v1alpha.ServerReflection"):
     with grpc.insecure_channel(TARGET) as ch:
         call = ch.stream_stream("/%s/ServerReflectionInfo" % svc,

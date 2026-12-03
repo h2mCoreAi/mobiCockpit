@@ -33,7 +33,7 @@ Last full review: 2026-12-03, HEAD `877ad14` (every section current, including t
 ## 1. What this is, in 60 seconds
 
 A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
-already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:2942`) and `Game.log`.
+already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:50051` on 4.10, `2942` before) and `Game.log`.
 It decodes them, and serves a web page (ship/on-foot cockpit, missions, loadout, zone, alerts,
 log) to a native window, any browser on the PC, or a tablet on the home network.
 
@@ -167,7 +167,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 One data path; new sources feed `State`; the browser only renders `/events`/`/api/state`:
 
 ```
-game gRPC :2942 --client.py--> wire.py (schema-less decode) --> State --+--> web.py (SSE /events, /api/state) --> index.html
+game gRPC :50051 (or 2942) --client.py--> wire.py (schema-less decode) --> State --+--> web.py (SSE /events, /api/state) --> index.html
 Game.log --gamelog.py (LogTail -> parse_line -> GameTracker) ----------+--> logger.py --> logs/telemetry.log
 StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shared dicts used by client/logger/web
 ```
@@ -221,7 +221,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | Logs | Packaged exe: `%APPDATA%\mobiCockpit\logs\`; source runs: `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`); `--log-dir` overrides (`runner.default_log_dir`) |
 | Game (owner) | `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\` (`Bin64\StarCitizen.exe`, `Game.log`, `build_manifest.id`) |
 | Per-device UI state | browser `localStorage` keys `dash-tab`, `dash-view`, `dash-auto`, `dash-lock`, `dash-cclosed` (not the shared settings, so tablet and monitor differ) |
-| Ports | 8750 app (owner's), 8751 agent tests, 2942 game telemetry (2943 mock) |
+| Ports | 8750 app (owner's), 8751 agent tests, 50051 game telemetry on 4.10 (the app tries 50051 then 2942; `--target` takes a comma list), 2943 mock |
 
 ## 7. Commands (PowerShell, from the project folder)
 

@@ -515,6 +515,7 @@ def main():
             elif self._menu_handle and lparam == pw.WM_RBUTTONUP:
                 pw.SetForegroundWindow(self._hwnd)
                 x, y, info = winfx.menu_anchor(self._menu_hwnd)
+                info["dpi"] = winfx.dpi_report(self._menu_hwnd)
                 try:
                     tlog = pathlib.Path(sp).parent / "tray.log"
                     if tlog.exists() and tlog.stat().st_size > 64 * 1024:
