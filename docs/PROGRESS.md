@@ -167,9 +167,10 @@ extraction in the packaged exe with an empty data folder; packaged exe with Pyth
 
 ## Open work (priority order)
 
-1. **Tray menu position** and **hotkey in the game**: Next action 1 and 2.
-2. **Release 0.1.1** when the owner says so (Next action 3).
-3. **Release prep, rest:** clean-PC smoke test of the zip (owner), decide on code signing.
+1. Done and closed 2026-12-03: tray menu (accepted as is), the F10 hotkey in the game, release `v0.1.1`. Looking for Group was
+   looked at and skipped by the owner's decision (`docs/DECISIONS.md`).
+2. **Verification debt:** the drawer's server lines over the real game, real missile/critical-vital alerts, real tablet touch.
+3. **Release prep, rest:** clean-PC smoke test of the zip (owner), decide on code signing, a test for the telemetry port fallback.
 4. **HUD follow-ups:** more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys
    (Show/hide HUD). Pop-out follow-ups: per-window on-top for all, a Debug pop-out, a layout for narrow pop-outs.
 5. Per-device layouts for the classic view (layouts are shared by all devices, scaled by width).

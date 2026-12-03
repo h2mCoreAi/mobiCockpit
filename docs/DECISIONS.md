@@ -243,3 +243,12 @@ did. It is also the gentler one: nothing is registered and the game still receiv
 `poll`, and in that mode a plain F-key, Insert/Delete/Home/End/Page key or numpad digit may be used (the owner wanted F10).
 Letters, digits, arrows and Space stay refused (typing and movement). The standard method keeps its modifier rule because it
 would take the key away from the game. Trade-off accepted: with a plain key the game also reacts to it.
+
+## 2026-12-03: No Looking-for-Group feature for now
+Owner asked how the competing dashboard does LFG. Finding (client code read for understanding only, nothing copied; rule 9): it is a thin
+client for a central server the author runs (HTTPS POST to `/lfg/<action>`, Twitch sign-in to create a group, event stream for pop-ups);
+the group data lives on that server, so there is no local mechanism to reuse. Options weighed: our own hosted service (a server, other
+people's data, moderation, breaks "everything stays on your PC"), calling the other author's server (rejected: private API, our users'
+data sent there, conflicts with rule 9), a Discord-ready post built from our own data incl. server and shard from `Game.log` (small, no
+server), a friends-only relay, a party card from `Game.log`, or nothing. **Owner chose to skip LFG for now.** If it returns, the Discord
+post option is the cheapest first step; anything that sends data to a server needs the owner's explicit OK.
