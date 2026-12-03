@@ -493,6 +493,7 @@ def main():
     items += [pystray.MenuItem("Pop out", pystray.Menu(*pop_items))]
     items += [pystray.MenuItem("HUD", pystray.Menu(
         hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
+        hud_item("Collapsed (one line; click the HUD to switch)", "collapsed"),
         hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
         hud_item("Hide unless Star Citizen is in front", "game_only"),
         pystray.MenuItem("Restart as administrator (if the hotkey fails in the game)", restart_elevated, visible=lambda item: not hudwin.is_admin())))]

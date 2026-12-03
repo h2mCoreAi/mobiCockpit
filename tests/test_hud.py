@@ -56,6 +56,24 @@ def test_merge_keeps_what_was_not_changed():
     assert hud.merge_config(cur, "junk") == cur
 
 
+def test_collapsed_hud_is_one_line_of_icons_and_values():
+    small = hud.merge_config(CFG, {"collapsed": True})
+    assert small["collapsed"] is True and CFG["collapsed"] is False and hud.clean_config({"collapsed": "x"})["collapsed"] is True
+    for scene, ctx, n in (("foot", "foot", 6), ("flight", "flight", 7)):
+        img = hud.render_main(snap(scene), small, 1.0, 0.0, 1.0, LABELS)
+        assert img.size == hud.main_size(ctx, 1.0, True) and img.size[1] < hud.main_size(ctx, 1.0)[1]
+        assert len(hud.small_cells(snap(scene), ctx)) == n
+        assert img.getbbox() is not None
+    assert [c[0] for c in hud.small_cells(snap("foot"), "foot")] == ["health", "oxygen", "food", "water", "heart", "temp"]
+    assert all(c[1].endswith("%") for c in hud.small_cells(snap("foot"), "foot")[:4])
+    assert all(len(hud.small_cells(snap(sc), c)) == len(hud.SMALL_CELL_W[c]) for sc, c in (("foot", "foot"), ("flight", "flight")))
+    assert hud.small_cells({"connected": False, "fields": {}}, "foot")[0][1] == "--"
+    assert [c[0] for c in hud.small_chips(snap("flight"), LABELS)] == ["inflight", "gear", "decoupled"] or len(hud.small_chips(snap("flight"), LABELS)) == 3
+    assert hud.small_chips(snap("foot")) == []
+    hud.render_main({"connected": False, "fields": {}}, small, 1.5, 0.0, 1.0)                       # waiting for the game
+    hud.render_main(snap("alerts"), hud.merge_config(small, {"edit": True}), 1.0, 0.0, 1.0)         # alerts and edit outline
+
+
 def test_context_follows_the_telemetry_or_the_pin():
     assert hud.context(snap("foot"), CFG) == "foot" and hud.context(snap("flight"), CFG) == "flight"
     assert hud.context(snap("foot"), hud.merge_config(CFG, {"mode": "flight"})) == "flight"

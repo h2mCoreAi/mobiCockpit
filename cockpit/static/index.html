@@ -1171,6 +1171,7 @@ function buildHudSettings() {
   hudSlider(box, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
   box.append(el("div", "hudhint", "Backdrop, Outline, Labels and Values fade separately; Values stay readable. Fade when calm dims everything while nothing is wrong and the pointer is away. Alerts always show at full strength."));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
+  hudCheck(box, "Collapsed: one line of icons and values (click the HUD to switch)", "collapsed");
   box.append(el("div", "sl", "Contracts drawer"));
   hudCheck(box, "Show the drawer", "drawer");
   hudHotkeyRow(box);

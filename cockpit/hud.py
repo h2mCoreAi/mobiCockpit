@@ -35,6 +35,7 @@ DEFAULTS = {
     "edit": False,                                    # runtime only (never saved): drag the HUD to move it
     "monitor": 0,                                     # index into the monitor list
     "x": None, "y": None,                             # main panel offset from its monitor's top-left (None = top centre)
+    "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (click the HUD to toggle)
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
@@ -118,6 +119,7 @@ def clean_config(raw):
     raw = raw if isinstance(raw, dict) else {}
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
+           "collapsed": bool(raw.get("collapsed", d["collapsed"])),
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
@@ -407,14 +409,197 @@ def _wrap(s, font, width, max_lines):
 FLIGHT_SIZE, FOOT_SIZE = (420, 116), (336, 104)
 
 
-def main_size(ctx, k):
-    w, h = FLIGHT_SIZE if ctx == "flight" else FOOT_SIZE
+SMALL_SIZE = {"flight": (822, 46), "foot": (438, 34)}      # the collapsed one-line HUD (the alert strip is added on top)
+
+
+def main_size(ctx, k, collapsed=False):
+    w, h = SMALL_SIZE[ctx] if collapsed else FLIGHT_SIZE if ctx == "flight" else FOOT_SIZE
     return int(w * k), int((h + ALERT_H) * k)
+
+
+def _icon(d, kind, cx, cy, r, color):
+    """A small pictogram centred on (cx, cy), r px tall/wide, drawn from plain shapes (no image files)."""
+    w = max(1, r // 6)
+    if kind == "health":                                                    # medkit: rounded square with a cross cut out
+        d.rounded_rectangle((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), radius=max(2, r // 5), fill=color + (255,))
+        t = max(2, r // 4)
+        d.rectangle((cx - t // 2, cy - r // 3, cx + t // 2, cy + r // 3), fill=PANEL + (255,))
+        d.rectangle((cx - r // 3, cy - t // 2, cx + r // 3, cy + t // 2), fill=PANEL + (255,))
+    elif kind == "oxygen":                                                  # O2
+        f = _font("num", max(8, int(r * 0.85)))
+        d.text((cx - r // 2, cy), "O", font=f, fill=color + (255,), anchor="lm")
+        d.text((cx - r // 2 + int(f.getlength("O")), cy + r // 4), "2", font=_font("num", max(6, int(r * 0.5))), fill=color + (255,), anchor="lm")
+    elif kind == "food":                                                    # fork and knife
+        for dx in (-r // 2, -r // 4, 0):
+            d.line((cx - r // 4 + dx + r // 4, cy - r // 2, cx - r // 4 + dx + r // 4, cy - r // 8), fill=color + (255,), width=max(1, w))
+        d.line((cx - r // 4, cy - r // 8, cx - r // 4, cy + r // 2), fill=color + (255,), width=w + 1)
+        d.rounded_rectangle((cx + r // 4, cy - r // 2, cx + r // 2, cy + r // 8), radius=w, fill=color + (255,))
+        d.line((cx + r // 3 + w // 2, cy, cx + r // 3 + w // 2, cy + r // 2), fill=color + (255,), width=w + 1)
+    elif kind == "heart":                                                   # heart (parametric curve) with a pulse line
+        import math
+        s = r / 36.0
+        pts = [(cx + s * 16 * math.sin(a) ** 3, cy - s * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) + s * 1)
+               for a in [i * math.pi / 30 for i in range(61)]]
+        d.polygon(pts, fill=color + (255,))
+        d.line([(cx - r // 2 + 1, cy), (cx - r // 6, cy), (cx - r // 12, cy - r // 4), (cx + r // 12, cy + r // 4), (cx + r // 6, cy), (cx + r // 2 - 1, cy)], fill=PANEL + (255,), width=max(1, r // 14))
+    elif kind == "temp":                                                    # thermometer
+        d.rounded_rectangle((cx - r // 8 - w // 2, cy - r // 2, cx + r // 8 + w // 2, cy + r // 5), radius=r // 8, outline=color + (255,), width=max(1, w))
+        d.ellipse((cx - r // 4, cy + r // 8, cx + r // 4, cy + r // 2), fill=color + (255,))
+        d.line((cx, cy - r // 6, cx, cy + r // 4), fill=color + (255,), width=w + 1)
+    elif kind == "water":                                                   # drop
+        d.polygon([(cx, cy - r // 2), (cx - r // 3, cy + r // 12), (cx + r // 3, cy + r // 12)], fill=color + (255,))
+        d.ellipse((cx - r // 3, cy - r // 12, cx + r // 3, cy + r // 2), fill=color + (255,))
+    elif kind == "speed":                                                   # dial: half ring and a needle
+        d.arc((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2 + r // 4), 180, 360, fill=color + (255,), width=w + 1)
+        d.line((cx, cy + r // 8, cx + r // 3, cy - r // 3), fill=color + (255,), width=w)
+    elif kind == "altitude":                                                # peak
+        d.polygon([(cx - r // 2, cy + r // 2), (cx - r // 8, cy - r // 3), (cx + r // 8, cy + r // 12), (cx + r // 4, cy - r // 8), (cx + r // 2, cy + r // 2)], fill=color + (255,))
+    elif kind == "heading":                                                 # compass: ring and a needle
+        d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), outline=color + (255,), width=w)
+        d.polygon([(cx + r // 4, cy - r // 4), (cx + r // 12, cy + r // 12), (cx - r // 4, cy + r // 4), (cx - r // 12, cy - r // 12)], fill=color + (255,))
+    elif kind == "g":                                                       # G-load: ring with a G
+        d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), outline=color + (255,), width=w)
+        d.text((cx, cy), "G", font=_font("ui", max(6, int(r * 0.55))), fill=color + (255,), anchor="mm")
+    elif kind == "fuel":                                                    # fuel pump
+        d.rounded_rectangle((cx - r // 2, cy - r // 2, cx + r // 8, cy + r // 2), radius=max(1, r // 10), fill=color + (255,))
+        d.rectangle((cx - r // 3, cy - r // 3, cx, cy - r // 12), fill=PANEL + (255,))
+        d.line([(cx + r // 8, cy - r // 6), (cx + r // 3, cy - r // 6), (cx + r // 3, cy + r // 3), (cx + r // 2, cy + r // 3), (cx + r // 2, cy - r // 4)], fill=color + (255,), width=max(1, w))
+    elif kind == "qt":                                                      # atom: nucleus and two orbits
+        d.ellipse((cx - w, cy - w, cx + w, cy + w), fill=color + (255,))
+        d.ellipse((cx - r // 2, cy - r // 5, cx + r // 2, cy + r // 5), outline=color + (255,), width=max(1, w // 2 + 1))
+        d.ellipse((cx - r // 5, cy - r // 2, cx + r // 5, cy + r // 2), outline=color + (255,), width=max(1, w // 2 + 1))
+    elif kind == "boost":                                                   # rocket
+        d.polygon([(cx + r // 2, cy - r // 2), (cx + r // 6, cy - r // 2), (cx - r // 3, cy + r // 12), (cx, cy + r // 3)], fill=color + (255,))
+        d.polygon([(cx - r // 3, cy + r // 12), (cx - r // 2, cy + r // 2), (cx - r // 12, cy + r // 3)], fill=color + (255,))
+    elif kind == "landed":                                                  # arrow down onto the ground
+        d.line((cx, cy - r // 2, cx, cy + r // 6), fill=color + (255,), width=w + 1)
+        d.polygon([(cx - r // 4, cy), (cx + r // 4, cy), (cx, cy + r // 3)], fill=color + (255,))
+        d.line((cx - r // 2, cy + r // 2, cx + r // 2, cy + r // 2), fill=color + (255,), width=w + 1)
+    elif kind == "inflight":                                                # arrow up
+        d.line((cx, cy + r // 2, cx, cy - r // 6), fill=color + (255,), width=w + 1)
+        d.polygon([(cx - r // 4, cy), (cx + r // 4, cy), (cx, cy - r // 2)], fill=color + (255,))
+    elif kind == "gear":                                                    # cog
+        d.ellipse((cx - r // 3, cy - r // 3, cx + r // 3, cy + r // 3), outline=color + (255,), width=w + 1)
+        for ang in range(0, 360, 45):
+            import math
+            x2, y2 = cx + math.cos(math.radians(ang)) * r // 2, cy + math.sin(math.radians(ang)) * r // 2
+            d.line((cx + math.cos(math.radians(ang)) * r // 3, cy + math.sin(math.radians(ang)) * r // 3, x2, y2), fill=color + (255,), width=w + 1)
+    elif kind in ("coupled", "decoupled"):                                  # two arrows: facing each other (coupled) or apart
+        for y, dx in ((cy - r // 6, 1), (cy + r // 4, -1)):
+            d.line((cx - r // 2, y, cx + r // 2, y), fill=color + (255,), width=w)
+            tip = cx + dx * r // 2
+            d.polygon([(tip, y), (tip - dx * r // 4, y - r // 6), (tip - dx * r // 4, y + r // 6)], fill=color + (255,))
+        if kind == "decoupled":
+            d.line((cx - r // 2, cy + r // 2, cx + r // 2, cy - r // 2), fill=color + (255,), width=w)
+
+
+def _level_color(fr):
+    return RED if fr is not None and fr < .15 else AMBER if fr is not None and fr < .35 else ACCENT
+
+
+def small_cells(snap, ctx, labels=None):
+    """What the collapsed HUD shows: [(icon, text, colour, sub)] in order; sub is a second small line (unit) or "". Same sources
+    as the full panel; colour follows the value."""
+    f = snap.get("fields") or {}
+    out = []
+    if ctx == "flight":
+        ship = in_ship(f)
+        spd = val(f, "3.2.8.3.1", ship) if ship else None
+        alt = val(f, "3.2.8.3.6") if ship else None
+        hdg = val(f, "3.2.8.3.10", ship) if ship else None
+        gl = val(f, "3.2.8.3.4.1", ship) if ship else None
+        av, au = fmt_alt(alt)
+        out = [("speed", ("%d" % round(spd)) if spd is not None else "--", WHITE, "m/s"),
+               ("altitude", av if alt is not None else "--", WHITE, au),
+               ("heading", ("%03d" % (round(hdg) % 360)) if hdg is not None else "--", WHITE, card8(hdg) if hdg is not None else ""),
+               ("g", ("%.1f" % gl) if gl is not None else "--", WHITE, "G")]
+        for icon, name, p, zero in (("fuel", "H2", "3.2.8.3.2", True), ("qt", "QT", "3.2.8.3.3", False), ("boost", "BOOST", "3.2.8.3.5.3", True)):
+            v = val(f, p, zero) if ship else None
+            fr = max(0.0, min(1.0, v)) if isinstance(v, (int, float)) else None
+            out.append((icon, "%s %s" % (name, ("%d%%" % round(fr * 100)) if fr is not None else "--%"), _level_color(fr), ""))
+    else:
+        for (name, c, m), icon in zip(VITALS, ("health", "oxygen", "food", "water")):
+            fr = vital_frac(f, c, m)
+            out.append((icon, ("%d%%" % round(fr * 100)) if fr is not None else "--", vital_color(fr) if fr is not None else DIM, ""))
+        hr, bt = f.get("6.1.7"), f.get("6.1.5.1")
+        out += [("heart", ("%d" % round(hr)) if isinstance(hr, (int, float)) else "--", WHITE, ""),
+                ("temp", ("%.1f C" % bt) if isinstance(bt, (int, float)) else "--", WHITE, "")]
+    return out
+
+
+def small_chips(snap, labels=None):
+    """Flight state pills at the right end of the collapsed flight HUD: [(icon, text, colour)] (empty when not in a ship)."""
+    f = snap.get("fields") or {}
+    if not in_ship(f):
+        return []
+    gear = enum_name(labels, "3.2.8.1.2", f.get("3.2.8.1.2", 0))
+    coupled = bool(f.get("3.2.8.2.1.2"))
+    landed = bool(f.get("3.2.8.1.1"))
+    return [("landed" if landed else "inflight", "LANDED" if landed else "IN FLIGHT", ACCENT),
+            ("gear", "GEAR", GREEN if gear == "deployed" else AMBER if gear not in ("retracted", "0") else DIM),
+            ("coupled" if coupled else "decoupled", "COUPLED" if coupled else "DECOUPLED", ACCENT if coupled else AMBER)]
+
+
+SMALL_CELL_W = {"foot": (70, 70, 70, 70, 54, 80), "flight": (66, 80, 66, 66, 88, 78, 100)}   # logical px per cell
+SMALL_CHIP_W = (86, 64, 100)                                                       # flight pills: LANDED/IN FLIGHT, GEAR, (DE)COUPLED
+SMALL_PAD = 12
+
+
+def render_small(snap, cfg, k, t, fade, ctx, labels=None):
+    W, H = main_size(ctx, k, True)
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    top = u(ALERT_H)
+    cells = small_cells(snap, ctx, labels)
+    widths = SMALL_CELL_W[ctx]
+    starts = [SMALL_PAD + sum(widths[:i]) for i in range(len(cells))]
+    mid = top + (H - top) // 2
+
+    def static_dividers(img):
+        d = ImageDraw.Draw(img)
+        for x in starts[1:]:
+            d.line((u(x), top + u(8), u(x), H - u(8)), fill=ACCENT + (110,), width=max(1, u(1)))
+    st = _static("small-" + ctx, W, H, k, top, static_dividers)
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
+    cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(cv.im["values"])
+    if not snap.get("connected") and not (snap.get("fields") or {}):
+        _text(vd, (W // 2, mid), "WAITING FOR THE GAME", "num", u(10), DIM, "mm")
+    else:
+        for x, (icon, text, color, sub) in zip(starts, cells):
+            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost") else ACCENT)
+            tx = u(x + 27)
+            if sub:
+                _text(vd, (tx, mid - u(7)), text, "num", u(10), color, "lm")
+                _text(vd, (tx, mid + u(9)), sub, "ui", u(9), DIM, "lm")
+            else:
+                _text(vd, (tx, mid), text, "num", u(10), color, "lm")
+        x = SMALL_PAD + sum(widths) + 4
+        for (icon, text, color), cw in zip(small_chips(snap, labels) if ctx == "flight" else [], SMALL_CHIP_W):
+            vd.rounded_rectangle((u(x), mid - u(10), u(x + cw - 6), mid + u(10)), radius=u(5), fill=color + (40,), outline=color + (90,))
+            _icon(vd, icon, u(x + 11), mid, u(11), color)
+            _text(vd, (u(x + 21), mid), text, "ui", u(10), color, "lm")
+            x += cw
+    _alert_strip(cv.dr["alert"], snap, W, top, u, t)
+    if cfg.get("edit"):
+        cv.dr["alert"].rectangle((0, top, W - 1, H - 1), outline=WHITE + (200,), width=max(1, u(1)))
+    return cv.compose(cfg.get("layers", {}), fade)
+
+
+def _alert_strip(ad, snap, W, top, u, t):
+    al = alerts(snap)
+    if al:
+        on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 stays on
+        color = RED if al[0][0] >= 2 else AMBER
+        if on:
+            ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))
+            _text(ad, (W // 2, top // 2), "  /  ".join(a[1] for a in al[:2]), "num", u(11), (20, 8, 8), "mm")
 
 
 def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
     """The main HUD panel as a straight-alpha RGBA image (alert strip on top, panel below). `t` drives the flashing."""
     ctx = context(snap, cfg)
+    if cfg.get("collapsed"):
+        return render_small(snap, cfg, k, t, fade, ctx, labels)
     W, H = main_size(ctx, k)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
@@ -480,13 +665,7 @@ def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
         _text(vd, (u(250), top + u(50)), ("%d" % round(hr)) if isinstance(hr, (int, float)) else "--", "num", u(21), WHITE)
         _text(vd, (u(250), top + u(88)), ("%.1f C" % bt) if isinstance(bt, (int, float)) else "--", "ui", u(13), WHITE)
 
-    al = alerts(snap)
-    if al:
-        on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 stays on
-        color = RED if al[0][0] >= 2 else AMBER
-        if on:
-            ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))
-            _text(ad, (W // 2, top // 2), "  /  ".join(a[1] for a in al[:2]), "num", u(11), (20, 8, 8), "mm")
+    _alert_strip(ad, snap, W, top, u, t)
     if cfg.get("edit"):
         ad.rectangle((0, top, W - 1, H - 1), outline=WHITE + (200,), width=max(1, u(1)))
         _text(ad, (W // 2, H - u(8)), "DRAG TO MOVE  -  Settings: Done", "ui", u(10), WHITE, "ms")

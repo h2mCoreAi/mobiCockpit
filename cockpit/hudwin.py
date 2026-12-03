@@ -349,6 +349,7 @@ class Hud:
         self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
                      "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
         self.poller = None
+        self._lmb = False                               # left button was down at the last poll
         self._cmd = []
 
     # ---- control (any thread)
@@ -372,7 +373,7 @@ class Hud:
         try:
             a = _load()
             a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
-            self.main = Overlay(on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
+            self.main = Overlay(on_click=self._toggle_collapsed, on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -390,6 +391,7 @@ class Hud:
                 while not self._stop.is_set() and time.monotonic() - now < 1.0 / FPS:      # between frames: watch the hotkey (60 Hz)
                     if self.poller is not None and self.poller.update():
                         self._hotkey_fired()
+                    self._poll_click()
                     self._stop.wait(0.016)
         except Exception as e:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
@@ -400,6 +402,22 @@ class Hud:
                     o and o.destroy()
                 except Exception:
                     pass
+
+    def _toggle_collapsed(self):
+        """A click on the HUD flips it between the full panel and the one-line version (saved with the settings)."""
+        self.set_cfg({"collapsed": not self.get_cfg()["collapsed"]})
+
+    def _poll_click(self):
+        """While the HUD is click-through the window gets no mouse messages, so a click on it is noticed by watching the left
+        button's state (one key, only while the pointer is over the panel). The game still receives that click too."""
+        o = self.main
+        if o is None or not o.shown or not o.hwnd:
+            self._lmb = False
+            return
+        down = bool(_load()["u"].GetAsyncKeyState(0x01) & 0x8000)
+        pressed, self._lmb = down and not self._lmb, down
+        if pressed and o.is_click_through() and not o.drag and inside(cursor(), o.rect()):
+            self._toggle_collapsed()
 
     def _moved(self):
         """The user dropped the HUD somewhere: remember it as an offset from its monitor."""

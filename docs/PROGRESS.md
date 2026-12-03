@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**First: have the owner try the shard history on a real drop (committed, swept for edge cases and in the rebuilt `dist\`; see "Shard history" and "Code sweep" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
+**First: have the owner try the collapsed HUD (click it) and the shard history on a real drop (committed, swept for edge cases and in the rebuilt `dist\`; see "Shard history" and "Code sweep" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -20,22 +20,26 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (105 in eight files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (106 in eight files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, `main` after the code sweep commit (after `d0c3b8f`), pushed. Release `v0.1.1` is tagged (`3922ecf`); the shard history is unreleased.
+- **Date / HEAD:** 2026-12-03, `main` after the collapsible HUD commit (after the code sweep `bb58baa`), pushed. Release `v0.1.1` is tagged (`3922ecf`); the shard history is unreleased.
 - **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (22), `test_docs.py` (5): 105 in all.
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (23), `test_docs.py` (5): 106 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt for `v0.1.1`; the release zip `mobiCockpit-0.1.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.1.1.
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
+
+## Collapsible HUD (2026-12-03)
+
+`collapsed` HUD setting (`hud.py`: `render_small`, `small_cells`, `small_chips`, `_icon`, `main_size(ctx, k, collapsed)`; icons are drawn from shapes, no image files; the layout is the owner's own mock-up with the bars removed: on foot six cells (health, O2, food, water, heart rate, temperature) 438x34 logical px, in flight seven cells (speed, altitude, heading, G with a unit line; H2, QT, BOOST) plus IN FLIGHT/LANDED, GEAR and COUPLED pills, 822x46). Click toggles it: `Hud._toggle_collapsed` via the window's click when the HUD is not click-through, `Hud._poll_click` (left button state while the pointer is over the panel) when it is. Also in the page's HUD settings and the tray HUD menu. Verified: 106 tests, rendered previews the owner approved. Not verified: the click over the real game (a click over the HUD also reaches the game), the strip on screen over the game. `dist\` rebuilt from it.
 
 ## Code sweep (2026-12-03, after `d0c3b8f`)
 
@@ -201,7 +205,7 @@ extraction in the packaged exe with an empty data folder; packaged exe with Pyth
    - **MFD tab**, **Ground tab** (check what the telemetry offers for ground vehicles first).
    - **Hangar page:** ships the player has piloted are added from the log (`ClearDriver` lines give the class name), with a remove action; stored locally.
    - **More overlay alerts:** reminders and alerts from our own data (invites and requests need a server: out for now).
-   - **Collapsible HUD:** one line with small icons and a % each for health, oxygen, food and water.
+   - **Collapsible HUD:** DONE 2026-12-03 (see the section below).
 4. **HUD follow-ups:** more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys
    (Show/hide HUD). Pop-out follow-ups: per-window on-top for all, a Debug pop-out, a layout for narrow pop-outs.
 5. Per-device layouts for the classic view (layouts are shared by all devices, scaled by width).

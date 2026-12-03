@@ -13,6 +13,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
   address. For 30 minutes after a drop the card also shows the community advice (wait about 10 minutes, use Retrieve not Claim), labelled
   as unofficial.
 
+### Added (collapsible HUD)
+- **Collapsed HUD.** Click the HUD (or tick Collapsed in the HUD settings or the tray's HUD menu) to switch it between the full panel and a one-line strip of icons and values, no bars: on foot health, O2, food, water, heart rate and temperature; in flight speed, altitude, heading, G, H2, QT, boost and the IN FLIGHT/LANDED, GEAR and COUPLED pills. Alerts still show above it. The choice is saved. While the HUD is click-through the click is noticed by watching the left button over the panel, and the game receives that click too.
+
 ### Fixed
 - A text field whose value happened to look like a valid protobuf message (for example a short ship name) could be shown as numbers; the
   schema's type now decides.
