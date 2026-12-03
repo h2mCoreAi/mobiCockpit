@@ -98,6 +98,10 @@ Windows 10/11. Get `mobiCockpit-0.1.1-win64.zip` from the
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned, so SmartScreen shows "unknown
 publisher": choose More info, then Run anyway. No Python needed and no game data is included.
 
+**Needs WebView2** (Microsoft's web runtime) for the app window. It is built into Windows 11 and most up-to-date
+Windows 10 installs; if yours lacks it, get the free "Evergreen" runtime from Microsoft. Without it the app still
+works: it opens the dashboard in your default browser instead.
+
 ## Run
 
 **Packaged app** (no Python needed): run `mobiCockpit.exe`. It opens a window and a tray icon
