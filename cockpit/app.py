@@ -398,7 +398,9 @@ def main():
         st["hud"] = hud.merge_config(st["hud"], patch)
         remember()
 
-    hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels)
+    throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle)     # idle while the feature is off (the default)
+    throttle_svc.start()
+    hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine)
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
@@ -425,9 +427,14 @@ def main():
                 hud_ctl.toggle_drawer(bool(want["drawer_open"]))
             if want.get("restart_admin"):
                 return {"restart_admin": restart_elevated(), **dict(st["hud"]), **hud_ctl.info}
+            if isinstance(want.get("throttle_save"), int) and not isinstance(want.get("throttle_save"), bool):   # remember where the bar is now
+                hud_ctl.save_throttle_spot(want["throttle_save"])
+            if "throttle_goto" in want:                       # jump to saved spot 1 or 2 (null = the other one)
+                g = want["throttle_goto"]
+                hud_ctl.toggle_throttle_spot(g if g in (1, 2) else None)
             if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
-            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin")})
+            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto")})
         out = dict(st["hud"])
         out.update(hud_ctl.info, throttle_status=throttle_svc.engine.snapshot(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
@@ -435,8 +442,6 @@ def main():
 
     hooks["hud"] = hud_hook
     hud_ctl.start()
-    throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle)     # idle while the feature is off (the default)
-    throttle_svc.start()
 
     def hud_item(label, key, invert=False):
         def act(icon, item):
@@ -678,6 +683,20 @@ def main():
                 out["hud_bad_hotkey_dropped"] = st["hud"]["hotkey"] == ""
                 hud_hook({"layers": {"values": 0.0, "panel": 0.0}})      # values may not be faded away; the backdrop may
                 out["hud_layers_clamped"] = st["hud"]["layers"]["values"] == hud.VALUES_FLOOR and st["hud"]["layers"]["panel"] == 0.0
+                tb = dict(st["hud"]["throttle"])
+                hud_hook({"enabled": True, "game_only": False, "throttle": {"enabled": True, "bar_visible": True, "click_through": True}})
+                time.sleep(1.5)
+                ts = throttle_svc.engine.snapshot()
+                out["thr_engine_ran"] = bool(ts.get("enabled", True)) and not throttle_svc.error
+                out["thr_window_shown"] = hud_ctl.thr.shown is True and hud_ctl.thr.is_click_through() is True
+                hud_hook({"edit": True})
+                time.sleep(0.5)
+                out["thr_edit_unlocks"] = hud_ctl.thr.is_click_through() is False and hud_ctl.thr.drag is True
+                hud_hook({"edit": False, "throttle": {"bar_visible": False}})
+                time.sleep(0.5)
+                out["thr_hides"] = hud_ctl.thr.shown is False
+                hud_hook({"throttle": tb})
+                time.sleep(0.5)
                 hud_hook({"enabled": before["enabled"], "layers": before["layers"], "edit": False})
                 time.sleep(0.5)
                 out["hud_restored"] = st["hud"]["enabled"] == before["enabled"] and not hud_hook(None)["error"]

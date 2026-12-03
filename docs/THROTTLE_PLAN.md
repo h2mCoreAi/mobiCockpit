@@ -75,7 +75,7 @@ A slow rescan (about 5 s) when no device is found, with no re-init of anything.
 Gate: tests; CPU of the running test instance (port 8751) with the feature off, on and idle, on and moving: must stay under 0.5 percent
 of a core and add no memory growth over 10 minutes; unplug and replug the stick on the owner's PC (owner-assisted).
 
-**Phase 3. The bar.**
+**Phase 3. The bar. STATUS 2026-12-03: BUILT and gated (renderers, previews approved, third overlay window, position settings, spots 1/2, home flash; `--selftest` on 8751 passed the real wiring). Owner's live look over the game and the settings UI (Phase 4) remain.**
 `hud.render_throttle` (vertical or horizontal, line and background colours and opacity, centre-zero colours, detent marks, home flash,
 disconnected look) on a third overlay; click-through, drag in Edit mode, size, positions 1 and 2 ("SCM" / "NAV") with a click or hotkey
 to swap, like the two HUD positions. A THR cell in the collapsed flight strip and a row in the full flight panel.

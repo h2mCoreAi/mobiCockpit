@@ -338,11 +338,12 @@ class Hud:
         get_snapshot()   latest State.snapshot()         get_cfg()  live HUD settings (hud.clean_config)
         get_labels()     schema labels (enum names)      set_cfg(d) persist a change (position)"""
 
-    def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}):
+    def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None):
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
+        self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = None
+        self.main = self.drawer = self.thr = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self.hotkey_paused = False                      # True while the page records a new combination
         self._leave = None                              # when the pointer left the open drawer
@@ -375,6 +376,7 @@ class Hud:
             a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
             self.main = Overlay(on_click=self._toggle_collapsed, on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
+            self.thr = Overlay(on_moved=self._thr_moved).create()        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
             while not self._stop.is_set():
@@ -397,7 +399,7 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in (self.main, self.drawer):
+            for o in (self.main, self.drawer, self.thr):
                 try:
                     o and o.destroy()
                 except Exception:
@@ -468,13 +470,82 @@ class Hud:
         ok, err = self.main.register_hotkey(want[0], want[1])
         self.info.update(hotkey_active=ok, hotkey_error=None if ok else "%s: %s" % (want[2], err))
 
-    def _visible(self, cfg):
-        if not cfg["enabled"]:
-            return False
+    def _front_ok(self, cfg):
+        """False when "only while Star Citizen is in front" is on and it is not."""
         if cfg["game_only"]:
             t = foreground_title()
             return t.startswith("Star Citizen") or t.startswith("mobiCockpit")
         return True
+
+    def _visible(self, cfg):
+        return bool(cfg["enabled"]) and self._front_ok(cfg)
+
+    # ---- throttle bar
+    def _thr_spot(self, tcfg, mons):
+        """(monitor rect, x or None, y or None) of the bar. No saved spot: 100 px in from the corner of a second monitor if there is one
+        (the first is the game's), else of the only one."""
+        if tcfg["x"] is None:
+            mon = mons[1] if len(mons) > 1 else mons[0]
+            return mon, mon[0] + 100, mon[1] + 100
+        mon = mons[min(tcfg["monitor"], len(mons) - 1)]
+        return mon, mon[0] + tcfg["x"], mon[1] + tcfg["y"]
+
+    def _thr_moved(self):
+        """The user dropped the bar (Edit mode): remember the spot, in the active saved slot too if one is in use."""
+        cfg = self.get_cfg()
+        mons = monitors()
+        r = self.thr.rect()
+        cx, cy = (r[0] + r[2]) // 2, (r[1] + r[3]) // 2
+        idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), 0)
+        spot = {"monitor": idx, "x": r[0] - mons[idx][0], "y": r[1] - mons[idx][1]}
+        patch = dict(spot)
+        active = cfg["throttle"]["pos_active"]
+        if active:
+            patch["pos%d" % active] = dict(spot)
+        self.set_cfg({"throttle": patch})
+
+    def save_throttle_spot(self, n):
+        """Remember where the bar is now as saved spot 1 or 2 and make it the active one."""
+        if n in (1, 2) and self.thr is not None and self.thr.shown:
+            self._cmd.append(("thr_save", n))
+
+    def toggle_throttle_spot(self, n=None):
+        """Jump to saved spot n (1 or 2), or to the other one when n is None."""
+        self._cmd.append(("thr_goto", n))
+
+    def _thr_commands(self, cfg, kind, arg):
+        t = cfg["throttle"]
+        if kind == "thr_save" and self.thr.shown:
+            mons = monitors()
+            r = self.thr.rect()
+            cx, cy = (r[0] + r[2]) // 2, (r[1] + r[3]) // 2
+            idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), 0)
+            spot = {"monitor": idx, "x": r[0] - mons[idx][0], "y": r[1] - mons[idx][1]}
+            self.set_cfg({"throttle": {"pos%d" % arg: spot, "pos_active": arg}})
+        elif kind == "thr_goto":
+            order = [n for n in (1, 2) if t["pos%d" % n]]
+            if not order:
+                return
+            n = arg if arg in order else (order[(order.index(t["pos_active"]) + 1) % len(order)] if t["pos_active"] in order else order[0])
+            s = t["pos%d" % n]
+            self.set_cfg({"throttle": {"monitor": s["monitor"], "x": s["x"], "y": s["y"], "pos_active": n}})
+
+    def _throttle_frame(self, cfg, now, mons, k):
+        t = cfg["throttle"]
+        eng = self.get_throttle()
+        if not (t["enabled"] and t["bar_visible"] and eng is not None and self._front_ok(cfg)):
+            self.thr.hide()
+            return
+        look = {"orientation": t["orientation"], "w": t["bar_w"], "h": t["bar_h"], "bg_opacity": t["bg_opacity"],
+                "line_opacity": t["line_opacity"], "centre_zero": t["centre_zero"], "detents": t["detents"]}
+        img = hud.render_throttle(eng.value if eng.connected else 0.0, look, k, connected=eng.connected, flash=now < eng.flash_until)
+        self.thr.drag = cfg["edit"]
+        self.thr.click_through(t["click_through"] and not cfg["edit"])
+        mon, x, y = self._thr_spot(t, mons)
+        if cfg["edit"] and self.thr.shown:
+            self.thr.present(img)                           # the system is moving it: do not fight the position
+        else:
+            self.thr.present(img, max(mon[0] - img.size[0] + 40, min(x, mon[2] - 40)), max(mon[1] - 10, min(y, mon[3] - 40)))
 
     def _frame(self, now, dt):
         cfg = self.get_cfg()
@@ -483,6 +554,12 @@ class Hud:
             if kind == "drawer" or (kind == "hotkey" and cfg["drawer"] and self.info["visible"]):
                 self.drawer_open = (not self.drawer_open) if arg is None else bool(arg)
                 self._leave = None
+            elif kind in ("thr_save", "thr_goto"):
+                self._thr_commands(cfg, kind, arg)
+                cfg = self.get_cfg()
+        mons = monitors()
+        k = max(0.5, _load()["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
+        self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:
@@ -490,11 +567,8 @@ class Hud:
             self.drawer.hide()
             self.info["visible"] = False
             return
-        a = _load()
-        mons = monitors()
         pos = hud.position_of(cfg)                          # the collapsed strip and the full panel each have their own spot
         mon = mons[min(pos["monitor"], len(mons) - 1)]
-        k = max(0.5, a["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
         snap = self.get_snapshot()
         pt = cursor()
         al = hud.alerts(snap)
