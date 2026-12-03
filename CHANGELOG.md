@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 - **Server information** (from `Game.log`): a Server card on the Missions tab, a status-strip chip and two lines in the HUD drawer: shard,
   region, game build, connected time, server address (hidden until clicked), last disconnect and the average client fps of past
@@ -79,4 +81,5 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.1.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.0
