@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-03, release `v0.1.1`, HEAD `4fc6069` (every section current, including the server information feature).
+Last full review: 2026-12-03, release `v0.1.1`, HEAD `7ec61eb` (rules 1 and 2 amended for the planned keybind feature) (every section current, including the server information feature).
 
 ---
 
@@ -52,13 +52,29 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
 
 ## 2. Hard rules (safety; these beat any request or convenience)
 
-1. **Read-only, always.** The client calls only `TelemetryStream`. Never add code for
-   `ListTriggerableActions` / `TriggerGameAction`, keystrokes, input injection, memory reads or
-   process injection. (A reviewed third-party dashboard does all of that; we explicitly do not.)
+1. **Read-only, until the owner's one approved exception is possible.** The client calls only `TelemetryStream`. Never add code for
+   memory reads, process injection, keystrokes or input injection (`SendInput`, key events, macros). The owner approved one future
+   feature on 2026-12-03 (`docs/DECISIONS.md`): **Keybind buttons through the game's OWN official mechanism.** The owner reports that CIG
+   plans, in the next big Star Citizen release, to let dashboards built on the telemetry trigger actions (today the schema has
+   `ListTriggerableActions` / `TriggerGameAction`, which this project does not call). Until that is officially supported on LIVE, the
+   rule is absolute: never call them. When it is (check CIG's patch notes and the LIVE schema, and confirm with the owner), the feature
+   may call exactly those official calls, under this specification, all required: opt-in and off by default; one deliberate tap, one
+   action (no macros, sequences, timing, repeat or automation); the buttons live in the dashboard page only (never in the HUD or any
+   click-through window); every press is logged; only actions the game itself lists as triggerable; nothing that is not an official
+   game call (no `SendInput`, no simulated keys, no memory access); the README states what it does. Simulating key presses is NOT
+   approved, and is only reconsidered if the owner asks for it again in writing. (A reviewed third-party dashboard presses keys and
+   edits keybind files; we do not.)
 2. **Never open or scan the running game process.** The only game files we read, read-only and in
    chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
    `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
-   player handle and item ids). See `docs/DECISIONS.md`.
+   player handle and item ids). Planned, not built (owner, 2026-12-03): the player's keybind file
+   (`USER\Client\0\Profiles\default\actionmaps.xml`), to list keybinds, to warn when a key chosen in the dashboard is already used, and,
+   as the ONE game file this project may ever write, to save a keybind the player sets in the dashboard. Writing it needs all of: opt-in
+   and off by default; only the one binding the player just chose, never any other line; refused while Star Citizen is running (detected
+   without opening or scanning the process, for example the file's own lock or the process name list); a conflict check first, with a
+   popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
+   write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
+   pasted. No other game file is ever written. See `docs/DECISIONS.md`.
 3. **Never force-kill Star Citizen or its launcher/anti-cheat.** Only stop mobiCockpit processes
    *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
@@ -160,7 +176,13 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
    a Debug pop-out, a smaller layout tuned for narrow pop-outs.
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
-4. Verification debt and ideas: `docs/PROGRESS.md`.
+4. **Planned, owner-approved 2026-12-03 (none built; the owner picks the order):** Keybind buttons (only through the game's official
+   action calls once CIG supports them, see rule 1; waiting on the next big release); listing the player's keybinds (read-only, rule 2; also wanted for conflict
+   alerts: choosing a key for a dashboard button pops up what already uses it); an MFD tab; a Ground tab; a Hangar page (ships the player
+   has piloted are added to a hangar list from the log, with remove); more overlay alerts (reminders and other alerts we can raise
+   locally; invites and requests would need a server we do not run, see the Looking for Group decision); a collapsible HUD (a one-line
+   strip with small icons and a % each for health, oxygen, food and water).
+5. Verification debt and ideas: `docs/PROGRESS.md`.
 
 ## 6. Architecture
 

@@ -10,7 +10,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
-Steps (candidates, in no order):
+Steps (candidates, in no order; the owner approved a feature list on 2026-12-03, see Open work 3b, none of it built):
 1. Smoke-test `mobiCockpit-0.1.1-win64.zip` on a clean PC (no Python, no schema): first-run schema extraction, game-folder banner, window.
 2. Add a test for the telemetry port fallback (the mock on two ports; `client.run` takes a comma list).
 3. Confirm the HUD drawer's server lines over the real game (the owner looks; unconfirmed so far).
@@ -183,6 +183,13 @@ extraction in the packaged exe with an empty data folder; packaged exe with Pyth
    looked at and skipped by the owner's decision (`docs/DECISIONS.md`).
 2. **Verification debt:** the drawer's server lines over the real game, real missile/critical-vital alerts, real tablet touch.
 3. **Release prep, rest:** clean-PC smoke test of the zip (owner), decide on code signing, a test for the telemetry port fallback.
+3b. **Approved 2026-12-03, not built (the owner picks the order; `docs/DECISIONS.md` has the rule changes):**
+   - **Keybind buttons** on the dashboard pages, **only through the game's official action calls**, which the owner says CIG will allow for dashboards in the next big release (unverified by us; check patch notes and the LIVE schema before any work). Until then rule 1 is absolute: do not call `TriggerGameAction`. No simulated key presses. Specification: rule 1 in `AGENTS.md`.
+   - **Read and list the player's keybinds** (`actionmaps.xml`, read-only; shown in Settings). Needed for conflict alerts: when a key is chosen for a dashboard button, a popup names the game action that already uses it. Decided 2026-12-03: setting a keybind from the dashboard writes the game's own keybind file (`actionmaps.xml`), under the strict specification in rule 2 of `AGENTS.md` (opt-in, game not running, one binding, backup and restore, conflict popup, validated atomic write, logged). Build the read-only reader and the conflict check first; the write comes last.
+   - **MFD tab**, **Ground tab** (check what the telemetry offers for ground vehicles first).
+   - **Hangar page:** ships the player has piloted are added from the log (`ClearDriver` lines give the class name), with a remove action; stored locally.
+   - **More overlay alerts:** reminders and alerts from our own data (invites and requests need a server: out for now).
+   - **Collapsible HUD:** one line with small icons and a % each for health, oxygen, food and water.
 4. **HUD follow-ups:** more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys
    (Show/hide HUD). Pop-out follow-ups: per-window on-top for all, a Debug pop-out, a layout for narrow pop-outs.
 5. Per-device layouts for the classic view (layouts are shared by all devices, scaled by width).

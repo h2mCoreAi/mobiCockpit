@@ -260,3 +260,46 @@ Decisions: the server address is not stored (privacy; the shard id identifies th
 crash), not hidden; the 10-minute wait and Retrieve-not-Claim advice is shown only as labelled community advice (rule 6: not from the game);
 no claim is made that the dashboard can put you back on a server (how the game chooses a shard is unknown to us). Rejected: a server-side
 service, storing addresses, parsing every line of 546 logs (a marker pre-filter makes the backfill take seconds, not minutes).
+
+## 2026-12-03: Planned features from the competitor review; rules 1 and 2 amended for the keybind feature
+Owner reviewed what the competing dashboard offers and approved these for the future (nothing built): Keybind buttons, reading and listing the
+keybind file, an MFD tab, a Ground tab, a Hangar page (ships piloted are added from the log, with remove), more overlay alerts (reminders and
+other local alerts), and a collapsible one-line HUD (icons and a % for health, oxygen, food, water).
+Rule changes: rule 1 ("never send input") gets ONE exception, the Keybind buttons, written as a specification that must be met when it is built
+(opt-in and off by default; only the player's own key for the pressed button; no macros, sequences, timing or automation; only while Star
+Citizen is in front; buttons only in the dashboard page, never in the HUD or a click-through window; every press logged; never touches game
+memory; never edits the keybind file; the anti-cheat risk is stated in the README and is the owner's to accept). Until it is built the rule is
+absolute. Rule 2 gets the player's keybind file (`actionmaps.xml`) as a read-only source, never written or uploaded. Rule 11 (the HUD stays
+passive) is unchanged: the collapsible HUD only draws. Why: the owner wants the dashboard buttons the competitor has; the minimal form
+(one key per deliberate tap, game in front, no automation) keeps the risk as small as the feature allows. Rejected: macros or timed sequences,
+buttons in the HUD, writing keybinds for the player (the competitor adds spare keys to the keybind file; we will not edit game files),
+sending keys when the game is not in front. Invites, requests and party alerts need a server we do not run (see the Looking for Group
+decision) and stay out until the owner decides otherwise; reminders and alerts from our own data are in.
+
+## 2026-12-03 (later): Keybind buttons will use the game's official action calls, not simulated keys (supersedes the two rule paragraphs above)
+Owner: CIG plans, in the next big Star Citizen release, to let dashboards built on the telemetry trigger actions. That is why the feature is on
+the list. Consequences: (1) The exception to rule 1 is now "only through the game's own official action calls (`ListTriggerableActions` /
+`TriggerGameAction`) once CIG officially supports dashboards using them", with the same limits (opt-in, one tap one action, no macros or
+automation, dashboard page only, every press logged, only actions the game lists, README says what it does). (2) Simulated key presses
+(`SendInput`) are NOT approved; they would be reconsidered only if the owner asks again in writing. (3) Until the official support is on LIVE
+(check patch notes and the schema; the owner's report is unverified by us) the rule stays absolute: no calls. (4) Reading the player's
+keybind file may become unnecessary, since the game would list its own triggerable actions; keep it as a low-priority option. The
+earlier entry's "own key, game in front" wording described the key-press route and no longer applies. Why: an official game mechanism is far
+safer for the player's account than input injection, and it needs no game-file edits.
+
+## 2026-12-03 (later still): the keybind reader stays, for conflict alerts; where a keybind is "set" is undecided
+Owner: the keybind reader is wanted so that, if keybinds are set from our dashboard, choosing a key that is already in use pops up what already
+uses it. This replaces "low priority" in the entry above: the reader (read-only, rule 2) is part of the keybind feature. Not decided, needs the
+owner: what setting a keybind means. (a) Our own mapping only (which key a dashboard button is tied to, kept in our settings, checked against the
+game's binds read-only): no rule change. (b) Writing the game's own keybind file: this project does not edit game files (rule 2; the competitor
+does, with a backup, and that was rejected), so it would need a new, explicit rule. Until the owner chooses, nothing writes to any game file.
+
+## 2026-12-03 (decided): setting a keybind from the dashboard writes the game's keybind file; rule 2 amended
+Owner chose (b) from the previous entry: the dashboard saves a keybind to the game's own keybind file. Rule 2 now allows ONE game-file write, the
+player's `actionmaps.xml`, and only under a specification: opt-in and off by default; only the one binding the player just chose; refused while Star
+Citizen is running (detected without opening or scanning the process); a conflict check first that names what already uses the key, and the
+player's explicit OK to overwrite; a timestamped backup before every write and a one-click restore; XML validated before and after; atomic write;
+every change logged; never uploaded. No other game file is ever written. This reverses the earlier rejection of editing keybind files (that
+rejected the competitor's way of adding spare keys on its own, unasked; here the player picks each key). Risk the owner accepts: a bad write could
+break the player's keybinds (the backup and restore are the answer); the file is the player's own and CIG supports custom keybinds, but this
+is not an official dashboard API. Build order: reader, conflict check, then the write. Rule 1 is unaffected (this sends no input).
