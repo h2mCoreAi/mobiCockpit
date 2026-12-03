@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-03, HEAD `552fec5` (+ server information).
+Last full review: 2026-12-03, HEAD `877ad14` (every section current, including the server information feature).
 
 ---
 
