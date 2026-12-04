@@ -8,6 +8,7 @@ UNOFFICIAL. Not made by or affiliated with Cloud Imperium Games. It never sends 
 never reads the game's memory and never talks to CIG's servers. It only reads what the game writes
 on your own PC: the local telemetry stream and Game.log. The telemetry API is unannounced and may
 change or disappear; its anti-cheat/terms stance is unknown. Use at your own risk.
+The only thing it ever downloads is the optional StarStrings text file (Settings, General, Update StarStrings), from GitHub, only when you press it.
 
 First run
 ---------

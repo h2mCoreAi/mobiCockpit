@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, runner, winfx  # noqa: E402
+from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, runner, starstrings, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -161,6 +161,7 @@ def main():
     st = runner.clean_window(raw, bounds)                              # never off-screen, minimised or tiny
     st.update(runner.clean_popouts(raw, bounds))                       # same rules for each pop-out window
     st["hud"] = hud.clean_config(raw.get("hud"))                       # the HUD (hud.py): layers, drawer, position
+    st["starstrings"] = starstrings.clean_store(raw.get("starstrings"))   # StarStrings updater: version stamps and its two options
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
     win = None
@@ -419,6 +420,25 @@ def main():
         return True
 
     hooks["restart_admin"] = restart_elevated
+
+    ss_up = starstrings.Updater(lambda: rsetup.game_dir, st["starstrings"], lambda: remember(starstrings=st["starstrings"]))
+
+    def starstrings_hook(want):
+        """GET/POST /api/starstrings (rule 13): the updater's status; `action: update` starts it (background), `auto`/`language` are its options."""
+        if want:
+            if "auto" in want:
+                st["starstrings"]["auto"] = want["auto"] is True
+            if "language" in want:
+                st["starstrings"]["language"] = want["language"] is not False
+            if "auto" in want or "language" in want:
+                remember(starstrings=st["starstrings"])
+            if want.get("action") == "update":
+                ss_up.start(force=want.get("force") is True)
+        return ss_up.snapshot()
+
+    hooks["starstrings"] = starstrings_hook
+    if st["starstrings"]["auto"] and not a.selftest:             # opt-in: look for an update a little after start (it refuses while the game runs)
+        threading.Timer(20.0, ss_up.start).start()
 
     def hud_hook(want):
         """GET/POST /api/hud: read or change the HUD settings; drawer_open opens or closes the contracts drawer."""
