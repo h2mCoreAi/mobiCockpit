@@ -226,7 +226,7 @@ def test_updater_refuses_while_the_game_runs_runs_in_the_background_and_saves():
         time.sleep(0.05)
     s = up.snapshot()
     assert s["state"] == "done" and s["channels"]["LIVE"]["state"] == "updated" and store["LIVE"].startswith("2026") and saved
-    assert s["installed"] == {"LIVE": store["LIVE"]} and s["language"] is True and s["auto"] is False
+    assert s["installed"] == {"LIVE": store["LIVE"]} and s["language"] is True and s["auto"] is True      # automatic is the default
     # the game starts between channels: the rest is left alone
     (base / "PTU").mkdir()
     calls = {"n": 0}
@@ -251,6 +251,18 @@ def test_updater_refuses_while_the_game_runs_runs_in_the_background_and_saves():
             break
         time.sleep(0.05)
     assert boom.status["state"] == "error" and "disk" in boom.status["message"]
+
+
+def test_automatic_updates_are_on_unless_switched_off_and_saved_state_is_cleaned():
+    d = ss.clean_store(None)
+    assert d == {"auto": True, "language": True}                                    # a new install updates automatically
+    assert ss.clean_store({"auto": False})["auto"] is False and ss.clean_store({"auto": 0})["auto"] is True   # only an explicit false switches it off
+    assert ss.clean_store({"language": False})["language"] is False
+    c = ss.clean_store({"LIVE": "2026-11-12T17:31:50Z", "PTU": 5, "evil": "x", "auto": "no"})
+    assert c == {"LIVE": "2026-11-12T17:31:50Z", "auto": True, "language": True}   # junk and unknown keys dropped
+    assert ss.clean_store({"LIVE": "x" * 500})["LIVE"] == "x" * 40
+    up = ss.Updater(lambda: None, {"auto": False}, lambda: None, running=lambda: False)
+    assert up.snapshot()["auto"] is False and ss.Updater(lambda: None, {}, lambda: None, running=lambda: False).snapshot()["auto"] is True
 
 
 def test_the_endpoint_accepts_only_the_updater_requests_from_this_pc():

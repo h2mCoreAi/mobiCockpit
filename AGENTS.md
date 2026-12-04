@@ -110,14 +110,15 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
     changes a device, never reads buttons for any purpose other than what the player configured, and never touches the game. No
     keyboard hook (rule 11). The feature is off by default. Plan and gates: `docs/THROTTLE_PLAN.md`.
 
-13. **StarStrings localisation updater: one narrow game-file write and one network use (owner, 2026-12-03).** mobiCockpit may, only when the
-    player presses Update in Settings (or ticked "check when mobiCockpit starts"), and never while StarCitizen.exe is running (a read-only
+13. **StarStrings localisation updater: one narrow game-file write and one network use (owner, 2026-12-03).** mobiCockpit may, automatically
+    (ON BY DEFAULT, owner 2026-12-03: a check a little after the app starts and every 6 hours; one tick in Settings turns it off for good) or when
+    the player presses Update, and never while StarCitizen.exe is running (a read-only
     look at the process list; the process is never touched): (a) write `.ini` files under `Data\Localization\` of the LIVE/PTU folder (in practice
     `english\global.ini`), keeping a one-time backup of the file that was there next to it, and (b) append the single line `g_language = english`
     to `user.cfg` if no `g_language` line exists (never rewrite or remove anything in it; the player can turn this off). The only network use:
     HTTPS to `api.github.com` and GitHub's release-asset hosts for the one repository MrKraken's StarStrings project on GitHub, generic User-Agent, nothing about
     the player; the zip is size-capped, checked against GitHub's published SHA-256 and every path in it validated before a byte is written
-    (only `.ini` under Data/Localization/; no `..`, no absolute paths). Off by default. No other game file is ever written (rule 2 still holds
+    (only `.ini` under Data/Localization/; no `..`, no absolute paths). The README, START-HERE and Settings say plainly that it is on by default. No other game file is ever written (rule 2 still holds
     for everything else) and nothing else goes on the network. Code: `cockpit/starstrings.py`; plan: `docs/STARSTRINGS_PLAN.md`.
 
 ## 3. Handover protocol (do this after EVERY commit)

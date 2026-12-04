@@ -14,7 +14,7 @@ asset's `updated_at` differs from the saved stamp, extracts every `Data/*` entry
 
 | Old script | mobiCockpit |
 |---|---|
-| Runs on every game launch, hidden, `-ExecutionPolicy Bypass` | Only when Update is pressed (or "check when mobiCockpit starts" is ticked); status shown in Settings |
+| Runs on every game launch, hidden, `-ExecutionPolicy Bypass` | Automatic by default (owner, 2026-12-03): a check 20 s after start and every 6 h, or the Update button; one tick turns it off; status shown in Settings |
 | Extracts any `Data/*` entry, no path check | Only `Data/Localization/**/*.ini`; `..`, absolute, drive, backslash and non-ini entries skipped; whole zip validated before any write |
 | No integrity check | Size caps (zip 64 MB, unpacked 192 MB), GitHub's published SHA-256 checked, zip tested |
 | Overwrites in place | Temp name then swap; the file that was there is kept once as `<name>.mobicockpit-backup` |
@@ -24,7 +24,7 @@ asset's `updated_at` differs from the saved stamp, extracts every `Data/*` entry
 
 ## Checks done (2026-12-03)
 
-- Unit tests with a fake network and temp folders (`tests/test_starstrings.py`, 9): traversal, absolute and non-ini entries, hash mismatch,
+- Unit tests with a fake network and temp folders (`tests/test_starstrings.py`, 10): traversal, absolute and non-ini entries, hash mismatch,
   oversize, damaged zip, backup kept once, redirects off GitHub refused, the `user.cfg` line never rewrites, current / forced / failed channel,
   refusal while the game runs, stops when the game starts between channels, a dying thread still ends in a status, the endpoint (bad bodies 400,
   cross-origin 403, no hook 404).

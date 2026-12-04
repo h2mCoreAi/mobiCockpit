@@ -1,7 +1,7 @@
 r"""StarStrings updater (rule 13): keeps the community localisation file `Data\Localization\english\global.ini` current.
 
-Ported from the owner's own PowerShell launcher, with the gaps closed. It runs only when the player clicks Update in Settings (or ticked
-"check when mobiCockpit starts"), never while Star Citizen is running, and it touches only:
+Ported from the owner's own PowerShell launcher, with the gaps closed. It runs automatically (a little after the app starts and every few hours
+after; the player can switch that off in Settings) or when the player clicks Update, never while Star Citizen is running, and it touches only:
   * `Data\Localization\**\*.ini` under the LIVE / PTU folder (a backup of the file that was there is kept next to it, once), and
   * one line, `g_language = english`, appended to `user.cfg` when it is missing (never rewritten, never removed).
 The only network use is HTTPS to api.github.com and GitHub's release-asset hosts, for the one fixed repository, with a generic User-Agent
@@ -231,7 +231,7 @@ def clean_store(raw):
     """The saved state made safe: the version stamp of each channel, 'auto' (check when the app starts) and 'language' (add the user.cfg line)."""
     raw = raw if isinstance(raw, dict) else {}
     out = {n: raw[n][:40] for n, _, _ in CHANNELS if isinstance(raw.get(n), str) and raw[n]}
-    out["auto"] = raw.get("auto") is True
+    out["auto"] = raw.get("auto") is not False                 # automatic updates are the default; only an explicit false turns them off
     out["language"] = raw.get("language") is not False
     return out
 
@@ -249,7 +249,7 @@ class Updater:
             s = dict(self.status, channels=dict(self.status["channels"]))
         s["game_running"] = bool(self.running())
         s["installed"] = {n: self.versions.get(n) for n, _ in channel_roots(self.get_game_dir())}
-        s["auto"] = bool(self.versions.get("auto"))
+        s["auto"] = self.versions.get("auto") is not False
         s["language"] = self.versions.get("language") is not False
         return s
 

@@ -16,7 +16,7 @@ zone on a second screen, in a floating window, or on a tablet. Separate from mob
 mobiOverlay never touches the game; this app reads the game's local API and log.
 
 It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is the optional StarStrings
-update button (GitHub, only when you press it).
+update (GitHub; on by default, one tick in Settings turns it off).
 
 ## Screenshots
 
@@ -55,8 +55,9 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   mouse goes to the game behind them. The title bar is dark and matches the header.
 - **Settings** (header button): three short tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
   address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
-- **StarStrings (opt-in):** Settings, General: one button updates the community StarStrings text file for LIVE and PTU from the project's GitHub
-  releases (checked, backed up, never while the game runs). It is the app's only network use and runs only when you press it.
+- **StarStrings (automatic, can be switched off):** the community StarStrings text file for LIVE and PTU is kept current from the project's GitHub
+  releases: a check a little after start and every few hours, or press the button in Settings, General. Each download is checked, your previous file
+  is backed up, and nothing is written while the game runs. Untick "Update automatically" to stop it. It is the app's only network use.
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
   (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
   then place the bar (two saved spots, hotkeys to hide it or swap spots, short sounds for home, detents and a lost controller).

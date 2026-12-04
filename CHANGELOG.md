@@ -8,8 +8,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ### Added
 - **StarStrings updater.** Settings, General: one button updates the community StarStrings text file (`global.ini`) for LIVE and PTU from the
   StarStrings project on GitHub. It checks the download (size, GitHub's SHA-256, only `.ini` files under `Data/Localization`), keeps a backup of your
-  previous file, refuses while Star Citizen is running, and can add `g_language = english` to `user.cfg` if missing. Off by default: it runs only when you
-  press the button (or tick "check when mobiCockpit starts"). This is the app's only network use.
+  previous file, refuses while Star Citizen is running, and can add `g_language = english` to `user.cfg` if missing. On by default: a check a little after start and every
+  six hours (one tick in Settings turns it off), or press the button. This is the app's only network use.
 
 ## [0.2.0] - 2026-12-03
 
