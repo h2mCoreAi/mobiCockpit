@@ -601,6 +601,12 @@ def test_throttle_settings_page_is_wired_to_the_hooks():
     for kind in ("preview", "scan", "detect"):                                 # every request the page makes is one the app accepts
         assert 'thrAsk("%s")' % kind in html and '"%s"' % kind in app
     assert html.count("function thrSlider") == 1 and "throttle_ask" in html and "throttle_ask" in app
+    import re
+    names = re.findall(r"^function (\w+)\(", html, re.M)
+    assert len(names) == len(set(names)), [n for n in set(names) if names.count(n) > 1]        # a second function of the same name silently replaces the first
+    for needle in ('data-stab="general"', 'data-stab="hud"', 'data-stab="throttle"', 'id="sethelp"', "function group(", "function setSetTab("):
+        assert needle in html, needle
+    assert html.count('class="hudhint help"') >= 2 and ".help { display:none; }" in html           # explanations are hidden until asked for
     cfg = hud.merge_config(hud.clean_config({}), {"throttle": {"enabled": True}})                # a partial post keeps the other settings
     cfg = hud.merge_config(cfg, {"throttle": {"axis": "V"}})
     assert cfg["throttle"]["enabled"] is True and cfg["throttle"]["axis"] == "V"
