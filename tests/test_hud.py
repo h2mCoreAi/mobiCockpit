@@ -545,6 +545,52 @@ def _req(url, body=None, headers=None):
         return e.code, e.read()
 
 
+def test_throttle_hotkeys_follow_the_feature_and_act():
+    if sys.platform != "win32":
+        return
+    from cockpit import hudwin
+    c = hud.merge_config(CFG, {"throttle": {"hotkey_toggle": "ctrl+alt+shift+f6", "hotkey_spot": "F7 ", "enabled": True}, "hotkey_mode": "system"})
+    assert c["throttle"]["hotkey_toggle"] == "Ctrl+Alt+Shift+F6" and c["throttle"]["hotkey_spot"] == "F7"          # normalised; a plain key is kept
+    assert hud.merge_config(c, {"throttle": {"hotkey_spot": "Q"}})["throttle"]["hotkey_spot"] == ""                # letters alone are never a hotkey
+    assert hud.merge_config(c, {"throttle": {"hotkey_spot": 5}})["throttle"]["hotkey_spot"] == ""
+    box = {"cfg": c}
+    h = hudwin.Hud(lambda: {}, lambda: box["cfg"], lambda p: box.update(cfg=hud.merge_config(box["cfg"], p)))
+    h.thr = hudwin.Overlay().create()
+    try:
+        h._sync_thr_hotkeys(c)
+        ids = hudwin.THR_HOTKEY_IDS
+        assert ids["hotkey_toggle"] in h.thr.extra and ids["hotkey_spot"] not in h.thr.extra                       # standard method: the combination is registered, a plain F7 is refused
+        assert h.info["thr_hotkeys"]["hotkey_toggle"]["active"] and "Ctrl, Alt or Shift" in h.info["thr_hotkeys"]["hotkey_spot"]["error"]
+        h._sync_thr_hotkeys(hud.merge_config(c, {"throttle": {"enabled": False}}))                                # feature off: let go of everything
+        assert not h.thr.extra and not h.thr_pollers and not h.info["thr_hotkeys"]["hotkey_toggle"]["active"]
+        h.hotkey_paused = True
+        h._sync_thr_hotkeys(c)                                                                                    # the page is recording: let go too
+        assert not h.thr.extra
+        h.hotkey_paused = False
+        poll = hud.merge_config(c, {"hotkey_mode": "poll"})
+        h._sync_thr_hotkeys(poll)                                                                                 # compatibility: nothing registered, both watched
+        assert not h.thr.extra and set(h.thr_pollers) == {"hotkey_toggle", "hotkey_spot"} and h.info["thr_hotkeys"]["hotkey_spot"]["active"]
+        pl = h.thr_pollers["hotkey_spot"]
+        down = {"v": False}
+        pl.keystate = lambda v: 0x8000 if (down["v"] and v == 0x76) else 0                                        # F7 only
+        assert pl.update() is False
+        down["v"] = True
+        assert pl.update() is True and pl.update() is False                                                       # once per press
+        h._thr_key_fired("hotkey_spot")
+        h._thr_key_fired("hotkey_toggle")
+        assert h._cmd == [("thr_goto", None), ("thr_toggle", None)] and h.info["thr_hotkeys"]["hotkey_toggle"]["presses"] == 1
+        h._thr_commands(box["cfg"], "thr_toggle", None)
+        assert box["cfg"]["throttle"]["bar_visible"] is False
+        h._thr_commands(box["cfg"], "thr_toggle", None)
+        assert box["cfg"]["throttle"]["bar_visible"] is True
+        h._sync_thr_hotkeys(poll)
+        h._sync_thr_hotkeys(hud.merge_config(poll, {"throttle": {"hotkey_toggle": "", "hotkey_spot": ""}}))
+        assert not h.thr_pollers                                                                                  # cleared: nothing watched
+    finally:
+        h.thr.destroy()
+        assert not h.thr.extra
+
+
 def test_throttle_settings_page_is_wired_to_the_hooks():
     import pathlib
     root = pathlib.Path(__file__).resolve().parent.parent
