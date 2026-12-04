@@ -227,6 +227,10 @@
   .hudrow { display:grid; grid-template-columns:minmax(110px,150px) 1fr 44px; gap:8px; align-items:center; margin:6px 0; font-size:12px; color:var(--dim); }
   .hudrow input[type=range] { width:100%; accent-color:var(--cyan); } .hudrow select { grid-column:2 / 4; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:inherit; }
   .hudrow .pv { text-align:right; font-variant-numeric:tabular-nums; } .hudrow label.chk { grid-column:1 / 4; display:flex; gap:8px; align-items:center; color:var(--text); }
+  .thrbar { position:relative; height:16px; background:#050b12; border:1px solid var(--line); border-radius:5px; margin:6px 0; overflow:hidden; }
+  .thrbar i { position:absolute; top:0; bottom:0; background:var(--cyan); opacity:.55; } .thrbar b { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--cyan); }
+  .thrbar u { position:absolute; top:0; bottom:0; width:1px; left:50%; background:var(--dim); }
+  .thrstep { font-size:12px; color:var(--text); line-height:1.5; } .thrstep h4 { margin:0 0 6px; color:var(--cyan); font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
   .hudhint { font-size:11px; color:var(--dim); margin:2px 0 8px; line-height:1.4; }
   /* pop-out bar: sits directly under the native title bar, same colour, so the two read as one header.
      It is quiet (low contrast) until the pointer is over it. */
@@ -455,6 +459,9 @@
   <section id="sethudsec" hidden><div class="sl">HUD</div>
     <div class="hudhint">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
+  <section id="setthrsec" hidden><div class="sl">Throttle bar</div>
+    <div class="hudhint">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
+    <div id="setthr"></div></section>
   <section id="setwinsec" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
@@ -467,6 +474,9 @@
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <button id="setclose" class="hbtn">Close</button></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+<dialog id="thrdlg"><h3>Throttle setup</h3><div id="thrbody"></div>
+  <div class="row" style="justify-content:space-between"><button id="thrback" class="hbtn">Back</button><span id="thrpos" class="note"></span>
+    <span><button id="thrcancel" class="hbtn">Close</button> <button id="thrnext" class="hbtn on">Next</button></span></div></dialog>
 <div id="banner"></div>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
@@ -1073,12 +1083,14 @@ let hudState = null, hudPend = null, hudT = null;
 function hudPost(change) {
   if (!hudState) return;
   const layers = Object.assign({}, hudState.layers, change.layers || {});
-  hudState = Object.assign({}, hudState, change, change.layers ? { layers } : {});
-  hudPend = Object.assign(hudPend || {}, change, change.layers ? { layers: Object.assign({}, (hudPend && hudPend.layers) || {}, change.layers) } : {});
+  const thr = change.throttle ? { throttle: Object.assign({}, hudState.throttle, change.throttle) } : {};
+  hudState = Object.assign({}, hudState, change, change.layers ? { layers } : {}, thr);
+  hudPend = Object.assign(hudPend || {}, change, change.layers ? { layers: Object.assign({}, (hudPend && hudPend.layers) || {}, change.layers) } : {},
+    change.throttle ? { throttle: Object.assign({}, (hudPend && hudPend.throttle) || {}, change.throttle) } : {});
   if (!hudT) hudT = setTimeout(() => {
     const body = hudPend; hudPend = null; hudT = null;
     fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(r => r.ok ? r.json() : null).then(j => { if (j) { hudState = j; paintHudBtn(); } }).catch(() => {});
+      .then(r => r.ok ? r.json() : null).then(j => { if (j) { if (hudPend) { j.throttle = Object.assign({}, j.throttle, hudPend.throttle || {}); } hudState = j; paintHudBtn(); } }).catch(() => {});
   }, 120);
   paintHudBtn();
 }
@@ -1184,6 +1196,158 @@ function buildHudSettings() {
   if ((h.monitors || 1) > 1) hudSelect(box, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, smonitor: +v, x: null, y: null, sx: null, sy: null }));
   if (h.error) box.append(el("div", "note err", "HUD problem: " + h.error));
 }
+// ---- throttle bar: settings section and the setup guide (the bar itself is drawn by the app; the app reads the controller)
+const thrLive = { set: [], guide: [] };
+let thrDetect = null;                                   // { t0 } while a detect run is on, so its result is applied once
+const thrCfg = () => (hudState && hudState.throttle) || {};
+const thrStat = () => (hudState && hudState.throttle_status) || {};
+const thrRefresh = () => ($("thrdlg").open ? paintThrStep() : buildThrottleSettings());
+const thrPost = patch => hudPost({ throttle: patch });
+function thrPin() {                                      // turning it on with no controller saved: save the one that is being read, so a second stick plugged in later cannot take over
+  const st = thrStat(), d = (st.devices || []).find(x => x.key === st.device_key);
+  if (!thrCfg().device && d) thrPost({ device: d.key, device_name: d.name, axis: d.axes.includes(thrCfg().axis) ? thrCfg().axis : d.axes[0] });
+}
+async function thrAsk(kind) {
+  try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_ask: kind }) });
+    if (r.ok) { const j = await r.json(); if (hudState) hudState.throttle_status = j.throttle_status; } } catch (e) {}
+}
+function thrSlider(box, label, get, set, lo, hi, step, fmt) {
+  const r = el("div", "hudrow"), s = el("input"), v = el("span", "pv");
+  s.type = "range"; s.min = lo; s.max = hi; s.step = step; s.value = get(); v.textContent = fmt(+s.value);
+  s.oninput = () => { v.textContent = fmt(+s.value); set(+s.value); }; r.append(el("span", "", label), s, v); box.append(r);
+}
+function thrCheck(box, label, key) {
+  const r = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = !!thrCfg()[key];
+  c.onchange = () => thrPost({ [key]: c.checked }); l.append(c, label); r.append(l); box.append(r); return c;
+}
+function thrLiveBar(box, live) {                        // the chosen axis, -100 % .. +100 %, with the readout under it
+  const bar = el("div", "thrbar"), fill = el("i"), knob = el("b"), mid = el("u"), txt = el("div", "hudhint", "");
+  bar.append(fill, knob, mid); box.append(bar, txt);
+  live.push(st => {
+    const ok = st.connected, v = ok ? st.value : 0, x = (v + 1) / 2 * 100;
+    fill.style.left = Math.min(50, x) + "%"; fill.style.width = Math.abs(x - 50) + "%"; knob.style.left = x + "%"; knob.style.visibility = ok ? "visible" : "hidden";
+    txt.textContent = !thrCfg().device && !st.device ? "No controller chosen yet." : !ok ? "Not reading: " + (st.device || thrCfg().device_name || "the controller") + " is not connected, or the axis is missing."
+      : (v >= 0 ? "+" : "") + Math.round(v * 100) + " %   " + (st.hint || "");
+  });
+}
+function thrDeviceAxis(box, live) {
+  const dr = el("div", "hudrow"), ds = el("select"), ar = el("div", "hudrow"), as = el("select"), act = el("div", "row"), msg = el("div", "hudhint", "");
+  const scan = el("button", "hbtn", "Rescan"), det = el("button", "hbtn", "Detect axis");
+  dr.append(el("span", "", "Controller"), ds); ar.append(el("span", "", "Axis"), as); act.append(det, scan); box.append(dr, ar, act, msg);
+  let sig = "";
+  const fill = st => {
+    const list = st.devices || [], cur = thrCfg(), want = cur.device || st.device_key, key = JSON.stringify([list.map(d => d.key + d.name), want, cur.axis]);
+    if (key === sig) return; sig = key;
+    ds.textContent = as.textContent = "";
+    const known = list.some(d => d.key === want);
+    if (!known && cur.device) { const o = el("option", "", (cur.device_name || cur.device) + " (not connected)"); o.value = cur.device; ds.append(o); }
+    if (!list.length && !cur.device) { const o = el("option", "", "No controller found"); o.value = ""; ds.append(o); }
+    for (const d of list) { const o = el("option", "", d.name); o.value = d.key; ds.append(o); }
+    ds.value = want || "";
+    const dev = list.find(d => d.key === ds.value);
+    for (const a of (dev ? dev.axes : [cur.axis || "Z"])) { const o = el("option", "", a + " axis"); o.value = a; as.append(o); }
+    as.value = cur.axis || "Z";
+  };
+  ds.onchange = () => { const d = (thrStat().devices || []).find(x => x.key === ds.value); if (!d) return;
+    const cur = thrCfg(); thrPost({ device: d.key, device_name: d.name, axis: d.axes.includes(cur.axis) ? cur.axis : d.axes.includes("Z") ? "Z" : d.axes[0] }); };
+  as.onchange = () => thrPost({ axis: as.value });
+  scan.onclick = () => thrAsk("scan");
+  det.onclick = () => { thrDetect = { t0: Date.now() }; msg.className = "hudhint"; msg.textContent = "Detecting: move your throttle through its whole range, a few times, for 3 seconds..."; det.disabled = true; thrAsk("detect"); };
+  live.push(st => {
+    fill(st);
+    if (thrDetect && !st.detecting && Date.now() - thrDetect.t0 > 800) {
+      thrDetect = null; det.disabled = false; const d = st.detected;
+      if (d) { thrPost({ device: d.device, device_name: d.device_name, axis: d.axis, enabled: true }); msg.textContent = "Found it: " + (d.device_name || d.device) + ", " + d.axis + " axis."; sig = ""; }
+      else { msg.className = "note err"; msg.textContent = "Nothing moved enough. Move the throttle all the way, then try again."; }
+    }
+  });
+}
+function thrTuning(box, live) {
+  thrCheck(box, "Reverse (forward should be up or right)", "reverse");
+  const dz = el("div", "hudhint", ""); thrSlider(box, "Deadzone", () => Math.round((thrCfg().deadzone || 0) * 100), v => thrPost({ deadzone: v / 100 }), 0, 30, 1, v => v + "%");
+  const use = el("button", "hbtn", "Use the suggested deadzone"); use.hidden = true; box.append(dz, use);
+  use.onclick = () => { const v = thrStat().suggested_deadzone; if (v != null) { thrPost({ deadzone: Math.min(.3, v) }); setTimeout(thrRefresh, 250); } };
+  live.push(st => { const v = st.suggested_deadzone; use.hidden = v == null; dz.textContent = v == null ? "Hold the throttle still for a second to measure its jitter." : "Measured jitter at rest suggests a deadzone of about " + Math.round(v * 100) + "%."; });
+}
+function thrLook(box) {
+  hudSelect(box, "Bar", [["vertical", "Vertical"], ["horizontal", "Horizontal"]], () => thrCfg().orientation, v => thrPost({ orientation: v }));
+  thrSlider(box, "Width", () => thrCfg().bar_w, v => thrPost({ bar_w: v }), 14, 600, 2, v => v + " px");
+  thrSlider(box, "Length", () => thrCfg().bar_h, v => thrPost({ bar_h: v }), 40, 1200, 5, v => v + " px");
+  thrSlider(box, "Background", () => Math.round(thrCfg().bg_opacity * 100), v => thrPost({ bg_opacity: v / 100 }), 0, 100, 5, v => v + "%");
+  thrSlider(box, "Lines", () => Math.round(thrCfg().line_opacity * 100), v => thrPost({ line_opacity: v / 100 }), 10, 100, 5, v => v + "%");
+  thrCheck(box, "Centre is zero (reverse thrust below the middle)", "centre_zero");
+}
+function thrDetents(box, live) {
+  for (let i = 0; i < 2; i++) {
+    const r = el("div", "row"), txt = el("span", "note", ""), set = el("button", "hbtn", "Set detent " + (i + 1) + " here"), clr = el("button", "hbtn", "Clear");
+    const paint = () => { const v = (thrCfg().detents || [])[i]; txt.textContent = v == null ? "Detent " + (i + 1) + ": none" : "Detent " + (i + 1) + ": " + (v >= 0 ? "+" : "") + Math.round(v * 100) + "%"; };
+    set.onclick = () => { const st = thrStat(); if (!st.connected) return; const d = (thrCfg().detents || [null, null]).slice(); d[i] = st.value; thrPost({ detents: d }); paint(); };
+    clr.onclick = () => { const d = (thrCfg().detents || [null, null]).slice(); d[i] = null; thrPost({ detents: d }); paint(); };
+    paint(); r.append(txt, set, clr); box.append(r);
+  }
+  box.append(el("div", "hudhint", "Move the throttle to the position you want marked (an afterburner gate, say), then press the button. The mark shows on the bar."));
+}
+function thrSpots(box) {
+  const h = hudState, r = el("div", "row"), ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move the bar");
+  ed.onclick = () => { hudPost({ edit: !h.edit }); setTimeout(thrRefresh, 250); }; r.append(ed); box.append(r);
+  for (const n of [1, 2]) {
+    const rr = el("div", "row"), sv = el("button", "hbtn", "Save here as spot " + n), go = el("button", "hbtn", "Go to spot " + n);
+    const have = () => !!thrCfg()["pos" + n]; go.disabled = !have();
+    sv.onclick = () => { fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_save: n }) }).then(() => { go.disabled = false; }).catch(() => {}); };
+    go.onclick = () => fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_goto: n }) }).catch(() => {});
+    rr.append(sv, go); box.append(rr);
+  }
+  box.append(el("div", "hudhint", "Two saved places for the bar, for example one for flying and one for navigating. Press Move the bar, drag it, then save it."));
+  thrCheck(box, "Click-through: the mouse goes to the game", "click_through");
+}
+function buildThrottleSettings() {
+  const box = $("setthr"); box.textContent = ""; thrLive.set.length = 0; if (!hudState || !hudState.throttle) return;
+  const top = el("div", "row"), on = el("button", "hbtn" + (thrCfg().enabled ? " on" : ""), thrCfg().enabled ? "Throttle bar is on" : "Show throttle bar");
+  on.onclick = () => { thrPin(); thrPost({ enabled: !thrCfg().enabled, bar_visible: true }); setTimeout(buildThrottleSettings, 250); };
+  const gd = el("button", "hbtn", "Setup guide..."); gd.onclick = openThrGuide; top.append(on, gd); box.append(top);
+  thrDeviceAxis(box, thrLive.set); thrLiveBar(box, thrLive.set); thrTuning(box, thrLive.set);
+  box.append(el("div", "sl", "Look")); thrLook(box);
+  box.append(el("div", "sl", "Detents")); thrDetents(box, thrLive.set);
+  box.append(el("div", "sl", "Place")); thrSpots(box);
+  thrLive.set.forEach(f => f(thrStat()));
+}
+// the guide: the same controls, one idea per page; every change is saved as it is made, Close keeps what was done
+const THR_STEPS = [
+  { t: "Welcome", x: "This shows where your throttle is on a bar over the game. mobiCockpit only reads your controller's axis values: it never sends anything to the controller and never touches the game. Plug the controller in, then press Next.",
+    b: (box, live) => { thrAsk("scan"); } },
+  { t: "Controller and axis", x: "Pick the controller your throttle is on. Not sure which axis it is? Press Detect axis and move the throttle through its full range for three seconds.",
+    b: (box, live) => { thrDeviceAxis(box, live); thrLiveBar(box, live); } },
+  { t: "Direction", x: "Push the throttle forward. If the bar goes the wrong way, tick Reverse. Hold it still afterwards so the jitter is measured and a deadzone can be suggested.",
+    b: (box, live) => { thrLiveBar(box, live); thrTuning(box, live); } },
+  { t: "Look and size", x: "Vertical or horizontal, how big, and how see-through. You can change all of this later.",
+    b: (box) => thrLook(box) },
+  { t: "Detents (optional)", x: "Mark up to two throttle positions on the bar.",
+    b: (box, live) => { thrLiveBar(box, live); thrDetents(box, live); } },
+  { t: "Place the bar", x: "Press Move the bar, drag it where you want it (the bar stays click-through during play), then Done moving. Save up to two places and jump between them.",
+    b: (box) => thrSpots(box) },
+  { t: "All set", x: "The throttle bar is on. Change anything later in Settings, under Throttle bar.", b: () => {} },
+];
+let thrStep = 0;
+function paintThrStep() {
+  const s = THR_STEPS[thrStep], body = $("thrbody"); body.textContent = ""; thrLive.guide.length = 0;
+  const w = el("div", "thrstep"); w.append(el("h4", "", s.t), el("div", "", s.x)); body.append(w);
+  const box = el("div"); body.append(box); s.b(box, thrLive.guide);
+  $("thrpos").textContent = (thrStep + 1) + " / " + THR_STEPS.length; $("thrback").disabled = thrStep === 0;
+  $("thrnext").textContent = thrStep === THR_STEPS.length - 1 ? "Finish" : "Next"; thrLive.guide.forEach(f => f(thrStat()));
+}
+function openThrGuide() {
+  if (!hudState) return; thrStep = 0; thrPin(); thrPost({ enabled: true });
+  if (!$("thrdlg").open) $("thrdlg").showModal(); paintThrStep();
+}
+$("thrback").onclick = () => { if (thrStep > 0) { thrStep--; paintThrStep(); } };
+$("thrnext").onclick = () => { if (thrStep < THR_STEPS.length - 1) { thrStep++; paintThrStep(); } else $("thrdlg").close(); };
+$("thrcancel").onclick = () => $("thrdlg").close();
+$("thrdlg").addEventListener("close", () => { thrLive.guide.length = 0; if ($("setdlg").open) buildThrottleSettings(); });
+setInterval(async () => {                               // while either dialog is open: keep the app reading and repaint the live parts
+  if (!hudState || !($("setdlg").open || $("thrdlg").open)) return;
+  await thrAsk("preview"); const st = thrStat();
+  if ($("thrdlg").open) thrLive.guide.forEach(f => f(st)); else thrLive.set.forEach(f => f(st));
+}, 500);
 function showTabMenu(e, id) {
   if (!appInfo.popout && !appInfo.hud) return;                    // not the native app: leave the browser's own menu
   e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
@@ -1214,7 +1378,7 @@ $("setbtn").onclick = async () => {
   $("setsound").textContent = soundOn ? "On" : "Off";
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
-  $("sethudsec").hidden = !(appInfo.hud && hudState); buildHudSettings(); paintHudBtn();
+  $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
   for (const [id, label] of TABS.filter(t => t[0] !== "debug")) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
   const lan = $("setlan"); lan.textContent = "";

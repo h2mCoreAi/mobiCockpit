@@ -27,6 +27,7 @@ MIN_DEADZONE = 0.02
 RESCAN_SECONDS = 5.0                                      # how often to look for a missing device (cheap: no re-init of anything)
 POLL_HZ = 30
 PUBLISH_HZ = 10                                           # the page and its stream get the value at most this often, in 1 % steps
+PREVIEW_SECONDS = 4.0                                     # the settings page asks again every second or so; it stops reading after this
 DEADZONE_RANGE = (0.0, 0.3)
 
 DEFAULTS = {
@@ -314,6 +315,24 @@ class Engine:
         self.flash_until = 0.0                            # the knob pops until this time (it just came home)
         self.home_entered = False                         # True on the tick the value came home (for the chirp, Phase 5)
         self._in_home = False
+        self.axes_now = {}                                # every axis of the device in use, shaped like raw (for the settings preview)
+        self.preview_until = 0.0                          # the settings page is open: read even while the feature is off
+        self.want_scan = self.want_detect = False         # asked from another thread; done on the poll thread, never in two places
+
+    def ask(self, kind, now=None):
+        """Called from the page's thread: 'preview' (keep reading for a few seconds), 'scan' (refresh the device list), 'detect'."""
+        now = time.monotonic() if now is None else now
+        if kind == "preview":
+            self.preview_until = now + PREVIEW_SECONDS
+        elif kind == "scan":
+            self.want_scan = True
+        elif kind == "detect":
+            self.want_detect = True
+
+    def active(self, now=None):
+        """Does the poll thread have anything to do? Off and not asked: no, and it reads nothing."""
+        now = time.monotonic() if now is None else now
+        return bool(self.cfg["enabled"] or self.detector is not None or now < self.preview_until or self.want_scan or self.want_detect)
 
     def configure(self, cfg):
         cfg = clean_config(cfg)
@@ -339,16 +358,24 @@ class Engine:
         """One poll. Returns True when the published picture changed."""
         before = (self.connected, round(self.value, 2), self.device and self.device["key"])
         self.crossed, self.home_entered = [], False
+        if self.want_scan:
+            self.want_scan = False
+            self.rescan(now)
+        if self.want_detect:
+            self.want_detect = False
+            self.start_detect()
+        reading = self.cfg["enabled"] or now < self.preview_until
         if self.detector is not None:
             self._detect_step(now)
-        elif not self.cfg["enabled"]:
+        elif not reading:
             self.connected = False
         else:
             if self.device is None and now - self._scan_at >= RESCAN_SECONDS:
                 self.rescan(now)
             if self.device is not None and self.cfg["axis"] in self.device["axes"]:
                 try:
-                    self.raw = self.backend.read(self.device["id"], self.device)[self.cfg["axis"]]
+                    self.axes_now = self.backend.read(self.device["id"], self.device)
+                    self.raw = self.axes_now[self.cfg["axis"]]
                     self.connected = True
                     self.stats.add(self.raw)
                     self.value = shape(self.raw, self.cfg["reverse"], self.cfg["deadzone"])
@@ -389,6 +416,18 @@ class Engine:
         return {"enabled": self.cfg["enabled"], "connected": self.connected, "device": self.device["name"] if self.device else self.cfg["device_name"],
                 "axis": self.cfg["axis"], "value": round(self.value, 2), "detecting": self.detector is not None}
 
+    def detail(self, now=None):
+        """The settings page's view: the listing, every axis live, the rest statistics and the last detect result."""
+        s, d = self.snapshot(), self.detected
+        dev = next((x for x in self.devices if d and x["key"] == d[0]), None)
+        s.update(devices=[{"key": x["key"], "name": x["name"], "axes": list(x["axes"])} for x in self.devices],
+                 device_key=self.device["key"] if self.device else None,
+                 axes={a: round(v, 2) for a, v in self.axes_now.items()} if self.connected else {},
+                 raw=round(self.raw, 3), lo=self.stats.lo, hi=self.stats.hi, hint=self.stats.hint(self.cfg["reverse"]),
+                 suggested_deadzone=self.stats.suggested_deadzone() if self.stats.rest_jitter is not None else None,
+                 detected={"device": d[0], "device_name": dev["name"] if dev else None, "axis": d[1]} if d else None)
+        return s
+
 
 class Service:
     """The poll thread. Idle (a half-second wait) while the feature is off; 30 Hz while it is on. `get_cfg()` returns the live settings,
@@ -417,8 +456,8 @@ class Service:
         while not self._stop.is_set():
             try:
                 self.engine.configure(self.get_cfg())
-                on = self.engine.cfg["enabled"] or self.engine.detector is not None
                 now = time.monotonic()
+                on = self.engine.active(now)
                 if on:
                     pending |= self.engine.tick(now)
                 if on != was_on:                          # switched on or off: say so at once
@@ -431,4 +470,4 @@ class Service:
                 self.error = None
             except Exception as e:                        # a controller driver can misbehave; never end the thread over it
                 self.error = "%s: %s" % (type(e).__name__, e)
-            self._stop.wait(1.0 / POLL_HZ if (self.engine.cfg["enabled"] or self.engine.detector is not None) else 0.5)
+            self._stop.wait(1.0 / POLL_HZ if self.engine.active() else 0.5)
