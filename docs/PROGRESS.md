@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**First: Phase 3 of `docs/THROTTLE_PLAN.md` (the bar: preview images for the owner first; Phases 1 and 2 passed). Also: have the owner try the collapsed HUD (click it) and the shard history on a real drop (committed, swept for edge cases and in the rebuilt `dist\`; see "Shard history" and "Code sweep" below) and report whether the "lost" kind and the last ship match what they saw. Otherwise none queued; the owner picks.** `v0.1.1` was released on 2026-12-03 and every owner-test item was closed first (telemetry on
+**`v0.2.0` (throttle bar) was released on 2026-12-03 and the owner accepted it on the live game (smooth bar, sounds, hotkeys, spots, unplug). Open: a second controller, a clean-PC smoke test of the zip, the code-signing decision. Otherwise none queued; the owner picks the next feature (candidates in AGENTS.md section 4).**
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -25,14 +25,14 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, `main` after the collapsible HUD commit (after the code sweep `bb58baa`), pushed. Release `v0.1.1` is tagged (`3922ecf`); the shard history is unreleased.
+- **Date / HEAD:** 2026-12-03, `main` at the `v0.2.0` release commit, pushed and tagged. `v0.1.1` was `3922ecf`.
 - **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
-  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (26), `test_joy.py` (14), `test_docs.py` (5): 130 in all.
+  `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (29), `test_joy.py` (20), `test_docs.py` (5): 132 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
-- **Build:** `dist\mobiCockpit` (51.2 MB) was rebuilt for `v0.1.1`; the release zip `mobiCockpit-0.1.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.1.1.
+- **Build:** `dist\mobiCockpit` (51.3 MB) was rebuilt for `v0.2.0`; the release zip `mobiCockpit-0.2.0-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.2.0 and every selftest check true.
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.

@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 - **Throttle bar.** Shows where your joystick throttle is on a bar over the game, read from your own game controller (read-only: nothing is
   sent to it, no keys, nothing from the game). Pick the controller and axis from a list or let Detect find the axis, reverse and deadzone,
@@ -17,6 +19,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
   is not, and the HUD drawer has a line for it. Old logs in `logbackups` are read once. Stored on your PC only (`shards.json`), no server
   address. For 30 minutes after a drop the card also shows the community advice (wait about 10 minutes, use Retrieve not Claim), labelled
   as unofficial.
+
+### Changed
+- **Simpler Settings.** Three tabs (General, HUD, Throttle) instead of one long page; the everyday controls show and the rest sit in
+  collapsed groups that remember being open; every explanation is behind a "? Help" button (off by default).
+- Collapsed HUD and the throttle bar each keep their own saved position (the collapsed strip and the full panel snap to their own spots).
 
 ### Added (collapsible HUD)
 - **Collapsed HUD.** Click the HUD (or tick Collapsed in the HUD settings or the tray's HUD menu) to switch it between the full panel and a one-line strip of icons and values, no bars: on foot health, O2, food, water, heart rate and temperature; in flight speed, altitude, heading, G, H2, QT, boost and the IN FLIGHT/LANDED, GEAR and COUPLED pills. Alerts still show above it. The choice is saved, and the collapsed strip and the full panel each remember their own screen position (switching snaps to the right one). While the HUD is click-through the click is noticed by watching the left button over the panel, and the game receives that click too.
@@ -107,5 +114,6 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.2.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.0
 [0.1.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.0
