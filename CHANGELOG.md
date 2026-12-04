@@ -6,6 +6,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 ### Added
+- **Throttle bar.** Shows where your joystick throttle is on a bar over the game, read from your own game controller (read-only: nothing is
+  sent to it, no keys, nothing from the game). Pick the controller and axis from a list or let Detect find the axis, reverse and deadzone,
+  vertical or horizontal bar, size and opacity, centre-zero colours, two detent marks, two saved places for the bar, hotkeys to hide it and
+  swap places, and short sounds (home tick, detent tick, low tone when the controller is lost). Also a throttle readout in the HUD's flight
+  panel and collapsed strip. Off by default; costs nothing while off. Settings has a Throttle bar section and an 8-step setup guide.
 - **Shard history and last-drop check.** The app now remembers which server each connection was on and how it ended (normal logout,
   dropped by the game or server, or lost: no disconnect in the log), including the last ship you piloted. The Server card tells you whether
   the server you are on now is the one of your last drop (a ship left on another server may not show up), the status chip turns amber when it
