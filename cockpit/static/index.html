@@ -1448,11 +1448,11 @@ function buildStarStrings() {
   const box = $("setss"); box.textContent = ""; ssState = null;
   const r = el("div", "row"), go = el("button", "hbtn", "Update StarStrings"); go.dataset.ss = "go"; r.append(go); box.append(r);
   const chan = el("div", "hudhint", ""); chan.dataset.ss = "chan"; const msg = el("div", "hudhint", ""); msg.dataset.ss = "msg"; box.append(chan, msg);
-  for (const [key, label] of [["auto", "Check when mobiCockpit starts"], ["language", "Add g_language = english to user.cfg if missing"]]) {
+  for (const [key, label] of [["auto", "Update automatically (at start, then every few hours)"], ["language", "Add g_language = english to user.cfg if missing"]]) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.ss = key;
     c.onchange = () => ssCall({ [key]: c.checked }); l.append(c, label); row.append(l); box.append(row);
   }
-  box.append(el("div", "hudhint help", "Downloads the community StarStrings text file from GitHub (HTTPS, the StarStrings project only) and puts it in your LIVE and PTU game folders, after checking it. It only ever writes Data\\Localization .ini files (your old one is backed up next to it once) and, if ticked, one language line in user.cfg. Only when you press the button, or at start if ticked, and never while Star Citizen runs."));
+  box.append(el("div", "hudhint help", "Downloads the community StarStrings text file from GitHub (HTTPS, the StarStrings project only) and puts it in your LIVE and PTU game folders, after checking it. It only ever writes Data\\Localization .ini files (your old one is backed up next to it once) and, if ticked, one language line in user.cfg. Automatic updates are on unless you untick them; you can also press the button. Never while Star Citizen runs."));
   go.onclick = async () => { await ssCall({ action: "update" }); paintStarStrings(); };
   ssCall().then(() => { for (const k of ["auto", "language"]) { const c = box.querySelector("[data-ss=" + k + "]"); if (c && ssState) c.checked = !!ssState[k]; } paintStarStrings(); });
 }

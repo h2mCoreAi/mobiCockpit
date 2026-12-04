@@ -321,7 +321,7 @@ mobiThrottle's saved `axis_index` is an SDL number and winmm numbers the axes di
 ## 2026-12-03: StarStrings updater inside mobiCockpit; rule 13 (one narrow game-file write, one network use)
 
 The owner ran a PowerShell launcher that downloads the community StarStrings text file and extracts it into the game folder before each launch. They
-wanted it in mobiCockpit. Chosen: a button in Settings, General, plus an optional check at start, off by default; the same job with the gaps closed
+wanted it in mobiCockpit. Chosen: a button in Settings, General, plus automatic updates ON by default (the owner's call, same day, after the first version made them opt-in): a check 20 s after start and every 6 hours, one tick turns it off; the same job with the gaps closed
 (path validation, hash and size checks, a one-time backup, atomic swap, refusal while the game runs). Rejected: keeping the script's "run on every
 launch" and its launching of other programs (not asked for). Rule 13 lists exactly what may be written (`.ini` under Data/Localization, one
 `g_language` line) and the only network use (HTTPS to GitHub for one repository). A hash proves the file matches what GitHub serves, not that the

@@ -437,8 +437,21 @@ def main():
         return ss_up.snapshot()
 
     hooks["starstrings"] = starstrings_hook
-    if st["starstrings"]["auto"] and not a.selftest:             # opt-in: look for an update a little after start (it refuses while the game runs)
-        threading.Timer(20.0, ss_up.start).start()
+    def ss_auto():
+        """Automatic updates (on unless the player switched them off): a little after start, then every few hours. The updater refuses
+        while the game runs, so a check that lands during play simply waits for the next one."""
+        if state["quitting"]:
+            return
+        if st["starstrings"]["auto"]:
+            ss_up.start()
+        t = threading.Timer(6 * 3600.0, ss_auto)
+        t.daemon = True
+        t.start()
+
+    if not a.selftest:                                           # the selftest must not touch the network
+        t0 = threading.Timer(20.0, ss_auto)
+        t0.daemon = True
+        t0.start()
 
     def hud_hook(want):
         """GET/POST /api/hud: read or change the HUD settings; drawer_open opens or closes the contracts drawer."""

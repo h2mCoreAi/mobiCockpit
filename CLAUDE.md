@@ -17,7 +17,7 @@ a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tabl
    the strict specification in rule 2 of `AGENTS.md` (game closed, one binding, backup, conflict check). No other game file is ever written.
    Game controllers: read-only axis reads are allowed (owner, 2026-12-03; rule 12 of `AGENTS.md`), nothing is ever sent to a device.
    StarStrings updater (owner, 2026-12-03; rule 13): the one other game-file write, `Data\Localization` `.ini` files plus one `g_language` line in
-   `user.cfg`, only on the player's click, never while the game runs, with GitHub as the only network use; see rule 13 of `AGENTS.md`.
+   `user.cfg`, automatic by default (one tick turns it off) or on the player's click, never while the game runs, with GitHub as the only network use; see rule 13 of `AGENTS.md`.
 3. Never kill Star Citizen processes; stop only your own test instance, by port (use 8751). The owner's
    app owns 8750; never rebuild `dist\` while it runs.
 4. Don't leave a test instance running; LAN/tablet access is opt-in, never on by default.
