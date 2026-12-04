@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Changed
+- **The HUD snaps to the bottom middle of the screen** by default, whichever version is showing (full or collapsed, flight or on foot), resting
+  just above the taskbar and always fully visible. Untick "Snap to the bottom middle" in Settings, HUD, to place it yourself again (Move HUD works
+  then, and your saved positions are kept).
+
 ## [0.2.1] - 2026-12-03
 
 ### Added

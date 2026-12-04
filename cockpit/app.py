@@ -682,10 +682,14 @@ def main():
                 out["hud_running"] = bool(i["running"] and i["visible"] and not i["error"])
                 out["hud_context"] = i["context"] in ("flight", "foot")
                 out["hud_click_through"] = hud_ctl.main.is_click_through() is True
+                out["hud_snap_default_on"] = st["hud"]["snap_bottom"] is True
                 hud_hook({"edit": True})
                 time.sleep(0.6)
+                out["hud_snapped_is_not_draggable"] = hud_ctl.main.drag is False and hud_ctl.main.is_click_through() is True
+                hud_hook({"edit": True, "snap_bottom": False})
+                time.sleep(0.6)
                 out["hud_edit_unlocks"] = hud_ctl.main.is_click_through() is False and hud_ctl.main.drag is True
-                hud_hook({"edit": False})
+                hud_hook({"edit": False, "snap_bottom": before["snap_bottom"]})
                 hud_hook({"drawer_open": True})
                 time.sleep(0.9)
                 out["hud_drawer_opens"] = hud_hook(None)["drawer_open"] is True and hud_ctl.openness > 0.99

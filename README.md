@@ -77,8 +77,9 @@ off until you do.
 - **Fade each part separately:** Backdrop, Outline, Labels and Values have their own sliders, so you can drop the
   background and keep the numbers solid (Values stay at 30 % or more). **Fade when calm** dims everything while nothing
   is wrong and the pointer is away. Alerts never fade.
-- **Also:** size, monitor, drawer edge and height, click-through (the mouse goes to the game; on by default), drag to
-  move (Settings, Move HUD), and hide unless Star Citizen is the front window.
+- **Also:** the HUD snaps to the bottom middle of the screen by default (full or collapsed, flight or on foot, always fully visible above the
+  taskbar; untick Snap in Settings to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
+  on by default), drag to move (Settings, Move HUD, when Snap is off), and hide unless Star Citizen is the front window.
 - **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
   while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
   combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as
