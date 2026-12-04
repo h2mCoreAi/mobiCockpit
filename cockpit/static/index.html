@@ -1209,7 +1209,7 @@ function thrPin() {                                      // turning it on with n
 }
 async function thrAsk(kind) {
   try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_ask: kind }) });
-    if (r.ok) { const j = await r.json(); if (hudState) hudState.throttle_status = j.throttle_status; } } catch (e) {}
+    if (r.ok) { const j = await r.json(); if (hudState) { hudState.throttle_status = j.throttle_status; hudState.thr_hotkeys = j.thr_hotkeys; } } } catch (e) {}
 }
 function thrSlider(box, label, get, set, lo, hi, step, fmt) {
   const r = el("div", "hudrow"), s = el("input"), v = el("span", "pv");
@@ -1301,7 +1301,40 @@ function thrSounds(box) {
   const r = el("div", "row"); r.append(test("home", "Hear the tick"), test("detent", "Hear the detent"), test("lost", "Hear the low tone")); box.append(r);
   box.append(el("div", "hudhint", "Short sounds through your normal audio output, so you can find the centre without looking. They only play while the throttle bar is on."));
 }
-function thrSpots(box) {
+function thrHotkeyRow(box, label, key, live) {
+  const r = el("div", "row"), cur = el("code", "", thrCfg()[key] || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear"), msg = el("div", "hudhint", "");
+  r.append(el("span", "note", label), cur, rec, clr); box.append(r, msg);
+  const paint = () => {
+    const h = (hudState && hudState.thr_hotkeys || {})[key] || {};
+    if (!thrCfg()[key]) { msg.className = "hudhint"; msg.textContent = ""; }
+    else if (h.error) { msg.className = "note err"; msg.textContent = "Not active: " + h.error; }
+    else if (!thrCfg().enabled) { msg.className = "hudhint"; msg.textContent = "Active while the throttle bar is on."; }
+    else { msg.className = "hudhint"; msg.textContent = h.active ? "Active" + (h.presses ? ", pressed " + h.presses + " time" + (h.presses > 1 ? "s" : "") + "." : ". Press it to try.") : "Starting..."; }
+  };
+  paint(); live.push(paint);
+  clr.onclick = () => { thrPost({ [key]: "" }); cur.textContent = "none"; paint(); };
+  rec.onclick = () => {
+    rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
+    const finish = combo => {
+      window.removeEventListener("keydown", on, true);
+      if (combo) thrPost({ [key]: combo });
+      hudPost({ hotkey_pause: false }); setTimeout(thrRefresh, 400);
+    };
+    const on = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === "Escape") return finish(null);
+      if (["Control", "Shift", "Alt", "Meta", "AltGraph"].includes(e.key)) return;
+      const k = hotkeyName(e.code), mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
+      const bareOk = /^(F([1-9]|1\d|2[0-4])|Insert|Delete|Home|End|PageUp|PageDown|Num\d)$/.test(k || ""), f13 = /^F(1[3-9]|2[0-4])$/.test(k || "");
+      if (!k || (!mods.length && !f13 && !(hudState.hotkey_mode !== "system" && bareOk))) {
+        msg.className = "note err";
+        msg.textContent = !k ? "That key cannot be used. Try an F-key, numpad key or a letter with Ctrl, Alt or Shift." : bareOk ? "A plain key needs the Compatibility method (set under the HUD's drawer hotkey)." : "Hold Ctrl, Alt or Shift as well; plain letters are for typing and flying."; return; }
+      finish([...mods, k].join("+"));
+    };
+    window.addEventListener("keydown", on, true);
+  };
+}
+function thrSpots(box, live) {
   const h = hudState, r = el("div", "row"), ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move the bar");
   ed.onclick = () => { hudPost({ edit: !h.edit }); setTimeout(thrRefresh, 250); }; r.append(ed); box.append(r);
   for (const n of [1, 2]) {
@@ -1312,6 +1345,8 @@ function thrSpots(box) {
     rr.append(sv, go); box.append(rr);
   }
   box.append(el("div", "hudhint", "Two saved places for the bar, for example one for flying and one for navigating. Press Move the bar, drag it, then save it."));
+  thrHotkeyRow(box, "Hide or show the bar", "hotkey_toggle", live); thrHotkeyRow(box, "Swap spot 1 and 2", "hotkey_spot", live);
+  box.append(el("div", "hudhint", "Hotkeys use the same method as the drawer hotkey (Compatibility is recommended: it only watches the keys and the game still gets them, so pick keys the game does not use)."));
   thrCheck(box, "Click-through: the mouse goes to the game", "click_through");
 }
 function buildThrottleSettings() {
@@ -1323,7 +1358,7 @@ function buildThrottleSettings() {
   box.append(el("div", "sl", "Look")); thrLook(box);
   box.append(el("div", "sl", "Detents")); thrDetents(box, thrLive.set);
   box.append(el("div", "sl", "Sounds")); thrSounds(box);
-  box.append(el("div", "sl", "Place")); thrSpots(box);
+  box.append(el("div", "sl", "Place and hotkeys")); thrSpots(box, thrLive.set);
   thrLive.set.forEach(f => f(thrStat()));
 }
 // the guide: the same controls, one idea per page; every change is saved as it is made, Close keeps what was done
@@ -1340,8 +1375,8 @@ const THR_STEPS = [
     b: (box, live) => { thrLiveBar(box, live); thrDetents(box, live); } },
   { t: "Sounds (optional)", x: "A short tick when the throttle comes home to zero, so you can find it without looking; optional ticks at your detents; and a low tone if the controller is lost.",
     b: (box) => thrSounds(box) },
-  { t: "Place the bar", x: "Press Move the bar, drag it where you want it (the bar stays click-through during play), then Done moving. Save up to two places and jump between them.",
-    b: (box) => thrSpots(box) },
+  { t: "Place the bar", x: "Press Move the bar, drag it where you want it (the bar stays click-through during play), then Done moving. Save up to two places and jump between them, and pick optional hotkeys to hide the bar or swap places.",
+    b: (box, live) => thrSpots(box, live) },
   { t: "All set", x: "The throttle bar is on. Change anything later in Settings, under Throttle bar.", b: () => {} },
 ];
 let thrStep = 0;

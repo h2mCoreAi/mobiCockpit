@@ -133,6 +133,9 @@ def clean_config(raw):
     lay = raw.get("layers") if isinstance(raw.get("layers"), dict) else {}
     out["layers"] = {n: _num(lay.get(n), VALUES_FLOOR if n == "values" else 0.0, 1.0, d["layers"][n]) for n in LAYERS}
     out["throttle"] = joy.clean_config(raw.get("throttle"))
+    for k in ("hotkey_toggle", "hotkey_spot"):                    # a combination the HUD's own parser accepts, normalised, or none
+        hk = parse_hotkey(out["throttle"][k], bare=True)
+        out["throttle"][k] = hk[2] if hk else ""
     out["idle"] = _num(raw.get("idle"), *IDLE_RANGE, d["idle"])
     out["scale"] = _num(raw.get("scale"), *SCALE_RANGE, d["scale"])
     out["drawer_y"] = _num(raw.get("drawer_y"), 0.0, 0.9, d["drawer_y"])

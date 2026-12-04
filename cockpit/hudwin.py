@@ -22,6 +22,7 @@ WS_POPUP = 0x80000000
 EX_LAYERED, EX_TRANSPARENT, EX_TOPMOST, EX_TOOLWINDOW, EX_NOACTIVATE = 0x80000, 0x20, 0x8, 0x80, 0x8000000
 WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE, WM_HOTKEY = 0x84, 0x21, 0x202, 0x232, 0x312
 MOD_NOREPEAT, HOTKEY_ID = 0x4000, 0x4D43
+THR_HOTKEY_IDS = {"hotkey_toggle": 0x4D44, "hotkey_spot": 0x4D45}      # the throttle bar's two, registered on its own window
 HTCLIENT, HTCAPTION, MA_NOACTIVATE = 1, 2, 3
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
 HWND_TOPMOST = -1
@@ -105,8 +106,11 @@ def _wndproc(hwnd, msg, wp, lp):
         if msg == WM_EXITSIZEMOVE and o.on_moved:
             o.on_moved()
             return 0
-        if msg == WM_HOTKEY and o.on_hotkey:
+        if msg == WM_HOTKEY and wp == HOTKEY_ID and o.on_hotkey:
             o.on_hotkey()
+            return 0
+        if msg == WM_HOTKEY and o.on_extra_hotkey and wp in o.extra:
+            o.on_extra_hotkey(wp)
             return 0
     return _api["u"].DefWindowProcW(hwnd, msg, wp, lp)
 
@@ -132,6 +136,7 @@ class Overlay:
     def __init__(self, on_click=None, on_moved=None, on_hotkey=None):
         self.on_click, self.on_moved, self.on_hotkey, self.drag = on_click, on_moved, on_hotkey, False
         self.hotkey = None                          # the combination currently registered for this window
+        self.extra, self.on_extra_hotkey = {}, None   # more registered combinations by id (the throttle bar's), and who hears them
         self.hwnd, self.pos, self.size, self.shown = None, (0, 0), (0, 0), False
         self._mem = self._bmp = self._bits = None
         self._last = None                           # (size, alpha, position) and pixels of the last picture shown
@@ -190,6 +195,21 @@ class Overlay:
             self.shown = True
         self._last = (key, raw) if key else None
 
+    def register_extra(self, hid, mods, vk):
+        """Same as register_hotkey, for one more combination with its own id. Returns (ok, error text)."""
+        a = _load()
+        self.unregister_extra(hid)
+        if not a["u"].RegisterHotKey(self.hwnd, hid, mods | MOD_NOREPEAT, vk):
+            code = a["ctypes"].GetLastError()
+            return False, "another program already uses that combination" if code == 1409 else "Windows refused it (error %d)" % code
+        self.extra[hid] = (mods, vk)
+        return True, None
+
+    def unregister_extra(self, hid):
+        if hid in self.extra and self.hwnd:
+            _load()["u"].UnregisterHotKey(self.hwnd, hid)
+        self.extra.pop(hid, None)
+
     def register_hotkey(self, mods, vk):
         """Ask Windows to send this window WM_HOTKEY when the combination is pressed anywhere. It is a plain RegisterHotKey:
         no keyboard hook, no key logging; the system delivers only this one combination (and the game then does not get
@@ -232,6 +252,8 @@ class Overlay:
     def destroy(self):
         a = _load()
         self.unregister_hotkey()
+        for hid in list(self.extra):
+            self.unregister_extra(hid)
         if self.hwnd:
             _windows.pop(self.hwnd, None)
             a["u"].DestroyWindow(self.hwnd)
@@ -350,6 +372,8 @@ class Hud:
         self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
                      "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
         self.poller = None
+        self.thr_pollers = {}                           # throttle hotkey name -> HotkeyPoller (compatibility method)
+        self.info["thr_hotkeys"] = {k: {"active": False, "error": None, "presses": 0} for k in THR_HOTKEY_IDS}
         self._lmb = False                               # left button was down at the last poll
         self._cmd = []
 
@@ -376,7 +400,8 @@ class Hud:
             a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
             self.main = Overlay(on_click=self._toggle_collapsed, on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
-            self.thr = Overlay(on_moved=self._thr_moved).create()        # the throttle bar: its own window, shown only when the feature is on
+            self.thr = Overlay(on_moved=self._thr_moved).create()
+            self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
             while not self._stop.is_set():
@@ -393,6 +418,9 @@ class Hud:
                 while not self._stop.is_set() and time.monotonic() - now < 1.0 / FPS:      # between frames: watch the hotkey (60 Hz)
                     if self.poller is not None and self.poller.update():
                         self._hotkey_fired()
+                    for name, pl in list(self.thr_pollers.items()):
+                        if pl.update():
+                            self._thr_key_fired(name)
                     self._poll_click()
                     self._stop.wait(0.016)
         except Exception as e:
@@ -470,6 +498,44 @@ class Hud:
         ok, err = self.main.register_hotkey(want[0], want[1])
         self.info.update(hotkey_active=ok, hotkey_error=None if ok else "%s: %s" % (want[2], err))
 
+    def _thr_key_fired(self, name):
+        """A throttle hotkey was pressed (either method): hide or show the bar, or jump to the other saved spot."""
+        self.info["thr_hotkeys"][name]["presses"] += 1
+        if name == "hotkey_toggle":
+            self._cmd.append(("thr_toggle", None))
+        else:
+            self._cmd.append(("thr_goto", None))
+
+    def _sync_thr_hotkeys(self, cfg):
+        """Register (or watch) the throttle bar's two hotkeys while the feature is on and the page is not recording one. Same two
+        methods as the drawer hotkey, chosen by the same setting. Nothing is hooked; the standard method takes only the combination."""
+        t = cfg["throttle"] if cfg and not self.hotkey_paused and cfg["throttle"]["enabled"] else None
+        for name, hid in THR_HOTKEY_IDS.items():
+            slot = self.info["thr_hotkeys"][name]
+            want = hud.parse_hotkey(t[name], bare=True) if t and t.get(name) else None
+            have = self.thr.extra.get(hid)
+            poll = bool(want and cfg.get("hotkey_mode") == "poll")
+            if poll:
+                if have:
+                    self.thr.unregister_extra(hid)
+                pl = self.thr_pollers.get(name)
+                if pl is None or (pl.mods, pl.vk) != (want[0], want[1]):
+                    self.thr_pollers[name] = HotkeyPoller(want[0], want[1])
+                slot.update(active=True, error=None)
+                continue
+            self.thr_pollers.pop(name, None)
+            if not want:
+                if have:
+                    self.thr.unregister_extra(hid)
+                slot.update(active=False, error=slot["error"] if t and t.get(name) else None)
+            elif not hud.system_ok(want):
+                if have:
+                    self.thr.unregister_extra(hid)
+                slot.update(active=False, error="%s: the standard method needs Ctrl, Alt or Shift. Switch the method to Compatibility" % want[2])
+            elif have != (want[0], want[1]):
+                ok, err = self.thr.register_extra(hid, want[0], want[1])
+                slot.update(active=ok, error=None if ok else "%s: %s" % (want[2], err))
+
     def _front_ok(self, cfg):
         """False when "only while Star Citizen is in front" is on and it is not."""
         if cfg["game_only"]:
@@ -522,6 +588,8 @@ class Hud:
             idx = next((i for i, m in enumerate(mons) if inside((cx, cy), m)), 0)
             spot = {"monitor": idx, "x": r[0] - mons[idx][0], "y": r[1] - mons[idx][1]}
             self.set_cfg({"throttle": {"pos%d" % arg: spot, "pos_active": arg}})
+        elif kind == "thr_toggle":
+            self.set_cfg({"throttle": {"bar_visible": not t["bar_visible"]}})
         elif kind == "thr_goto":
             order = [n for n in (1, 2) if t["pos%d" % n]]
             if not order:
@@ -554,11 +622,12 @@ class Hud:
             if kind == "drawer" or (kind == "hotkey" and cfg["drawer"] and self.info["visible"]):
                 self.drawer_open = (not self.drawer_open) if arg is None else bool(arg)
                 self._leave = None
-            elif kind in ("thr_save", "thr_goto"):
+            elif kind in ("thr_save", "thr_goto", "thr_toggle"):
                 self._thr_commands(cfg, kind, arg)
                 cfg = self.get_cfg()
         mons = monitors()
         k = max(0.5, _load()["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
+        self._sync_thr_hotkeys(cfg)
         self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)

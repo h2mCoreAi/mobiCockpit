@@ -43,6 +43,7 @@ DEFAULTS = {
     "monitor": 0, "x": None, "y": None,                   # offset from that monitor's top-left; None = a default spot
     "pos1": None, "pos2": None, "pos_active": 0,          # two saved spots ({monitor, x, y}), e.g. SCM and NAV, and which is in use
     "chirp_home": True, "chirp_count": 1, "chirp_cooldown": 2.0,       # a tick when the throttle comes home (see cockpit/chirp.py)
+    "hotkey_toggle": "", "hotkey_spot": "",               # hide/show the bar, swap spots 1 and 2 (validated in hud.clean_config; same methods as the drawer hotkey)
     "chirp_detent": [False, False], "chirp_lost": True,   # a tick at each detent (opt-in); a low tone when the controller is lost
 }
 CHIRP_COUNT_RANGE, CHIRP_COOLDOWN_RANGE = (1, 10), (0.5, 30.0)
@@ -88,6 +89,9 @@ def clean_config(raw):
     out["click_through"] = raw.get("click_through") is not False
     spot = _spot({"x": raw.get("x"), "y": raw.get("y"), "monitor": raw.get("monitor")})
     out["monitor"], out["x"], out["y"] = (spot["monitor"], spot["x"], spot["y"]) if spot else (0, None, None)
+    for k in ("hotkey_toggle", "hotkey_spot"):
+        v = raw.get(k)
+        out[k] = v[:40] if isinstance(v, str) else ""
     out["chirp_home"] = raw.get("chirp_home") is not False
     out["chirp_lost"] = raw.get("chirp_lost") is not False
     c = raw.get("chirp_count")

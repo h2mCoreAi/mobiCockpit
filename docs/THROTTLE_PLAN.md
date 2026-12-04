@@ -93,7 +93,7 @@ Home chirp, detent chirp, disconnect tone: 22 kHz mono WAV made in memory (the s
 `PlaySoundW` (shared audio path, works while a game has the window). Cooldown and count as in mobiThrottle.
 Gate: owner hears them with Star Citizen in the foreground; no thread left running; silent when the sound setting is off.
 
-**Phase 6. Hotkeys.**
+**Phase 6. Hotkeys. STATUS 2026-12-03: built; the owner pressing them over the game remains the gate.**
 Toggle bar and swap position through the existing hotkey code. No `WH_KEYBOARD_LL` hook, ever. Gate: the existing hotkey tests extended;
 owner presses them over the game.
 
