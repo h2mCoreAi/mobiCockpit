@@ -16,7 +16,7 @@ Last full review: 2026-12-03, release `v0.2.0` (throttle bar, rule 12), after th
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the nine test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the ten test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -74,7 +74,7 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
    without opening or scanning the process, for example the file's own lock or the process name list); a conflict check first, with a
    popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
    write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
-   pasted. No other game file is ever written. See `docs/DECISIONS.md`.
+   pasted. No other game file is ever written, except the StarStrings localisation files under rule 13. See `docs/DECISIONS.md`.
 3. **Never force-kill Star Citizen or its launcher/anti-cheat.** Only stop mobiCockpit processes
    *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
@@ -110,6 +110,16 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
     changes a device, never reads buttons for any purpose other than what the player configured, and never touches the game. No
     keyboard hook (rule 11). The feature is off by default. Plan and gates: `docs/THROTTLE_PLAN.md`.
 
+13. **StarStrings localisation updater: one narrow game-file write and one network use (owner, 2026-12-03).** mobiCockpit may, only when the
+    player presses Update in Settings (or ticked "check when mobiCockpit starts"), and never while StarCitizen.exe is running (a read-only
+    look at the process list; the process is never touched): (a) write `.ini` files under `Data\Localization\` of the LIVE/PTU folder (in practice
+    `english\global.ini`), keeping a one-time backup of the file that was there next to it, and (b) append the single line `g_language = english`
+    to `user.cfg` if no `g_language` line exists (never rewrite or remove anything in it; the player can turn this off). The only network use:
+    HTTPS to `api.github.com` and GitHub's release-asset hosts for the one repository MrKraken's StarStrings project on GitHub, generic User-Agent, nothing about
+    the player; the zip is size-capped, checked against GitHub's published SHA-256 and every path in it validated before a byte is written
+    (only `.ini` under Data/Localization/; no `..`, no absolute paths). Off by default. No other game file is ever written (rule 2 still holds
+    for everything else) and nothing else goes on the network. Code: `cockpit/starstrings.py`; plan: `docs/STARSTRINGS_PLAN.md`.
+
 ## 3. Handover protocol (do this after EVERY commit)
 
 Docs are part of the product. A fresh agent must be able to rely on them without reading git history.
@@ -141,7 +151,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All nine test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All ten test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -211,6 +221,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
 | `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary, per-connection records for the shard history (`conn`, `closed`, `drain_closed`, `finish`, `last_ship` from the `ClearDriver` line), and `server`: build, shard, region, address, connection time, disconnects with average client fps; see `docs/GAMELOG.md` "Server and connection"), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/shards.py` | Shard history: `ShardHistory` (finished server connections in `shards.json` next to `settings.json`: shard id, join/leave times, cause and reason, kind normal/dropped/lost, last ship piloted, last area; no server address; 300 kept; damaged file kept as `.bad`), `view()` (recent connections, the last drop, `match` same/different against the server you are on now, only for a drop in the last 24 h: `DROP_WINDOW`; a `menu` flag marks a connection that went back to the menu with no disconnect line) and `backfill()` (reads `logbackups` once, read-only, parsing only the lines it needs; each file remembered by name and size). Why: after a drop your ship is on the server you were on |
+| `cockpit/starstrings.py` | The StarStrings updater (rule 13): fetch the release metadata from GitHub, download and check the zip (size cap, SHA-256), validate every path, write only Data/Localization `.ini` files with a one-time backup, append the `g_language` line to `user.cfg`; `Updater` runs it on a background thread and keeps the status for `/api/starstrings`. Network, clock and process list are injectable. |
 | `cockpit/chirp.py` | The throttle bar's sounds: sine chirps made in memory and played through winmm `PlaySoundW` (shared audio, works over a game), one short thread per play, `plan()` decides what an engine tick should sound like (home tick with cooldown and count, detent tick, low tone when the controller is lost; silent unless the feature is on). |
 | `cockpit/joy.py` | Game-controller reading (rule 12, read-only) and the throttle logic ported from the owner's mobiThrottle: `Winmm` (device list with real names from the registry, per-axis ranges, `joyGetPosEx` reads, no handle kept), `normalise`, `shape` (reverse, deadzone), `pick_axis`/`Detector` (auto-detect), `AxisStats`, `detent_crossed`, `device_key`/`find_device` (a device is saved by vid:pid and nth, never by winmm id). Phases 1 and 2 of `docs/THROTTLE_PLAN.md`: also `DEFAULTS`/`clean_config`/`merge_config` (the `throttle` settings live inside the HUD settings in `window.json`; off by default), `Engine` (one axis: finds the saved device, reads, shapes, handles unplug and a 5 s rescan, detents, detect; no thread, no clock) and `Service` (the poll thread: idle while off, 30 Hz while on, publishes at most 10 times a second via `State.set_throttle`). `app.py` starts it; no window uses the value yet |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
@@ -240,6 +251,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_hud.py` | HUD settings clamping, server lines in the drawer, context and alert logic, layer independence (backdrop gone, values solid), alerts never faded, drawer geometry, window wrapper on a real hidden window, placement, `/api/hud` |
 | `tests/test_winfx.py` | Opacity, click-through and title-bar calls on a real hidden Win32 window, clamping, icon file |
 | `tests/test_joy.py` | Normalising, reverse and deadzone, detent crossing, throttle auto-detect (a sprung stick axis loses), axis statistics, device identity across plug orders, a fake device layer with unplug, settings clamping, the engine (off reads nothing, unplug and rescan, a missing device is not swapped, detents, detect), the poll service (rate limit, last change kept, clean stop) and a read-only smoke test of the real winmm layer |
+| `tests/test_starstrings.py` | Path safety (traversal, absolute, non-ini), zip planning, install with backup, hash and size checks, redirects off GitHub refused, the `user.cfg` line, channel update, the background updater (refuses while the game runs, stops when it starts), the endpoint. No network, temp folders only. |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |

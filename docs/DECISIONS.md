@@ -318,6 +318,15 @@ Phase 1 result (same day): live check on the owner's VKB Gladiator EVO L: winmm 
 
 mobiThrottle's saved `axis_index` is an SDL number and winmm numbers the axes differently (VKB: SDL 3, 4, 5 are winmm V, U, R), and reading another app's config is one more file access to justify. Detect takes three seconds, so there is no import. The page asks the app to keep reading (`throttle_ask: preview`, every 0.5 s while a dialog is open) rather than the app reading whenever the feature is off: a closed page costs nothing. Turning the feature on saves the controller being read, so a stick plugged in later cannot take over.
 
+## 2026-12-03: StarStrings updater inside mobiCockpit; rule 13 (one narrow game-file write, one network use)
+
+The owner ran a PowerShell launcher that downloads the community StarStrings text file and extracts it into the game folder before each launch. They
+wanted it in mobiCockpit. Chosen: a button in Settings, General, plus an optional check at start, off by default; the same job with the gaps closed
+(path validation, hash and size checks, a one-time backup, atomic swap, refusal while the game runs). Rejected: keeping the script's "run on every
+launch" and its launching of other programs (not asked for). Rule 13 lists exactly what may be written (`.ini` under Data/Localization, one
+`g_language` line) and the only network use (HTTPS to GitHub for one repository). A hash proves the file matches what GitHub serves, not that the
+project's author is trustworthy; limiting writes to `.ini` text keeps the worst case to wrong text in the game, never code. Plan: `docs/STARSTRINGS_PLAN.md`.
+
 ## 2026-12-03: The other dashboard is not named in tracked files
 The repo is public and that dashboard's beta is for invited testers. Its name, folder location and file names were removed from
 `AGENTS.md`, this file and `NEXT_VERSION_OUTLINE.md` (older entries above were edited for that reason only; their meaning is unchanged).

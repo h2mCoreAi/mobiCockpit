@@ -476,6 +476,7 @@
   <section id="setpopsec" data-tab="general" hidden><div class="sl">Pop out</div>
     <div class="note help">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
     <div class="row" id="setpops"></div></section>
+  <section id="setsssec" data-tab="general" hidden><div class="sl">StarStrings (game text)</div><div id="setss"></div></section>
   <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
   <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
@@ -1422,6 +1423,43 @@ setInterval(async () => {                               // while either dialog i
   await thrAsk("preview"); const st = thrStat();
   if ($("thrdlg").open) thrLive.guide.forEach(f => f(st)); else thrLive.set.forEach(f => f(st));
 }, 500);
+// ---- StarStrings (rule 13): the community localisation file, updated only when asked (or at start if ticked)
+let ssState = null;
+async function ssCall(body) {
+  try { const r = await fetch("/api/starstrings", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+    if (r.ok) ssState = await r.json(); } catch (e) {}
+  return ssState;
+}
+function paintStarStrings() {
+  const box = $("setss"), s = ssState; if (!s) return;
+  const run = s.state === "running", blocked = s.game_running;
+  const btn = box.querySelector("[data-ss=go]"), msg = box.querySelector("[data-ss=msg]"), chan = box.querySelector("[data-ss=chan]");
+  btn.disabled = run || blocked; btn.textContent = run ? "Updating..." : "Update StarStrings";
+  const lines = [];
+  for (const n of Object.keys(s.installed || {})) {
+    const c = (s.channels || {})[n], v = (s.installed || {})[n];
+    lines.push(n + ": " + (c ? c.message : v ? "last updated " + v.slice(0, 10) : "not updated yet"));
+  }
+  chan.textContent = lines.join("   |   ");
+  msg.className = s.state === "error" || s.state === "refused" ? "note err" : "hudhint";
+  msg.textContent = blocked ? "Star Citizen is running: close it to update." : s.state === "refused" || s.state === "error" || s.state === "done" ? s.message : "";
+}
+function buildStarStrings() {
+  const box = $("setss"); box.textContent = ""; ssState = null;
+  const r = el("div", "row"), go = el("button", "hbtn", "Update StarStrings"); go.dataset.ss = "go"; r.append(go); box.append(r);
+  const chan = el("div", "hudhint", ""); chan.dataset.ss = "chan"; const msg = el("div", "hudhint", ""); msg.dataset.ss = "msg"; box.append(chan, msg);
+  for (const [key, label] of [["auto", "Check when mobiCockpit starts"], ["language", "Add g_language = english to user.cfg if missing"]]) {
+    const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.ss = key;
+    c.onchange = () => ssCall({ [key]: c.checked }); l.append(c, label); row.append(l); box.append(row);
+  }
+  box.append(el("div", "hudhint help", "Downloads the community StarStrings text file from GitHub (HTTPS, the StarStrings project only) and puts it in your LIVE and PTU game folders, after checking it. It only ever writes Data\\Localization .ini files (your old one is backed up next to it once) and, if ticked, one language line in user.cfg. Only when you press the button, or at start if ticked, and never while Star Citizen runs."));
+  go.onclick = async () => { await ssCall({ action: "update" }); paintStarStrings(); };
+  ssCall().then(() => { for (const k of ["auto", "language"]) { const c = box.querySelector("[data-ss=" + k + "]"); if (c && ssState) c.checked = !!ssState[k]; } paintStarStrings(); });
+}
+setInterval(async () => {
+  if (!$("setdlg").open || $("setsssec").hidden || $("setsssec").classList.contains("tabhide")) return;
+  await ssCall(); paintStarStrings();
+}, 1500);
 function showTabMenu(e, id) {
   if (!appInfo.popout && !appInfo.hud) return;                    // not the native app: leave the browser's own menu
   e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
@@ -1452,6 +1490,7 @@ $("setbtn").onclick = async () => {
   $("setsound").textContent = soundOn ? "On" : "Off";
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  $("setsssec").hidden = !(appInfo.starstrings && appInfo.local); if (!$("setsssec").hidden) buildStarStrings();
   $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
   for (const [id, label] of TABS.filter(t => t[0] !== "debug")) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
