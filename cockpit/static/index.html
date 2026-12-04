@@ -231,6 +231,12 @@
   .thrbar i { position:absolute; top:0; bottom:0; background:var(--cyan); opacity:.55; } .thrbar b { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--cyan); }
   .thrbar u { position:absolute; top:0; bottom:0; width:1px; left:50%; background:var(--dim); }
   .thrstep { font-size:12px; color:var(--text); line-height:1.5; } .thrstep h4 { margin:0 0 6px; color:var(--cyan); font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  .help { display:none; } #setdlg.showhelp .help { display:block; }
+  #setdlg { width:min(560px,92vw); max-height:88vh; overflow-y:auto; }
+  .stabs { display:flex; gap:6px; margin:0 0 6px; flex-wrap:wrap; align-items:center; } .stabs .sp { flex:1; }
+  #setdlg section.tabhide { display:none; } .stabs .hbtn[hidden] { display:none; }
+  #setdlg details { border-top:1px solid var(--edge); padding:2px 0; } #setdlg details > summary { cursor:pointer; padding:7px 0; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  #setdlg details[open] > summary { color:var(--cyan); } #setdlg details .grp { padding:0 0 8px 2px; }
   .hudhint { font-size:11px; color:var(--dim); margin:2px 0 8px; line-height:1.4; }
   /* pop-out bar: sits directly under the native title bar, same colour, so the two read as one header.
      It is quiet (low contrast) until the pointer is over it. */
@@ -452,25 +458,26 @@
 </header>
 <div id="ctxmenu" hidden></div>
 <dialog id="setdlg"><h3>Settings</h3>
-  <section><div class="sl">Game folder</div>
-    <label for="setdir" class="note">The LIVE folder, the one that contains Bin64</label>
+  <div class="stabs"><button class="hbtn" data-stab="general">General</button><button class="hbtn" id="stabhud" data-stab="hud" hidden>HUD</button><button class="hbtn" id="stabthr" data-stab="throttle" hidden>Throttle</button><span class="sp"></span><button class="hbtn" id="sethelp" title="Show or hide the explanations">? Help</button></div>
+  <section data-tab="general"><div class="sl">Game folder</div>
+    <label for="setdir" class="note help">The LIVE folder, the one that contains Bin64</label>
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></section>
-  <section id="sethudsec" hidden><div class="sl">HUD</div>
-    <div class="hudhint">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
+  <section id="sethudsec" data-tab="hud" hidden><div class="sl">HUD</div>
+    <div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
-  <section id="setthrsec" hidden><div class="sl">Throttle bar</div>
-    <div class="hudhint">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
+  <section id="setthrsec" data-tab="throttle" hidden><div class="sl">Throttle bar</div>
+    <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
-  <section id="setwinsec" hidden><div class="sl">This window</div>
+  <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
     <div class="row"><button id="setpin" class="hbtn">Always on top</button></div></section>
-  <section id="setpopsec" hidden><div class="sl">Pop out</div>
-    <div class="note">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
+  <section id="setpopsec" data-tab="general" hidden><div class="sl">Pop out</div>
+    <div class="note help">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
     <div class="row" id="setpops"></div></section>
-  <section><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
-  <section><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
+  <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
+  <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <button id="setclose" class="hbtn">Close</button></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
@@ -1128,7 +1135,7 @@ function hotkeyName(code) {
 }
 function hudHotkeyRow(box) {
   const h = hudState, r = el("div", "row"), cur = el("code", "", h.hotkey || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear");
-  const msg = el("div", "hudhint", "Toggles the drawer from anywhere while the HUD shows. Compatibility (recommended) only watches the keys, takes nothing from the game and works over a game run as administrator: a plain F-key such as F10 is fine, but the game also receives it. Standard hands the combination to mobiCockpit so the game never sees it, needs Ctrl, Alt or Shift, and may not work over a game run as administrator.");
+  const msg = el("div", "hudhint help", "Toggles the drawer from anywhere while the HUD shows. Compatibility (recommended) only watches the keys, takes nothing from the game and works over a game run as administrator: a plain F-key such as F10 is fine, but the game also receives it. Standard hands the combination to mobiCockpit so the game never sees it, needs Ctrl, Alt or Shift, and may not work over a game run as administrator.");
   r.append(el("span", "note", "Drawer hotkey"), cur, rec, clr); box.append(r, msg);
   if (h.hotkey_error) { msg.className = "note err"; msg.textContent = "Not active: " + h.hotkey_error + ". Record another combination."; }
   else if (h.hotkey && h.enabled && !h.hotkey_active && h.visible) msg.textContent += " (It becomes active when the HUD is showing.)";
@@ -1137,7 +1144,7 @@ function hudHotkeyRow(box) {
   const pressText = j => { const n = j.hotkey_presses || 0, f = j.hotkey_last && j.hotkey_last.front;
     return n ? "Pressed " + n + " time" + (n > 1 ? "s" : "") + " since the app started; last while \"" + (f || "?") + "\" is in front." : "Not pressed yet. Press it on the desktop and in the game, then look here."; };
   st.textContent = pressText(h); box.append(st);
-  const help = el("div", "hudhint", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ":"));
+  const help = el("div", "hudhint help", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ":"));
   box.append(help);
   if (h.admin === false) {
     const rb = el("button", "hbtn", "Restart as administrator"), rn = el("span", "note", ""); const rr = el("div", "row"); rr.append(rb, rn); box.append(rr);
@@ -1170,6 +1177,21 @@ function hudHotkeyRow(box) {
     window.addEventListener("keydown", on, true);
   };
 }
+const grpOpen = new Set();                               // which groups the person opened: kept across rebuilds
+function group(box, title) {
+  const d = el("details"), b = el("div", "grp"); d.append(el("summary", "", title), b); d.open = grpOpen.has(title);
+  d.addEventListener("toggle", () => { d.open ? grpOpen.add(title) : grpOpen.delete(title); }); box.append(d); return b;
+}
+let setTabNow = localStorage.getItem("settab") || "general";
+function setSetTab(name) {
+  const ok = { general: true, hud: !$("stabhud").hidden, throttle: !$("stabthr").hidden };
+  if (!ok[name]) name = "general"; setTabNow = name; try { localStorage.setItem("settab", name); } catch (e) {}
+  for (const b of document.querySelectorAll("#setdlg .stabs [data-stab]")) b.classList.toggle("on", b.dataset.stab === name);
+  for (const sec of document.querySelectorAll("#setdlg section[data-tab]")) sec.classList.toggle("tabhide", sec.dataset.tab !== name);
+}
+for (const b of document.querySelectorAll("#setdlg .stabs [data-stab]")) b.onclick = () => setSetTab(b.dataset.stab);
+$("sethelp").onclick = () => { const on = $("setdlg").classList.toggle("showhelp"); $("sethelp").classList.toggle("on", on); try { localStorage.setItem("sethelp", on ? "1" : ""); } catch (e) {} };
+if (localStorage.getItem("sethelp")) { $("setdlg").classList.add("showhelp"); $("sethelp").classList.add("on"); }
 function buildHudSettings() {
   const box = $("sethud"); box.textContent = ""; if (!hudState) return;
   const h = hudState, top = el("div", "row");
@@ -1178,22 +1200,22 @@ function buildHudSettings() {
   ed.onclick = () => { hudPost({ edit: !h.edit, enabled: true }); setTimeout(buildHudSettings, 250); };
   top.append(on, ed); box.append(top);
   hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
-  box.append(el("div", "sl", "Fade each part"));
-  for (const [k, t] of Object.entries(h.titles || {})) hudSlider(box, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
-  hudSlider(box, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
-  box.append(el("div", "hudhint", "Backdrop, Outline, Labels and Values fade separately; Values stay readable. Fade when calm dims everything while nothing is wrong and the pointer is away. Alerts always show at full strength."));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
   hudCheck(box, "Collapsed: one line of icons and values (click the HUD to switch)", "collapsed");
-  box.append(el("div", "sl", "Contracts drawer"));
-  hudCheck(box, "Show the drawer", "drawer");
-  hudHotkeyRow(box);
-  hudSelect(box, "Screen edge", [["right", "Right"], ["left", "Left"]], () => h.drawer_edge, v => hudPost({ drawer_edge: v }));
-  hudSlider(box, "Down the edge", () => h.drawer_y, v => hudPost({ drawer_y: v }), 0, 90, 5);
-  hudSelect(box, "Closes after", [["0", "Never"], ["5", "5 s"], ["8", "8 s"], ["15", "15 s"], ["30", "30 s"]], () => h.close_after, v => hudPost({ close_after: +v }));
-  box.append(el("div", "sl", "Behaviour"));
-  hudCheck(box, "Click-through: the mouse goes to the game", "locked");
-  hudCheck(box, "Hide unless Star Citizen is the front window", "game_only");
-  if ((h.monitors || 1) > 1) hudSelect(box, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, smonitor: +v, x: null, y: null, sx: null, sy: null }));
+  let g = group(box, "Fade");
+  for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
+  hudSlider(g, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
+  g.append(el("div", "hudhint help", "Backdrop, Outline, Labels and Values fade separately; Values stay readable. Fade when calm dims everything while nothing is wrong and the pointer is away. Alerts always show at full strength."));
+  g = group(box, "Contracts drawer");
+  hudCheck(g, "Show the drawer", "drawer");
+  hudHotkeyRow(g);
+  hudSelect(g, "Screen edge", [["right", "Right"], ["left", "Left"]], () => h.drawer_edge, v => hudPost({ drawer_edge: v }));
+  hudSlider(g, "Down the edge", () => h.drawer_y, v => hudPost({ drawer_y: v }), 0, 90, 5);
+  hudSelect(g, "Closes after", [["0", "Never"], ["5", "5 s"], ["8", "8 s"], ["15", "15 s"], ["30", "30 s"]], () => h.close_after, v => hudPost({ close_after: +v }));
+  g = group(box, "Behaviour");
+  hudCheck(g, "Click-through: the mouse goes to the game", "locked");
+  hudCheck(g, "Hide unless Star Citizen is the front window", "game_only");
+  if ((h.monitors || 1) > 1) hudSelect(g, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, smonitor: +v, x: null, y: null, sx: null, sy: null }));
   if (h.error) box.append(el("div", "note err", "HUD problem: " + h.error));
 }
 // ---- throttle bar: settings section and the setup guide (the bar itself is drawn by the app; the app reads the controller)
@@ -1285,7 +1307,7 @@ function thrDetents(box, live) {
     clr.onclick = () => { const d = (thrCfg().detents || [null, null]).slice(); d[i] = null; thrPost({ detents: d }); paint(); };
     paint(); r.append(txt, set, clr); box.append(r);
   }
-  box.append(el("div", "hudhint", "Move the throttle to the position you want marked (an afterburner gate, say), then press the button. The mark shows on the bar."));
+  box.append(el("div", "hudhint help", "Move the throttle to the position you want marked (an afterburner gate, say), then press the button. The mark shows on the bar."));
 }
 function thrSounds(box) {
   const test = (kind, label) => { const b = el("button", "hbtn", label); b.onclick = () => fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_test: kind }) }).catch(() => {}); return b; };
@@ -1299,7 +1321,7 @@ function thrSounds(box) {
   }
   thrCheck(box, "Low tone when the controller is lost", "chirp_lost");
   const r = el("div", "row"); r.append(test("home", "Hear the tick"), test("detent", "Hear the detent"), test("lost", "Hear the low tone")); box.append(r);
-  box.append(el("div", "hudhint", "Short sounds through your normal audio output, so you can find the centre without looking. They only play while the throttle bar is on."));
+  box.append(el("div", "hudhint help", "Short sounds through your normal audio output, so you can find the centre without looking. They only play while the throttle bar is on."));
 }
 function thrHotkeyRow(box, label, key, live) {
   const r = el("div", "row"), cur = el("code", "", thrCfg()[key] || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear"), msg = el("div", "hudhint", "");
@@ -1344,9 +1366,9 @@ function thrSpots(box, live) {
     go.onclick = () => fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_goto: n }) }).catch(() => {});
     rr.append(sv, go); box.append(rr);
   }
-  box.append(el("div", "hudhint", "Two saved places for the bar, for example one for flying and one for navigating. Press Move the bar, drag it, then save it."));
+  box.append(el("div", "hudhint help", "Two saved places for the bar, for example one for flying and one for navigating. Press Move the bar, drag it, then save it."));
   thrHotkeyRow(box, "Hide or show the bar", "hotkey_toggle", live); thrHotkeyRow(box, "Swap spot 1 and 2", "hotkey_spot", live);
-  box.append(el("div", "hudhint", "Hotkeys use the same method as the drawer hotkey (Compatibility is recommended: it only watches the keys and the game still gets them, so pick keys the game does not use)."));
+  box.append(el("div", "hudhint help", "Hotkeys use the same method as the drawer hotkey (Compatibility is recommended: it only watches the keys and the game still gets them, so pick keys the game does not use)."));
   thrCheck(box, "Click-through: the mouse goes to the game", "click_through");
 }
 function buildThrottleSettings() {
@@ -1355,10 +1377,10 @@ function buildThrottleSettings() {
   on.onclick = () => { thrPin(); thrPost({ enabled: !thrCfg().enabled, bar_visible: true }); setTimeout(buildThrottleSettings, 250); };
   const gd = el("button", "hbtn", "Setup guide..."); gd.onclick = openThrGuide; top.append(on, gd); box.append(top);
   thrDeviceAxis(box, thrLive.set); thrLiveBar(box, thrLive.set); thrTuning(box, thrLive.set);
-  box.append(el("div", "sl", "Look")); thrLook(box);
-  box.append(el("div", "sl", "Detents")); thrDetents(box, thrLive.set);
-  box.append(el("div", "sl", "Sounds")); thrSounds(box);
-  box.append(el("div", "sl", "Place and hotkeys")); thrSpots(box, thrLive.set);
+  thrLook(group(box, "Look"));
+  thrDetents(group(box, "Detents"), thrLive.set);
+  thrSounds(group(box, "Sounds"));
+  thrSpots(group(box, "Place and hotkeys"), thrLive.set);
   thrLive.set.forEach(f => f(thrStat()));
 }
 // the guide: the same controls, one idea per page; every change is saved as it is made, Close keeps what was done
@@ -1409,7 +1431,7 @@ function showTabMenu(e, id) {
   if (appInfo.hud) {
     if (m.children.length) m.append(el("hr"));
     add(hudState && hudState.enabled ? "Stop HUD" : "Start HUD (overlay for the game)", () => hudPost({ enabled: !(hudState && hudState.enabled) }));
-    add("HUD settings...", () => $("setbtn").click());
+    add("HUD settings...", () => { setTabNow = "hud"; $("setbtn").click(); });
   }
   m.hidden = false; const r = m.getBoundingClientRect();
   m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + "px";
@@ -1430,7 +1452,7 @@ $("setbtn").onclick = async () => {
   $("setsound").textContent = soundOn ? "On" : "Off";
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
-  $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
+  $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
   for (const [id, label] of TABS.filter(t => t[0] !== "debug")) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
   const lan = $("setlan"); lan.textContent = "";
