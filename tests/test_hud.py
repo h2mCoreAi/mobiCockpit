@@ -405,6 +405,34 @@ def test_placement():
     assert hudwin.drawer_position(hud.merge_config(CFG, {"drawer_y": 0.9}), mon, (30, 700))[1] <= 1440 - 700
 
 
+def test_hud_snaps_to_the_bottom_middle_whatever_its_size():
+    from cockpit import hudwin
+    assert hud.clean_config({})["snap_bottom"] is True and hud.clean_config({"snap_bottom": False})["snap_bottom"] is False
+    assert hud.clean_config({"snap_bottom": 0})["snap_bottom"] is True                      # only an explicit false switches it off
+    work = (0, 0, 2560, 1400)                                                               # 40 px taskbar at the bottom of a 2560x1440 screen
+    for size in ((822, 46), (438, 34), (700, 260), (1200, 400)):                            # collapsed flight, collapsed foot, full panels
+        x, y = hudwin.bottom_middle(work, size, 1.0)
+        assert x == (2560 - size[0]) // 2 and y + size[1] == 1400 - 6, size                 # centred, just above the taskbar
+        assert x >= 0 and y >= 0 and x + size[0] <= 2560 and y + size[1] <= 1400            # fully visible
+    assert hudwin.bottom_middle(work, (3000, 2000), 1.0) == (0, 0)                          # bigger than the screen: pinned to the corner, never off it
+    second = (2560, 0, 4480, 1040)
+    x, y = hudwin.bottom_middle(second, (800, 100), 2.0)
+    assert x == 2560 + (1920 - 800) // 2 and y == 1040 - 100 - 12                           # another monitor, scaled margin
+    if sys.platform == "win32":
+        mons, works = hudwin.monitors(), hudwin.monitors(work=True)
+        assert len(mons) == len(works) and all(w[2] - w[0] <= m[2] - m[0] and w[3] - w[1] <= m[3] - m[1] for m, w in zip(mons, works))
+        o = hudwin.Overlay().create()
+        try:
+            from PIL import Image
+            img = Image.new("RGBA", (500, 120), (0, 0, 0, 200))
+            o.present(img, *hudwin.bottom_middle(works[0], img.size, 1.0))
+            l, t, r, b = o.rect()
+            wl, wt, wr, wb = works[0]
+            assert abs((l + r) // 2 - (wl + wr) // 2) <= 1 and b <= wb and wb - b < 20      # the real window sits at the bottom middle of the work area
+        finally:
+            o.destroy()
+
+
 def test_hotkey_parsing_and_config():
     ok = {"Ctrl+Alt+C": (3, 0x43, "Ctrl+Alt+C"), "ctrl+shift+f5": (6, 0x74, "Ctrl+Shift+F5"), "F13": (0, 0x7C, "F13"),
           "alt+Num5": (1, 0x65, "Alt+Num5"), "shift+space": (4, 0x20, "Shift+Space"), "Shift+Ctrl+Left": (6, 0x25, "Ctrl+Shift+Left"),

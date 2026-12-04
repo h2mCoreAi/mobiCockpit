@@ -270,8 +270,9 @@ class Overlay:
             self._screen = None
 
 
-def monitors():
-    """[(left, top, right, bottom)] of every monitor, primary first, in physical pixels (call from a DPI-aware thread)."""
+def monitors(work=False):
+    """[(left, top, right, bottom)] of every monitor, primary first, in physical pixels (call from a DPI-aware thread). With work=True each
+    rectangle is the monitor's work area: the screen without the taskbar, in the same order."""
     a = _load()
     c, w = a["ctypes"], a["w"]
     out = []
@@ -280,13 +281,13 @@ def monitors():
         mi = a["MONITORINFO"]()
         mi.size = c.sizeof(mi)
         if a["u"].GetMonitorInfoW(hmon, c.byref(mi)):
-            m = mi.monitor
-            out.append((bool(mi.flags & 1), (m.left, m.top, m.right, m.bottom)))
+            m, wk = mi.monitor, mi.work
+            out.append((bool(mi.flags & 1), (m.left, m.top, m.right, m.bottom), (wk.left, wk.top, wk.right, wk.bottom)))
         return 1
     fn = a["MONITORENUMPROC"](cb)
     a["u"].EnumDisplayMonitors(None, None, fn, 0)
     out.sort(key=lambda t: (not t[0], t[1][0], t[1][1]))
-    return [r for _, r in out] or [(0, 0, 1920, 1080)]
+    return [t[2 if work else 1] for t in out] or [(0, 0, 1920, 1080)]
 
 
 def foreground_title():
@@ -316,6 +317,16 @@ def placement(cfg, mon, size, k):
     else:
         x, y = ml + cfg["x"], mt + cfg["y"]
     return max(ml - w + 40, min(x, mr - 40)), max(mt - 10, min(y, mb - 40))
+
+
+def bottom_middle(work, size, k):
+    """Where the HUD goes when it snaps: centred on the monitor's work area, resting just above the bottom edge (above the taskbar), and
+    never off the area, whatever the size (full or collapsed, flight or on foot)."""
+    wl, wt, wr, wb = work
+    w, h = size
+    x = wl + (wr - wl - w) // 2
+    y = wb - h - int(6 * k)
+    return max(wl, min(x, wr - w)), max(wt, y)
 
 
 def drawer_position(cfg, mon, size):
@@ -654,6 +665,7 @@ class Hud:
             return
         pos = hud.position_of(cfg)                          # the collapsed strip and the full panel each have their own spot
         mon = mons[min(pos["monitor"], len(mons) - 1)]
+        snapped = cfg["snap_bottom"]
         snap = self.get_snapshot()
         pt = cursor()
         al = hud.alerts(snap)
@@ -661,10 +673,13 @@ class Hud:
 
         # main panel
         img = hud.render_main(snap, cfg, k, now, self.fade, self.get_labels())
-        self.main.drag = cfg["edit"]
-        self.main.click_through(cfg["locked"] and not cfg["edit"])
+        self.main.drag = cfg["edit"] and not snapped        # snapped to the bottom middle: there is nothing to drag
+        self.main.click_through(cfg["locked"] and not (cfg["edit"] and not snapped))
         over_main = inside(pt, self.main.rect()) if self.main.shown else False
-        if cfg["edit"] and self.main.shown:
+        if snapped:
+            wk = monitors(work=True)
+            self.main.present(img, *bottom_middle(wk[min(pos["monitor"], len(wk) - 1)], img.size, k))
+        elif cfg["edit"] and self.main.shown:
             self.main.present(img)                          # the system is moving it: do not fight the position
         else:
             x, y = placement(pos, mon, img.size, k)

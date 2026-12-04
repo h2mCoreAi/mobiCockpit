@@ -39,6 +39,7 @@ DEFAULTS = {
     "x": None, "y": None,                             # main panel offset from its monitor's top-left (None = top centre)
     "smonitor": 0, "sx": None, "sy": None,            # the same for the collapsed one-line HUD: it has a position of its own
     "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
+    "snap_bottom": True,                               # the HUD (full or collapsed, flight or foot) always sits at the bottom middle of its monitor, whatever its size
     "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (click the HUD to toggle)
     "drawer": True,
     "drawer_edge": "right",
@@ -123,7 +124,7 @@ def clean_config(raw):
     raw = raw if isinstance(raw, dict) else {}
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
-           "collapsed": bool(raw.get("collapsed", d["collapsed"])),
+           "collapsed": bool(raw.get("collapsed", d["collapsed"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
