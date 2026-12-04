@@ -314,6 +314,10 @@ New rule 12 allows reading the player's own controllers, read-only. Off by defau
 
 Phase 1 result (same day): live check on the owner's VKB Gladiator EVO L: winmm and SDL read the same values on all six axes while moving; winmm R, U, V are SDL 5, 4, 3. So the throttle axis is saved by winmm name, not index.
 
+## 2026-12-03: Throttle settings page: no import from mobiThrottle, controls shared by Settings and the guide
+
+mobiThrottle's saved `axis_index` is an SDL number and winmm numbers the axes differently (VKB: SDL 3, 4, 5 are winmm V, U, R), and reading another app's config is one more file access to justify. Detect takes three seconds, so there is no import. The page asks the app to keep reading (`throttle_ask: preview`, every 0.5 s while a dialog is open) rather than the app reading whenever the feature is off: a closed page costs nothing. Turning the feature on saves the controller being read, so a stick plugged in later cannot take over.
+
 ## 2026-12-03: The other dashboard is not named in tracked files
 The repo is public and that dashboard's beta is for invited testers. Its name, folder location and file names were removed from
 `AGENTS.md`, this file and `NEXT_VERSION_OUTLINE.md` (older entries above were edited for that reason only; their meaning is unchanged).

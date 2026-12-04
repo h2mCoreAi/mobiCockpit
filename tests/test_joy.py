@@ -230,6 +230,37 @@ def test_engine_detents_and_detect():
     assert e.detected == ("1:2#0", "Z") and e.detector is None
 
 
+def test_settings_page_asks_scan_preview_detect_and_off_reads_nothing_otherwise():
+    layer, info = _fake({"X": 0, "Y": 0, "Z": 100})
+    reads = []
+    orig = layer.read
+    layer.read = lambda did, d: (reads.append(did), orig(did, d))[1]
+    e = joy.Engine(layer, {"enabled": False, "device": "1:2#0", "axis": "Z"})
+    assert not e.active(0.0)
+    e.tick(0.0)
+    assert reads == [] and e.devices == []                                          # off and not asked: nothing is read, nothing listed
+    e.ask("scan", 1.0)
+    assert e.active(1.0)
+    e.tick(1.0)
+    assert [d["key"] for d in e.devices] == ["1:2#0"] and reads == [] and not e.want_scan   # a scan lists; it does not read
+    e.ask("preview", 2.0)
+    e.tick(2.0)
+    d = e.detail()
+    assert reads and e.connected and d["axes"]["Z"] == 1.0 and d["devices"][0]["axes"] == ["X", "Y", "Z"] and d["device_key"] == "1:2#0"
+    assert e.active(2.0 + joy.PREVIEW_SECONDS - 0.1) and not e.active(2.0 + joy.PREVIEW_SECONDS + 0.1)
+    n = len(reads)
+    e.tick(2.0 + joy.PREVIEW_SECONDS + 1)                                           # the page went away: reading stops by itself
+    assert len(reads) == n and not e.connected and e.detail()["axes"] == {}
+    e.ask("bogus", 3.0)
+    assert not e.active(3.0 + joy.PREVIEW_SECONDS + 1)
+    e.ask("detect", 10.0)
+    for i in range(int(joy.DETECT_SECONDS * 30) + 3):
+        layer.devices[3]["raw"]["Z"] = min(100, i * 2)
+        e.tick(10.0 + i / 30.0)
+    out = e.detail()["detected"]
+    assert out["axis"] == "Z" and out["device"] == "1:2#0" and out["device_name"] == "Fake Stick"
+
+
 def test_service_publishes_changes_at_a_limited_rate_and_stops():
     import threading
     import time

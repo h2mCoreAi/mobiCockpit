@@ -545,6 +545,21 @@ def _req(url, body=None, headers=None):
         return e.code, e.read()
 
 
+def test_throttle_settings_page_is_wired_to_the_hooks():
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    html = (root / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    app = (root / "cockpit" / "app.py").read_text(encoding="utf-8")
+    for needle in ('id="setthrsec"', 'id="setthr"', 'id="thrdlg"', "buildThrottleSettings", "openThrGuide"):
+        assert needle in html, needle
+    for kind in ("preview", "scan", "detect"):                                 # every request the page makes is one the app accepts
+        assert 'thrAsk("%s")' % kind in html and '"%s"' % kind in app
+    assert html.count("function thrSlider") == 1 and "throttle_ask" in html and "throttle_ask" in app
+    cfg = hud.merge_config(hud.clean_config({}), {"throttle": {"enabled": True}})                # a partial post keeps the other settings
+    cfg = hud.merge_config(cfg, {"throttle": {"axis": "V"}})
+    assert cfg["throttle"]["enabled"] is True and cfg["throttle"]["axis"] == "V"
+
+
 def test_hud_endpoint():
     cur = {"v": hud.clean_config({})}
 

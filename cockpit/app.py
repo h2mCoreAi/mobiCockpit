@@ -429,14 +429,16 @@ def main():
                 return {"restart_admin": restart_elevated(), **dict(st["hud"]), **hud_ctl.info}
             if isinstance(want.get("throttle_save"), int) and not isinstance(want.get("throttle_save"), bool):   # remember where the bar is now
                 hud_ctl.save_throttle_spot(want["throttle_save"])
+            if want.get("throttle_ask") in ("preview", "scan", "detect"):      # the settings page: keep reading, refresh the list, find the axis
+                throttle_svc.engine.ask(want["throttle_ask"])
             if "throttle_goto" in want:                       # jump to saved spot 1 or 2 (null = the other one)
                 g = want["throttle_goto"]
                 hud_ctl.toggle_throttle_spot(g if g in (1, 2) else None)
             if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
-            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto")})
+            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask")})
         out = dict(st["hud"])
-        out.update(hud_ctl.info, throttle_status=throttle_svc.engine.snapshot(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
+        out.update(hud_ctl.info, throttle_status=throttle_svc.engine.detail(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
         return out
 
