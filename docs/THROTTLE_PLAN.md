@@ -97,7 +97,7 @@ Gate: owner hears them with Star Citizen in the foreground; no thread left runni
 Toggle bar and swap position through the existing hotkey code. No `WH_KEYBOARD_LL` hook, ever. Gate: the existing hotkey tests extended;
 owner presses them over the game.
 
-**Phase 7. Rules, docs, build.**
+**Phase 7. Rules, docs, build. STATUS 2026-12-03: done except the owner's acceptance on the live game; built exe passed the clean-folder selftest.**
 Amend the rules (below), `AGENTS.md` table and layout, `DECISIONS.md`, `PROGRESS.md`, `CHANGELOG.md`, a credit line for mobiThrottle in
 `THIRD_PARTY_NOTICES.md` (same owner, MIT). Rebuild; check the size (no Qt, no pygame: expected within a few MB of 51 MB); relaunch.
 Gate: all tests, the docs test, the size and a clean-folder start; owner acceptance on the live game. Commit only on the owner's word.
