@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, hud, hudwin, joy, runner, winfx  # noqa: E402
+from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, runner, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -398,7 +398,7 @@ def main():
         st["hud"] = hud.merge_config(st["hud"], patch)
         remember()
 
-    throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle)     # idle while the feature is off (the default)
+    throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
     throttle_svc.start()
     hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine)
 
@@ -431,12 +431,14 @@ def main():
                 hud_ctl.save_throttle_spot(want["throttle_save"])
             if want.get("throttle_ask") in ("preview", "scan", "detect"):      # the settings page: keep reading, refresh the list, find the axis
                 throttle_svc.engine.ask(want["throttle_ask"])
+            if want.get("throttle_test") in ("home", "detent", "lost"):     # the page's Test buttons: play it once, as it would sound
+                chirp.play(want["throttle_test"], st["hud"]["throttle"]["chirp_count"] if want["throttle_test"] == "home" else 1)
             if "throttle_goto" in want:                       # jump to saved spot 1 or 2 (null = the other one)
                 g = want["throttle_goto"]
                 hud_ctl.toggle_throttle_spot(g if g in (1, 2) else None)
             if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
-            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask")})
+            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test")})
         out = dict(st["hud"])
         out.update(hud_ctl.info, throttle_status=throttle_svc.engine.detail(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)

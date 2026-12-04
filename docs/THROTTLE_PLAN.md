@@ -81,14 +81,14 @@ disconnected look) on a third overlay; click-through, drag in Edit mode, size, p
 to swap, like the two HUD positions. A THR cell in the collapsed flight strip and a row in the full flight panel.
 Gate: render tests for every state; preview images the owner approves BEFORE wiring them in; window test on port 8751 with a fake axis.
 
-**Phase 4. Settings and setup guide in the page. STATUS 2026-12-03: built and browser-checked on 8751 with the real VKB (7-step guide; chirp and hotkey steps arrive with Phases 5 and 6); owner's try-out with a moving throttle remains.**
+**Phase 4. Settings and setup guide in the page. STATUS 2026-12-03: built and browser-checked on 8751 with the real VKB (8-step guide; chirp and hotkey steps arrive with Phases 5 and 6); owner's try-out with a moving throttle remains.**
 Device pulldown, axis pulldown with a live preview bar and the AxisStats readout, Detect, Reverse, deadzone, orientation, colours,
 detents, chirp options. The 11-step guide as a dialog stepper; it opens on first use only when a stick is present and the owner turned the
 feature on. Settings saved with the other HUD settings (`clean_config` clamps everything).
 Gate: browser-pane run on 8751 with a fake device list (several devices, one with 8 axes, none); every control posts and survives a restart;
 tests for the clamping; no setting is read from the network or from outside the settings file.
 
-**Phase 5. Sound.**
+**Phase 5. Sound. STATUS 2026-12-03: built; the owner's ears over the game remain the gate.**
 Home chirp, detent chirp, disconnect tone: 22 kHz mono WAV made in memory (the same sine and fade as mobiThrottle), played through
 `PlaySoundW` (shared audio path, works while a game has the window). Cooldown and count as in mobiThrottle.
 Gate: owner hears them with Star Citizen in the foreground; no thread left running; silent when the sound setting is off.

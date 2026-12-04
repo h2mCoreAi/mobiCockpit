@@ -1287,6 +1287,20 @@ function thrDetents(box, live) {
   }
   box.append(el("div", "hudhint", "Move the throttle to the position you want marked (an afterburner gate, say), then press the button. The mark shows on the bar."));
 }
+function thrSounds(box) {
+  const test = (kind, label) => { const b = el("button", "hbtn", label); b.onclick = () => fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_test: kind }) }).catch(() => {}); return b; };
+  thrCheck(box, "Tick when the throttle comes home (zero)", "chirp_home");
+  thrSlider(box, "Ticks", () => thrCfg().chirp_count, v => thrPost({ chirp_count: v }), 1, 10, 1, v => v + "x");
+  thrSlider(box, "Not again for", () => thrCfg().chirp_cooldown, v => thrPost({ chirp_cooldown: v }), 0.5, 30, 0.5, v => v + " s");
+  for (let i = 0; i < 2; i++) {
+    const r = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = !!(thrCfg().chirp_detent || [])[i];
+    c.onchange = () => { const d = (thrCfg().chirp_detent || [false, false]).slice(); d[i] = c.checked; thrPost({ chirp_detent: d }); };
+    l.append(c, "Tick at detent " + (i + 1)); r.append(l); box.append(r);
+  }
+  thrCheck(box, "Low tone when the controller is lost", "chirp_lost");
+  const r = el("div", "row"); r.append(test("home", "Hear the tick"), test("detent", "Hear the detent"), test("lost", "Hear the low tone")); box.append(r);
+  box.append(el("div", "hudhint", "Short sounds through your normal audio output, so you can find the centre without looking. They only play while the throttle bar is on."));
+}
 function thrSpots(box) {
   const h = hudState, r = el("div", "row"), ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move the bar");
   ed.onclick = () => { hudPost({ edit: !h.edit }); setTimeout(thrRefresh, 250); }; r.append(ed); box.append(r);
@@ -1308,6 +1322,7 @@ function buildThrottleSettings() {
   thrDeviceAxis(box, thrLive.set); thrLiveBar(box, thrLive.set); thrTuning(box, thrLive.set);
   box.append(el("div", "sl", "Look")); thrLook(box);
   box.append(el("div", "sl", "Detents")); thrDetents(box, thrLive.set);
+  box.append(el("div", "sl", "Sounds")); thrSounds(box);
   box.append(el("div", "sl", "Place")); thrSpots(box);
   thrLive.set.forEach(f => f(thrStat()));
 }
@@ -1323,6 +1338,8 @@ const THR_STEPS = [
     b: (box) => thrLook(box) },
   { t: "Detents (optional)", x: "Mark up to two throttle positions on the bar.",
     b: (box, live) => { thrLiveBar(box, live); thrDetents(box, live); } },
+  { t: "Sounds (optional)", x: "A short tick when the throttle comes home to zero, so you can find it without looking; optional ticks at your detents; and a low tone if the controller is lost.",
+    b: (box) => thrSounds(box) },
   { t: "Place the bar", x: "Press Move the bar, drag it where you want it (the bar stays click-through during play), then Done moving. Save up to two places and jump between them.",
     b: (box) => thrSpots(box) },
   { t: "All set", x: "The throttle bar is on. Change anything later in Settings, under Throttle bar.", b: () => {} },
