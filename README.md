@@ -52,8 +52,11 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **See-through windows:** every pop-out has an opacity slider and a Pin button (always on top) under its title
   bar; the main window has the same in Settings. The tray's Pop out menu can make pop-outs click-through so the
   mouse goes to the game behind them. The title bar is dark and matches the header.
-- **Settings** (header button): game folder, this window's opacity and Pin, the HUD, pop-outs, sound, the tablet
-  address and the version.
+- **Settings** (header button): three short tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
+  address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
+- **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
+  (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
+  then place the bar (two saved spots, hotkeys to hide it or swap spots, short sounds for home, detents and a lost controller).
 
 ## HUD (opt-in)
 
@@ -93,7 +96,7 @@ off until you do.
 
 ## Download
 
-Windows 10/11. Get `mobiCockpit-0.1.1-win64.zip` from the
+Windows 10/11. Get `mobiCockpit-0.2.0-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned, so SmartScreen shows "unknown
 publisher": choose More info, then Run anyway. No Python needed and no game data is included.
