@@ -42,7 +42,10 @@ DEFAULTS = {
     "bar_visible": True, "click_through": True,           # click-through: the mouse goes to the game (Edit mode still drags it)
     "monitor": 0, "x": None, "y": None,                   # offset from that monitor's top-left; None = a default spot
     "pos1": None, "pos2": None, "pos_active": 0,          # two saved spots ({monitor, x, y}), e.g. SCM and NAV, and which is in use
+    "chirp_home": True, "chirp_count": 1, "chirp_cooldown": 2.0,       # a tick when the throttle comes home (see cockpit/chirp.py)
+    "chirp_detent": [False, False], "chirp_lost": True,   # a tick at each detent (opt-in); a low tone when the controller is lost
 }
+CHIRP_COUNT_RANGE, CHIRP_COOLDOWN_RANGE = (1, 10), (0.5, 30.0)
 BAR_SIZE_RANGE = (14, 1200)
 HOME_BAND = 0.03                                          # |value| below this is "home" (centre): the knob pops
 HOME_FLASH_SECONDS = 0.18
@@ -85,6 +88,14 @@ def clean_config(raw):
     out["click_through"] = raw.get("click_through") is not False
     spot = _spot({"x": raw.get("x"), "y": raw.get("y"), "monitor": raw.get("monitor")})
     out["monitor"], out["x"], out["y"] = (spot["monitor"], spot["x"], spot["y"]) if spot else (0, None, None)
+    out["chirp_home"] = raw.get("chirp_home") is not False
+    out["chirp_lost"] = raw.get("chirp_lost") is not False
+    c = raw.get("chirp_count")
+    out["chirp_count"] = int(min(CHIRP_COUNT_RANGE[1], max(CHIRP_COUNT_RANGE[0], c))) if isinstance(c, (int, float)) and not isinstance(c, bool) and c == c else d["chirp_count"]
+    c = raw.get("chirp_cooldown")
+    out["chirp_cooldown"] = min(CHIRP_COOLDOWN_RANGE[1], max(CHIRP_COOLDOWN_RANGE[0], float(c))) if isinstance(c, (int, float)) and not isinstance(c, bool) and c == c else d["chirp_cooldown"]
+    cd = raw.get("chirp_detent") if isinstance(raw.get("chirp_detent"), list) else []
+    out["chirp_detent"] = [v is True for v in (cd + [False, False])[:2]]
     out["pos1"], out["pos2"] = _spot(raw.get("pos1")), _spot(raw.get("pos2"))
     pa = raw.get("pos_active")
     out["pos_active"] = pa if pa in (1, 2) and out["pos%d" % pa] else 0
@@ -315,6 +326,7 @@ class Engine:
         self.flash_until = 0.0                            # the knob pops until this time (it just came home)
         self.home_entered = False                         # True on the tick the value came home (for the chirp, Phase 5)
         self._in_home = False
+        self.lost = False                                 # the controller was lost on this tick while the feature is on (for the low tone)
         self.axes_now = {}                                # every axis of the device in use, shaped like raw (for the settings preview)
         self.preview_until = 0.0                          # the settings page is open: read even while the feature is off
         self.want_scan = self.want_detect = False         # asked from another thread; done on the poll thread, never in two places
@@ -357,7 +369,7 @@ class Engine:
     def tick(self, now):
         """One poll. Returns True when the published picture changed."""
         before = (self.connected, round(self.value, 2), self.device and self.device["key"])
-        self.crossed, self.home_entered = [], False
+        self.crossed, self.home_entered, self.lost = [], False, False
         if self.want_scan:
             self.want_scan = False
             self.rescan(now)
@@ -374,11 +386,14 @@ class Engine:
                 self.rescan(now)
             if self.device is not None and self.cfg["axis"] in self.device["axes"]:
                 try:
+                    was = self.connected
                     self.axes_now = self.backend.read(self.device["id"], self.device)
                     self.raw = self.axes_now[self.cfg["axis"]]
                     self.connected = True
                     self.stats.add(self.raw)
                     self.value = shape(self.raw, self.cfg["reverse"], self.cfg["deadzone"])
+                    if not was:                           # just (re)connected: no stale "crossing" or "came home" from the old position
+                        self._prev, self._in_home = self.value, abs(self.value) < HOME_BAND
                     for i, pos in enumerate(self.cfg["detents"]):
                         if pos is not None and detent_crossed(self._prev, self.value, pos):
                             self.crossed.append(i)
@@ -388,9 +403,11 @@ class Engine:
                         self.home_entered, self.flash_until = True, now + HOME_FLASH_SECONDS
                     self._in_home = home
                 except DeviceGone:
+                    self.lost = self.connected and self.cfg["enabled"]
                     self.device, self.connected = None, False       # never touch it again; the next rescan finds it if it comes back
                     self._scan_at = now
                 except (KeyError, OSError):
+                    self.lost = self.connected and self.cfg["enabled"]
                     self.device, self.connected = None, False
                     self._scan_at = now
             else:
@@ -433,8 +450,9 @@ class Service:
     """The poll thread. Idle (a half-second wait) while the feature is off; 30 Hz while it is on. `get_cfg()` returns the live settings,
     `publish(snapshot)` is called when the picture changed, at most PUBLISH_HZ times a second."""
 
-    def __init__(self, get_cfg, publish, backend=None):
-        self.get_cfg, self.publish = get_cfg, publish
+    def __init__(self, get_cfg, publish, backend=None, sound=None):
+        self.get_cfg, self.publish, self.sound = get_cfg, publish, sound      # sound(kind, count) or None
+        self._last_sound = {}
         self.engine = Engine(backend or Winmm(), get_cfg())
         self._stop = threading.Event()
         self._thread = None
@@ -451,6 +469,10 @@ class Service:
             self._thread.join(wait)
         self._thread = None
 
+    def _plan(self, now):
+        from . import chirp
+        return chirp.plan(self.engine, self.engine.cfg, now, self._last_sound)
+
     def _run(self):
         last_pub, was_on, pending = 0.0, False, False
         while not self._stop.is_set():
@@ -460,6 +482,9 @@ class Service:
                 on = self.engine.active(now)
                 if on:
                     pending |= self.engine.tick(now)
+                    if self.sound:
+                        for kind, n in self._plan(now):
+                            self.sound(kind, n)
                 if on != was_on:                          # switched on or off: say so at once
                     was_on, pending = on, True
                     if not on:

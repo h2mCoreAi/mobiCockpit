@@ -261,6 +261,87 @@ def test_settings_page_asks_scan_preview_detect_and_off_reads_nothing_otherwise(
     assert out["axis"] == "Z" and out["device"] == "1:2#0" and out["device_name"] == "Fake Stick"
 
 
+def test_chirp_sounds_are_valid_wavs_and_play_in_short_threads():
+    import io
+    import wave
+    from cockpit import chirp
+    for kind, (hz, ms) in chirp.KINDS.items():
+        w = wave.open(io.BytesIO(chirp.wav_for(kind)))
+        assert w.getnchannels() == 1 and w.getframerate() == 22050 and abs(w.getnframes() - 22050 * ms // 1000) <= 1
+    assert chirp.KINDS["lost"][0] < chirp.KINDS["home"][0] and chirp.KINDS["lost"][1] > chirp.KINDS["home"][1]   # the alert sounds different
+    played = []
+    t = chirp.play("home", 3, play_once=lambda d: played.append(len(d)))
+    t.join(2)
+    assert len(played) == 3 and not t.is_alive()                                    # nothing stays running afterwards
+    assert chirp.play("nope", 1) is None and chirp.play("home", 0) is None and chirp.play("home", "x") is None
+    chirp.play("home", 99, play_once=lambda d: played.append(1)).join(5)
+    assert len(played) == 13                                                        # capped at 10
+    boom = chirp.play("lost", 1, play_once=lambda d: 1 / 0)
+    boom.join(2)
+    assert not boom.is_alive()                                                      # a failing sound is silent
+
+
+def test_chirp_plan_cooldown_off_and_preview_are_quiet():
+    from cockpit import chirp
+    layer, info = _fake({"X": 0, "Y": 0, "Z": 0})
+    cfg = joy.clean_config({"enabled": True, "device": "1:2#0", "axis": "X", "detents": [0.5, None], "chirp_detent": [True, False], "chirp_count": 3})
+    e, last = joy.Engine(layer, cfg), {}
+    raw = layer.devices[3]["raw"]
+    e.tick(0.0)
+    assert chirp.plan(e, e.cfg, 0.0, last) == []                                    # the first read is not "came home" and not a crossing
+    raw["X"] = 100
+    e.tick(0.1)
+    assert chirp.plan(e, e.cfg, 0.1, last) == [("detent", 1)]                       # crossed 0.5 on the way up
+    raw["X"] = 50                                                                   # raw 50 of 0..100 is the centre: home
+    e.tick(0.2)
+    got = chirp.plan(e, e.cfg, 0.2, last)
+    assert ("home", 3) in got and ("detent", 1) in got                              # came home, and crossed the 0.5 detent on the way down
+    raw["X"] = 100
+    e.tick(0.3)
+    raw["X"] = 50
+    e.tick(0.4)
+    assert [k for k, n in chirp.plan(e, e.cfg, 0.4, last) if k == "home"] == []     # inside the cooldown (2 s): no second tick
+    raw["X"] = 100
+    e.tick(3.0)
+    raw["X"] = 50
+    e.tick(3.1)
+    assert ("home", 3) in chirp.plan(e, e.cfg, 3.1, last)                           # after it: again
+    layer.devices[3]["gone"] = True
+    e.tick(3.2)
+    assert e.lost and chirp.plan(e, e.cfg, 3.2, last) == [("lost", 1)]
+    e.tick(3.3)
+    assert not e.lost                                                               # once, not on every tick
+    layer.devices[3]["gone"] = False
+    e.tick(9.0)                                                                     # found again, at home: no stale chirp or crossing
+    assert e.connected and not e.home_entered and e.crossed == [] and not e.lost
+    off = dict(e.cfg, enabled=False)
+    e.lost = e.home_entered = True
+    e.crossed = [0]
+    assert chirp.plan(e, off, 99.0, {}) == []                                       # feature off (the page only previewing): silent
+    quiet = dict(e.cfg, chirp_home=False, chirp_lost=False, chirp_detent=[False, False])
+    assert chirp.plan(e, quiet, 99.0, {}) == []
+
+
+def test_chirp_settings_are_clamped_and_the_service_plays():
+    import time
+    c = joy.clean_config({"chirp_count": 99, "chirp_cooldown": 0, "chirp_detent": [1, True, True], "chirp_home": "x", "chirp_lost": 0})
+    assert c["chirp_count"] == 10 and c["chirp_cooldown"] == 0.5 and c["chirp_detent"] == [False, True]
+    assert c["chirp_home"] is True and c["chirp_lost"] is True                      # only an explicit false turns them off
+    assert joy.clean_config({"chirp_count": True, "chirp_cooldown": float("nan")})["chirp_count"] == 1
+    layer, info = _fake({"X": 100, "Y": 0, "Z": 0})
+    cfg = {"enabled": True, "device": "1:2#0", "axis": "X", "chirp_cooldown": 0.5}
+    heard = []
+    svc = joy.Service(lambda: cfg, lambda s: None, layer, sound=lambda k, n: heard.append((k, n)))
+    svc.start()
+    time.sleep(0.3)
+    layer.devices[3]["raw"]["X"] = 50
+    time.sleep(0.4)
+    layer.devices[3]["gone"] = True
+    time.sleep(0.4)
+    svc.stop()
+    assert ("home", 1) in heard and ("lost", 1) in heard and svc.error is None
+
+
 def test_service_publishes_changes_at_a_limited_rate_and_stops():
     import threading
     import time
