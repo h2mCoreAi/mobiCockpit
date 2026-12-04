@@ -69,7 +69,7 @@ every axis must agree within 1 percent and the mapping (winmm X, Y, Z, R, U, V t
 If it does not agree, or a device shows more than 6 axes in SDL, Phase 1b: raw HID (`hid.dll`) before going on.
 
 **Phase 2. Poll engine and state. STATUS 2026-12-03: built and gated (see the result below); only the app wiring awaits a live look in Phase 3.**
-A poll thread that idles (a half-second wait, 0 percent CPU) while the feature is off, and runs at 30 Hz while it is on; default off so a player
+A poll thread that idles (a half-second wait, 0 percent CPU) while the feature is off, and runs at 60 Hz while it is on (30 until 2026-12-03: the bar looked choppy); default off so a player
 without a stick pays nothing. (Changed from the first draft: no "something shows it" test, it adds nothing at this cost.) The HUD will read the engine directly; the page's stream gets at most 10 updates a second. Publishes `throttle: {value, connected, home}` into the state snapshot (the web page and HUD both read it).
 A slow rescan (about 5 s) when no device is found, with no re-init of anything.
 Gate: tests; CPU of the running test instance (port 8751) with the feature off, on and idle, on and moving: must stay under 0.5 percent

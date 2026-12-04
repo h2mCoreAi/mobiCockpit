@@ -352,6 +352,26 @@ def test_throttle_bar_window_follows_the_settings():
         assert not h.thr.shown
         h.get_throttle = lambda: Eng
         h._throttle_frame(box["cfg"], 0.8, mons, k)
+        # smoothness: between the 15 fps HUD frames the bar redraws the moment the value changes, and only then
+        Eng.connected = True
+        h._thr_ctx = (mons, k)
+        h._throttle_frame(box["cfg"], 0.85, mons, k)
+        sig, draws = h._thr_sig, []
+        real = h.thr.present
+        h.thr.present = lambda *a, **kw: (draws.append(1), real(*a, **kw))[1]
+        h._thr_fast(0.86)
+        assert draws == [] and h._thr_sig == sig                                                                  # nothing moved: nothing drawn
+        Eng.value = 0.55
+        h._thr_fast(0.87)
+        assert len(draws) == 1 and h._thr_sig[0] == 0.55                                                          # moved: drawn at once
+        h._thr_fast(0.88)
+        assert len(draws) == 1
+        h.thr.present = real
+        h._thr_ctx = None
+        Eng.value = 0.9
+        h._thr_fast(0.9)                                                                                          # before the first full frame: no error, no draw
+        assert h._thr_sig[0] == 0.55
+        Eng.value = 0.4
         # saved spots: save the current one as 1, move, save as 2, then jump between them
         h._thr_commands(box["cfg"], "thr_save", 1)
         assert box["cfg"]["throttle"]["pos1"] is not None and box["cfg"]["throttle"]["pos_active"] == 1

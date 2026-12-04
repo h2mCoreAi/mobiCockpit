@@ -372,6 +372,7 @@ class Hud:
         self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
                      "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
         self.poller = None
+        self._thr_ctx, self._thr_sig = None, None        # monitors and scale of the last full frame; what the bar last drew
         self.thr_pollers = {}                           # throttle hotkey name -> HotkeyPoller (compatibility method)
         self.info["thr_hotkeys"] = {k: {"active": False, "error": None, "presses": 0} for k in THR_HOTKEY_IDS}
         self._lmb = False                               # left button was down at the last poll
@@ -422,6 +423,10 @@ class Hud:
                         if pl.update():
                             self._thr_key_fired(name)
                     self._poll_click()
+                    try:
+                        self._thr_fast(time.monotonic())
+                    except Exception as e:
+                        self.info["error"] = "%s: %s" % (type(e).__name__, e)
                     self._stop.wait(0.016)
         except Exception as e:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
@@ -606,6 +611,7 @@ class Hud:
             return
         look = {"orientation": t["orientation"], "w": t["bar_w"], "h": t["bar_h"], "bg_opacity": t["bg_opacity"],
                 "line_opacity": t["line_opacity"], "centre_zero": t["centre_zero"], "detents": t["detents"]}
+        self._thr_sig = (round(eng.value, 3), eng.connected, now < eng.flash_until)
         img = hud.render_throttle(eng.value if eng.connected else 0.0, look, k, connected=eng.connected, flash=now < eng.flash_until)
         self.thr.drag = cfg["edit"]
         self.thr.click_through(t["click_through"] and not cfg["edit"])
@@ -614,6 +620,15 @@ class Hud:
             self.thr.present(img)                           # the system is moving it: do not fight the position
         else:
             self.thr.present(img, max(mon[0] - img.size[0] + 40, min(x, mon[2] - 40)), max(mon[1] - 10, min(y, mon[3] - 40)))
+
+    def _thr_fast(self, now):
+        """Between the HUD's 15 fps frames: draw the throttle bar again the moment its value changes (the loop wakes about 60 times a
+        second anyway), so the bar moves as smoothly as the stick. Draws nothing while the value is still."""
+        eng = self.get_throttle()
+        if self._thr_ctx is None or eng is None or not self.thr.shown:
+            return
+        if (round(eng.value, 3), eng.connected, now < eng.flash_until) != self._thr_sig:
+            self._throttle_frame(self.get_cfg(), now, *self._thr_ctx)
 
     def _frame(self, now, dt):
         cfg = self.get_cfg()
@@ -627,6 +642,7 @@ class Hud:
                 cfg = self.get_cfg()
         mons = monitors()
         k = max(0.5, _load()["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
+        self._thr_ctx = (mons, k)
         self._sync_thr_hotkeys(cfg)
         self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
         visible = self._visible(cfg)

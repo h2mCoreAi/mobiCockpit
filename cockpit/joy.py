@@ -25,7 +25,7 @@ MIN_DEADZONE = 0.02
 
 
 RESCAN_SECONDS = 5.0                                      # how often to look for a missing device (cheap: no re-init of anything)
-POLL_HZ = 30
+POLL_HZ = 60
 PUBLISH_HZ = 10                                           # the page and its stream get the value at most this often, in 1 % steps
 PREVIEW_SECONDS = 4.0                                     # the settings page asks again every second or so; it stops reading after this
 DEADZONE_RANGE = (0.0, 0.3)
@@ -451,7 +451,7 @@ class Engine:
 
 
 class Service:
-    """The poll thread. Idle (a half-second wait) while the feature is off; 30 Hz while it is on. `get_cfg()` returns the live settings,
+    """The poll thread. Idle (a half-second wait) while the feature is off; 60 Hz while it is on. `get_cfg()` returns the live settings,
     `publish(snapshot)` is called when the picture changed, at most PUBLISH_HZ times a second."""
 
     def __init__(self, get_cfg, publish, backend=None, sound=None):
