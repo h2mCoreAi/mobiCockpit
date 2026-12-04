@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**`v0.2.1` (StarStrings updater, automatic by default, rule 13) was released on 2026-12-03 after `v0.2.0` (throttle bar, accepted by the owner on the live game). Open: the owner's check of the real StarStrings update into the game folders (the first automatic update runs 20 s after the app starts with the game closed; look for `global.ini` and its `.mobicockpit-backup`, then the in-game text), a second controller, a clean-PC smoke test of the zip, the code-signing decision. Otherwise none queued; the owner picks the next feature (candidates in AGENTS.md section 4).**
+**`v0.2.2` (HUD snaps to the bottom middle) was released on 2026-12-03 after `v0.2.1` (StarStrings updater, rule 13) and `v0.2.0` (throttle bar, accepted by the owner on the live game). Open: the owner's check of the real StarStrings update into the game folders (the first automatic update runs 20 s after the app starts with the game closed; look for `global.ini` and its `.mobicockpit-backup`, then the in-game text), a second controller, a clean-PC smoke test of the zip, the code-signing decision. Otherwise none queued; the owner picks the next feature (candidates in AGENTS.md section 4).**
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -25,14 +25,14 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, `main` at the `v0.2.1` release commit, pushed and tagged. `v0.2.0` was `c0036ae`, `v0.1.1` `3922ecf`.
+- **Date / HEAD:** 2026-12-03, `main` at the `v0.2.2` release commit, pushed and tagged. `v0.2.0` was `c0036ae`, `v0.1.1` `3922ecf`.
 - **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
   `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (29), `test_joy.py` (20), `test_docs.py` (5): 132 in all.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
-- **Build:** `dist\mobiCockpit` (51.4 MB) was rebuilt for `v0.2.1`; the release zip `mobiCockpit-0.2.1-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.2.1 and every selftest check true.
+- **Build:** `dist\mobiCockpit` (51.4 MB) was rebuilt for `v0.2.2`; the release zip `mobiCockpit-0.2.2-win64.zip` is that build. A smoke run in a scratch `%APPDATA%` on port 8751 reported version 0.2.2 and every selftest check true.
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
