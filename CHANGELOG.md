@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
 ### Added
 - **StarStrings updater.** Settings, General: one button updates the community StarStrings text file (`global.ini`) for LIVE and PTU from the
   StarStrings project on GitHub. It checks the download (size, GitHub's SHA-256, only `.ini` files under `Data/Localization`), keeps a backup of your
@@ -120,6 +122,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.2.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.0
 [0.1.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.1.0

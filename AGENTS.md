@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-03, release `v0.2.0` (throttle bar, rule 12), after the throttle work (every section current, including the server information feature).
+Last full review: 2026-12-03, release `v0.2.1` (StarStrings updater, rule 13), after the throttle work (every section current, including the server information feature).
 
 ---
 
@@ -174,7 +174,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Settings | Server-side `settings.json`, one-time import of old localStorage layouts; header Settings dialog: game folder, "This window" (opacity, Pin), HUD (layers, drawer, hotkey, behaviour), pop-outs, sound, tablet address, version, branding line |
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
-| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.2.0` (2026-12-03) with `mobiCockpit-0.2.0-win64.zip` (`v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
+| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.2.1` (2026-12-03) with `mobiCockpit-0.2.1-win64.zip` (`v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
 | M8a pop-out windows | Done (`8dc8116`): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
 | Window look | Done (`43159dd`): per-window opacity and Pin, dark header-coloured title bar, "mC" app icon (window, taskbar, tray, exe) |
 | M8b game overlay (the HUD) | Done (`43159dd`): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
@@ -188,7 +188,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 ## 5. Roadmap (priority order; owner picks)
 
 1. **Release prep for other players:** logs in `%APPDATA%\mobiCockpit\logs`, version, `START-HERE.txt`, Settings
-   dialog, zip, the GitHub releases (`v0.1.0`, `v0.1.1`, `v0.2.0`) and README screenshots are done. Remaining: clean-PC smoke test of the zip,
+   dialog, zip, the GitHub releases (`v0.1.0`, `v0.1.1`, `v0.2.0`, `v0.2.1`) and README screenshots are done. Remaining: clean-PC smoke test of the zip,
    code-signing decision.
 2. **Pop-out windows (M8a):** done. Possible follow-ups: per-window on-top (today one setting for all pop-outs),
    a Debug pop-out, a smaller layout tuned for narrow pop-outs.
