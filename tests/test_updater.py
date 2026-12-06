@@ -331,6 +331,18 @@ def test_a_folder_that_cannot_be_read_does_not_hide_the_real_download_error():
         assert s["state"] == "error" and s["error"] == "download_failed" and "Access is denied" in s["message"] and q == []     # not apply_failed
 
 
+def test_the_exe_version_resource_carries_the_product_name_and_the_app_version():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("make_version_file", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "make_version_file.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.read_version() == tuple(int(x) for x in updater.__version__.split("."))
+    text = mod.build((1, 2, 3))
+    assert "filevers=(1, 2, 3, 0)" in text and "StringStruct('ProductName', 'mobiCockpit')" in text and "StringStruct('ProductVersion', '1.2.3')" in text
+    assert "StringStruct('OriginalFilename', 'mobiCockpit.exe')" in text and "StringStruct('CompanyName'" in text
+    compile(text.replace("VSVersionInfo(", "dict(", 1).replace("FixedFileInfo(", "dict(").replace("StringFileInfo(", "list(").replace("StringTable(", "tuple(").replace("StringStruct(", "tuple(").replace("VarFileInfo(", "list(").replace("VarStruct(", "tuple("), "v", "eval")      # parses as Python
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

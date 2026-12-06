@@ -49,6 +49,11 @@ if (-not $SkipBuild) {
 }
 if (-not (Test-Path (Join-Path $pack "_internal\velopack"))) { throw "[release] stage 2 build: velopack is not in the package (pip install -r requirements-window.txt, rebuild)" }
 
+# the exe must carry the Windows version resource (SignPath Foundation requires product name and version on signed files)
+$vi = (Get-Item (Join-Path $pack "mobiCockpit.exe")).VersionInfo
+$appVer = [regex]::Match((Get-Content (Join-Path $root "cockpit\__init__.py") -Raw), '__version__\s*=\s*"([^"]+)"').Groups[1].Value
+if ($vi.ProductName -ne "mobiCockpit" -or $vi.ProductVersion -ne $appVer) { throw "[release] stage 2 build: mobiCockpit.exe has no or a wrong version resource (ProductName=$($vi.ProductName), ProductVersion=$($vi.ProductVersion), expected $appVer)" }
+
 # ---- 3 pack
 $out = if ($OutDir) { $OutDir } else { Join-Path $root "releases" }
 New-Item -ItemType Directory -Force $out | Out-Null

@@ -37,9 +37,17 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## SignPath Foundation: preparing (2026-12-06)
+
+The application form and conditions were read; `docs/SIGNPATH_PLAN.md` has the draft answers, a conditions table and an ordered work plan (exe version metadata, CI build on GitHub Actions, "Code signing policy" and privacy text, owner actions, apply, post-acceptance setup). Main finding: the weak point is **reputation** (repo 4 days old, 0 stars, about 8 downloads per release), plus no CI build yet. Not applied; the owner submits the form. Nothing else changed.
+
+## SignPath work item 1 done (2026-12-06)
+
+`mobiCockpit.exe` now carries a Windows version resource (`tools/make_version_file.py`, wired into `build.ps1`; `release.ps1` checks it). Scratch build verified (properties, `--selftest`, a dry pack). Ships with the next release; no release made. Next in `docs/SIGNPATH_PLAN.md`: item 2 (CI build on GitHub Actions) and item 3 (policy text).
+
 ## In-app updater: open items (2026-12-06)
 
-Items 1 (wire check: GithubSource sends no id; wording now says GitHub sees the IP), 2 (win-x64 pack), 4 (link, code-checked) and 5 (README line) are done; 3 (VirusTotal) is decided to be automated: a GitHub Actions workflow with the API key as a repo secret (plan item 7, to implement later, needs the owner to create the key); 0.3.1 `Setup.exe` was scanned by hand, no detections. Phases 0 to 7 done. Original order (details in `docs/UPDATER_PLAN.md`, "Open items after phase 7"): 1 wire check of the update request vs the privacy wording, 2 `--runtime win-x64` in `toolselease.ps1`, 3 VirusTotal scan per release, 4 release-page link from the native window, 5 README line for a failed apply, 6 later: SignPath, a publish step.
+Items 1 (wire check: GithubSource sends no id; wording now says GitHub sees the IP), 2 (win-x64 pack), 4 (link, code-checked) and 5 (README line) are done; 3 (VirusTotal) is decided to be automated: a GitHub Actions workflow with the API key as a repo secret (plan item 7, to implement later, needs the owner to create the key); 0.3.1 `Setup.exe` was scanned by hand, no detections. Phases 0 to 7 done. Original order (details in `docs/UPDATER_PLAN.md`, "Open items after phase 7"): 1 wire check of the update request vs the privacy wording, 2 `--runtime win-x64` in `tools\release.ps1`, 3 VirusTotal scan per release, 4 release-page link from the native window, 5 README line for a failed apply, 6 later: SignPath, a publish step.
 
 ## In-app updater: Phase 7 published (2026-12-06)
 
