@@ -200,7 +200,7 @@
   :root { --ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --num:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
           --card:linear-gradient(180deg,#0c1824,#091119); --edge:#16283a; }
   #tabs, #bottom, #lockbtn, #autobtn, #dash, #alertfloat { display:none; }
-  body.tabbed { display:flex; flex-direction:column; height:100vh; overflow:hidden; padding:0; }
+  body.tabbed { display:flex; flex-direction:column; height:calc(100vh / var(--z,1)); min-height:0; overflow:hidden; padding:0; }
   body.tabbed > header { flex:none; padding:8px 16px; gap:14px; border-bottom:1px solid var(--edge); background:linear-gradient(180deg,#081320,#050b12); }
   body.tabbed #tabs { display:flex; gap:6px; flex-wrap:wrap; }
   body.tabbed #lockbtn, body.tabbed #autobtn { display:inline-block; }
@@ -213,9 +213,9 @@
   body.tabbed #tabs { flex-wrap:nowrap; }
   body.tabbed #msg { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:300px minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
-  body.tabbed.c-closed:not([data-tab="missions"]) #dash { grid-template-columns:300px minmax(0,1fr) 46px; }
-  body.tabbed[data-tab="missions"] #dash { grid-template-columns:300px minmax(0,1fr); }
-  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="debug"] #dash { display:none; }
+  body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash { grid-template-columns:300px minmax(0,1fr) 46px; }
+  body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash { grid-template-columns:300px minmax(0,1fr); }
+  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="debug"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   body.tabbed #bottom { display:flex; order:10; flex:none; }
@@ -232,7 +232,7 @@
   .thrbar u { position:absolute; top:0; bottom:0; width:1px; left:50%; background:var(--dim); }
   .thrstep { font-size:12px; color:var(--text); line-height:1.5; } .thrstep h4 { margin:0 0 6px; color:var(--cyan); font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
   .help { display:none; } #setdlg.showhelp .help { display:block; }
-  #setdlg { width:min(560px,92vw); max-height:88vh; overflow-y:auto; }
+  #setdlg { width:min(560px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
   .stabs { display:flex; gap:6px; margin:0 0 6px; flex-wrap:wrap; align-items:center; } .stabs .sp { flex:1; }
   #setdlg section.tabhide { display:none; } .stabs .hbtn[hidden] { display:none; }
   #setdlg details { border-top:1px solid var(--edge); padding:2px 0; } #setdlg details > summary { cursor:pointer; padding:7px 0; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
@@ -308,7 +308,7 @@
   #center { min-height:0; overflow:auto; container-type:inline-size; }
   .view { display:none; }
   body.tabbed[data-tab="foot"] .view[data-view="foot"], body.tabbed[data-tab="flight"] .view[data-view="flight"],
-  body.tabbed[data-tab="missions"] .view[data-view="missions"] { display:flex; flex-direction:column; min-height:100%; }
+  body.tabbed[data-tab="missions"] .view[data-view="missions"], body.tabbed[data-tab="log"] .view[data-view="log"] { display:flex; flex-direction:column; min-height:100%; }
   .view > .grid { flex:1; }
   .grid { display:grid; gap:12px; grid-auto-rows:minmax(150px, auto); }
   .vnote { display:none; margin:0 0 12px; padding:10px 14px; border:1px dashed var(--edge); border-radius:10px; color:var(--dim); letter-spacing:.16em; text-transform:uppercase; font-size:12px; text-align:center; }
@@ -348,7 +348,8 @@
   .tape::after { content:""; position:absolute; left:50%; top:0; width:3px; height:16px; margin-left:-1px; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
 
   .g-foot { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .g-foot .c-status, .g-foot .c-log { grid-column:1 / -1; min-height:220px; }
+  .g-foot .c-status { grid-column:1 / -1; min-height:220px; }
+  .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); } .g-log .c-log { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-log .card-b { flex:1; min-height:0; overflow:auto; }
   .g-flight { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .g-flight .w2, .g-flight .wide { grid-column:1 / -1; }
   .g-missions { grid-template-columns:minmax(0,1fr); }
@@ -356,7 +357,7 @@
   @container (min-width:560px) { .g-foot { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @container (min-width:620px) { .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 2; } .g-flight .c-weapons { grid-column:1 / -1; } }
   @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr) minmax(240px,1fr); } .g-missions .c-active { grid-row:span 2; } }
-  @container (min-width:900px) { .g-foot { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(170px,auto) minmax(220px,1fr); } .g-foot .c-status { grid-column:span 2; } .g-foot .c-log { grid-column:span 3; } }
+  @container (min-width:900px) { .g-foot { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(170px,auto) minmax(220px,1fr); } }
   @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(150px,auto) minmax(200px,1fr); } .g-flight .c-weapons { grid-column:span 2; } }
 
   /* right rail: contracts at a glance (the Missions tab has the full list) */
@@ -416,7 +417,7 @@
     body.tabbed h1 { font-size:17px; }
   }
   @media (max-width:899px) {
-    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]) #dash, body.tabbed[data-tab="missions"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
+    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash, body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
     body.tabbed #dash > * { min-height:auto; overflow:visible; }
     body.tabbed .view { min-height:auto !important; }
     body.tabbed #center { order:1; } body.tabbed #contracts { order:2; } body.tabbed #rail { order:3; }
@@ -424,6 +425,7 @@
     body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:block; }
     body.c-closed #c-toggle { flex-direction:row; height:auto; padding:14px 16px; } body.c-closed #c-toggle .v { writing-mode:horizontal-tb; letter-spacing:.18em; }
     #bottom .hide-s { display:none; }
+    .g-log .c-log { min-height:70vh; }
   }
 
   @media (max-width:1000px) { #cockpit, #pilot { grid-template-columns:1fr; } #pfd { order:-1; } #vit { grid-template-columns:repeat(2,1fr); } }
@@ -545,6 +547,7 @@
     <section class="view" data-view="flight"><div class="vnote">Not in a vehicle</div><div class="grid g-flight" id="v-flight"></div></section>
     <section class="view" data-view="foot"><div class="grid g-foot" id="v-foot"></div></section>
     <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
+    <section class="view" data-view="log"><div class="grid g-log" id="v-log"></div></section>
   </main>
   <aside id="contracts">
     <button id="c-toggle" title="Show or hide the contracts rail"><span class="n" id="c-count">0</span><span class="v">Contracts</span><span class="sp"></span><span class="ch">&#8250;</span></button>
@@ -1469,7 +1472,7 @@ function showTabMenu(e, id) {
   e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
   const add = (text, fn) => { const b = el("button", "", text); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); };
   const label = Object.fromEntries(TABS);
-  if (appInfo.popout && id !== "debug") add("Pop out " + label[id], () => popout(id));
+  if (appInfo.popout && !NO_POPOUT.includes(id)) add("Pop out " + label[id], () => popout(id));
   if (appInfo.hud) {
     if (m.children.length) m.append(el("hr"));
     add(hudState && hudState.enabled ? "Stop HUD" : "Start HUD (overlay for the game)", () => hudPost({ enabled: !(hudState && hudState.enabled) }));
@@ -1497,7 +1500,7 @@ $("setbtn").onclick = async () => {
   $("setsssec").hidden = !(appInfo.starstrings && appInfo.local); if (!$("setsssec").hidden) buildStarStrings();
   $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
-  for (const [id, label] of TABS.filter(t => t[0] !== "debug")) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
+  for (const [id, label] of TABS.filter(t => !NO_POPOUT.includes(t[0]))) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
   const lan = $("setlan"); lan.textContent = "";
   if (appInfo.lan === true) {
     lan.append("On. Open this on a tablet on the same Wi-Fi: ");
@@ -1657,7 +1660,8 @@ $("importfile").onchange = async e => {
 };
 // ---------- cockpit view (tabbed, default): left rail, tile grids per tab, contracts rail, status strip.
 // The classic free-form board keeps its own panels; per-device choices (view, tab, auto, lock, contracts) live in localStorage.
-const TABS = [["flight", "Flight"], ["foot", "On foot"], ["missions", "Missions"], ["debug", "Debug"]];
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["missions", "Missions"], ["log", "Activity"], ["debug", "Debug"]];
+const NO_POPOUT = ["log", "debug"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
@@ -1761,8 +1765,9 @@ function updateRail(g) {
 const VF = $("v-foot");
 const fO2 = mkTile(VF, "o2", "Oxygen"), fFood = mkTile(VF, "food", "Food"), fWater = mkTile(VF, "water", "Water"), fBt = mkTile(VF, "btemp", "Body temp"), fAir = mkTile(VF, "air", "Atmosphere", "word");
 const fOt = mkTile(VF, "otemp", "Outside temp"), fPr = mkTile(VF, "press", "Pressure"), fGr = mkTile(VF, "grav", "Gravity"), fRad = mkTile(VF, "rad", "Radiation"), fZone = mkTile(VF, "zone", "Zone", "word");
-const fStatus = mkCard(VF, "status", "Status", "c-status"), fLog = mkCard(VF, "log", "Activity", "c-log");
-fLog.body.classList.add("logsink");
+const fStatus = mkCard(VF, "status", "Status", "c-status");
+const VLOG = $("v-log"), lLog = mkCard(VLOG, "log", "Activity", "c-log");      // the Activity tab: one big card, so a long log never pushes other cards down
+lLog.body.classList.add("logsink");
 [[fO2, "Oxygen"], [fFood, "Hunger"], [fWater, "Thirst"]].forEach(([T, key]) => { (vitalEls[key] = vitalEls[key] || []).push(T.t); T.t.onclick = () => muteVital(key); });
 const kvState = mkKV(fStatus.body, "State"), kvRole = mkKV(fStatus.body, "Crew role"), kvTox = mkKV(fStatus.body, "Intoxication"), kvUec = mkKV(fStatus.body, "aUEC"), kvUecD = mkKV(fStatus.body, "Since page load");
 function updateFootTab(g) {
@@ -1853,8 +1858,7 @@ function updateFlightTab() {
 
 // ---- Missions tab and contracts rail (from Game.log)
 const VM = $("v-missions");
-const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mLog = mkCard(VM, "mlog", "Activity"), mDone = mkCard(VM, "done", "Finished");
-mLog.body.classList.add("logsink");
+const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mDone = mkCard(VM, "done", "Finished");
 // ---- server card (Missions tab) and status-strip chip: everything comes from Game.log; the game does not send server fps, population or ping
 const mSrv = mkCard(VM, "server", "Server", "c-server");
 const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
@@ -1991,10 +1995,22 @@ for (const [id, label] of TABS) {
   const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, id));                                          // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (b.dataset.t !== "debug") b.title = "Right-click to open in its own window"; });
+loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = "Right-click to open in its own window"; });
+// ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
+// CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
+// Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
+let fitScale = 1;
+function fit() {
+  const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
+  let s = 1;
+  if (document.body.classList.contains("tabbed") && (bare || innerWidth >= 900)) s = Math.min(innerWidth / (bare ? 760 : 1440), innerHeight / (bare ? 520 : 860));
+  s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
+  if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
+}
+addEventListener("resize", fit);
 function setView(v) {
   const tabbed = v !== "classic"; lset("view", tabbed ? "tabs" : "classic");
-  document.body.classList.toggle("tabbed", tabbed);
+  document.body.classList.toggle("tabbed", tabbed); fit();
   if (!tabbed) delete document.body.dataset.tab; else setTab(curTab || (inShipNow() ? "flight" : "foot"));
   $("viewbtn").textContent = tabbed ? "Classic" : "Tabbed";
   applyLayout(); if (lastState) onState(lastState);
