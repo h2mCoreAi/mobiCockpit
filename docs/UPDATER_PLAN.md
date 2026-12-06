@@ -161,7 +161,7 @@ Phases 0 to 7 are done. What is left, in the recommended order:
    nothing else (no id, version, token or cookie). `HttpSource` (only our loopback test feed uses it) would add `?localVersion=..&id=mobiCockpit&stagingId=<a GUID kept in
    packages\.betaId>`: a persistent install id, so never point the real app at an `HttpSource` (the code already refuses non-loopback feeds). The plain-zip notice path sends
    `User-Agent: mobiCockpit-update`. Wording fixed: GitHub does see the IP address. Not captured: the asset download request (same client, a plain GET).
-2. **x86 pack warning (DONE 2026-12-06):** `vpk` said "No architecture specified with --runtime, defaulting to x86". Pass `--runtime win-x64` in `toolselease.ps1`, rebuild a scratch
+2. **x86 pack warning (DONE 2026-12-06):** `vpk` said "No architecture specified with --runtime, defaulting to x86". Pass `--runtime win-x64` in `tools\release.ps1`, rebuild a scratch
    pack and check the installer still installs and updates. Gate: pack log without the warning; scratch install and update pass. Ships with the next release.
    **Result:** `--runtime win-x64` added; the warning is gone, file names and feed name are unchanged. A scratch 0.3.2 pack was found and downloaded as a delta (verified)
    by the 0.3.1 client (real `velopack` module, local feed). The first x64 delta is 2 MB (Velopack's own `Update.exe` and stub change once), later ones are small again.
@@ -176,7 +176,7 @@ Phases 0 to 7 are done. What is left, in the recommended order:
    plain-zip and source copies). If it does not, add an app hook that opens it. Gate: click works in the zip copy.
    **Result:** pywebview's WebView2 backend handles `target=_blank` itself (`on_new_window_request` -> `webbrowser.open`, setting `OPEN_EXTERNAL_LINKS_IN_BROWSER` is True by default), so no hook is needed. Not clicked live: a copy needs a newer release than itself to show the link.
 5. **Failed-apply README line (DONE 2026-12-06, in the Download section):** one sentence saying to start `mobiCockpit.exe` from the install folder if nothing starts after an update.
-6. **Later, no date:** apply to SignPath Foundation (see "Decisions needed"); a `toolselease.ps1` publish step (upload assets, SHA-256 notes) to replace the manual `gh release create`.
+6. **Later, no date:** apply to SignPath Foundation (preparation and application answers are in `docs/SIGNPATH_PLAN.md`; see also "Decisions needed"); a `tools\release.ps1` publish step (upload assets, SHA-256 notes) to replace the manual `gh release create`.
 
 7. **VirusTotal in a GitHub Actions workflow (planned, not built).** A workflow `.github/workflows/virustotal.yml` triggered by `release: published` that scans every
    release asset and appends the VirusTotal links to the release notes (the maintained action `crazy-max/ghaction-virustotal` does this and handles files over 32 MB through

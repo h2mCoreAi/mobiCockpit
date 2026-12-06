@@ -29,7 +29,12 @@ $ico = Join-Path $work "mobiCockpit.ico"
 & $Python -c "import sys; sys.path.insert(0, sys.argv[1]); from cockpit import brand; brand.write_ico(sys.argv[2])" $root $ico
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $ico)) { throw "could not write the app icon" }
 
-& $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name mobiCockpit --icon $ico `
+# The exe's Windows version resource (product name, version): file properties, SmartScreen and SignPath Foundation read it.
+$verfile = Join-Path $work "version_info.txt"
+& $Python (Join-Path $PSScriptRoot "make_version_file.py") $verfile
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $verfile)) { throw "could not write the version resource" }
+
+& $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name mobiCockpit --icon $ico --version-file $verfile `
     --distpath $dist --workpath $work --specpath $work --paths $root `
     --add-data "$root\cockpit\static\index.html;cockpit/static" `
     --add-data "$root\cockpit\assets\fonts;cockpit/assets/fonts" `
