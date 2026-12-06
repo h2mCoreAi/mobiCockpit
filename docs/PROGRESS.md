@@ -6,7 +6,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**`v0.2.2` (HUD snaps to the bottom middle) was released on 2026-12-03 after `v0.2.1` (StarStrings updater, rule 13) and `v0.2.0` (throttle bar, accepted by the owner on the live game). Open: the owner's check of the real StarStrings update into the game folders (the first automatic update runs 20 s after the app starts with the game closed; look for `global.ini` and its `.mobicockpit-backup`, then the in-game text), a second controller, a clean-PC smoke test of the zip, the code-signing decision. Otherwise none queued; the owner picks the next feature (candidates in AGENTS.md section 4).**
+**`v0.2.2` (HUD snaps to the bottom middle) was released on 2026-12-03 after `v0.2.1` (StarStrings updater, rule 13) and `v0.2.0` (throttle bar, accepted by the owner on the live game). Open: the owner's check of the real StarStrings update into the game folders (the first automatic update runs 20 s after the app starts with the game closed; look for `global.ini` and its `.mobicockpit-backup`, then the in-game text), a second controller, a clean-PC smoke test of the zip, the in-app updater (`docs/UPDATER_PLAN.md`, a plan only: phase 0 is a Velopack feasibility spike, waiting for the owner's go-ahead and rule 14). Code signing is decided: unsigned for now (see DECISIONS). Otherwise none queued; the owner picks the next feature (candidates in AGENTS.md section 4).**
 port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
 do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
 
@@ -14,7 +14,7 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 1. Smoke-test `mobiCockpit-0.1.1-win64.zip` on a clean PC (no Python, no schema): first-run schema extraction, game-folder banner, window.
 2. Add a test for the telemetry port fallback (the mock on two ports; `client.run` takes a comma list).
 3. Confirm the HUD drawer's server lines over the real game (the owner looks; unconfirmed so far).
-4. Code-signing decision (SmartScreen warns on the unsigned exe).
+4. Code signing: decided to stay unsigned (2026-12-06); optionally look into SignPath Foundation's free open-source signing later.
 5. HUD follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes; or a per-session shard history
    from `logbackups`.
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
@@ -37,6 +37,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## HUD is never clicked (2026-12-05)
+
+The click-to-collapse (`Hud._toggle_collapsed`, `_poll_click`, which watched the left button over the panel) is removed: the main HUD only ever ignores the mouse (edit mode still lets you drag it). Collapsed vs full is the Settings (HUD) checkbox or the tray item. Also means the HUD no longer reads the mouse button at all (rule 11). Verified: `test_hud.py` passes. Not verified: on screen over the game (the owner's app 8750 was running, so no selftest); the exe is not rebuilt.
+
 ## Activity tab and window scaling (2026-12-05)
 
 - The Activity log is its own tab (`log`, not poppable) instead of cards on On foot and Missions, so a long log no longer pushes the Server card down. Missions now shows Active, Finished and Server only.
@@ -49,7 +53,7 @@ Owner approved the plan in `docs/THROTTLE_PLAN.md` and the rule change (rule 12:
 
 ## Collapsible HUD (2026-12-03)
 
-`collapsed` HUD setting (`hud.py`: `render_small`, `small_cells`, `small_chips`, `_icon`, `main_size(ctx, k, collapsed)`; icons are drawn from shapes, no image files; the layout is the owner's own mock-up with the bars removed: on foot six cells (health, O2, food, water, heart rate, temperature) 438x34 logical px, in flight seven cells (speed, altitude, heading, G with a unit line; H2, QT, BOOST) plus IN FLIGHT/LANDED, GEAR and COUPLED pills, 822x46). The strip and the full panel have separate saved positions (`smonitor`/`sx`/`sy` next to `monitor`/`x`/`y`; `hud.position_of`/`position_patch`; an unplaced strip starts top centre). Click toggles it: `Hud._toggle_collapsed` via the window's click when the HUD is not click-through, `Hud._poll_click` (left button state while the pointer is over the panel) when it is. Also in the page's HUD settings and the tray HUD menu. Verified: 106 tests, rendered previews the owner approved. Not verified: the click over the real game (a click over the HUD also reaches the game), the strip on screen over the game. `dist\` rebuilt from it.
+`collapsed` HUD setting (`hud.py`: `render_small`, `small_cells`, `small_chips`, `_icon`, `main_size(ctx, k, collapsed)`; icons are drawn from shapes, no image files; the layout is the owner's own mock-up with the bars removed: on foot six cells (health, O2, food, water, heart rate, temperature) 438x34 logical px, in flight seven cells (speed, altitude, heading, G with a unit line; H2, QT, BOOST) plus IN FLIGHT/LANDED, GEAR and COUPLED pills, 822x46). The strip and the full panel have separate saved positions (`smonitor`/`sx`/`sy` next to `monitor`/`x`/`y`; `hud.position_of`/`position_patch`; an unplaced strip starts top centre). Switched in Settings (HUD) and and the tray HUD menu. Verified: 106 tests, rendered previews the owner approved. Not verified: the click over the real game (a click over the HUD also reaches the game), the strip on screen over the game. `dist\` rebuilt from it.
 
 ## Code sweep (2026-12-03, after `d0c3b8f`)
 
@@ -208,7 +212,7 @@ extraction in the packaged exe with an empty data folder; packaged exe with Pyth
 1. Done and closed 2026-12-03: tray menu (accepted as is), the F10 hotkey in the game, release `v0.1.1`. Looking for Group was
    looked at and skipped by the owner's decision (`docs/DECISIONS.md`).
 2. **Verification debt:** the drawer's server lines over the real game, real missile/critical-vital alerts, real tablet touch.
-3. **Release prep, rest:** clean-PC smoke test of the zip (owner), decide on code signing, a test for the telemetry port fallback.
+3. **Release prep, rest:** clean-PC smoke test of the zip (owner), code signing is decided (stay unsigned; SignPath later, optional), a test for the telemetry port fallback.
 3b. **Approved 2026-12-03, not built (the owner picks the order; `docs/DECISIONS.md` has the rule changes):**
    - **Keybind buttons** on the dashboard pages, **only through the game's official action calls**, which the owner says CIG will allow for dashboards in the next big release (unverified by us; check patch notes and the LIVE schema before any work). Until then rule 1 is absolute: do not call `TriggerGameAction`. No simulated key presses. Specification: rule 1 in `AGENTS.md`.
    - **Read and list the player's keybinds** (`actionmaps.xml`, read-only; shown in Settings). Needed for conflict alerts: when a key is chosen for a dashboard button, a popup names the game action that already uses it. Decided 2026-12-03: setting a keybind from the dashboard writes the game's own keybind file (`actionmaps.xml`), under the strict specification in rule 2 of `AGENTS.md` (opt-in, game not running, one binding, backup and restore, conflict popup, validated atomic write, logged). Build the read-only reader and the conflict check first; the write comes last.

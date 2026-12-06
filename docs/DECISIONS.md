@@ -331,3 +331,21 @@ project's author is trustworthy; limiting writes to `.ini` text keeps the worst 
 The repo is public and that dashboard's beta is for invited testers. Its name, folder location and file names were removed from
 `AGENTS.md`, this file and `NEXT_VERSION_OUTLINE.md` (older entries above were edited for that reason only; their meaning is unchanged).
 Rule 9 now says never name or quote it in tracked files. Git history still holds the old wording; rewriting history was not done.
+
+## 2026-12-05: the HUD is never clicked
+
+The owner asked that the HUD be always click-through, with the one-line/full layout switched in Settings instead of by clicking it. Removed the left-button polling (`Hud._poll_click`) and the window click handler on the main HUD; the existing Settings checkbox and tray item do the switch. Rejected: keeping the click as an option (the owner wanted it gone; it also removes a mouse-button read, in the spirit of rule 11). The contracts drawer keeps its own click (it is a separate window).
+
+## 2026-12-06: no paid code signing; SignPath later
+
+The owner will not spend money on a certificate, so releases stay unsigned (SmartScreen "unknown publisher", already documented in the README and
+`START-HERE.txt`, which now also say why). Mitigations: published SHA-256 per release, open source (MIT), VirusTotal scan per release, report antivirus
+false positives, two-factor authentication on the GitHub account. Open option for later: the SignPath Foundation's free signing for open-source
+projects (needs an application and meeting its conditions); revisit when releases are frequent or the in-app updater ships (`docs/UPDATER_PLAN.md`).
+Rejected: buying a certificate (cost, hardware-key rules, identity shown in the signature), self-signed certificates (users would still be warned).
+
+## 2026-12-06: in-app updater direction (plan only)
+
+Agreed direction, nothing built: an installer with versioned-folder updates (Velopack) rather than a homemade file swap or a self-extracting single exe
+(slow start, more antivirus trouble, no real benefit since settings already live in `%APPDATA%`). Phases, gates and a troubleshooting map are in
+`docs/UPDATER_PLAN.md`; it needs a new rule 14 and the owner's approval before phase 3, and a release only on the owner's word (rule 8).

@@ -40,7 +40,7 @@ DEFAULTS = {
     "smonitor": 0, "sx": None, "sy": None,            # the same for the collapsed one-line HUD: it has a position of its own
     "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
     "snap_bottom": True,                               # the HUD (full or collapsed, flight or foot) always sits at the bottom middle of its monitor, whatever its size
-    "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (click the HUD to toggle)
+    "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (Settings or the tray menu; the HUD itself is never clicked)
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height

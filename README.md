@@ -103,8 +103,9 @@ off until you do.
 
 Windows 10/11. Get `mobiCockpit-0.2.2-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
-`mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned, so SmartScreen shows "unknown
-publisher": choose More info, then Run anyway. No Python needed and no game data is included.
+`mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
+certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the
+zip if you want to check your download, and the source is public under the MIT license. No Python needed and no game data is included.
 
 **Needs WebView2** (Microsoft's web runtime) for the app window. It is built into Windows 11 and most up-to-date
 Windows 10 installs; if yours lacks it, get the free "Evergreen" runtime from Microsoft. Without it the app still

@@ -20,7 +20,7 @@ First run
 5. Close the window to hide it to the tray. Use the tray icon, Quit, to exit.
 
 If Windows shows "unknown publisher" (SmartScreen), choose More info, Run anyway: the app is
-unsigned. If the window cannot open (no WebView2 runtime) it opens your browser instead.
+unsigned (a free hobby project with no paid certificate; the source is public). If the window cannot open (no WebView2 runtime) it opens your browser instead.
 
 Pop-outs and the HUD
 --------------------
