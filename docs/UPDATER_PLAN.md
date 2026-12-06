@@ -104,6 +104,14 @@ same banner in pop-outs is hidden (`bare`). Page only talks to `/api/update`.
 Gate: checked in the browser pane against a mock `/api/update` at several sizes (the window now scales with CSS zoom, see
 `AGENTS.md` section 8); banner not shown on a LAN client's Update button.
 
+**Phase 4 result (2026-12-06): PASSED.** Page: banner `#upd` under the header (Update now / Later / Skip this version; downloading and installing text; an install-failure banner with Check again / Dismiss; a link to the release page for a
+copy that cannot self-update; a failed check stays silent; a skipped version stays hidden), a Settings (General) "Updates" section (Check for updates, Install now when waiting, the auto-check tick, plain explanation, version), polling `/api/update` every 10 s (every second while busy), main window and local page only.
+Checked in the browser pane against a scratch mock of `/api/update` (states edited by hand): available, downloading (42%), applying, verify_failed, notice, skipped and check_failed hidden, current; the clicks sent exactly `install` and `skip`
+(with the version) to the endpoint; "Later" hid the banner; Settings section built and showed the tick on. Found while testing: the new fifth tab (Activity) made the header overflow at the scaled width, and CSS media queries see the real window width, not the zoomed one,
+so the header is now always compact and may wrap, `#ver` hides under a 1700 px window, and the scale base width is 1500 (verified no overflow at 960, 1000, 1280 and 1920 px wide). One page test added (`test_updater.py`, 15 tests). Changed from the plan: the README and
+`START-HERE.txt` text about the check moves to phase 6, because it would describe behaviour the released version does not have yet (rule 14 still requires it before the release). Not verified: the banner in the real native window
+(WebView2) and whether a click on the release-page link opens the browser from inside the native window (it may not: the page text also names the repository; a fallback would need an app hook to open the browser).
+
 ### Phase 5: end-to-end on a scratch install
 Do: install 0.0.1 from the local feed, run it, click the banner, watch it go to 0.0.2 and relaunch; repeat with a deliberately
 bad package, with the feed offline and with the app started from a read-only folder.
