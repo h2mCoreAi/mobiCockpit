@@ -20,7 +20,7 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (143 in ten files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (157 in eleven files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
@@ -36,6 +36,14 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
+
+## In-app updater: Phase 3 done (2026-12-06)
+
+Rule 14 approved and added. `cockpit/updater.py`, `/api/update`, the app wiring and `tests/test_updater.py` are built and pass (157 tests in eleven files; details, design points and what is not verified in `docs/UPDATER_PLAN.md`, "Phase 3 result"). Next: Phase 4, the banner under the header and the Settings line (page only talks to `/api/update`; banner only on the local page), checked in the browser pane against a mock `/api/update`; also README / `START-HERE.txt` text about the check (rule 14 requires it before a release).
+
+## In-app updater: Phase 2 done (2026-12-06, docs only)
+
+The no-network rig passed (details and two plan corrections in `docs/UPDATER_PLAN.md`, "Phase 2 result"): a delta update worked on a scratch install, a corrupted package was refused, settings untouched. Velopack keeps no old-version folder; the safety is that a bad package never replaces `current`. Next: rule 14 approval (owner), then Phase 3, `cockpit/updater.py` and `/api/update`.
 
 ## In-app updater: Phase 1 done (2026-12-06)
 

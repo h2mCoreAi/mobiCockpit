@@ -349,3 +349,7 @@ Rejected: buying a certificate (cost, hardware-key rules, identity shown in the 
 Agreed direction, nothing built: an installer with versioned-folder updates (Velopack) rather than a homemade file swap or a self-extracting single exe
 (slow start, more antivirus trouble, no real benefit since settings already live in `%APPDATA%`). Phases, gates and a troubleshooting map are in
 `docs/UPDATER_PLAN.md`; it needs a new rule 14 and the owner's approval before phase 3, and a release only on the owner's word (rule 8).
+
+## 2026-12-06: rule 14 approved (in-app updater)
+
+The owner approved rule 14 as drafted: GitHub-only HTTPS for this repository's releases, check on by default with one tick to turn it off, install only on the player's click and only from the local PC, writes only inside the app's own install folder via Velopack, plain-zip and source runs never self-update. Not blocked while Star Citizen runs (the player chose to click; the dashboard and HUD close for a moment while it restarts). Rejected: automatic silent installs (owner wants the click), and any extra network use. Wording: `AGENTS.md` rule 14.
