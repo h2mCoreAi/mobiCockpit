@@ -37,6 +37,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## In-app updater: Phase 5 done (2026-12-06)
+
+End-to-end on a scratch install with the real Velopack manager: update and relaunch, corrupt package, offline feed and unwritable folder all behave as designed (`docs/UPDATER_PLAN.md`, "Phase 5 result"). Test-only env var `MOBICOCKPIT_TEST_UPDATE_FEED` (local URLs only); relaunch keeps the app's arguments. Not tested: `Update.exe` failing after the app quit. 160 tests. Next: Phase 6 (first real release, needs the owner's explicit OK).
+
 ## In-app updater: Phase 4 done (2026-12-06)
 
 Banner and Settings "Updates" section built and checked against a mock (details, the header fix and what is not verified in `docs/UPDATER_PLAN.md`, "Phase 4 result"). Next: Phase 5, the end-to-end run on a scratch install with the real Velopack manager (install 0.0.1, update through the banner's path to 0.0.2, then a bad package, an offline feed and a read-only folder); the README and `START-HERE.txt` check text is written in phase 6 with the release.

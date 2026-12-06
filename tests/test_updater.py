@@ -48,6 +48,7 @@ class FakeManager:
 
     def wait_exit_then_apply_updates(self, info, silent=False, restart=True, restart_args=None):
         self.calls.append(("apply", info.TargetFullRelease.Version, silent, restart))
+        self.restart_args = restart_args
         if self.apply_error:
             raise self.apply_error
 
@@ -161,12 +162,13 @@ def test_install_downloads_then_hands_over_to_velopack_then_quits():
     with tempfile.TemporaryDirectory() as d:
         log = os.path.join(d, "updater.log")
         m = FakeManager(latest="0.3.0")
-        u, _, q = make(m, log_path=log)
+        u, _, q = make(m, log_path=log, restart_args=["--port", "8751"])
         u.check()
         wait(u)
         u.install()
         s = wait(u)
         assert m.calls == ["check", "download", ("apply", "0.3.0", True, True)]    # silent, restart; order matters
+        assert m.restart_args == ["--port", "8751"]                                # the new version starts with the same arguments
         assert q == [1] and s["state"] == "applying" and s["progress"] == 100
         text = open(log, encoding="utf-8").read()
         assert "[download] start 0.3.0" in text and "[apply]" in text
@@ -301,6 +303,32 @@ def test_the_page_banner_only_asks_the_app_and_only_on_the_pc_itself():
     assert 'const fail = s.state === "error" && s.error !== "check_failed"' in html   # a failed check is silent, a failed install is not
     assert "!s.skipped" in html and "Skip this version" in html and "Later" in html
     assert 'id="setupdsec"' in html and "Check for updates automatically" in html
+
+
+def test_the_test_feed_switch_only_accepts_this_pc():
+    for good in ("http://127.0.0.1:8752/", "http://localhost/", "http://127.0.0.1:1/x/"):
+        assert updater._LOCAL_FEED.match(good), good
+    for bad in ("https://github.com/x/", "http://evil.example/", "http://127.0.0.1.evil.example/", "http://localhost.evil.example/", "ftp://127.0.0.1/", "http://user@127.0.0.1/", ""):
+        assert not updater._LOCAL_FEED.match(bad), bad
+
+
+def test_a_folder_that_cannot_be_read_does_not_hide_the_real_download_error():
+    real = os.listdir
+
+    def denied(path):
+        raise PermissionError(5, "Access is denied", path)
+    m = FakeManager(latest="0.3.0", download_error=OSError("Access is denied (os error 5)"))
+    with tempfile.TemporaryDirectory() as d:
+        u, _, q = make(m, packages_dir=d)
+        u.check()
+        wait(u)
+        os.listdir = denied
+        try:
+            u.install()
+            s = wait(u)
+        finally:
+            os.listdir = real
+        assert s["state"] == "error" and s["error"] == "download_failed" and "Access is denied" in s["message"] and q == []     # not apply_failed
 
 
 if __name__ == "__main__":
