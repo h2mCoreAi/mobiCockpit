@@ -142,7 +142,14 @@ tests `GithubSource` on a real release, the release-page link from the native wi
 ### Phase 7: first real in-app update (owner chose this, 2026-12-06)
 Do: release 0.3.1 (small change: Settings, Updates shows the last check time; delta package 47 KB) and click Update now in the installed 0.3.0.
 Gate: the installed app goes to 0.3.1 and relaunches by itself. Also confirms `GithubSource` on a real release and the release-page link.
-**Result:** published 0.3.1; the owner's click result is recorded in `docs/PROGRESS.md`.
+**Result:** published 0.3.1; **PASSED (owner, 2026-12-06): clicked Update now in the installed 0.3.0, it went to 0.3.1 and relaunched.** 
+**D2 result (2026-12-06, scratch install, a file inside `current` held open by another process):** when the swap cannot happen, `Update.exe` retries
+about 10 s, leaves `current` untouched, logs "Unable to start the update, because one or more running processes prevented it" and **relaunches the old
+version**, which shows the update as available again (the log is `%LOCALAPPDATA%\velopack\velopack_mobiCockpit.log`, a shared name per app id). If it fails even earlier
+(the manifest `sq.version` itself locked) `Update.exe` exits without a relaunch and nothing is running; `current` is intact and the next manual start
+applies the staged package (Velopack's startup hook applies a downloaded update on the next launch). No code change needed; troubleshooting map row "App closes and nothing starts" is confirmed.
+Gotcha: a silent scratch `Setup.exe` uses the same app id as the real install, so it overwrote the owner's Desktop/Start-menu shortcuts and Add/Remove entry
+(restored by hand afterwards; the real install was never touched). Next time give the scratch pack a different `--packId` or restore those three things.
 
 ## Troubleshooting map (where to look first)
 
