@@ -386,7 +386,6 @@ class Hud:
         self._thr_ctx, self._thr_sig = None, None        # monitors and scale of the last full frame; what the bar last drew
         self.thr_pollers = {}                           # throttle hotkey name -> HotkeyPoller (compatibility method)
         self.info["thr_hotkeys"] = {k: {"active": False, "error": None, "presses": 0} for k in THR_HOTKEY_IDS}
-        self._lmb = False                               # left button was down at the last poll
         self._cmd = []
 
     # ---- control (any thread)
@@ -410,7 +409,7 @@ class Hud:
         try:
             a = _load()
             a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
-            self.main = Overlay(on_click=self._toggle_collapsed, on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
+            self.main = Overlay(on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
@@ -433,7 +432,6 @@ class Hud:
                     for name, pl in list(self.thr_pollers.items()):
                         if pl.update():
                             self._thr_key_fired(name)
-                    self._poll_click()
                     try:
                         self._thr_fast(time.monotonic())
                     except Exception as e:
@@ -448,22 +446,6 @@ class Hud:
                     o and o.destroy()
                 except Exception:
                     pass
-
-    def _toggle_collapsed(self):
-        """A click on the HUD flips it between the full panel and the one-line version (saved with the settings)."""
-        self.set_cfg({"collapsed": not self.get_cfg()["collapsed"]})
-
-    def _poll_click(self):
-        """While the HUD is click-through the window gets no mouse messages, so a click on it is noticed by watching the left
-        button's state (one key, only while the pointer is over the panel). The game still receives that click too."""
-        o = self.main
-        if o is None or not o.shown or not o.hwnd:
-            self._lmb = False
-            return
-        down = bool(_load()["u"].GetAsyncKeyState(0x01) & 0x8000)
-        pressed, self._lmb = down and not self._lmb, down
-        if pressed and o.is_click_through() and not o.drag and inside(cursor(), o.rect()):
-            self._toggle_collapsed()
 
     def _moved(self):
         """The user dropped the HUD somewhere: remember it as an offset from its monitor."""
