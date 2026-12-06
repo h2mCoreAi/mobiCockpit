@@ -41,6 +41,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 The application form and conditions were read; `docs/SIGNPATH_PLAN.md` has the draft answers, a conditions table and an ordered work plan (exe version metadata, CI build on GitHub Actions, "Code signing policy" and privacy text, owner actions, apply, post-acceptance setup). Main finding: the weak point is **reputation** (repo 4 days old, 0 stars, about 8 downloads per release), plus no CI build yet. Not applied; the owner submits the form. Nothing else changed.
 
+## SignPath paused until there is usage (2026-12-06)
+
+Owner decision: no application yet (too little usage). Everything that does not need an accepted project is done (see `docs/SIGNPATH_PLAN.md`, "Paused until there is usage", which also lists the re-apply conditions). Nothing further to build for SignPath now. Next release: the first CI tag build.
+
 ## SignPath item 3 written (2026-12-06)
 
 `PRIVACY.md` and a README "Code signing policy" section (also fixed the README line that called StarStrings the "only network use"). Uncommitted. The owner confirmed GitHub two-factor authentication is on (the README states it). Next: item 4 (owner actions), then apply when reputation allows.

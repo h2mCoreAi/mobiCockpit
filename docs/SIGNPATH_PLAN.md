@@ -83,6 +83,19 @@ What helps, honestly and without gaming it (no fake stars or accounts; SignPath 
    `vpk`, then signs `Setup.exe` (Velopack can call an external signing command, so test that on a scratch pack first); every release waits for the owner's approval in SignPath.
    Update the README/START-HERE (they currently explain the unsigned warning; keep that text until the first signed release ships), `docs/DECISIONS.md` and `AGENTS.md`.
 
+## Paused until there is usage (owner decision, 2026-12-06)
+
+The application would be rejected today (too little usage), so the work stops here. Done and useful without SignPath: exe version metadata, the CI build with the VirusTotal scan and draft release,
+the pinned build dependencies, `PRIVACY.md` and the README "Code signing policy" section (it says plainly that releases are unsigned today). **Deliberately not built:** the SignPath signing step in the
+workflow (needs an accepted project and SignPath's own setup, and cannot be tested before that).
+
+What happens meanwhile:
+1. The next real release goes through the CI tag path (the draft-release job and delta packages are still untested there).
+2. The owner lets people know about the project (Spectrum, r/starcitizen, Discord tool channels, the StarStrings community); optional: repo topics `star-citizen`, `dashboard` (the owner decides, it changes the public repo page).
+3. **Re-apply when** there are a few weeks of use, a handful of stars, steady release downloads (about 8 per release on 2026-12-06) and at least one community thread or post to link in the Reputation field.
+   Then: refresh the form answers above with the real numbers, the owner submits, and after acceptance do work item 6 (the SignPath project, the GitHub Actions connector, signing `mobiCockpit.exe`, then `Setup.exe`) and change the README status line.
+4. Check the plan's facts again before applying: the form fields and `/terms` may have changed.
+
 ## Risks and things to expect
 
 - The certificate belongs to SignPath Foundation, so SmartScreen still needs time to learn the new publisher; "unknown publisher" turns into "SignPath Foundation" immediately, but a warning can remain for a while.
