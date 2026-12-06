@@ -37,6 +37,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## In-app updater: open items (2026-12-06)
+
+Phases 0 to 7 done. Remaining, in order (details in `docs/UPDATER_PLAN.md`, "Open items after phase 7"): 1 wire check of the update request vs the privacy wording, 2 `--runtime win-x64` in `toolselease.ps1`, 3 VirusTotal scan per release, 4 release-page link from the native window, 5 README line for a failed apply, 6 later: SignPath, a publish step.
+
 ## In-app updater: Phase 7 published (2026-12-06)
 
 `v0.3.1` released (full, delta, feed, Setup.exe, zip). **PASSED:** the owner clicked Update now in the installed 0.3.0 and it relaunched on 0.3.1 (GitHub lookup, delta and relaunch work for real). D2 (Update.exe failing after quit) tested on a scratch install: the old version is relaunched, see `docs/UPDATER_PLAN.md`. No updater item is open.
