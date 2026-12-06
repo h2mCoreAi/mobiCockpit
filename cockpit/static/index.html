@@ -219,7 +219,13 @@
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   body.tabbed #bottom { display:flex; order:10; flex:none; }
-  body.bare header, body.bare #banner { display:none !important; }
+  body.bare header, body.bare #banner, body.bare #upd { display:none !important; }
+  /* update banner (rule 14): only in the tabbed view, only on the PC itself, and only when the player has something to decide */
+  #upd { display:none; }
+  body.tabbed #upd:not([hidden]) { display:flex; flex:none; align-items:center; gap:12px; margin:8px 14px 0; padding:7px 14px; border:1px solid var(--cyan); border-radius:8px;
+    background:color-mix(in srgb, var(--cyan) 9%, #08111a); color:var(--text); font-size:13px; }
+  #upd.err { border-color:var(--red); color:var(--red); background:#ff5c5c12; } #upd .sp { flex:1; } #upd a { color:var(--cyan); }
+  #upd .hbtn { min-height:0; padding:3px 12px; } #upd #updact { display:flex; gap:8px; align-items:center; }
   #ctxmenu { position:fixed; z-index:50; min-width:190px; background:#0a1420; border:1px solid var(--cyan); border-radius:8px; padding:4px; box-shadow:0 8px 28px #000a; }
   #ctxmenu button { display:block; width:100%; text-align:left; background:none; border:0; color:var(--text); font:inherit; font-size:13px; padding:9px 12px; border-radius:5px; cursor:pointer; }
   #ctxmenu button:hover { background:#0f2233; color:var(--cyan); } #ctxmenu hr { border:0; border-top:1px solid var(--edge); margin:4px 0; }
@@ -408,6 +414,9 @@
   #lockbtn i { position:absolute; left:0; bottom:0; height:3px; width:0; background:var(--amber); }
   #lockbtn.holding i { width:100%; transition:width .9s linear; }
 
+  /* header fits at any window size: the page is zoomed with the window (fit()), so these widths are in the zoomed page's own pixels */
+  /* (media queries see the real window width, not the zoomed one, so the header is made compact and allowed to wrap at any size) */
+  body.tabbed #tabs button { padding:0 13px; } body.tabbed > header { gap:9px; flex-wrap:wrap; row-gap:4px; } @media (max-width:1700px) { #ver { display:none; } }
   /* narrower screens: contracts fold away, then everything stacks and scrolls */
   @media (max-width:1100px), (pointer:coarse) {
     #tabs button { height:48px; font-size:15px; padding:0 14px; }
@@ -479,6 +488,7 @@
     <div class="note help">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
     <div class="row" id="setpops"></div></section>
   <section id="setsssec" data-tab="general" hidden><div class="sl">StarStrings (game text)</div><div id="setss"></div></section>
+  <section id="setupdsec" data-tab="general" hidden><div class="sl">Updates</div><div id="setupd"></div></section>
   <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
   <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
@@ -488,6 +498,7 @@
   <div class="row" style="justify-content:space-between"><button id="thrback" class="hbtn">Back</button><span id="thrpos" class="note"></span>
     <span><button id="thrcancel" class="hbtn">Close</button> <button id="thrnext" class="hbtn on">Next</button></span></div></dialog>
 <div id="banner"></div>
+<div id="upd" hidden><span id="updmsg"></span><span class="sp"></span><span id="updact"></span></div>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
   <span id="setupnote" style="color:var(--dim)"></span></div>
@@ -1467,6 +1478,71 @@ setInterval(async () => {
   if (!$("setdlg").open || $("setsssec").hidden || $("setsssec").classList.contains("tabhide")) return;
   await ssCall(); paintStarStrings();
 }, 1500);
+// ---- updates (rule 14): a banner when a newer version exists. Only the player's click installs it; the app does the work (/api/update, this PC only).
+let upState = null, upDismissed = "", upErrSeen = null;
+async function upCall(body) {
+  try { const r = await fetch("/api/update", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+    if (r.ok) upState = await r.json(); } catch (e) {}
+  return upState;
+}
+const upBusy = s => !!s && ["checking", "downloading", "applying"].includes(s.state);
+function paintUpdate() {
+  const b = $("upd"), s = upState;
+  if (!s || !appInfo.update || WIN !== "main") { b.hidden = true; return; }
+  const fail = s.state === "error" && s.error !== "check_failed" && upErrSeen !== s.at;            // a failed check is silent; a failed install is not
+  const offer = (s.state === "available" || s.state === "notice") && !s.skipped && upDismissed !== s.latest;
+  b.hidden = !(s.state === "downloading" || s.state === "applying" || fail || offer);
+  if (b.hidden) return;
+  b.classList.toggle("err", fail);
+  const act = $("updact"); act.textContent = "";
+  const btn = (text, fn, on) => { const x = el("button", "hbtn" + (on ? " on" : ""), text); x.onclick = fn; act.append(x); };
+  if (s.state === "downloading") $("updmsg").textContent = "Downloading version " + s.latest + (s.progress ? " (" + s.progress + "%)" : "") + "...";
+  else if (s.state === "applying") $("updmsg").textContent = "Installing version " + s.latest + ". mobiCockpit will close and start again by itself.";
+  else if (fail) { $("updmsg").textContent = "The update did not install (" + s.error + "). The version you have still works."; btn("Check again", () => upCall({ action: "check" }).then(paintUpdate), true); btn("Dismiss", () => { upErrSeen = s.at; paintUpdate(); }); }
+  else if (s.state === "available") {
+    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ").";
+    btn("Update now", () => upCall({ action: "install" }).then(paintUpdate), true);
+    btn("Later", () => { upDismissed = s.latest; paintUpdate(); });
+    btn("Skip this version", () => upCall({ action: "skip", version: s.latest }).then(paintUpdate));
+  } else {                                                                                       // notice: a copy the installer did not make
+    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + "). This copy cannot update itself: download the new version.";
+    const a = el("a", "", "Open the release page"); a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer"; act.append(a);
+    btn("Later", () => { upDismissed = s.latest; paintUpdate(); });
+    btn("Skip this version", () => upCall({ action: "skip", version: s.latest }).then(paintUpdate));
+  }
+}
+async function upNow() { if (!document.hidden && appInfo.update && WIN === "main") { await upCall(); paintUpdate(); } }
+(async function upLoop() {                                                      // quiet while idle; every second while something is happening
+  await upNow();
+  setTimeout(upLoop, upBusy(upState) ? 1000 : 10000);
+})();
+function paintUpdSettings() {
+  const box = $("setupd"), s = upState; if (!s) return;
+  const msg = box.querySelector("[data-up=msg]"), go = box.querySelector("[data-up=check]"), inst = box.querySelector("[data-up=install]"), link = box.querySelector("[data-up=link]");
+  go.disabled = upBusy(s) || s.state === "applying"; go.textContent = s.state === "checking" ? "Checking..." : "Check for updates";
+  const bad = s.state === "error";
+  msg.className = bad ? "note err" : "hudhint";
+  msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "");
+  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now";
+  link.hidden = s.state !== "notice"; link.href = s.url || "#";
+}
+function buildUpdates() {
+  const box = $("setupd"); box.textContent = "";
+  const r = el("div", "row"), go = el("button", "hbtn", "Check for updates"), inst = el("button", "hbtn on", ""), link = el("a", "", "Open the release page");
+  go.dataset.up = "check"; inst.dataset.up = "install"; inst.hidden = true; link.dataset.up = "link"; link.hidden = true; link.target = "_blank"; link.rel = "noopener noreferrer";
+  r.append(go, inst, link); box.append(r);
+  const msg = el("div", "hudhint", ""); msg.dataset.up = "msg"; box.append(msg);
+  const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.up = "auto";
+  c.onchange = () => upCall({ auto: c.checked }); l.append(c, "Check for updates automatically (a little after start, then every few hours)"); row.append(l); box.append(row);
+  box.append(el("div", "hudhint help", "Looks at this project's releases on GitHub (HTTPS, github.com only) to see if a newer version exists. Nothing about you or your PC is sent. Nothing installs unless you click Update now: the app then downloads the new version, checks it, closes and starts again. Only the app's own folder changes; your settings stay. A copy that was not set up with the installer (the plain zip, or run from source) can only tell you a newer version exists. The automatic check is on unless you untick it."));
+  go.onclick = async () => { await upCall({ action: "check" }); paintUpdSettings(); };
+  inst.onclick = async () => { await upCall({ action: "install" }); paintUpdSettings(); $("setdlg").close(); paintUpdate(); };
+  upCall().then(() => { if (upState) c.checked = !!upState.auto; paintUpdSettings(); });
+}
+setInterval(async () => {
+  if (!$("setdlg").open || $("setupdsec").hidden || $("setupdsec").classList.contains("tabhide")) return;
+  await upCall(); paintUpdSettings();
+}, 1500);
 function showTabMenu(e, id) {
   if (!appInfo.popout && !appInfo.hud) return;                    // not the native app: leave the browser's own menu
   e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
@@ -1498,6 +1574,7 @@ $("setbtn").onclick = async () => {
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   $("setsssec").hidden = !(appInfo.starstrings && appInfo.local); if (!$("setsssec").hidden) buildStarStrings();
+  $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
   $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
   for (const [id, label] of TABS.filter(t => !NO_POPOUT.includes(t[0]))) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
@@ -1995,7 +2072,7 @@ for (const [id, label] of TABS) {
   const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, id));                                          // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = "Right-click to open in its own window"; });
+loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = "Right-click to open in its own window"; }).then(upNow);
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
@@ -2003,7 +2080,7 @@ let fitScale = 1;
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  if (document.body.classList.contains("tabbed") && (bare || innerWidth >= 900)) s = Math.min(innerWidth / (bare ? 760 : 1440), innerHeight / (bare ? 520 : 860));
+  if (document.body.classList.contains("tabbed") && (bare || innerWidth >= 900)) s = Math.min(innerWidth / (bare ? 760 : 1500), innerHeight / (bare ? 520 : 860));
   s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
 }

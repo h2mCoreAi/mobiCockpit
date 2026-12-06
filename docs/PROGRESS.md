@@ -20,7 +20,7 @@ Steps (candidates, in no order; the owner approved a feature list on 2026-12-03,
 The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
 (both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
 
-Acceptance: every test passes (157 in eleven files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (158 in eleven files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
 ## Current status
@@ -36,6 +36,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Published:** `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, README, tag `v0.1.0` and its release (unsigned,
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
+
+## In-app updater: Phase 4 done (2026-12-06)
+
+Banner and Settings "Updates" section built and checked against a mock (details, the header fix and what is not verified in `docs/UPDATER_PLAN.md`, "Phase 4 result"). Next: Phase 5, the end-to-end run on a scratch install with the real Velopack manager (install 0.0.1, update through the banner's path to 0.0.2, then a bad package, an offline feed and a read-only folder); the README and `START-HERE.txt` check text is written in phase 6 with the release.
 
 ## In-app updater: Phase 3 done (2026-12-06)
 

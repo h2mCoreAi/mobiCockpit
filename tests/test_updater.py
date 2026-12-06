@@ -290,6 +290,19 @@ def test_the_endpoint_is_for_this_pc_only_and_validates_its_input():
         srv.server_close()
 
 
+def test_the_page_banner_only_asks_the_app_and_only_on_the_pc_itself():
+    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit", "static", "index.html"), encoding="utf-8").read()
+    assert 'id="upd"' in html and "body.bare #upd" in html                         # a banner, never in a pop-out
+    assert html.count('fetch("/api/update"') == 1                                  # one way to talk to the app
+    import re
+    actions = set(re.findall(r'upCall\(\{ action: "(\w+)"', html))
+    assert actions == {"check", "install", "skip"}, actions                        # the page cannot ask for anything else
+    assert "appInfo.update" in html and 'WIN === "main"' in html                  # polled only when this PC's app offers it, and only by the main window
+    assert 'const fail = s.state === "error" && s.error !== "check_failed"' in html   # a failed check is silent, a failed install is not
+    assert "!s.skipped" in html and "Skip this version" in html and "Later" in html
+    assert 'id="setupdsec"' in html and "Check for updates automatically" in html
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
