@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-06
+
+### Changed
+- Settings, Updates shows when the app last checked for a new version. (This release is also the first in-app update test.)
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

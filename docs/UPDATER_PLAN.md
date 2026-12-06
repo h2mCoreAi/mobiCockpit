@@ -139,6 +139,11 @@ in `AGENTS.md`, a `DECISIONS.md` entry. Code signing: decided 2026-12-06 to stay
 verify by hand: install `Setup.exe` once (owner), see the banner stay quiet on 0.3.0, then the next release is the first real in-app update (also
 tests `GithubSource` on a real release, the release-page link from the native window, and the unverified D2 case).
 
+### Phase 7: first real in-app update (owner chose this, 2026-12-06)
+Do: release 0.3.1 (small change: Settings, Updates shows the last check time; delta package 47 KB) and click Update now in the installed 0.3.0.
+Gate: the installed app goes to 0.3.1 and relaunches by itself. Also confirms `GithubSource` on a real release and the release-page link.
+**Result:** published 0.3.1; the owner's click result is recorded in `docs/PROGRESS.md`.
+
 ## Troubleshooting map (where to look first)
 
 | Symptom | Stage | First check |

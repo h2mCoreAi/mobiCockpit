@@ -1522,7 +1522,8 @@ function paintUpdSettings() {
   go.disabled = upBusy(s) || s.state === "applying"; go.textContent = s.state === "checking" ? "Checking..." : "Check for updates";
   const bad = s.state === "error";
   msg.className = bad ? "note err" : "hudhint";
-  msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "");
+  msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "") +
+    (s.at && s.state !== "idle" ? " Last checked " + new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "." : "");
   inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now";
   link.hidden = s.state !== "notice"; link.href = s.url || "#";
 }
