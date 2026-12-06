@@ -5,6 +5,18 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- **In-app updater** (rule 14). New installer `mobiCockpit-win-Setup.exe` (per user, no admin, settings kept). The app checks GitHub for a
+  newer version (on by default, one tick in Settings, Updates turns it off), shows a banner, and installs only when you click Update now:
+  it downloads, checks the SHA-256, restarts on the new version, and on any failure keeps the old version running and names the failing stage.
+  The plain zip stays available and only shows a notice. Unsigned: see the README.
+- **Activity log has its own tab**; the tabbed view scales with the window.
+
+### Changed
+- The HUD is always click-through; collapsed or full layout is a Settings toggle.
+
 ## [0.2.2] - 2026-12-03
 
 ### Changed

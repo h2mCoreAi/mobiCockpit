@@ -37,6 +37,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## In-app updater: Phase 6 done (2026-12-06)
+
+`v0.3.0` released with `mobiCockpit-win-Setup.exe`, the nupkg, `releases.win.json` and the plain zip. Next: the owner installs `Setup.exe` once; the next release (0.3.1) is the first real in-app update, which also checks `GithubSource` against a real release.
+
 ## In-app updater: Phase 5 done (2026-12-06)
 
 End-to-end on a scratch install with the real Velopack manager: update and relaunch, corrupt package, offline feed and unwritable folder all behave as designed (`docs/UPDATER_PLAN.md`, "Phase 5 result"). Test-only env var `MOBICOCKPIT_TEST_UPDATE_FEED` (local URLs only); relaunch keeps the app's arguments. Not tested: `Update.exe` failing after the app quit. 160 tests. Next: Phase 6 (first real release, needs the owner's explicit OK).

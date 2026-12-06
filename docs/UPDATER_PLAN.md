@@ -134,6 +134,11 @@ Do: publish the first Velopack release (needs the owner's go-ahead, rule 8); own
 must do that one step too); the next release is the first real in-app update. README and `START-HERE.txt` updated, rule 14
 in `AGENTS.md`, a `DECISIONS.md` entry. Code signing: decided 2026-12-06 to stay unsigned (see below and `docs/DECISIONS.md`); Velopack supports signing if that changes.
 
+**Phase 6 result (2026-12-06): `v0.3.0` built and published** (owner approved version and publish). Assets: `mobiCockpit-win-Setup.exe`,
+`mobiCockpit-0.3.0-full.nupkg`, `releases.win.json`, `mobiCockpit-0.3.0-win64.zip`; unsigned. README and `START-HERE.txt` describe the installer and the check. Still to
+verify by hand: install `Setup.exe` once (owner), see the banner stay quiet on 0.3.0, then the next release is the first real in-app update (also
+tests `GithubSource` on a real release, the release-page link from the native window, and the unverified D2 case).
+
 ## Troubleshooting map (where to look first)
 
 | Symptom | Stage | First check |

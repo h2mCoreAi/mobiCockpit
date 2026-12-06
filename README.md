@@ -15,8 +15,9 @@ telemetry stream and `Game.log`, and shows your ship, flight data, vitals, contr
 zone on a second screen, in a floating window, or on a tablet. Separate from mobiOverlay on purpose:
 mobiOverlay never touches the game; this app reads the game's local API and log.
 
-It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is the optional StarStrings
-update (GitHub; on by default, one tick in Settings turns it off).
+It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is GitHub: the optional StarStrings
+update and a check for a newer version of this app (both on by default, one tick each in Settings turns them off). A new version is only
+installed when you click Update now, and only if you installed the app with the installer.
 
 ## Screenshots
 
@@ -101,7 +102,12 @@ off until you do.
 
 ## Download
 
-Windows 10/11. Get `mobiCockpit-0.2.2-win64.zip` from the
+**Installer (recommended, updates itself):** get `mobiCockpit-win-Setup.exe` from the
+[latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest) and run it. It installs for your user only (no admin), keeps
+your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
+The check sends a plain HTTPS request to GitHub and nothing about you; untick "Check for updates automatically" in Settings, Updates to stop it.
+
+**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.3.0-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
 certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the
