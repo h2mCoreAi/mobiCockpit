@@ -58,7 +58,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
 - **StarStrings (automatic, can be switched off):** the community StarStrings text file for LIVE and PTU is kept current from the project's GitHub
   releases: a check a little after start and every few hours, or press the button in Settings, General. Each download is checked, your previous file
-  is backed up, and nothing is written while the game runs. Untick "Update automatically" to stop it. It is the app's only network use.
+  is backed up, and nothing is written while the game runs. Untick "Update automatically" to stop it. With the update check below, these two are the app's only network use ([PRIVACY.md](PRIVACY.md)).
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
   (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
   then place the bar (two saved spots, hotkeys to hide it or swap spots, short sounds for home, detents and a lost controller).
@@ -116,6 +116,20 @@ zip if you want to check your download, and the source is public under the MIT l
 **Needs WebView2** (Microsoft's web runtime) for the app window. It is built into Windows 11 and most up-to-date
 Windows 10 installs; if yours lacks it, get the free "Evergreen" runtime from Microsoft. Without it the app still
 works: it opens the dashboard in your default browser instead.
+
+## Code signing policy
+
+**Status: releases are unsigned today** (see Download for the SmartScreen steps). This project is preparing an application to the
+[SignPath Foundation](https://signpath.org/); once it is accepted, releases will be signed and this section will say so. The policy below is what applies from then on.
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **What is signed:** `mobiCockpit.exe` and the installer, built by GitHub Actions from this repository's tagged source (`.github/workflows/build.yml`).
+  Third-party files in the package (the Python runtime, libraries, Velopack's own `Update.exe`) keep their publishers' signatures or none; this project does not sign other people's binaries.
+- **Team roles** (a one-person project): committers, reviewers and approvers: [h2mCoreAi](https://github.com/h2mCoreAi), who is the only maintainer. Every release needs the
+  approver's manual signing approval, and the account uses multi-factor authentication.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app does not collect or send anything about you; its only network use is HTTPS to GitHub (an update check and the optional StarStrings update), both switchable off.
+- **Verify a download:** the release page lists the SHA-256 of the installer and the zip, and the VirusTotal scan of the same files.
 
 ## Run
 
