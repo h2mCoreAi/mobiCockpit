@@ -19,6 +19,9 @@ First run
 4. The same dashboard is at http://127.0.0.1:8750 in any browser on this PC.
 5. Close the window to hide it to the tray. Use the tray icon, Quit, to exit.
 
+Updates: if you installed with mobiCockpit-win-Setup.exe, the app checks GitHub for a newer version (Settings, Updates; one tick
+turns it off) and shows a banner. It installs only when you click Update now. This plain-zip copy only tells you a newer version exists.
+
 If Windows shows "unknown publisher" (SmartScreen), choose More info, Run anyway: the app is
 unsigned (a free hobby project with no paid certificate; the source is public). If the window cannot open (no WebView2 runtime) it opens your browser instead.
 
