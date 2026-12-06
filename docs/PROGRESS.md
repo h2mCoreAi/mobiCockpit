@@ -43,7 +43,7 @@ The application form and conditions were read; `docs/SIGNPATH_PLAN.md` has the d
 
 ## v0.3.2 released through the CI tag build (2026-12-06)
 
-Version 0.3.2 (exe file properties, x64 pack, IP-address wording, CI-built releases). Tag `v0.3.2` triggers `.github/workflows/build.yml`, which builds, scans with VirusTotal and creates a DRAFT release; results of that first tag run are below this line once recorded. The owner's installed 0.3.1 gets this as an in-app update (first update whose installer comes from CI).
+Version 0.3.2 (exe file properties, x64 pack, IP-address wording, CI-built releases). Tag `v0.3.2` triggers `.github/workflows/build.yml`, which builds, scans with VirusTotal and creates a DRAFT release; the first tag run PASSED (run 47684196467): build, VirusTotal scan (Setup.exe 0 malicious of 68, zip 0 of 66) and the draft-release job all worked; the draft had the five assets, SHA-256 and VirusTotal table in its notes, and a feed listing 0.3.2 full and delta plus 0.3.1 full (the delta is 3.1 MB, the first x64 one). Published by the assistant on the owner's "Release 0.3.2" request. Not yet verified: the owner's installed 0.3.1 updating to this CI-built 0.3.2 (the first in-app update from a CI build, including the changed `Update.exe`).
 
 ## SignPath paused until there is usage (2026-12-06)
 
