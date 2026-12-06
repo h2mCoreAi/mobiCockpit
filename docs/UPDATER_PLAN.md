@@ -68,6 +68,18 @@ Do: serve the scratch `releases\` folder from a local static server (port 8752);
 (`--update-url` for tests only); update to 0.0.2 by hand through Velopack's own tools.
 Gate: 0.0.2 runs, settings kept, old version kept for rollback, a corrupted package is refused.
 
+**Phase 2 result (2026-12-06): PASSED, with two corrections to the plan.** Rig (scratch only, ports 8752 and 8753, both stopped): packed 0.0.1 and 0.0.2 into one folder, served it with
+`python -m http.server`, installed 0.0.1 with the saved Setup, then drove Velopack's `UpdateManager` from a scratch script using `HttpSource` and an explicit `VelopackLocatorConfig`
+(root, `Update.exe`, `packages`, `current\sq.version`, `current`, not portable). Results: `check_for_updates()` found 0.0.2 as a delta over 0.0.1; `download_updates()` then
+`apply_updates_and_exit()` switched `current` to 0.0.2 (the page file showed the new change); the freshly updated copy passed `--selftest` (all true); the settings file in the settings folder was
+untouched. A 0.0.3 package with flipped bytes (delta and full) was refused: `RuntimeError: Checksum did not match ... expected ... actual ...` (the delta failed, it fell back to the full package, which failed too), the
+installed copy stayed 0.0.2 and ran. Corrections: (1) **no old-version folder is kept for rollback**: after an update `packages` holds only the newest full package and `current` is replaced;
+Velopack's protection is that the apply is staged and checked (a bad package never reaches `current`), not a second copy. The plan's "old version kept" gate therefore becomes "a bad package never replaces the working
+one", which passed. If we want a way back to the previous version, we must keep the previous release downloadable and offer a reinstall. (2) `--update-url` in the app is not needed: the module takes the feed as a
+parameter, which the tests can set. Also seen: a failed download leaves `*.partial` files and a `VelopackTemp` folder in `packages` (harmless; Phase 3 should clean `.partial` files after a failed download), the
+progress and `apply_updates_and_exit` never return (the process ends, so print or log before calling it), and `Update.exe uninstall` cleaned everything. Not tested: GitHub as the feed source (`GithubSource`, rate limit 60 an hour without a
+token), a very large real delta, and an update while the app is running from the installed folder (Phase 5).
+
 ### Phase 3: updater module and API (`cockpit/updater.py`, after rule 14 is approved)
 Do: a small class like the StarStrings `Updater`: injectable feed URL, clock and Velopack manager so tests need no network.
 Methods: `check()`, `download()`, `apply()`; state `{state, latest, current, message}` in `/api/update` (GET status, POST start,
@@ -75,6 +87,15 @@ loopback only). Check a short while after start and every few hours; an Off tick
 remembered. Frozen-only: from source (`python -m cockpit`) the updater reports "not an installed copy" and does nothing.
 Gate: unit tests with a fake manager (up to date, newer, download error, hash error, apply error, skipped version, source run);
 the loopback-only and same-origin guards tested like `/api/setup`.
+
+**Phase 3 result (2026-12-06): PASSED.** Rule 14 approved by the owner and added (`AGENTS.md`, `CLAUDE.md`, `docs/DECISIONS.md`). Built `cockpit/updater.py`, `/api/update` in `web.py`
+(GET status; POST `action` check / install / skip and `auto`; loopback only, same-origin, strict input), the wiring in `app.py` (`update_hook`, a check 45 s after start then every 4 h when the auto tick is on, never in `--selftest`),
+and `tests/test_updater.py` (14 tests, fake manager). Design points: install = one click: download (Velopack checks the feed's SHA-256), then `wait_exit_then_apply_updates(info, silent=True, restart=True)` so Velopack's
+`Update.exe` waits for our graceful quit instead of the app killing itself; a failed download removes the `.partial` files; each stage logs a line to `updater.log` in the settings folder; skip is a version string.
+Plain-zip and source copies cannot install: `real_manager()` raises `NotInstalled`, and the updater only reads the latest release's version from `api.github.com` (state `notice`, or `not_installed` when up to date). Verified: all 11 test files
+pass (157 tests); the app started from source with `--selftest` passed every check, and a live `POST /api/update {"action":"check"}` hit the real GitHub API once and answered `not_installed` (v0.2.2 is the latest and this is 0.2.2), with a line in `updater.log`.
+Not verified: Velopack's `GithubSource` against a real published Velopack release (none exists yet: phase 6), what the Velopack client sends on the wire (README must state it before release; check with a proxy or its source), and the
+install + restart path with the real manager (phase 5).
 
 ### Phase 4: banner and Settings
 Do: a slim banner under the header ("Version X is available. Update now / Later / Skip this version"), progress text while

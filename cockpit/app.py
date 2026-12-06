@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, runner, starstrings, winfx  # noqa: E402
+from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, runner, starstrings, updater, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -162,6 +162,7 @@ def main():
     st.update(runner.clean_popouts(raw, bounds))                       # same rules for each pop-out window
     st["hud"] = hud.clean_config(raw.get("hud"))                       # the HUD (hud.py): layers, drawer, position
     st["starstrings"] = starstrings.clean_store(raw.get("starstrings"))   # StarStrings updater: version stamps and its two options
+    st["update"] = updater.clean_store(raw.get("update"))                  # in-app updater (rule 14): the auto-check tick and a skipped version
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
     win = None
@@ -452,6 +453,42 @@ def main():
         t0 = threading.Timer(20.0, ss_auto)
         t0.daemon = True
         t0.start()
+
+    iroot = updater.installed_root()
+    app_up = updater.Updater(st["update"], lambda: remember(update=st["update"]), quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"),
+                             packages_dir=os.path.join(iroot, "packages") if iroot else None)
+
+    def update_hook(want):
+        """GET/POST /api/update (rule 14, loopback only): the updater's status; `action` check / install (the player's click) / skip, `auto` is the option."""
+        out = None
+        if want:
+            if "auto" in want:
+                out = app_up.set_auto(want["auto"])
+            act = want.get("action")
+            if act == "check":
+                out = app_up.check()
+            elif act == "install":
+                out = app_up.install()
+            elif act == "skip":
+                out = app_up.skip(want.get("version"))
+        return out if out is not None else app_up.snapshot()
+
+    hooks["update"] = update_hook
+
+    def up_auto():
+        """Check for a newer version a little after start, then every 4 hours (on unless the player switched it off). A check only reads the release list."""
+        if state["quitting"]:
+            return
+        if st["update"]["auto"]:
+            app_up.check()
+        t = threading.Timer(4 * 3600.0, up_auto)
+        t.daemon = True
+        t.start()
+
+    if not a.selftest:                                           # the selftest must not touch the network
+        t1 = threading.Timer(45.0, up_auto)
+        t1.daemon = True
+        t1.start()
 
     def hud_hook(want):
         """GET/POST /api/hud: read or change the HUD settings; drawer_open opens or closes the contracts drawer."""

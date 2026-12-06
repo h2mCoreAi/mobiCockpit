@@ -119,6 +119,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/starstrings" and "starstrings" in hooks:
                 pass
+            elif self.path == "/api/update" and "update" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
@@ -145,6 +147,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if not isinstance(changes, dict) or set(changes) - {"action", "force", "auto", "language"} or changes.get("action") not in (None, "update"):
                         raise ValueError("expected {\"action\": \"update\"} and/or auto / language true or false")
                     return self._send(200, "application/json", json.dumps(hooks["starstrings"](changes)).encode())
+                if self.path == "/api/update":                      # rule 14: loopback only (checked above), the player's click is the only way to install
+                    if not isinstance(changes, dict) or set(changes) - {"action", "auto", "version"} or changes.get("action") not in (None, "check", "install", "skip") \
+                            or ("auto" in changes and not isinstance(changes["auto"], bool)) or (changes.get("action") == "skip" and not isinstance(changes.get("version"), str)):
+                        raise ValueError("expected {\"action\": \"check\" | \"install\" | \"skip\" (with \"version\")} and/or {\"auto\": true | false}")
+                    return self._send(200, "application/json", json.dumps(hooks["update"](changes)).encode())
                 if self.path == "/api/window":
                     wid = changes.get("win") if isinstance(changes, dict) else None
                     if wid not in WINDOW_IDS:
@@ -187,6 +194,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["hud"](None)).encode())
             elif self.path == "/api/starstrings" and "starstrings" in hooks and is_loopback(self.client_address[0]):
                 self._send(200, "application/json", json.dumps(hooks["starstrings"](None)).encode())
+            elif self.path == "/api/update" and "update" in hooks and is_loopback(self.client_address[0]):
+                self._send(200, "application/json", json.dumps(hooks["update"](None)).encode())
             elif self.path == "/api/window" and "window" in hooks and is_loopback(self.client_address[0]):
                 wid = parse_qs(urlparse(raw_path).query).get("win", [""])[0]
                 got = hooks["window"](wid, None) if wid in WINDOW_IDS else None
@@ -194,7 +203,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             elif self.path == "/api/app":                    # what this page may offer (Settings dialog, pop-outs)
                 local = is_loopback(self.client_address[0])
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": local and "hud" in hooks,
-                        "starstrings": local and "starstrings" in hooks,
+                        "starstrings": local and "starstrings" in hooks, "update": local and "update" in hooks,
                         "lan": None, "lan_urls": []}
                 try:
                     if "lan_on" in hooks:
