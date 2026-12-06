@@ -258,6 +258,8 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tools/release.ps1` | Phase 1 of `docs/UPDATER_PLAN.md`: runs all test files, `build.ps1`, `vpk pack` (Velopack) and checks the result, writing `Setup.exe`, the full and delta packages, the update feed (a JSON file) and the plain zip to a `releases` folder (git-ignored). Nothing is published. Options: `-Vpk`, `-BuildDir`, `-OutDir`, `-PackVersion` (fake version for tests), `-SkipTests`, `-SkipBuild`; each stage names itself in its error |
 | `tools/START-HERE.txt` | Player-facing text; `build.ps1` copies it into the package (and checks it is there) |
 | `tools/make_version_file.py` | Writes the Windows version resource for `mobiCockpit.exe` (product name, version from `cockpit/__init__.py`, publisher `TheRealKestryl`); `build.ps1` passes it to PyInstaller as `--version-file` and `release.ps1` refuses an exe without it (`docs/SIGNPATH_PLAN.md` item 1) |
+| `.github/workflows/build.yml` | Release build on GitHub Actions (SignPath plan item 2): on a `v*` tag or a manual run it installs the pinned requirements (`requirements-lock.txt`) and `vpk` 1.2.161, runs `tools/release.ps1` on `windows-latest`, uploads the files as an artifact, uploads `Setup.exe` and the zip to VirusTotal (secret `VT_API_KEY`) and waits for the verdict (`tools/vt_report.py`), and on a tag only creates a DRAFT release the owner publishes by hand. Actions are pinned by commit SHA. Written and parse-checked, **not yet run on GitHub** |
+| `tools/vt_report.py` | Polls VirusTotal for the verdict on the uploaded files (by SHA-256), prints engine counts, writes a Markdown table to the draft release notes and the job summary, warns on a detection, never fails the build (stdlib only; tested in `tests/test_updater.py`) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py` | Debug helper (change recorder). An untracked reflection probe may sit in the git-ignored `local/` folder; the game does not support reflection |
 | `tests/test_wire_and_stream.py` | Decoder, mock stream and scenes, logger (late-arriving labels, unwritable folder), event timestamps, client survives errors, end-to-end |
@@ -272,7 +274,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
-| `requirements.txt`, `requirements-window.txt` | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller, velopack (installer/updater client; `mobicockpit_window.py` calls `velopack.App().run()` first) |
+| `requirements.txt`, `requirements-window.txt`, `requirements-lock.txt` (exact versions for the CI release build, from `pip freeze`) | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller, velopack (installer/updater client; `mobicockpit_window.py` calls `velopack.App().run()` first) |
 
 ### Where things live at run time
 

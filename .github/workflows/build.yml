@@ -1,0 +1,157 @@
+# Release build (docs/SIGNPATH_PLAN.md item 2, docs/UPDATER_PLAN.md item 7).
+# Builds the installer, update packages and zip on a clean GitHub runner, scans them with VirusTotal, and on a version tag
+# creates a DRAFT release (the owner reads it and clicks Publish). Nothing is published by this workflow.
+# Run it by hand (Actions, build, Run workflow) to get the files as a downloadable artifact without any release.
+# Secret needed: VT_API_KEY (repo settings, secrets). Every action is pinned to a full commit SHA; update them on purpose.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Create the build environment (exact versions from requirements-lock.txt)
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -r requirements-window.txt -c requirements-lock.txt
+          dotnet tool install -g vpk --version 1.2.161
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Fetch the previous release so delta packages can be made
+        shell: pwsh
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --outputDir releases
+        continue-on-error: true       # the very first release has nothing to download
+
+      - name: Test, build, pack (tools\release.ps1)
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\release.ps1
+
+      - name: Read the version being built
+        id: ver
+        shell: pwsh
+        run: |
+          $v = [regex]::Match((Get-Content cockpit/__init__.py -Raw), '__version__\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $v) { throw "cannot read the version" }
+          "ver=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: List the files and their SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem releases -File | Where-Object { $_.Name -match 'Setup\.exe$|-full\.nupkg$|-delta\.nupkg$|releases\.win\.json$|-win64\.zip$' } |
+            ForEach-Object { $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(); "{0}  {1}  {2} MB" -f $h, $_.Name, [math]::Round($_.Length / 1MB, 1) } |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          if-no-files-found: error
+          path: |
+            releases/mobiCockpit-win-Setup.exe
+            releases/mobiCockpit-${{ steps.ver.outputs.ver }}-full.nupkg
+            releases/mobiCockpit-${{ steps.ver.outputs.ver }}-delta.nupkg
+            releases/releases.win.json
+            releases/mobiCockpit-${{ steps.ver.outputs.ver }}-win64.zip
+
+  scan:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release-files
+
+      - name: Upload the installer and the zip to VirusTotal
+        uses: crazy-max/ghaction-virustotal@936d8c5c00afe97d3d9a1af26d017cfdf26800a2 # v5.0.0
+        with:
+          vt_api_key: ${{ secrets.VT_API_KEY }}
+          files: |
+            release-files/mobiCockpit-win-Setup.exe
+            release-files/mobiCockpit-*-win64.zip
+          request_rate: 4
+
+      - name: Wait for the verdict and write it down
+        shell: pwsh
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          $files = @("release-files/mobiCockpit-win-Setup.exe") + (Get-ChildItem release-files -Filter "mobiCockpit-*-win64.zip" | ForEach-Object { $_.FullName })
+          python tools/vt_report.py --notes vt-notes.md --wait 15 @files
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vt-notes
+          path: vt-notes.md
+          if-no-files-found: ignore
+
+  draft-release:
+    # Only for a version tag. Creates a DRAFT; the owner reviews it and publishes it by hand.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release-files
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vt-notes
+          path: vt-notes
+        continue-on-error: true
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          ver=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' cockpit/__init__.py)
+          [ "v$ver" = "$TAG" ] || { echo "tag $TAG does not match cockpit/__init__.py version $ver"; exit 1; }
+          {
+            echo "Built by GitHub Actions from tag $TAG (commit ${GITHUB_SHA})."
+            echo
+            echo "**Recommended:** run \`mobiCockpit-win-Setup.exe\` (per user, no admin); the app updates itself from here on. **Plain zip:** \`mobiCockpit-$ver-win64.zip\`."
+            echo "Unsigned: SmartScreen shows \"unknown publisher\": choose More info, Run anyway. Source is public (MIT)."
+            echo
+            echo "SHA-256"
+            echo "- Setup.exe: \`$(sha256sum release-files/mobiCockpit-win-Setup.exe | cut -d' ' -f1)\`"
+            echo "- zip: \`$(sha256sum release-files/mobiCockpit-$ver-win64.zip | cut -d' ' -f1)\`"
+            [ -f vt-notes/vt-notes.md ] && cat vt-notes/vt-notes.md
+          } > notes.md
+          gh release create "$TAG" --draft --verify-tag --title "mobiCockpit $ver" --notes-file notes.md release-files/*
