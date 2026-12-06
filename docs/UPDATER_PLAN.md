@@ -37,11 +37,31 @@ WebView2 detection unchanged; the packaged exe still shows version and `--selfte
 Velopack's Python module imports inside the frozen build (PyInstaller hidden import). If any fails: stop and report; fall back
 options are in "If the spike fails".
 
+**Phase 0 result (2026-12-06): PASSED.** Done in the scratch folder only, no repo change. Tools: .NET SDK 8 was already installed; `vpk` 1.2.161
+installed with `dotnet tool install vpk --tool-path <scratch>` (not global); Python package `velopack==1.2.161` pip-installed into `.venv`
+(a Windows `velopack.pyd`, imports fine). A scratch PyInstaller entry did `import velopack; velopack.App().run()` before importing `cockpit.app`
+(Velopack needs that call first in the program, it answers the installer's `--veloapp-install` / uninstall hooks) and PyInstaller bundled `velopack`
+with no extra flags. `vpk pack` gave `Setup.exe` 35.8 MB, full package 28.7 MB (smaller than the 51 MB folder). Silent install to a scratch folder worked
+(`<root>\current\mobiCockpit.exe`, `Update.exe`, `packages\`, Desktop and Start-menu shortcuts), the install hook ran, `--selftest` from the installed copy
+reported every check true (window, pop-outs, opacity, HUD, hotkey, throttle window, tray DPI, LAN toggle), `/api/state` reported 0.2.2, and
+`Update.exe uninstall --silent` removed the folder, both shortcuts and the registry key and left the settings folder alone.
+Findings to carry forward: (1) `Setup.exe ... -- <exe args>` panics in 1.2.161 (clap "Mismatch ... EXE_ARGS"), so do not pass app arguments through Setup;
+(2) silent Setup does not start the app; (3) the packaged title ("mobiCockpit spike") names the shortcuts, so set `--packTitle` deliberately;
+(4) installs default to `%LOCALAPPDATA%\<packId>`; (5) not yet tested: `UpdateManager` inside the frozen app, a real feed, delta packages (phases 2 to 5),
+and the interactive (non-silent) Setup look.
+
 ### Phase 1: release build (tools only)
 Do: a `tools\release.ps1` that runs the tests, `build.ps1`, then `vpk pack` with the version from `cockpit/__init__.py`, producing
 the Setup.exe, the full package and the release feed files in a scratch `releases\` folder (git-ignored). Keep the plain zip too.
 Gate: two builds (0.0.1 and 0.0.2 fake versions) in scratch; `vpk` produces a delta; the build check (no CIG data, no labels,
 logs or settings inside) runs on the packed result.
+
+**Phase 1 result (2026-12-06): PASSED.** Added `tools\release.ps1`, `velopack==1.2.161` in `requirements-window.txt`, the `velopack.App().run()` call at the top of `mobicockpit_window.py`, a
+velopack check in `build.ps1`, and `releases/` in `.gitignore`. Stages name themselves in their errors (`stage 1 tests`, `2 build`, `3 pack`, `4 check`). Verified in scratch
+folders (never `dist\` or the owner's copy): the script ran all ten test files, built, packed 0.0.1 (full 28.7 MB, Setup 35.9 MB, plain zip 26.7 MB) and then a changed 0.0.2, which gave a
+46 KB delta package; the feed (`releases.win.json`) lists SHA-256 for every package; the forbidden-file scan of the package passed; `--selftest` of the freshly built exe (entry
+point change included, not installed) reported every check true. The delta was tiny because only a comment in the page changed; a real release will be larger. A missing test file or vpk
+stops the script with a message. Not tested: running the script on the real version number into `releases\`, and Setup/updates from the packed output (phases 2 and 5).
 
 ### Phase 2: update-on-disk test rig (no network)
 Do: serve the scratch `releases\` folder from a local static server (port 8752); install 0.0.1; point it at the local feed
@@ -99,5 +119,6 @@ in `AGENTS.md`, a `DECISIONS.md` entry. Code signing: decided 2026-12-06 to stay
   explain More info, Run anyway; each release shows its SHA-256; scan each release on VirusTotal and report any antivirus false
   positive to the vendor; keep the code open source; two-factor authentication on the GitHub account (the updater's hash check does not
   help if the account were taken over). Possible later step: apply to the **SignPath Foundation** (free code signing for open-source
-  projects, with eligibility conditions and an application); if accepted, add signing to `toolselease.ps1` (Phase 1) and the
+  projects, with eligibility conditions and an application); if accepted, add signing to `tools
+elease.ps1` (Phase 1) and the
   updater's trust story improves. Not a blocker for any phase.

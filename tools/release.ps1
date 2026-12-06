@@ -1,0 +1,84 @@
+<#
+ Builds the release files for the installer and the in-app updater (docs/UPDATER_PLAN.md, phase 1). Nothing is published or pushed here.
+ Usage (project folder):  powershell -File tools\release.ps1
+ Steps: (1) run every test file, (2) tools\build.ps1, (3) vpk pack, (4) check the result, (5) make the plain zip.
+ Output (default <project>\releases, git-ignored): mobiCockpit-win-Setup.exe, mobiCockpit-<ver>-full.nupkg, a delta nupkg when an older
+ full package is already in the folder, releases.win.json (the update feed), mobiCockpit-<ver>-win64.zip (the plain zip).
+ Needs: requirements-window.txt in the venv (it includes velopack) and the vpk tool (dotnet tool install -g vpk --version 1.2.161,
+ or -Vpk <path to vpk.exe>). The version comes from cockpit/__init__.py. Never run this over the owner's running copy: it builds into
+ -BuildDir (default dist, like build.ps1; close the exe or pass another folder).
+ Test options: -BuildDir/-OutDir (scratch folders), -PackVersion (a fake version for pack tests only, must be higher than any
+ version already in -OutDir), -SkipTests, -SkipBuild (pack an existing build).
+#>
+param([string]$Vpk = "", [string]$BuildDir = "", [string]$OutDir = "", [string]$PackVersion = "", [switch]$SkipTests, [switch]$SkipBuild)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+$py = Join-Path $root ".venv\Scripts\python.exe"
+if (-not (Test-Path $py)) { throw "Python not found: $py" }
+
+# ---- version
+$m = [regex]::Match((Get-Content (Join-Path $root "cockpit\__init__.py") -Raw), '__version__\s*=\s*"([^"]+)"')
+if (-not $m.Success) { throw "cannot read __version__ from cockpit/__init__.py" }
+$version = if ($PackVersion) { $PackVersion } else { $m.Groups[1].Value }
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "version '$version' is not major.minor.patch" }
+Write-Host "[release] version $version"
+
+# ---- vpk
+if (-not $Vpk) {
+    $cmd = Get-Command vpk -ErrorAction SilentlyContinue
+    if ($cmd) { $Vpk = $cmd.Source } elseif (Test-Path "$env:USERPROFILE\.dotnet\tools\vpk.exe") { $Vpk = "$env:USERPROFILE\.dotnet\tools\vpk.exe" }
+}
+if (-not $Vpk -or -not (Test-Path $Vpk)) { throw "vpk not found. Install it: dotnet tool install -g vpk --version 1.2.161 (or pass -Vpk <path>)" }
+
+# ---- 1 tests
+if (-not $SkipTests) {
+    foreach ($t in Get-ChildItem (Join-Path $root "tests") -Filter "test_*.py") {
+        $ErrorActionPreference = "Continue"; & $py $t.FullName *> $null; $ErrorActionPreference = "Stop"
+        if ($LASTEXITCODE -ne 0) { throw "[release] stage 1 tests: $($t.Name) failed (run it directly to see why)" }
+    }
+    Write-Host "[release] stage 1 tests: all passed"
+}
+
+# ---- 2 build
+$dist = if ($BuildDir) { $BuildDir } else { Join-Path $root "dist" }
+$pack = Join-Path $dist "mobiCockpit"
+if (-not $SkipBuild) {
+    & (Join-Path $PSScriptRoot "build.ps1") -OutDir $dist
+    if (-not (Test-Path (Join-Path $pack "mobiCockpit.exe"))) { throw "[release] stage 2 build: no mobiCockpit.exe in $pack" }
+}
+if (-not (Test-Path (Join-Path $pack "_internal\velopack"))) { throw "[release] stage 2 build: velopack is not in the package (pip install -r requirements-window.txt, rebuild)" }
+
+# ---- 3 pack
+$out = if ($OutDir) { $OutDir } else { Join-Path $root "releases" }
+New-Item -ItemType Directory -Force $out | Out-Null
+$ico = Join-Path $root "build\mobiCockpit.ico"
+$icoArgs = if (Test-Path $ico) { @("--icon", $ico) } else { @() }
+& $Vpk pack --packId mobiCockpit --packVersion $version --packDir $pack --mainExe mobiCockpit.exe --packTitle mobiCockpit `
+    --packAuthors TheRealKestryl --outputDir $out @icoArgs
+if ($LASTEXITCODE -ne 0) { throw "[release] stage 3 pack: vpk failed (exit $LASTEXITCODE)" }
+
+# ---- 4 check the result: expected files, and nothing private inside the package (same list as build.ps1)
+$full = Join-Path $out "mobiCockpit-$version-full.nupkg"
+foreach ($f in @("mobiCockpit-win-Setup.exe", "mobiCockpit-$version-full.nupkg", "releases.win.json")) {
+    if (-not (Test-Path (Join-Path $out $f))) { throw "[release] stage 4 check: $f was not produced" }
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$z = [IO.Compression.ZipFile]::OpenRead($full)
+try {
+    $bad = $z.Entries | Where-Object { $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "Game.log") -or $_.Name -like "*.log" }
+    $has = ($z.Entries | Where-Object { $_.FullName -like "lib/app/mobiCockpit.exe" }).Count
+} finally { $z.Dispose() }
+if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "[release] stage 4 check: the package contains files that must not ship" }
+if (-not $has) { throw "[release] stage 4 check: mobiCockpit.exe is missing from $full" }
+$delta = Get-ChildItem $out -Filter "mobiCockpit-$version-delta.nupkg" -ErrorAction SilentlyContinue
+
+# ---- 5 plain zip (for people who do not want the installer)
+$zip = Join-Path $out "mobiCockpit-$version-win64.zip"
+Remove-Item $zip -Force -ErrorAction SilentlyContinue
+Compress-Archive -Path $pack -DestinationPath $zip
+
+Write-Host "[release] done: $out"
+Get-ChildItem $out -File | Where-Object { $_.Name -like "*$version*" -or $_.Name -in @("mobiCockpit-win-Setup.exe", "releases.win.json") } |
+    ForEach-Object { Write-Host ("  {0}  {1} MB" -f $_.Name, [math]::Round($_.Length / 1MB, 1)) }
+if (-not $delta) { Write-Host "  (no delta package: none is made for the first version in the folder)" }

@@ -4,3 +4,4 @@ pywebview>=6.2
 pystray>=0.19
 pillow>=10             # splash, HUD and icon drawing (pystray needs it too)
 pyinstaller>=6.22   # build only
+velopack==1.2.161   # installer and update client (release builds; docs/UPDATER_PLAN.md). The vpk packaging tool is separate: dotnet tool install -g vpk --version 1.2.161

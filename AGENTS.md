@@ -243,6 +243,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/static/labels.json` | Dev-only generated schema map. Gitignored. Used only if no per-user copy exists |
 | `mobicockpit_window.py` | PyInstaller entry point (imports `cockpit.app`) |
 | `tools/build.ps1` | One-folder PyInstaller build to `dist\mobiCockpit` (`--clean`); refuses to overwrite a locked folder; fails if `cockpit/` does not compile, if PyInstaller could not import a cockpit module ("invalid module named cockpit..." in its warn file), if `cockpit.app` is not in the archive, if labels/logs/settings or a WebView2 runtime folder are wrong; deletes PyInstaller's intermediate `build\mobiCockpit\mobiCockpit.exe` (not a usable app). `-OutDir` for test builds |
+| `tools/release.ps1` | Phase 1 of `docs/UPDATER_PLAN.md`: runs all test files, `build.ps1`, `vpk pack` (Velopack) and checks the result, writing `Setup.exe`, the full and delta packages, the update feed (a JSON file) and the plain zip to a `releases` folder (git-ignored). Nothing is published. Options: `-Vpk`, `-BuildDir`, `-OutDir`, `-PackVersion` (fake version for tests), `-SkipTests`, `-SkipBuild`; each stage names itself in its error |
 | `tools/START-HERE.txt` | Player-facing text; `build.ps1` copies it into the package (and checks it is there) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py` | Debug helper (change recorder). An untracked reflection probe may sit in the git-ignored `local/` folder; the game does not support reflection |
@@ -257,7 +258,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
-| `requirements.txt`, `requirements-window.txt` | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller |
+| `requirements.txt`, `requirements-window.txt` | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller, velopack (installer/updater client; `mobicockpit_window.py` calls `velopack.App().run()` first) |
 
 ### Where things live at run time
 
@@ -277,6 +278,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 .venv\Scripts\python -m cockpit.app             # native window + tray (needs requirements-window.txt)
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
+powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
 .venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all ten
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
@@ -446,6 +448,7 @@ functions. Two views share all data code:
   instructions. Ask only for genuinely theirs: scope, look-and-feel, anything outward-facing.
 - Commits happen when the owner says "Commit". Offer it after verifying; do not commit unprompted. Push, tag and
   release only when they ask for it (see 3b); the repo is public.
+- **The owner runs a copy, not `dist\`** (since 2026-12-06): they copy `dist\mobiCockpit` to `C:\Users\mhoward\Desktop\mobiCockpit` and run that, so a working version stays up while we develop. Rebuilding `dist\` is therefore normally safe, but still check `Get-Process mobiCockpit` first (rule 3: the instance on 8750 is theirs; never stop it, never touch that Desktop copy). The updater plan's tests must also use scratch installs only.
 - When you launch the app for the owner to try, say which port, what to look at, and that they should
   use the tray's Quit afterwards.
 - **Branding:** wherever the product name is spelled out for a person it reads "mobiCockpit by TheRealKestryl" (the byline the
