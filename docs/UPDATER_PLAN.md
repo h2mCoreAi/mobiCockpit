@@ -151,6 +151,20 @@ applies the staged package (Velopack's startup hook applies a downloaded update 
 Gotcha: a silent scratch `Setup.exe` uses the same app id as the real install, so it overwrote the owner's Desktop/Start-menu shortcuts and Add/Remove entry
 (restored by hand afterwards; the real install was never touched). Next time give the scratch pack a different `--packId` or restore those three things.
 
+### Open items after phase 7 (in this order; each is its own commit; none changes a rule)
+Phases 0 to 7 are done. What is left, in the recommended order:
+1. **Wire check** (privacy claim): capture what the installed app sends on a check (Velopack `GithubSource`: host, path, headers, User-Agent) against a local
+   listener or a proxy, and compare with what README and Settings say ("nothing about you or your PC is sent"). Fix the wording or the request if they differ.
+   Gate: a recorded request list in this plan; the claim matches it.
+2. **x86 pack warning:** `vpk` said "No architecture specified with --runtime, defaulting to x86". Pass `--runtime win-x64` in `toolselease.ps1`, rebuild a scratch
+   pack and check the installer still installs and updates. Gate: pack log without the warning; scratch install and update pass. Ships with the next release.
+3. **VirusTotal scan** of `Setup.exe` and the zip for each release; add the report link to the release notes and `toolselease.ps1` output hint. Report any
+   false positive to the vendor.
+4. **Release-page link in the native window:** check that "Open the release page" opens the default browser from the pywebview window (only shown to
+   plain-zip and source copies). If it does not, add an app hook that opens it. Gate: click works in the zip copy.
+5. **Failed-apply README line** (optional): one sentence saying to start `mobiCockpit.exe` from the install folder if nothing starts after an update.
+6. **Later, no date:** apply to SignPath Foundation (see "Decisions needed"); a `toolselease.ps1` publish step (upload assets, SHA-256 notes) to replace the manual `gh release create`.
+
 ## Troubleshooting map (where to look first)
 
 | Symptom | Stage | First check |
