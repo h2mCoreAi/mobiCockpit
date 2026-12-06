@@ -41,6 +41,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 The application form and conditions were read; `docs/SIGNPATH_PLAN.md` has the draft answers, a conditions table and an ordered work plan (exe version metadata, CI build on GitHub Actions, "Code signing policy" and privacy text, owner actions, apply, post-acceptance setup). Main finding: the weak point is **reputation** (repo 4 days old, 0 stars, about 8 downloads per release), plus no CI build yet. Not applied; the owner submits the form. Nothing else changed.
 
+## v0.3.2 released through the CI tag build (2026-12-06)
+
+Version 0.3.2 (exe file properties, x64 pack, IP-address wording, CI-built releases). Tag `v0.3.2` triggers `.github/workflows/build.yml`, which builds, scans with VirusTotal and creates a DRAFT release; results of that first tag run are below this line once recorded. The owner's installed 0.3.1 gets this as an in-app update (first update whose installer comes from CI).
+
 ## SignPath paused until there is usage (2026-12-06)
 
 Owner decision: no application yet (too little usage). Everything that does not need an accepted project is done (see `docs/SIGNPATH_PLAN.md`, "Paused until there is usage", which also lists the re-apply conditions). Nothing further to build for SignPath now. Next release: the first CI tag build.
