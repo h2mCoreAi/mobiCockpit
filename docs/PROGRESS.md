@@ -37,6 +37,16 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## In-app updater: Phase 1 done (2026-12-06)
+
+`tools\release.ps1` builds the Velopack release files (details and the verified results in `docs/UPDATER_PLAN.md`, "Phase 1 result"). Next: Phase 2, the no-network update test rig (serve the scratch releases folder on port 8752, install 0.0.1, update to 0.0.2); rule 14 is needed before Phase 3.
+
+## In-app updater: Phase 0 done (2026-12-06, scratch only, nothing in the repo changed except docs)
+
+Velopack feasibility spike passed every gate; details and findings are in `docs/UPDATER_PLAN.md` ("Phase 0 result"). Next: Phase 1, `tools\release.ps1`
+(needs `velopack` added to `requirements-window.txt` and the `velopack.App().run()` call at the start of `mobicockpit_window.py`; rule 14 comes before Phase 3).
+Scratch files (scratchpad `spike\`) are disposable. The owner's running Desktop copy was never touched.
+
 ## HUD is never clicked (2026-12-05)
 
 The click-to-collapse (`Hud._toggle_collapsed`, `_poll_click`, which watched the left button over the panel) is removed: the main HUD only ever ignores the mouse (edit mode still lets you drag it). Collapsed vs full is the Settings (HUD) checkbox or the tray item. Also means the HUD no longer reads the mouse button at all (rule 11). Verified: `test_hud.py` passes. Not verified: on screen over the game (the owner's app 8750 was running, so no selftest); the exe is not rebuilt.
