@@ -350,6 +350,12 @@ Agreed direction, nothing built: an installer with versioned-folder updates (Vel
 (slow start, more antivirus trouble, no real benefit since settings already live in `%APPDATA%`). Phases, gates and a troubleshooting map are in
 `docs/UPDATER_PLAN.md`; it needs a new rule 14 and the owner's approval before phase 3, and a release only on the owner's word (rule 8).
 
+## 2026-12-06: virus scanning of releases will be automated through VirusTotal's API
+
+Scanning by hand does not scale: a scan covers one exact file and every release has a new SHA-256. Decision (owner): build a GitHub Actions workflow on `release: published` that
+scans the assets through VirusTotal's API (key as a repo secret, created by the owner) and appends the links to the release notes; not built yet, see `docs/UPDATER_PLAN.md`
+item 7. Meanwhile each release gets a Windows Defender scan and the SHA-256 in the notes. A hit alerts the owner and does not delete a release (unsigned files get false positives).
+
 ## 2026-12-06: rule 14 approved (in-app updater)
 
 The owner approved rule 14 as drafted: GitHub-only HTTPS for this repository's releases, check on by default with one tick to turn it off, install only on the player's click and only from the local PC, writes only inside the app's own install folder via Velopack, plain-zip and source runs never self-update. Not blocked while Star Citizen runs (the player chose to click; the dashboard and HUD close for a moment while it restarts). Rejected: automatic silent installs (owner wants the click), and any extra network use. Wording: `AGENTS.md` rule 14.
