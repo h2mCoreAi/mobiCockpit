@@ -1,6 +1,6 @@
-"""User settings (card layouts, pins, labels, sound) kept in one JSON file, served at /api/settings.
+"""User settings (pins, labels, sound) kept in one JSON file, served at /api/settings.
 
-Replaces browser localStorage so layouts follow the user into the native window. Only a fixed set of
+Replaces browser localStorage so they follow the user into the native window. Only a fixed set of
 keys is accepted; the file is written atomically.
 """
 import json
@@ -9,9 +9,9 @@ import pathlib
 import re
 import threading
 
-ALLOWED = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported|game_dir|lan)$")
+ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan)$")
 # what the web page may write; game_dir and lan are only set by the app itself (setup form, tray menu)
-BROWSER = re.compile(r"^(layout-[\w:. -]{1,80}|pins|labels|sound|ui|_imported)$")
+BROWSER = re.compile(r"^(pins|labels|sound|ui|_imported)$")
 MAX_BYTES = 1024 * 1024
 
 

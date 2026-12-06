@@ -17,17 +17,17 @@ def test_store_roundtrip_and_delete():
     with tempfile.TemporaryDirectory() as d:
         s = Settings(d)
         assert s.get() == {}
-        s.update({"pins": ["a"], "layout-foot": {"_W": 1200, "p-ring": {"x": 0, "y": 0, "w": 100, "h": 100, "o": .5}}})
-        assert Settings(d).get()["layout-foot"]["p-ring"]["o"] == .5          # survives a restart
+        s.update({"pins": ["a"], "labels": {"6.1.7": {"x": 1, "o": .5}}})
+        assert Settings(d).get()["labels"]["6.1.7"]["o"] == .5          # survives a restart
         s.update({"pins": None})
-        assert "pins" not in Settings(d).get() and "layout-foot" in Settings(d).get()
+        assert "pins" not in Settings(d).get() and "labels" in Settings(d).get()
         assert not list(pathlib.Path(d).glob("*.tmp"))
 
 
 def test_rejects_bad_keys_and_shapes():
     with tempfile.TemporaryDirectory() as d:
         s = Settings(d)
-        for bad in ({"../evil": 1}, {"layout-" + "x" * 200: 1}, {"other": 1}, ["pins"], "text"):
+        for bad in ({"../evil": 1}, {"labels" + "x" * 200: 1}, {"other": 1}, ["pins"], "text"):
             try:
                 s.update(bad)
                 raise AssertionError("accepted %r" % (bad,))
@@ -85,9 +85,9 @@ def test_http_api():
         try:
             u = "http://127.0.0.1:8763/api/settings"
             assert _req(u) == (200, b"{}")
-            assert _req(u, {"sound": False, "layout-ship:AEGS_Gladius": {"_W": 900}})[0] == 200
+            assert _req(u, {"sound": False, "labels": {"6.1.7": "HR"}})[0] == 200
             got = json.loads(_req(u)[1])
-            assert got == {"sound": False, "layout-ship:AEGS_Gladius": {"_W": 900}}, got
+            assert got == {"sound": False, "labels": {"6.1.7": "HR"}}, got
             assert _req(u, {"nope": 1})[0] == 400
             assert _req(u, ["x"])[0] == 400
             assert _req(u, {"pins": []}, {"Origin": "http://evil.example"})[0] == 403         # another website
