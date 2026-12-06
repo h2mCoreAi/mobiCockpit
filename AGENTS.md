@@ -182,7 +182,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Settings | Server-side `settings.json`, one-time import of old localStorage layouts; header Settings dialog: game folder, "This window" (opacity, Pin), HUD (layers, drawer, hotkey, behaviour), pop-outs, sound, tablet address, version, branding line |
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
-| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.3.0` (2026-12-06; first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.0-win64.zip` (`v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
+| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag/release `v0.3.1` (2026-12-06; `v0.3.0` was the first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.1-win64.zip` (`v0.3.0`, `v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
 | M8a pop-out windows | Done (`8dc8116`): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
 | Window look | Done (`43159dd`): per-window opacity and Pin, dark header-coloured title bar, "mC" app icon (window, taskbar, tray, exe) |
 | M8b game overlay (the HUD) | Done (`43159dd`): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
@@ -190,7 +190,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Build safety | Done (`d3d6d1b`): `build.ps1` compiles first, `--clean`, fails on unimportable cockpit modules, removes the intermediate exe |
 | Throttle bar | Done (`v0.2.0`, accepted by the owner on the live game): reads the player's own controller read-only (rule 12), shown in the HUD with optional chirps; off by default; `docs/THROTTLE_PLAN.md` |
 | StarStrings updater | Done (`v0.2.1`): rule 13; automatic by default, one tick in Settings turns it off; `cockpit/starstrings.py`. Owner's check of a real update into the game folders still open |
-| In-app updater | Phases 0 to 6 done (rule 14, `docs/UPDATER_PLAN.md`): the banner and Settings section are in, Velopack packaging and `tools\release.ps1`, `cockpit/updater.py`, `/api/update`, auto-check 45 s after start and every 4 h (on by default). Phase 5 (scratch end-to-end) passed. `v0.3.0` is the first Velopack release; the first real in-app update is the next release |
+| In-app updater | Phases 0 to 6 done (rule 14, `docs/UPDATER_PLAN.md`): the banner and Settings section are in, Velopack packaging and `tools\release.ps1`, `cockpit/updater.py`, `/api/update`, auto-check 45 s after start and every 4 h (on by default). Phase 5 (scratch end-to-end) passed. `v0.3.0` is the first Velopack release; `v0.3.1` (phase 7) is the first real in-app update, owner result pending |
 | Shard history | Done: finished server connections kept in `shards.json`, last-drop verdict on the Missions tab server card (`cockpit/shards.py`) |
 | Open | Tray menu position on the owner's PC (logged to `tray.log`), see `docs/PROGRESS.md` Next action |
 

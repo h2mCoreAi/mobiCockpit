@@ -37,6 +37,10 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
   SmartScreen warns). Privacy scan before publishing: no personal names, paths or handles in tracked files; fixtures use
   the nickname "TestPilot". Not verified: the release zip on a clean PC.
 
+## In-app updater: Phase 7 published (2026-12-06)
+
+`v0.3.1` released (full, delta, feed, Setup.exe, zip). Waiting on the owner: click Update now in the installed 0.3.0 and report whether it relaunches on 0.3.1. Not verified until then.
+
 ## In-app updater: Phase 6 done (2026-12-06)
 
 `v0.3.0` released with `mobiCockpit-win-Setup.exe`, the nupkg, `releases.win.json` and the plain zip. Next: the owner installs `Setup.exe` once; the next release (0.3.1) is the first real in-app update, which also checks `GithubSource` against a real release.
