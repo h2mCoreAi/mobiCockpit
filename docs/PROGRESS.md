@@ -25,13 +25,14 @@ The tray menu is accepted: it can land oddly on the first right-click from the h
 Acceptance: every test passes (twelve files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
-## Launch game, Classic removed, telemetry text in Debug (2026-12-06, uncommitted)
+## Launch game, Classic removed, telemetry text in Debug (2026-12-06, committed `c941f82`)
 
 - **Launch game** (rule 15, `cockpit/launcher.py`, `/api/launch`, `tests/test_launcher.py`): header button in the app window, hidden while Star Citizen is in the process list or telemetry flows; starts `RSI Launcher.exe`
   (found next to the game folder, then Program Files). **Verified:** 5 new tests (fakes only: nothing was started), the button's show/hide logic in the built-in browser against `--mock` on port 8751 (state set by hand, since browser
   mode has no hooks). **Not verified:** clicking it with the real launcher on the owner's PC, and `os.startfile` on the real path.
 - **Classic view removed** with its CSS, JS (layout, drag, export/import, per-card opacity, the ship/foot card renderers) and the `layout-*` settings keys. The page loads and all tabs update with no console errors (mock demo scene, Flight/On foot/Missions/Debug).
 - **Telemetry status** (connecting / streaming / no telemetry, fps) is now at the top of the Debug tab; the header keeps only the live/offline pill. **Contracts rail** starts folded by default.
+- **Sound button** (owner): reads "Sound on" from the start instead of "Sound on · click page"; audio still unlocks on the first click (verified by reading the code; built into dist and handed to the owner).
 - **Tests:** all twelve files pass (`test_docs.py` after the doc edits); the exe was not rebuilt and the page was not checked at the tablet sizes (header spacing changed: `#hsp` replaced the status text as the gap).
 
 ## Current status

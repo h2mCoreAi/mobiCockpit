@@ -629,9 +629,8 @@ const LOTHER = [[/^wep_stocked_(\d+)$/, "Weapon "], [/^utility_attach_(\d+)$/, "
 let soundOn = load("sound", true), actx = null;
 try { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.onstatechange = () => syncSound(); } catch (e) {}
 const syncSound = () => {
-  const locked = soundOn && actx && actx.state !== "running";
-  $("soundbtn").textContent = !soundOn ? "Sound off" : locked ? "Sound on · click page" : "Sound on";
-  $("soundbtn").classList.toggle("on", soundOn && !locked);
+  $("soundbtn").textContent = soundOn ? "Sound on" : "Sound off";      // audio unlocks itself on the first click anywhere on the page
+  $("soundbtn").classList.toggle("on", soundOn);
 };
 const unlockAudio = () => { try { if (actx && actx.state === "suspended") actx.resume(); } catch (e) {} };
 ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, unlockAudio));
