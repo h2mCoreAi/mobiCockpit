@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-03, release `v0.2.2` (HUD snap; v0.2.1 was the StarStrings updater, rule 13), after the throttle work (every section current, including the server information feature).
+Last full review: 2026-12-05, at release `v0.2.2`. Current status and open work: `docs/PROGRESS.md`.
 
 ---
 
@@ -103,13 +103,11 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
     state. Never hook the game's renderer, never use a keyboard hook (`SetWindowsHookEx`/raw input) or `SendInput`, never read
     more keys than the one configured combination (`RegisterHotKey`, or the key state of just that combination). Tests post
     `WM_HOTKEY` to our own window instead of pressing keys. See `docs/HUD.md` section 2.
-
 12. **Game controllers may be read, read-only (owner, 2026-12-03).** mobiCockpit may read the position of the player's OWN game controllers
     (axis values through the Windows joystick interface, `winmm` `joyGetPosEx`, and the device list with names from the registry) to
     show a throttle bar, as the owner's standalone mobiThrottle does. It never sends anything to a controller, never remaps or
     changes a device, never reads buttons for any purpose other than what the player configured, and never touches the game. No
     keyboard hook (rule 11). The feature is off by default. Plan and gates: `docs/THROTTLE_PLAN.md`.
-
 13. **StarStrings localisation updater: one narrow game-file write and one network use (owner, 2026-12-03).** mobiCockpit may, automatically
     (ON BY DEFAULT, owner 2026-12-03: a check a little after the app starts and every 6 hours; one tick in Settings turns it off for good) or when
     the player presses Update, and never while StarCitizen.exe is running (a read-only
@@ -139,7 +137,7 @@ Before you commit (the commit may not be made until these are true):
 4. **`docs/GAMELOG.md` / `docs/TELEMETRY.md`**: update when you learn a new log tag, a field meaning,
    or resolve one of their open questions.
 5. **`README.md`**: update only user-visible behaviour, options or limits.
-6. Commit docs together with the code (same commit). Use the attribution line the harness gives you.
+6. Commit docs together with the code (same commit). AI agents: use the attribution line your harness gives you.
 
 Enforcement: `.githooks/pre-commit` blocks a commit that changes `cockpit/`, `tools/`, `tests/` or
 packaging files without `docs/PROGRESS.md` staged, and blocks one that **adds** a source/test/tool file
@@ -166,7 +164,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 |---|---|
 | Telemetry decode, schema labels | Done. 176 fields on 4.10.201.48085. Labels are per-user, generated from the player's own exe |
 | Game.log: missions, loadout, zone, session | Done (M1-M5); formats in `docs/GAMELOG.md` |
-| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Debug, left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
+| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Activity / Debug (the Activity log has its own tab; the others no longer carry a log card), left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
 | Classic view | Kept: free-form draggable/resizable cards, per-ship layouts, opacity sliders |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only. Hardened in the code review (Host check, setup endpoint loopback-only) |
@@ -180,6 +178,9 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | M8b game overlay (the HUD) | Done (`43159dd`): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
 | HUD drawer hotkey | Done (`d3d6d1b`): recorded in Settings; Compatibility method (default, works over the game; plain F-keys allowed) or Standard `RegisterHotKey`; press diagnostics; Restart as administrator |
 | Build safety | Done (`d3d6d1b`): `build.ps1` compiles first, `--clean`, fails on unimportable cockpit modules, removes the intermediate exe |
+| Throttle bar | Done (`v0.2.0`, accepted by the owner on the live game): reads the player's own controller read-only (rule 12), shown in the HUD with optional chirps; off by default; `docs/THROTTLE_PLAN.md` |
+| StarStrings updater | Done (`v0.2.1`): rule 13; automatic by default, one tick in Settings turns it off; `cockpit/starstrings.py`. Owner's check of a real update into the game folders still open |
+| Shard history | Done: finished server connections kept in `shards.json`, last-drop verdict on the Missions tab server card (`cockpit/shards.py`) |
 | Open | Tray menu position on the owner's PC (logged to `tray.log`), see `docs/PROGRESS.md` Next action |
 
 Verified vs not: see `docs/PROGRESS.md` "Not verified". Biggest open items: the tray menu position, real tablet touch,
@@ -218,13 +219,13 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/wire.py` | Protobuf wire-format decoder to a flat `{"path": value}` map (path = dotted field numbers, `[n]` for repeated). Schema types make floats decode correctly; FLT_MAX/NaN become `None`. Also an encoder for the mock/tests |
 | `cockpit/client.py` | The only gRPC code. Reconnects forever; empty request to `TelemetryStream`. Takes the shared `types` dict. Catches every exception (a bad frame is skipped, anything else retries in 2 s) so the thread never dies |
 | `cockpit/state.py` | Thread-safe latest frame, fps, status, deque of game **events** (field 5 is transient), `game` (Game.log tracker output) and `setup` (schema status). `set_*` bump `seq` |
-| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `GET /api/app` (what this device may do: `local`, `popout`, `window`, `lan`, `lan_urls`), `GET/POST /api/window` (opacity and always-on-top of one window: `main` or a pop-out tab), `GET/POST /api/hud` (HUD settings; `drawer_open` opens the drawer), `POST /api/setup`, `POST /api/show` and `POST /api/popout` (all of these write/act endpoints **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
+| `cockpit/web.py` | Stdlib `ThreadingHTTPServer`: `/` (query strings allowed), `/labels.json`, `/fonts/Orbitron-Bold.ttf`, `/api/state`, `/events` (SSE; one JSON encoding per state change shared by all clients), `GET/POST /api/settings`, `GET /api/app` (what this device may do: `local`, `popout`, `window`, `lan`, `lan_urls`), `GET/POST /api/window` (opacity and always-on-top of one window: `main` or a pop-out tab), `GET/POST /api/hud` (HUD settings; `drawer_open` opens the drawer), `GET/POST /api/starstrings` (updater status, Update now and the on/off setting; rule 13), `POST /api/setup`, `POST /api/show` and `POST /api/popout` (all of these write/act endpoints **loopback clients only**). Refuses public-internet clients in LAN mode, refuses a `Host` that is not this PC (`allowed_host`, stops DNS rebinding), same-origin check on POSTs. On Windows the port is bound with `SO_EXCLUSIVEADDRUSE` (never shared) |
 | `cockpit/logger.py` | Timestamped change log with dead-bands, 5 MB rotation (one `.1` backup) |
 | `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, loadout, zone, session summary, per-connection records for the shard history (`conn`, `closed`, `drain_closed`, `finish`, `last_ship` from the `ClearDriver` line), and `server`: build, shard, region, address, connection time, disconnects with average client fps; see `docs/GAMELOG.md` "Server and connection"), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/shards.py` | Shard history: `ShardHistory` (finished server connections in `shards.json` next to `settings.json`: shard id, join/leave times, cause and reason, kind normal/dropped/lost, last ship piloted, last area; no server address; 300 kept; damaged file kept as `.bad`), `view()` (recent connections, the last drop, `match` same/different against the server you are on now, only for a drop in the last 24 h: `DROP_WINDOW`; a `menu` flag marks a connection that went back to the menu with no disconnect line) and `backfill()` (reads `logbackups` once, read-only, parsing only the lines it needs; each file remembered by name and size). Why: after a drop your ship is on the server you were on |
 | `cockpit/starstrings.py` | The StarStrings updater (rule 13): fetch the release metadata from GitHub, download and check the zip (size cap, SHA-256), validate every path, write only Data/Localization `.ini` files with a one-time backup, append the `g_language` line to `user.cfg`; `Updater` runs it on a background thread and keeps the status for `/api/starstrings`. Network, clock and process list are injectable. |
 | `cockpit/chirp.py` | The throttle bar's sounds: sine chirps made in memory and played through winmm `PlaySoundW` (shared audio, works over a game), one short thread per play, `plan()` decides what an engine tick should sound like (home tick with cooldown and count, detent tick, low tone when the controller is lost; silent unless the feature is on). |
-| `cockpit/joy.py` | Game-controller reading (rule 12, read-only) and the throttle logic ported from the owner's mobiThrottle: `Winmm` (device list with real names from the registry, per-axis ranges, `joyGetPosEx` reads, no handle kept), `normalise`, `shape` (reverse, deadzone), `pick_axis`/`Detector` (auto-detect), `AxisStats`, `detent_crossed`, `device_key`/`find_device` (a device is saved by vid:pid and nth, never by winmm id). Phases 1 and 2 of `docs/THROTTLE_PLAN.md`: also `DEFAULTS`/`clean_config`/`merge_config` (the `throttle` settings live inside the HUD settings in `window.json`; off by default), `Engine` (one axis: finds the saved device, reads, shapes, handles unplug and a 5 s rescan, detents, detect; no thread, no clock) and `Service` (the poll thread: idle while off, 30 Hz while on, publishes at most 10 times a second via `State.set_throttle`). `app.py` starts it; no window uses the value yet |
+| `cockpit/joy.py` | Game-controller reading (rule 12, read-only) and the throttle logic ported from the owner's mobiThrottle: `Winmm` (device list with real names from the registry, per-axis ranges, `joyGetPosEx` reads, no handle kept), `normalise`, `shape` (reverse, deadzone), `pick_axis`/`Detector` (auto-detect), `AxisStats`, `detent_crossed`, `device_key`/`find_device` (a device is saved by vid:pid and nth, never by winmm id). Phases 1 and 2 of `docs/THROTTLE_PLAN.md`: also `DEFAULTS`/`clean_config`/`merge_config` (the `throttle` settings live inside the HUD settings in `window.json`; off by default), `Engine` (one axis: finds the saved device, reads, shapes, handles unplug and a 5 s rescan, detents, detect; no thread, no clock) and `Service` (the poll thread: idle while off, 30 Hz while on, publishes at most 10 times a second via `State.set_throttle`). `app.py` starts it; the HUD's throttle bar (`hudwin.py`) shows the value, with the chirps from `chirp.py` |
 | `cockpit/schema.py` | Schema extraction from `StarCitizen.exe` (read-only) and the first-run `Setup` manager: per-user `labels.json` + `labels.meta.json` fingerprint in `%APPDATA%\mobiCockpit`, refreshed when the game build changes |
 | `cockpit/settings.py` | `settings.json` store (layouts, pins, labels, sound, ui; `lan`/`game_dir` app-only), atomic writes, key whitelist, 1 MB cap; a damaged file is kept as `settings.json.bad` |
 | `cockpit/runner.py` | Shared startup for browser mode and window mode: `start()` (binds the port first, raises `OSError` if it cannot; only then is the port probed for a twin, because Windows needs 0.6 s to refuse a connection to a free port), `relaunch_command()` / `wait_until_port_free()` (elevated restart), `finish()` (stops threads, lets the log write "session end"), `running_instance()` / `ask_to_show()` (a second launch finds the first and asks it to show), `clean_window()` / `clean_popouts()` / `on_screen_xy()` (saved geometry made safe, including the scaled -32000 a minimised window reports), `POP_TABS`, `default_log_dir()`, `lan_urls()` (router-facing address) |
@@ -276,13 +277,15 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 .venv\Scripts\python -m cockpit.app             # native window + tray (needs requirements-window.txt)
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all nine
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all ten
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
 .venv\Scripts\python tests\test_splash.py
 .venv\Scripts\python tests\test_winfx.py
 .venv\Scripts\python tests\test_hud.py
+.venv\Scripts\python tests\test_joy.py
+.venv\Scripts\python tests\test_starstrings.py
 .venv\Scripts\python tests\test_docs.py
 ```
 
@@ -315,15 +318,17 @@ functions. Two views share all data code:
   ship as `layout-foot` / `layout-ship:<class_name>` through `/api/settings`; `defaults()` holds the
   default positions; Edit layout, Export/Import, opacity slider (`o` per card).
 - Header wordmark: Orbitron Bold, "mobi" white + "Cockpit" ice-blue (`#6ec8ff`), same as the splash.
+- **Window scaling (`fit()`, end of the script):** the tabbed view scales everything with the window by setting CSS `zoom` on `<html>` (and `--z`, the same number). Scale = min(width/1440, height/860), clamped 0.7 to 2.5; a bare pop-out uses 760x520 as its base. A main window narrower than 900 px stays at 1 (the stacked tablet layout); touch screens never go below 1. Under zoom, `vh` is NOT scaled: use `calc(Nvh / var(--z,1))` for anything sized by viewport height (the body does), and `body.tabbed` sets `min-height:0` because the classic body's `min-height:100vh` would win. The classic board is not scaled. Tested by loading the page at each size (the pane's resize emulation does not fire `resize`, and under 768 px it reports a touch device).
 - Drawing rules: `onState()` runs for every frame (~17/s). The classic board is drawn only while it is the view on
   screen (`classicShown()`), nothing is drawn while the page is hidden, and tiles/cards only touch the DOM when a
   value changed (`setTile`, `chipSet`, `dataset.k` keys). Logging, alerts and alarms always run. Keep it that way.
 - Server card: Missions tab (`#c-server`, `updateServer`, `updateShards`: a last-drop verdict, a labelled community-advice hint for 30 minutes after a drop, the recent connections) and a status-strip chip (`#srvchip`, region+zone and shard number, shown while connected; amber when you are not on your last drop's server). Data is `game.server` from `Game.log`. The address is hidden until clicked (`dash-ip` per device). The page says plainly that the game gives no server fps, population or ping.
 - HUD controls: header `#hudbtn` (hidden unless `/api/app` says `hud`), tab right-click menu `#ctxmenu` (Pop out / Start HUD / HUD settings), and the Settings "HUD" section built by `buildHudSettings()` from `/api/hud`. The page only edits settings; the HUD is drawn by the app (`hud.py`/`hudwin.py`), never by this page.
 - Drawer hotkey: `hudHotkeyRow()` records a combination from `keydown` (capture phase), validates like `hud.parse_hotkey`, and posts it; the app registers it. While recording the page posts `hotkey_pause` so the old combination is released.
-- Settings dialog (`#setdlg`, header Settings button): sections for game folder (`/api/setup`; disabled with a note on
-  a non-PC device), HUD (only when `/api/app` says `hud`), This window (opacity, Pin), Pop out (only when `popout`), sound,
-  tablet access (read-only state and address), version and the branding line. Errors show in red in `#setnote`. No LAN control on purpose. `appInfo` / `loadAppInfo()` hold `/api/app`.
+- Settings dialog (`#setdlg`, header Settings button): three tabs (General, HUD, Throttle; the last two only in the app). General holds the game
+  folder (`/api/setup`; disabled with a note on a non-PC device), This window (opacity, Pin), Pop out (only when `popout`), sound, the StarStrings
+  updater (on/off tick and Update button, `/api/starstrings`), tablet access (read-only state and address), version and the branding line. HUD
+  and Throttle are built from `/api/hud` (the throttle also has its guide dialog `#thrdlg`). Errors show in red in `#setnote`. No LAN control on purpose. `appInfo` / `loadAppInfo()` hold `/api/app`.
 - Window look: native frame kept (resize, snap, maximise all work) but the title bar is dark and header-coloured
   (`winfx.style_titlebar`: Windows 11 caption/text/border colours, dark mode on 10), with the "mC" app icon. Pop-outs
   start with `#popbar` (flush under the title bar, same colour; opacity slider and Pin, quiet until hovered);
