@@ -39,7 +39,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 ## In-app updater: Phase 7 published (2026-12-06)
 
-`v0.3.1` released (full, delta, feed, Setup.exe, zip). Waiting on the owner: click Update now in the installed 0.3.0 and report whether it relaunches on 0.3.1. Not verified until then.
+`v0.3.1` released (full, delta, feed, Setup.exe, zip). **PASSED:** the owner clicked Update now in the installed 0.3.0 and it relaunched on 0.3.1 (GitHub lookup, delta and relaunch work for real). D2 (Update.exe failing after quit) tested on a scratch install: the old version is relaunched, see `docs/UPDATER_PLAN.md`. No updater item is open.
 
 ## In-app updater: Phase 6 done (2026-12-06)
 
