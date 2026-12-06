@@ -39,7 +39,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 
 ## In-app updater: open items (2026-12-06)
 
-Phases 0 to 7 done. Remaining, in order (details in `docs/UPDATER_PLAN.md`, "Open items after phase 7"): 1 wire check of the update request vs the privacy wording, 2 `--runtime win-x64` in `toolselease.ps1`, 3 VirusTotal scan per release, 4 release-page link from the native window, 5 README line for a failed apply, 6 later: SignPath, a publish step.
+Items 1 (wire check: GithubSource sends no id; wording now says GitHub sees the IP), 2 (win-x64 pack), 4 (link, code-checked) and 5 (README line) are done; 3 (VirusTotal) is decided to be automated: a GitHub Actions workflow with the API key as a repo secret (plan item 7, to implement later, needs the owner to create the key); 0.3.1 `Setup.exe` was scanned by hand, no detections. Phases 0 to 7 done. Original order (details in `docs/UPDATER_PLAN.md`, "Open items after phase 7"): 1 wire check of the update request vs the privacy wording, 2 `--runtime win-x64` in `toolselease.ps1`, 3 VirusTotal scan per release, 4 release-page link from the native window, 5 README line for a failed apply, 6 later: SignPath, a publish step.
 
 ## In-app updater: Phase 7 published (2026-12-06)
 

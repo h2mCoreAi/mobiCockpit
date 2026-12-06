@@ -105,7 +105,7 @@ off until you do.
 **Installer (recommended, updates itself):** get `mobiCockpit-win-Setup.exe` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest) and run it. It installs for your user only (no admin), keeps
 your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
-The check sends a plain HTTPS request to GitHub and nothing about you; untick "Check for updates automatically" in Settings, Updates to stop it.
+The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the install folder (`%LOCALAPPDATA%\mobiCockpit`) and it finishes the update.
 
 **Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.3.1-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run

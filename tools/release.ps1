@@ -54,7 +54,7 @@ $out = if ($OutDir) { $OutDir } else { Join-Path $root "releases" }
 New-Item -ItemType Directory -Force $out | Out-Null
 $ico = Join-Path $root "build\mobiCockpit.ico"
 $icoArgs = if (Test-Path $ico) { @("--icon", $ico) } else { @() }
-& $Vpk pack --packId mobiCockpit --packVersion $version --packDir $pack --mainExe mobiCockpit.exe --packTitle mobiCockpit `
+& $Vpk pack --packId mobiCockpit --packVersion $version --packDir $pack --mainExe mobiCockpit.exe --packTitle mobiCockpit --runtime win-x64 `
     --packAuthors TheRealKestryl --outputDir $out @icoArgs
 if ($LASTEXITCODE -ne 0) { throw "[release] stage 3 pack: vpk failed (exit $LASTEXITCODE)" }
 
@@ -82,3 +82,8 @@ Write-Host "[release] done: $out"
 Get-ChildItem $out -File | Where-Object { $_.Name -like "*$version*" -or $_.Name -in @("mobiCockpit-win-Setup.exe", "releases.win.json") } |
     ForEach-Object { Write-Host ("  {0}  {1} MB" -f $_.Name, [math]::Round($_.Length / 1MB, 1)) }
 if (-not $delta) { Write-Host "  (no delta package: none is made for the first version in the folder)" }
+# ---- per release checklist: SHA-256 for the release notes, and the VirusTotal scan (a lookup aid; the scan itself is planned as a GitHub Actions workflow, docs/UPDATER_PLAN.md item 7)
+foreach ($n in @("mobiCockpit-win-Setup.exe", "mobiCockpit-$version-win64.zip")) {
+    $f = Join-Path $out $n
+    if (Test-Path $f) { $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(); Write-Host ("[release] {0}`n    sha256 {1}`n    VirusTotal: https://www.virustotal.com/gui/file/{1}" -f $n, $h) }
+}

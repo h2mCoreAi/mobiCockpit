@@ -156,14 +156,35 @@ Phases 0 to 7 are done. What is left, in the recommended order:
 1. **Wire check** (privacy claim): capture what the installed app sends on a check (Velopack `GithubSource`: host, path, headers, User-Agent) against a local
    listener or a proxy, and compare with what README and Settings say ("nothing about you or your PC is sent"). Fix the wording or the request if they differ.
    Gate: a recorded request list in this plan; the claim matches it.
-2. **x86 pack warning:** `vpk` said "No architecture specified with --runtime, defaulting to x86". Pass `--runtime win-x64` in `toolselease.ps1`, rebuild a scratch
+   **Result (2026-12-06): DONE.** Method: the real `velopack` module with an explicit locator and a local listener (no installed app, no GitHub). `GithubSource` sends one
+   `GET /repos/h2mCoreAi/mobiCockpit/releases?per_page=10&page=1` with `Accept: application/vnd.github.v3+json`, `User-Agent: ureq/3.4.2`, `Accept-Encoding: gzip`,
+   nothing else (no id, version, token or cookie). `HttpSource` (only our loopback test feed uses it) would add `?localVersion=..&id=mobiCockpit&stagingId=<a GUID kept in
+   packages\.betaId>`: a persistent install id, so never point the real app at an `HttpSource` (the code already refuses non-loopback feeds). The plain-zip notice path sends
+   `User-Agent: mobiCockpit-update`. Wording fixed: GitHub does see the IP address. Not captured: the asset download request (same client, a plain GET).
+2. **x86 pack warning (DONE 2026-12-06):** `vpk` said "No architecture specified with --runtime, defaulting to x86". Pass `--runtime win-x64` in `toolselease.ps1`, rebuild a scratch
    pack and check the installer still installs and updates. Gate: pack log without the warning; scratch install and update pass. Ships with the next release.
-3. **VirusTotal scan** of `Setup.exe` and the zip for each release; add the report link to the release notes and `toolselease.ps1` output hint. Report any
-   false positive to the vendor.
-4. **Release-page link in the native window:** check that "Open the release page" opens the default browser from the pywebview window (only shown to
+   **Result:** `--runtime win-x64` added; the warning is gone, file names and feed name are unchanged. A scratch 0.3.2 pack was found and downloaded as a delta (verified)
+   by the 0.3.1 client (real `velopack` module, local feed). The first x64 delta is 2 MB (Velopack's own `Update.exe` and stub change once), later ones are small again.
+   Not run: the apply of that delta on a real install; the owner's update to the next real release is that test.
+3. **VirusTotal scan (decided 2026-12-06: automate it, not by hand).** Manual uploads are not the way (every release has a new SHA-256, so a scan is per release).
+   Done so far: a Windows Defender scan of the 0.3.1 files (no detections, signatures 1.463.635.0) and one manual VirusTotal scan of the 0.3.1 `Setup.exe` by the owner
+   (SHA-256 `f2189c3e8fe2cac5d12af82a7dbaaa0a040ab64c862381e7f2461e8dc719051e`, matches the published asset): no vendor flagged it as malicious
+   (https://www.virustotal.com/gui/file/f2189c3e8fe2cac5d12af82a7dbaaa0a040ab64c862381e7f2461e8dc719051e). The zip is not scanned. `tools\release.ps1` prints each file's SHA-256
+   and the VirusTotal link by hash at the end (a lookup aid; the link works once a file has been scanned).
+   **To implement (future, owner's OK first): option 1 below, see item 7.**
+4. **Release-page link in the native window (code-checked 2026-12-06):** check that "Open the release page" opens the default browser from the pywebview window (only shown to
    plain-zip and source copies). If it does not, add an app hook that opens it. Gate: click works in the zip copy.
-5. **Failed-apply README line** (optional): one sentence saying to start `mobiCockpit.exe` from the install folder if nothing starts after an update.
+   **Result:** pywebview's WebView2 backend handles `target=_blank` itself (`on_new_window_request` -> `webbrowser.open`, setting `OPEN_EXTERNAL_LINKS_IN_BROWSER` is True by default), so no hook is needed. Not clicked live: a copy needs a newer release than itself to show the link.
+5. **Failed-apply README line (DONE 2026-12-06, in the Download section):** one sentence saying to start `mobiCockpit.exe` from the install folder if nothing starts after an update.
 6. **Later, no date:** apply to SignPath Foundation (see "Decisions needed"); a `toolselease.ps1` publish step (upload assets, SHA-256 notes) to replace the manual `gh release create`.
+
+7. **VirusTotal in a GitHub Actions workflow (planned, not built).** A workflow `.github/workflows/virustotal.yml` triggered by `release: published` that scans every
+   release asset and appends the VirusTotal links to the release notes (the maintained action `crazy-max/ghaction-virustotal` does this and handles files over 32 MB through
+   the API's `upload_url` path; pin it by commit SHA). Needs from the owner: a free VirusTotal account and API key, stored as the repo secret `VT_API_KEY` (never in the repo
+   or in chat; Claude cannot create the account or enter the key). Free API limits: 4 requests a minute, 500 a day, non-commercial use (fine for this open-source hobby project).
+   Notes: a flagged result should alert the owner, not auto-delete the release (unsigned installers get false positives); the files are already public on GitHub, so the upload
+   exposes nothing new; build and release time only, no app or rule 14 change. Gate: publish a release (or re-run on 0.3.1), the notes gain the links and the Actions log shows
+   the malicious count. Alternative (not chosen): scan locally in `tools\release.ps1` with the key in an environment variable and block publishing on a hit.
 
 ## Troubleshooting map (where to look first)
 

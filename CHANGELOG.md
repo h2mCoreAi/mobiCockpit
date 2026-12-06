@@ -5,6 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Changed
+- Settings, Updates and the README now say plainly that GitHub sees your IP address when the app checks for an update (no ID, name or setting is sent).
+- The release installer is packed for 64-bit Windows (`--runtime win-x64`).
+
 ## [0.3.1] - 2026-12-06
 
 ### Changed
