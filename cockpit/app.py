@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, runner, starstrings, updater, winfx  # noqa: E402
+from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, launcher, runner, starstrings, updater, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -474,6 +474,14 @@ def main():
         return out if out is not None else app_up.snapshot()
 
     hooks["update"] = update_hook
+
+    game_launch = launcher.Launcher(lambda: rsetup.game_dir)
+
+    def launch_hook(want):
+        """GET/POST /api/launch (rule 15, loopback only): whether the game is running and the launcher found; `action: launch` starts the RSI Launcher."""
+        return game_launch.launch() if want and want.get("action") == "launch" else game_launch.snapshot()
+
+    hooks["launch"] = launch_hook
 
     def up_auto():
         """Check for a newer version a little after start, then every 4 hours (on unless the player switched it off). A check only reads the release list."""

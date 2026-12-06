@@ -46,8 +46,9 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   rail, and a status strip (overall state, ship status lights, zone, session, clock).
 - Critical vitals (under 15%) sound a repeating alarm (click the vital to silence it); ship warnings
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
-  tap to lock, hold about a second to unlock. A **Classic layout** button gives the free-form card
-  board (drag, resize, per-ship layouts, opacity) instead.
+  tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
+- **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.
+  Telemetry connection status is at the top of the Debug tab.
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
   that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
   the ones open when you quit come back next time.

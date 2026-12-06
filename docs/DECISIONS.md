@@ -359,3 +359,15 @@ item 7. Meanwhile each release gets a Windows Defender scan and the SHA-256 in t
 ## 2026-12-06: rule 14 approved (in-app updater)
 
 The owner approved rule 14 as drafted: GitHub-only HTTPS for this repository's releases, check on by default with one tick to turn it off, install only on the player's click and only from the local PC, writes only inside the app's own install folder via Velopack, plain-zip and source runs never self-update. Not blocked while Star Citizen runs (the player chose to click; the dashboard and HUD close for a moment while it restarts). Rejected: automatic silent installs (owner wants the click), and any extra network use. Wording: `AGENTS.md` rule 14.
+
+## 2026-12-06: Launch Game button (rule 15), Classic view removed, telemetry text moved to Debug
+
+Owner asked for a Launch Game button that is visible only while Star Citizen is not running. Chosen: start the official **RSI Launcher** (`RSI Launcher.exe`, found next to the game folder or in Program Files)
+with a plain shell open, from a header button in the app window; the "running" check is the same read-only process-list look as rule 13, cached for 5 s, and telemetry flowing also hides the button.
+Rejected: starting `StarCitizen.exe` directly (skips login and patching, needs launcher arguments and tokens, closer to the game), arguments or `-no_login_dialog` style switches, automatic launch on start-up,
+a button for LAN/tablet pages (loopback only, like every other action), a tray item (not asked for). Rules 1, 2 and 11 are unchanged: no input, no memory access, nothing written. New rule 15 records it.
+
+The Classic free-form card view was removed (owner): its markup, CSS, layout/drag/export code, the `layout-*` settings keys (the server now refuses them and drops saved ones on load) and the per-card opacity code.
+`body.tabbed` stays as a constant class because most of the page CSS is written against it. The telemetry connection text (connecting, streaming, no telemetry) left the header for the top of the Debug tab; the
+header keeps the small live/offline pill. The contracts rail now starts folded (`dash-cclosed` defaults to closed; a device that already chose open keeps open).
+
