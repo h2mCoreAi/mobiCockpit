@@ -1,0 +1,51 @@
+# Privacy policy
+
+mobiCockpit is a free, open-source (MIT), unofficial Star Citizen companion dashboard. This page says exactly what it does with your data.
+Short version: **it collects nothing about you and sends nothing about you anywhere.** It talks to GitHub only, to look for updates, and
+both of those checks can be switched off.
+
+## What stays on your PC
+
+- The app reads the game's local telemetry stream (a port on your own PC) and the game's `Game.log`, read-only. It never sends input to the
+  game, never reads the game's memory, and never talks to Cloud Imperium Games' servers.
+- Everything it learns is shown on your screen and kept in files on your PC only:
+  - `%APPDATA%\mobiCockpit\`: your settings, window and HUD layout, the field names generated from your own game files, and a tray log.
+  - `%APPDATA%\mobiCockpit\logs\`: `telemetry.log`, `missions.log`, `unknown_events.log`. These can contain your player name and aUEC
+    balance, so do not post them publicly. The app never uploads them.
+  - Updater messages in `updater.log` next to your settings.
+- There are no accounts, no analytics, no usage statistics and no crash reports.
+- The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
+  other devices on your own network can open the dashboard without a login until you switch it off.
+
+## What the app sends over the internet
+
+The only network use is HTTPS to **GitHub** (github.com and its release-download hosts). GitHub, like any web server, can see your IP address
+and the usual request details. It is described in [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+| What | Where to | What is sent | Default | Turn it off |
+|---|---|---|---|---|
+| Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start and every few hours | Settings, Updates, untick "Check for updates automatically" |
+| Install an update | the same releases | a download of the new installer package, verified against its SHA-256; **only after you click Update now**, and only for a copy installed with the installer | never automatic | do not click it |
+| StarStrings text update | the StarStrings project's GitHub releases (`MrKraken/StarStrings`) | a request for the latest release and its file; no data about you | on | Settings, General, untick "Update automatically" |
+
+Nothing else is contacted. The app does not phone home, and a copy that is not installed with the installer (the plain zip) only shows a
+"newer version exists" notice.
+
+## What the app changes on your PC
+
+- **Installer:** installs for your user only (no administrator rights) into `%LOCALAPPDATA%\mobiCockpit`, and adds a Desktop shortcut, a Start
+  menu shortcut and an entry in Add/Remove Programs. Uninstall from there removes the program folder. Your settings and logs in
+  `%APPDATA%\mobiCockpit` are **not** removed; delete that folder yourself if you want them gone.
+- **StarStrings update** (if you leave it on): writes the StarStrings `.ini` file(s) into the game's `Data\Localization` folder and adds one
+  `g_language = english` line to `user.cfg` if it is missing. It backs up the previous file, never writes while the game runs, and writes
+  nothing else in the game folder. It is the only thing the app ever writes outside its own folders.
+
+## Release builds
+
+Releases are built by GitHub Actions from the tagged source. The built installer and zip are uploaded to VirusTotal for a malware scan (a build-time
+step; the app itself never contacts VirusTotal). Once signed, releases are signed through SignPath Foundation (see "Code signing policy" in the
+[README](README.md)).
+
+## Questions or problems
+
+Open an issue at https://github.com/h2mCoreAi/mobiCockpit/issues. This policy changes only together with the code, in the same commit.

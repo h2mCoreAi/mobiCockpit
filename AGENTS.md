@@ -485,7 +485,7 @@ functions. Two views share all data code:
 | Telemetry API behaviour, field map, unknowns | `docs/TELEMETRY.md` |
 | Game.log formats and findings | `docs/GAMELOG.md` |
 | Early Game.log feature brainstorm (historical) | `docs/NEXT_VERSION_OUTLINE.md` |
-| End-user usage | `README.md`, `tools/START-HERE.txt` (ships in the package) |
+| End-user usage and policy | `README.md` (incl. the "Code signing policy"), `PRIVACY.md` (what the app sends and writes: change it in the same commit as any network or file-write behaviour), `tools/START-HERE.txt` (ships in the package) |
 | HUD: research, review of wants, technical findings, design | `docs/HUD.md` |
 | In-app updater (proposal, not built): phases, gates, troubleshooting map | `docs/UPDATER_PLAN.md` |
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
