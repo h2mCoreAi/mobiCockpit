@@ -178,7 +178,7 @@ Phases 0 to 7 are done. What is left, in the recommended order:
 5. **Failed-apply README line (DONE 2026-12-06, in the Download section):** one sentence saying to start `mobiCockpit.exe` from the install folder if nothing starts after an update.
 6. **Later, no date:** apply to SignPath Foundation (preparation and application answers are in `docs/SIGNPATH_PLAN.md`; see also "Decisions needed"); a `tools\release.ps1` publish step (upload assets, SHA-256 notes) to replace the manual `gh release create`.
 
-7. **VirusTotal in a GitHub Actions workflow (planned, not built).** A workflow `.github/workflows/virustotal.yml` triggered by `release: published` that scans every
+7. **VirusTotal in a GitHub Actions workflow (written 2026-12-06 inside `.github/workflows/build.yml`, not yet run; the owner added the secret `VT_API_KEY`).** It scans before anything is published, as a job of the build workflow, instead of a separate `release: published` workflow; the draft release gets the links and the verdict table. Original plan: A workflow `.github/workflows/virustotal.yml` triggered by `release: published` that scans every
    release asset and appends the VirusTotal links to the release notes (the maintained action `crazy-max/ghaction-virustotal` does this and handles files over 32 MB through
    the API's `upload_url` path; pin it by commit SHA). Needs from the owner: a free VirusTotal account and API key, stored as the repo secret `VT_API_KEY` (never in the repo
    or in chat; Claude cannot create the account or enter the key). Free API limits: 4 requests a minute, 500 a day, non-commercial use (fine for this open-source hobby project).

@@ -343,6 +343,47 @@ def test_the_exe_version_resource_carries_the_product_name_and_the_app_version()
     compile(text.replace("VSVersionInfo(", "dict(", 1).replace("FixedFileInfo(", "dict(").replace("StringFileInfo(", "list(").replace("StringTable(", "tuple(").replace("StringStruct(", "tuple(").replace("VarFileInfo(", "list(").replace("VarStruct(", "tuple("), "v", "eval")      # parses as Python
 
 
+def _vt_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("vt_report", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "vt_report.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_virustotal_report_waits_for_the_analysis_and_never_fails_the_build():
+    vt = _vt_module()
+    ready = {"data": {"attributes": {"last_analysis_stats": {"malicious": 0, "suspicious": 0, "undetected": 60, "harmless": 0}}}}
+    answers = [None, {"data": {"attributes": {"last_analysis_stats": {"malicious": 0, "undetected": 0}}}}, ready]      # not found, no engines yet, done
+    calls, naps = [], []
+
+    def fetch(sha, key):
+        calls.append((sha, key))
+        return answers.pop(0)
+    now = [0.0]
+    got = vt.wait_for_verdict("ab" * 32, "K", minutes=15, interval=45, fetch=fetch, sleep=lambda s: (naps.append(s), now.__setitem__(0, now[0] + s)), clock=lambda: now[0])
+    assert got["undetected"] == 60 and len(calls) == 3 and naps == [45, 45] and calls[0] == ("ab" * 32, "K")
+    never = vt.wait_for_verdict("cd" * 32, "K", minutes=1, interval=45, fetch=lambda s, k: None, sleep=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0])
+    assert never is None                                                                                       # gives up quietly
+    assert vt.wait_for_verdict("ef" * 32, "K", minutes=0, fetch=lambda s, k: (_ for _ in ()).throw(OSError("net")), sleep=lambda s: None) is None
+
+
+def test_the_virustotal_report_flags_a_detection_with_an_annotation_and_writes_notes():
+    vt = _vt_module()
+    flagged = {"data": {"attributes": {"last_analysis_stats": {"malicious": 2, "suspicious": 0, "undetected": 58, "harmless": 0}}}}
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "Setup.exe")
+        open(f, "wb").write(b"abc")
+        notes, summary, lines = os.path.join(d, "n.md"), os.path.join(d, "s.md"), []
+        rc = vt.main(["--notes", notes, "--wait", "0", f], env={"VT_API_KEY": "K", "GITHUB_STEP_SUMMARY": summary}, out=lines.append,
+                     fetch=lambda s, k: flagged, sleep=lambda s: None)
+        text = open(notes, encoding="utf-8").read()
+        assert rc == 0 and "2 malicious" in text and "FLAGGED" in text and vt.sha256_of(f) in text and "::warning::" in " ".join(lines)
+        assert "VirusTotal" in open(summary, encoding="utf-8").read()
+        quiet = []
+        assert vt.main([f], env={}, out=quiet.append) == 0 and "skipped" in quiet[0]                              # no key: skipped, not failed
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
