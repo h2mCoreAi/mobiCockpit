@@ -455,7 +455,7 @@ def main():
         t0.start()
 
     iroot = updater.installed_root()
-    app_up = updater.Updater(st["update"], lambda: remember(update=st["update"]), quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"),
+    app_up = updater.Updater(st["update"], lambda: remember(update=st["update"]), quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"), restart_args=sys.argv[1:],
                              packages_dir=os.path.join(iroot, "packages") if iroot else None)
 
     def update_hook(want):

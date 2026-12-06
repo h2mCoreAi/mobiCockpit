@@ -117,6 +117,18 @@ Do: install 0.0.1 from the local feed, run it, click the banner, watch it go to 
 bad package, with the feed offline and with the app started from a read-only folder.
 Gate: every failure leaves the old version running and says which stage failed.
 
+**Phase 5 result (2026-12-06): PASSED, one case not tested.** Real Velopack 1.2.161 manager, a scratch install (`Setup.exe --silent
+--installto`), a local HTTP feed, the app on port 8751. Test hook: env var `MOBICOCKPIT_TEST_UPDATE_FEED` (only a `127.0.0.1`/`localhost`/`[::1]`
+http URL is accepted; anything else is ignored, so it cannot redirect a real install). Found and fixed: the relaunch lost the app's arguments
+(now `restart_args=sys.argv[1:]`); a `Setup.exe -- args` clap panic (do not pass args through Setup); an unreadable packages folder raised from
+the partial-file clean-up and hid the real download error (now swallowed, test added).
+- A, update 0.0.1 to 0.0.2 by the banner path: downloaded, SHA-256 checked, handed to `Update.exe`, app quit, new version relaunched with the same arguments.
+- B, corrupted package: `verify_failed`, the old version keeps running.
+- C, feed offline: `check_failed`, nothing else changes.
+- D1, packages folder not writable (ACL deny): the old version keeps running with a named error; the code is `apply_failed` (the OS error text is in the message).
+- Not tested (D2): `Update.exe` failing after the app has quit (for example `current` locked). Velopack applies a staged package and a bad one never replaces `current`, but whether it relaunches the old version in that case is unconfirmed; check in phase 6 on the first real release.
+Tests: 160 across eleven files. Scratch servers and install removed; the owner's Desktop copy (port 8750) was not touched.
+
 ### Phase 6: first real release (owner's explicit OK)
 Do: publish the first Velopack release (needs the owner's go-ahead, rule 8); owner installs it by hand once (the old zip users
 must do that one step too); the next release is the first real in-app update. README and `START-HERE.txt` updated, rule 14

@@ -13,6 +13,7 @@ is injectable so the tests need none of them.
 """
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -30,6 +31,8 @@ USER_AGENT = "mobiCockpit-update"                       # generic: no version of
 MAX_JSON = 512 * 1024
 LOG_MAX = 64 * 1024
 BUSY = ("checking", "downloading", "applying")
+TEST_FEED_ENV = "MOBICOCKPIT_TEST_UPDATE_FEED"          # tests only: a feed on THIS PC (http://127.0.0.1:port/ or localhost); any other value is ignored
+_LOCAL_FEED = re.compile(r"^http://(127\.0\.0\.1|localhost)(:\d{1,5})?/")
 
 
 class NotInstalled(Exception):
@@ -73,8 +76,10 @@ def real_manager():
         import velopack
     except ImportError as e:
         raise NotInstalled("the updater module is not available in this copy") from e
+    feed = os.environ.get(TEST_FEED_ENV, "")
+    source = velopack.HttpSource(feed) if _LOCAL_FEED.match(feed) else velopack.GithubSource(REPO_URL)     # never any other host
     try:
-        return velopack.UpdateManager(velopack.GithubSource(REPO_URL))
+        return velopack.UpdateManager(source)
     except RuntimeError as e:
         if "not properly installed" in str(e) or "locate" in str(e):
             raise NotInstalled(str(e)) from e
@@ -108,9 +113,10 @@ class Updater:
     `store` is the dict from `clean_store`, `save()` writes it; `quit_app()` closes the app after the apply is handed to Velopack."""
 
     def __init__(self, store, save, quit_app=None, factory=real_manager, notice=latest_release, current=__version__,
-                 log_path=None, packages_dir=None, clock=time.time):
+                 log_path=None, packages_dir=None, clock=time.time, restart_args=None):
         self.store, self.save, self.quit_app, self.factory, self.notice = store, save, quit_app, factory, notice
         self.current, self.log_path, self.packages_dir, self.clock = current, log_path, packages_dir, clock
+        self.restart_args = list(restart_args) if restart_args else None          # the new version starts with the arguments this one had
         self.lock = threading.Lock()
         self.status = {"state": "idle", "message": "", "error": None, "latest": None, "current": current, "url": RELEASES_URL, "progress": 0, "at": None}
         self.manager = None
@@ -236,7 +242,7 @@ class Updater:
             self._set(state="applying", message="Installing %s and restarting..." % target, progress=100)
             try:
                 self._log("apply", "handing over to Update.exe, then closing")
-                mgr.wait_exit_then_apply_updates(info, True, True)          # silent, restart: Velopack waits for this process to end
+                mgr.wait_exit_then_apply_updates(info, True, True, self.restart_args)          # silent, restart: Velopack waits for this process to end
             except Exception as e:
                 return self._fail("apply_failed", e)
             if self.quit_app:
@@ -247,11 +253,14 @@ class Updater:
     def _clean_partials(self):
         """A failed or refused download leaves *.partial files in the packages folder: remove them."""
         d = self.packages_dir
-        if not d or not os.path.isdir(d):
-            return
-        for n in os.listdir(d):
-            if n.endswith(".partial"):
-                try:
-                    os.remove(os.path.join(d, n))
-                except OSError:
-                    pass
+        try:
+            if not d or not os.path.isdir(d):
+                return
+            for n in os.listdir(d):
+                if n.endswith(".partial"):
+                    try:
+                        os.remove(os.path.join(d, n))
+                    except OSError:
+                        pass
+        except OSError:
+            pass                                             # a read-only or locked folder: the real error is the download's, not this clean-up
