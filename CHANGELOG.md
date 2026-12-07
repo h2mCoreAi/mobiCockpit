@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-07
 ### Changed
 - Card resizing snaps to a finer grid (twice the columns, rows of 79 px, so half the step it was). New saved-size key; sizes set with the first version are dropped.
 
