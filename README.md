@@ -108,7 +108,7 @@ off until you do.
 your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
 The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the install folder (`%LOCALAPPDATA%\mobiCockpit`) and it finishes the update.
 
-**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.3.6-win64.zip` from the
+**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.3.7-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
 certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the

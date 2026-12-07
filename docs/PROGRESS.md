@@ -46,7 +46,7 @@ full-panel size constants are gone (saved `collapsed` and the old position keys 
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
-## Finer resize grid and resizable pilot card (2026-12-07, uncommitted)
+## v0.3.7: resizable cards and pilot card (2026-12-07; tagged and pushed on the owner's word, CI builds and publishes)
 
 Flight and On foot grids doubled their columns and use 79 px rows (tile = 2 x 2, status and lower flight cards 3 rows; the old explicit row templates are gone), key `dash-gsizes`. The pilot/vehicle card has a drag bar on its right edge (`dash-railw`, 300 to 800, 50 px steps; the page scale follows through `fit()`). Checked in the browser (mock): tile resize, rail resize, double-click reset, Flight default layout. Not tried: touch; the empty cells a resized card can leave.
 
