@@ -371,6 +371,10 @@ The Classic free-form card view was removed (owner): its markup, CSS, layout/dra
 `body.tabbed` stays as a constant class because most of the page CSS is written against it. The telemetry connection text (connecting, streaming, no telemetry) left the header for the top of the Debug tab; the
 header keeps the small live/offline pill. The contracts rail now starts folded (`dash-cclosed` defaults to closed; a device that already chose open keeps open).
 
+## 2026-12-06: the release workflow publishes by itself
+
+Owner asked for it: the `release` job in `build.yml` no longer makes a draft; it publishes after build and VirusTotal scan succeed. Consequence: the in-app updater feed goes live with the tag, so a tag is the publish decision (rule 8 still holds: tag and push only on the owner's word). A detection never blocks (unsigned installers get false positives); it shows in the release notes. Rejected: gating on a clean scan (false positives would stall every release).
+
 ## 2026-12-06: expanded HUD removed, location window added
 
 Owner: keep only the collapsed HUD, centred, with a location window anchored to its right in the same style. Done as asked; the window is a second
