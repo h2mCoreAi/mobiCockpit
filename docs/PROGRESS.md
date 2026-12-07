@@ -25,7 +25,7 @@ The tray menu is accepted: it can land oddly on the first right-click from the h
 Acceptance: every test passes (twelve files); docs current per the Handover protocol; verified live where the change is visible.
 Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
 
-## Launch game, Classic removed, telemetry text in Debug (2026-12-06, committed `c941f82`)
+## v0.3.3: Launch game, Classic removed, Debug split, fold arrows (2026-12-06; tagged and pushed on the owner's word, CI builds the draft release)
 
 - **Launch game** (rule 15, `cockpit/launcher.py`, `/api/launch`, `tests/test_launcher.py`): header button in the app window, hidden while Star Citizen is in the process list or telemetry flows; starts `RSI Launcher.exe`
   (found next to the game folder, then Program Files). **Verified:** 5 new tests (fakes only: nothing was started), the button's show/hide logic in the built-in browser against `--mock` on port 8751 (state set by hand, since browser

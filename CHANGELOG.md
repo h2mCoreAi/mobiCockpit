@@ -5,7 +5,21 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-## [0.3.2] - 2026-12-06
+## [0.3.3] - 2026-12-06
+
+### Added
+- **Launch game** button (app window only): starts the official RSI Launcher, and is shown only while Star Citizen is not running. Only a click on this PC starts it (rule 15).
+- The left (vehicle) panel folds to a strip on Missions and Activity, like the contracts panel; both panels have a bold arrow button to fold and open them.
+
+### Changed
+- The Server window moved from Missions to the left half of the Debug tab; the raw stream and pins are the right half.
+- The telemetry connection text (connecting, streaming, no telemetry) moved from the header to the top of the Debug tab.
+- The contracts panel starts folded.
+- The Sound button reads "Sound on" from the start instead of "Sound on, click page".
+
+### Removed
+- The Classic (free-form card) view, with its layouts and Edit layout, Export and Import controls.
+
 
 ### Changed
 - Settings, Updates and the README now say plainly that GitHub sees your IP address when the app checks for an update (no ID, name or setting is sent).
