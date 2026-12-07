@@ -5,6 +5,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Changed
+- Card resizing snaps to a finer grid (twice the columns, rows of 79 px, so half the step it was). New saved-size key; sizes set with the first version are dropped.
+
+### Added
+- The pilot/vehicle card on Flight and On foot is resizable too: drag the bar on its right edge (snaps to 50 px steps, 300 to 800); the page scale follows. Double-click the bar to reset.
+
 ### Added
 - **Resizable cards** on Flight and On foot: drag the grip in a card's bottom-right corner; the size snaps to the grid's columns and rows (a dashed box previews it), other cards repack around it. Double-click the grip to reset one card; Settings, General has Reset card sizes. Sizes are kept per tab on this device.
 
