@@ -1175,6 +1175,11 @@ function paintUpdate() {
     btn("Skip this version", () => upCall({ action: "skip", version: s.latest }).then(paintUpdate));
   }
 }
+let upLastAsk = 0;                                                              // the window coming back into view asks again, at most every 10 minutes
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !appInfo.update || WIN !== "main" || !(upState && upState.auto) || Date.now() - upLastAsk < 600000) return;
+  upLastAsk = Date.now(); upCall({ action: "check" }).then(paintUpdate);
+});
 async function upNow() { if (!document.hidden && appInfo.update && WIN === "main") { await upCall(); paintUpdate(); } }
 (async function upLoop() {                                                      // quiet while idle; every second while something is happening
   await upNow();
@@ -1198,7 +1203,7 @@ function buildUpdates() {
   r.append(go, inst, link); box.append(r);
   const msg = el("div", "hudhint", ""); msg.dataset.up = "msg"; box.append(msg);
   const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.up = "auto";
-  c.onchange = () => upCall({ auto: c.checked }); l.append(c, "Check for updates automatically (a little after start, then every few hours)"); row.append(l); box.append(row);
+  c.onchange = () => upCall({ auto: c.checked }); l.append(c, "Check for updates automatically (a few seconds after start, then about every hour)"); row.append(l); box.append(row);
   box.append(el("div", "hudhint help", "Looks at this project's releases on GitHub (HTTPS, github.com only) to see if a newer version exists. No ID, name or setting is sent (like any web request, GitHub sees your IP address). Nothing installs unless you click Update now: the app then downloads the new version, checks it, closes and starts again. Only the app's own folder changes; your settings stay. A copy that was not set up with the installer (the plain zip, or run from source) can only tell you a newer version exists. The automatic check is on unless you untick it."));
   go.onclick = async () => { await upCall({ action: "check" }); paintUpdSettings(); };
   inst.onclick = async () => { await upCall({ action: "install" }); paintUpdSettings(); $("setdlg").close(); paintUpdate(); };

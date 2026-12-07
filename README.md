@@ -58,7 +58,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Settings** (header button): three short tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
   address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
 - **StarStrings (automatic, can be switched off):** the community StarStrings text file for LIVE and PTU is kept current from the project's GitHub
-  releases: a check a little after start and every few hours, or press the button in Settings, General. Each download is checked, your previous file
+  releases: a check a few seconds after start, about every hour, and when the window comes back into view, or press the button in Settings, General. Each download is checked, your previous file
   is backed up, and nothing is written while the game runs. Untick "Update automatically" to stop it. With the update check below, these two are the app's only network use ([PRIVACY.md](PRIVACY.md)).
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
   (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
