@@ -258,6 +258,16 @@
   body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:none; }
   body.c-closed #c-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; }
   body.c-closed #c-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.c-closed #c-toggle .sp, body.c-closed #c-toggle .ch { display:none; }
+  /* left rail: only Flight and On foot need it; on Missions and Activity it folds to a strip on the left (click to open) */
+  #r-toggle { display:none; align-items:center; gap:10px; width:100%; flex:none; padding:0 0 12px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
+              font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
+  #r-toggle .sp { flex:1; } #r-toggle .ch { color:var(--dim); }
+  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle { display:flex; }
+  body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash { grid-template-columns:46px minmax(0,1fr); }
+  body.r-closed #rail { padding:0; gap:0; }
+  body.r-closed #rail > :not(#r-toggle) { display:none; }
+  body.r-closed #r-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; justify-content:flex-start; }
+  body.r-closed #r-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.r-closed #r-toggle .sp, body.r-closed #r-toggle .ch { display:none; }
   .ct { border:1px solid var(--edge); border-left:3px solid var(--cyan); border-radius:10px; background:#0a141e; padding:12px 14px; margin-bottom:10px; }
   .ct-k { font-size:11px; letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; }
   .ct-k .bp { color:var(--dim); cursor:help; }
@@ -289,7 +299,7 @@
   #alertfloat.lv2 { color:var(--red); border-color:var(--red); animation:alertR .6s infinite; }
 
   /* cockpit lock: blocks stray touches; hold the lock button to release */
-  body.locked #tabs, body.locked #soundbtn, body.locked #launchbtn, body.locked #autobtn, body.locked #setbtn, body.locked #c-toggle, body.locked .tl, body.locked .mv, body.locked .r-ring { pointer-events:none; }
+  body.locked #tabs, body.locked #soundbtn, body.locked #launchbtn, body.locked #autobtn, body.locked #setbtn, body.locked #c-toggle, body.locked #r-toggle, body.locked .tl, body.locked .mv, body.locked .r-ring { pointer-events:none; }
   body.locked #tabs, body.locked #soundbtn, body.locked #launchbtn, body.locked #autobtn, body.locked #setbtn { opacity:.55; }
   #lockbtn { position:relative; overflow:hidden; user-select:none; touch-action:none; }
   #lockbtn.on { color:var(--amber); border-color:var(--amber); }
@@ -308,13 +318,15 @@
     body.tabbed h1 { font-size:17px; }
   }
   @media (max-width:899px) {
-    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash, body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
+    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash, body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
     body.tabbed #dash > * { min-height:auto; overflow:visible; }
     body.tabbed .view { min-height:auto !important; }
     body.tabbed #center { order:1; } body.tabbed #contracts { order:2; } body.tabbed #rail { order:3; }
     body.tabbed #contracts .c-body { max-height:none; }
     body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:block; }
     body.c-closed #c-toggle { flex-direction:row; height:auto; padding:14px 16px; } body.c-closed #c-toggle .v { writing-mode:horizontal-tb; letter-spacing:.18em; }
+    body.r-closed #r-toggle { flex-direction:row; height:auto; padding:14px 16px; } body.r-closed #r-toggle .v { writing-mode:horizontal-tb; letter-spacing:.18em; } body.r-closed #r-toggle .sp, body.r-closed #r-toggle .ch { display:flex; }
+    body.r-closed #rail { padding:0; }
     #bottom .hide-s { display:none; }
     .g-log .c-log { min-height:70vh; }
   }
@@ -375,6 +387,7 @@
 
 <div id="dash">
   <aside id="rail">
+    <button id="r-toggle" title="Show or hide the vehicle panel"><span class="v">Vehicle</span><span class="sp"></span><span class="ch">&#8249;</span></button>
     <div>
       <div class="r-kicker" id="r-kicker">On foot</div>
       <span class="r-mf" id="r-mf"></span>
@@ -1297,6 +1310,7 @@ const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); retu
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
 let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
+let rOpen = lget("ropen", false);                         // left rail on Missions/Activity: folded unless the player opened it
 let cClosed = lget("cclosed", true);                     // the contracts rail starts folded away; one click opens it and the choice is remembered
 if (qp.get("bare") === "1") document.body.classList.add("bare");
 document.body.classList.toggle("c-closed", cClosed);
@@ -1616,7 +1630,7 @@ setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("cl
 
 // ---- tabs, auto-switch, cockpit lock
 function setTab(t, fromUser) {
-  curTab = t; document.body.dataset.tab = t; if (!qp.get("tab")) lset("tab", t);
+  curTab = t; document.body.dataset.tab = t; syncRail(); if (!qp.get("tab")) lset("tab", t);
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
@@ -1638,6 +1652,9 @@ function fit() {
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
 }
 addEventListener("resize", fit);
+const RAIL_FOLDS = ["missions", "log"];                      // tabs that do not need the vehicle panel
+function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !rOpen); }
+$("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
