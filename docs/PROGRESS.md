@@ -46,6 +46,10 @@ full-panel size constants are gone (saved `collapsed` and the old position keys 
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
+## Resizable cards (2026-12-07, uncommitted)
+
+Grip in each card/tile corner on Flight and On foot; drag snaps to the grid's own column and row tracks (read from computed style, corrected for the page zoom), `grid-auto-flow: row dense` repacks, spans stored per tab and card in `dash-sizes` (clamped to the current column count by a ResizeObserver on `#center`). Double-click resets one; Settings, General resets all. Checked in the browser (mock) at 1511x784: drag, snap, repack, reset. Not done: Missions and Activity (two big cards, nothing to rearrange), touch not tried, the grip is hidden when the cockpit lock is on and in the stacked phone layout.
+
 ## Wider pilot card on Flight and On foot (2026-12-07, uncommitted)
 
 `--railw` (700 px on `data-tab` flight/foot, else 300) drives the `#dash` first column; `fit()` adds 400 to its 1500 design width on those tabs (`setTab` calls `fit()`), so the centre keeps its design-pixel width and the whole page zooms down instead of squeezing. Checked in the browser at 1511x784 on both tabs (mock). Side effect: the page rescales when switching between these tabs and Missions/Activity.

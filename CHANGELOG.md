@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Added
+- **Resizable cards** on Flight and On foot: drag the grip in a card's bottom-right corner; the size snaps to the grid's columns and rows (a dashed box previews it), other cards repack around it. Double-click the grip to reset one card; Settings, General has Reset card sizes. Sizes are kept per tab on this device.
+
 ### Changed
 - The pilot/vehicle card on Flight and On foot is about twice as wide (700 instead of 300 design px). The page's scale is set against a wider design width on those tabs, so the other cards shrink to fit beside it; Missions and Activity are unchanged.
 

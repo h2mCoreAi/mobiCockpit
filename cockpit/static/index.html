@@ -220,7 +220,15 @@
   .tl.crit .tl-v { color:var(--red); } .tl.crit { border-color:#ff5c5c88; }
   .tl.flashing { cursor:pointer; animation:pulse .9s infinite; }
   .tl.silenced .tl-l::after, .mv.silenced span::after { content:" · silenced"; color:var(--dim); }
-  .card { padding:14px 16px; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
+  .card { padding:14px 16px; min-width:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  /* resizable cards (Flight, On foot): a corner grip, a snap preview, and dense packing so a smaller card never leaves a hole */
+  #v-flight, #v-foot { position:relative; grid-auto-flow:row dense; }
+  .grip { position:absolute; right:3px; bottom:3px; width:18px; height:18px; cursor:nwse-resize; opacity:.3; touch-action:none; z-index:2; border-radius:3px;
+          background:linear-gradient(135deg, transparent 0 48%, var(--cyan) 48% 56%, transparent 56% 70%, var(--cyan) 70% 78%, transparent 78%); }
+  .card:hover .grip, .tl:hover .grip, .grip.on { opacity:.95; }
+  .snapbox { position:absolute; z-index:5; border:2px dashed var(--cyan); background:#35d0ee14; border-radius:10px; pointer-events:none; }
+  body.locked .grip { display:none; }
+  @media (max-width:899px) { .grip { display:none; } }
   .card-h { display:flex; justify-content:space-between; gap:10px; font-size:12px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; margin-bottom:12px; }
   .card-r { color:var(--text); letter-spacing:.1em; }
   .card-b { overflow:auto; min-height:0; flex:1; }
@@ -377,6 +385,8 @@
   <section id="setthrsec" data-tab="throttle" hidden><div class="sl">Throttle bar</div>
     <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
+  <section data-tab="general"><div class="sl">Cards</div>
+    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag the corner grip of a card on Flight or On foot to resize it; it snaps to the grid. Double-click the grip to reset one card.</span></div></section>
   <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
@@ -1697,6 +1707,66 @@ $("lockbtn").addEventListener("pointerdown", e => {
   $("lockbtn").classList.add("holding"); holdT = setTimeout(() => { locked = false; lset("lock", false); $("lockbtn").classList.remove("holding"); syncLock(); }, 900);
 });
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
+// ---- resizable cards: a grip in the corner of every card and tile on Flight and On foot. The size snaps to the grid's own columns and rows
+// (the layout already has them), is kept per tab and card in this browser (dash-sizes), and is clamped to the columns there are when the layout changes.
+const SIZE_GRIDS = { flight: "v-flight", foot: "v-foot" };
+let cardSizes = lget("sizes", {});
+function gridTracks(grid) {
+  const cs = getComputedStyle(grid), px = v => (v || "").split(" ").map(parseFloat).filter(n => !isNaN(n)), gap = k => parseFloat(cs[k]) || 0;
+  const colW = px(cs.gridTemplateColumns), rowH = px(cs.gridTemplateRows), gx = gap("columnGap"), gy = gap("rowGap");
+  const starts = (w, g) => { let a = 0; return w.map(x => { const s = a; a += x + g; return s; }); };
+  return { colW, rowH, gx, gy, xs: starts(colW, gx), ys: starts(rowH, gy) };
+}
+function applySizes(tab) {
+  const grid = $(SIZE_GRIDS[tab]); if (!grid) return;
+  const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length), sz = cardSizes[tab] || {}, stacked = innerWidth < 900 && qp.get("bare") !== "1";
+  for (const c of grid.children) {
+    const v = sz[c.id];
+    if (v && !stacked) { c.style.gridColumn = "span " + Math.min(v[0], cols); c.style.gridRow = "span " + v[1]; }
+    else { c.style.gridColumn = ""; c.style.gridRow = ""; }
+  }
+}
+function saveSizes(tab, id, v) {
+  const t = cardSizes[tab] = cardSizes[tab] || {};
+  if (v) t[id] = v; else delete t[id];
+  lset("sizes", cardSizes); applySizes(tab);
+}
+function startResize(e, card, tab) {
+  if (e.button > 0 || document.body.classList.contains("locked")) return;
+  e.preventDefault(); e.stopPropagation();
+  const grip = e.currentTarget, grid = card.parentElement, gr = grid.getBoundingClientRect(), z = gr.width / grid.offsetWidth || 1;
+  const T = gridTracks(grid), cr = card.getBoundingClientRect(), nearest = (arr, v) => arr.reduce((b, x, i) => Math.abs(x - v) < Math.abs(arr[b] - v) ? i : b, 0);
+  const c0 = nearest(T.xs, (cr.left - gr.left) / z), r0 = nearest(T.ys, (cr.top - gr.top) / z);
+  const lastH = T.rowH[T.rowH.length - 1] || 150, rowH = T.rowH.concat([lastH, lastH]);                 // two spare rows below the last one
+  const ys = T.ys.concat([T.ys[T.ys.length - 1] + lastH + T.gy, T.ys[T.ys.length - 1] + 2 * (lastH + T.gy)]);
+  const box = el("div", "snapbox"); grid.append(box); grip.classList.add("on"); grip.setPointerCapture(e.pointerId);
+  let span = null;
+  const move = ev => {
+    const px = (ev.clientX - gr.left) / z, py = (ev.clientY - gr.top) / z;
+    let c1 = c0, r1 = r0;
+    for (let j = c0; j < T.colW.length; j++) if (Math.abs(T.xs[j] + T.colW[j] - px) < Math.abs(T.xs[c1] + T.colW[c1] - px)) c1 = j;
+    for (let j = r0; j < rowH.length; j++) if (Math.abs(ys[j] + rowH[j] - py) < Math.abs(ys[r1] + rowH[r1] - py)) r1 = j;
+    span = [c1 - c0 + 1, r1 - r0 + 1];
+    Object.assign(box.style, { left: T.xs[c0] + "px", top: ys[r0] + "px", width: T.xs[c1] + T.colW[c1] - T.xs[c0] + "px", height: ys[r1] + rowH[r1] - ys[r0] + "px" });
+  };
+  const done = ev => {
+    grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", done); grip.removeEventListener("pointercancel", done);
+    box.remove(); grip.classList.remove("on");
+    if (ev.type === "pointerup" && span) saveSizes(tab, card.id, span);
+  };
+  grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
+  move(e);
+}
+for (const [tab, id] of Object.entries(SIZE_GRIDS)) {
+  for (const card of $(id).children) {
+    const g = el("div", "grip"); g.title = "Drag to resize (snaps to the grid). Double-click to reset this card.";
+    g.onpointerdown = e => startResize(e, card, tab); g.ondblclick = e => { e.stopPropagation(); saveSizes(tab, card.id, null); };
+    card.append(g);
+  }
+}
+const applyAllSizes = () => { for (const tab of Object.keys(SIZE_GRIDS)) applySizes(tab); };
+new ResizeObserver(applyAllSizes).observe($("center"));                                             // a layout change (contracts folded, window resized) can change the column count
+$("setcardreset").onclick = () => { cardSizes = {}; lset("sizes", cardSizes); applyAllSizes(); };
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });
