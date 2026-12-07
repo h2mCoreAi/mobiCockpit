@@ -33,6 +33,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Classic view removed** with its CSS, JS (layout, drag, export/import, per-card opacity, the ship/foot card renderers) and the `layout-*` settings keys. The page loads and all tabs update with no console errors (mock demo scene, Flight/On foot/Missions/Debug).
 - **Telemetry status** (connecting / streaming / no telemetry, fps) is now at the top of the Debug tab; the header keeps only the live/offline pill. **Contracts rail** starts folded by default.
 - **Sound button** (owner): reads "Sound on" from the start instead of "Sound on · click page"; audio still unlocks on the first click (verified by reading the code; built into dist and handed to the owner).
+- **Debug tab split** (owner): left half = the Server card (moved off Missions, which now holds Active and Finished), right half = raw stream and pins; stacks when narrow. Verified in the built-in browser at 1920 wide (mock, port 8751); not checked at tablet sizes.
 - **Tests:** all twelve files pass (`test_docs.py` after the doc edits); the exe was not rebuilt and the page was not checked at the tablet sizes (header spacing changed: `#hsp` replaced the status text as the gap).
 
 ## Current status
