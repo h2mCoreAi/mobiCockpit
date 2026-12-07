@@ -252,22 +252,32 @@
   #contracts { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   #c-toggle { display:flex; align-items:center; gap:10px; width:100%; padding:14px 16px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
-  #c-toggle .n { font:600 18px var(--num); } #c-toggle .sp { flex:1; } #c-toggle .ch { color:var(--dim); }
+  #c-toggle .n { font:600 18px var(--num); } #c-toggle .sp { flex:1; }
   .c-body { flex:1; min-height:0; overflow:auto; padding:12px; }
   .c-src { font-size:11px; color:#3d5568; text-align:right; padding:8px 12px; }
   body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:none; }
   body.c-closed #c-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; }
-  body.c-closed #c-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.c-closed #c-toggle .sp, body.c-closed #c-toggle .ch { display:none; }
+  body.c-closed #c-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.c-closed #c-toggle .sp { display:none; }
   /* left rail: only Flight and On foot need it; on Missions and Activity it folds to a strip on the left (click to open) */
   #r-toggle { display:none; align-items:center; gap:10px; width:100%; flex:none; padding:0 0 12px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
-  #r-toggle .sp { flex:1; } #r-toggle .ch { color:var(--dim); }
+  #r-toggle .sp { flex:1; }
   body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle { display:flex; }
   body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash { grid-template-columns:46px minmax(0,1fr); }
   body.r-closed #rail { padding:0; gap:0; }
   body.r-closed #rail > :not(#r-toggle) { display:none; }
   body.r-closed #r-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; justify-content:flex-start; }
-  body.r-closed #r-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.r-closed #r-toggle .sp, body.r-closed #r-toggle .ch { display:none; }
+  body.r-closed #r-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.r-closed #r-toggle .sp { display:none; }
+  /* the fold arrows: a bold bordered button in both states, so it is obvious the panel can be folded away AND opened again.
+     Open: the arrow points toward the edge it folds to. Folded: it points back out, glows and pulses. */
+  .ch { display:inline-flex; align-items:center; justify-content:center; flex:none; width:34px; height:34px; border:2px solid var(--cyan); border-radius:9px; color:var(--cyan);
+        background:color-mix(in srgb, var(--cyan) 16%, transparent); font:700 22px/1 var(--ui); box-shadow:0 0 10px color-mix(in srgb, var(--cyan) 40%, transparent); transition:background .15s, color .15s; }
+  #c-toggle:hover .ch, #r-toggle:hover .ch { background:var(--cyan); color:#04080d; }
+  #c-toggle .ch::before { content:"\00BB"; } body.c-closed #c-toggle .ch::before { content:"\00AB"; }          /* » folds right, « opens */
+  #r-toggle .ch::before { content:"\00AB"; } body.r-closed #r-toggle .ch::before { content:"\00BB"; }          /* « folds left, » opens */
+  body.c-closed #c-toggle .ch, body.r-closed #r-toggle .ch { order:-1; width:36px; height:44px; animation:foldpulse 1.8s ease-in-out infinite; }
+  @keyframes foldpulse { 50% { box-shadow:0 0 18px var(--cyan); background:color-mix(in srgb, var(--cyan) 32%, transparent); } }
+  #c-toggle:hover .ch, #r-toggle:hover .ch { animation:none; }
   .ct { border:1px solid var(--edge); border-left:3px solid var(--cyan); border-radius:10px; background:#0a141e; padding:12px 14px; margin-bottom:10px; }
   .ct-k { font-size:11px; letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; }
   .ct-k .bp { color:var(--dim); cursor:help; }
@@ -325,7 +335,9 @@
     body.tabbed #contracts .c-body { max-height:none; }
     body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:block; }
     body.c-closed #c-toggle { flex-direction:row; height:auto; padding:14px 16px; } body.c-closed #c-toggle .v { writing-mode:horizontal-tb; letter-spacing:.18em; }
-    body.r-closed #r-toggle { flex-direction:row; height:auto; padding:14px 16px; } body.r-closed #r-toggle .v { writing-mode:horizontal-tb; letter-spacing:.18em; } body.r-closed #r-toggle .sp, body.r-closed #r-toggle .ch { display:flex; }
+    body.r-closed #r-toggle { flex-direction:row; height:auto; padding:14px 16px; } body.r-closed #r-toggle .v { writing-mode:horizontal-tb; letter-spacing:.18em; } body.r-closed #r-toggle .sp { display:flex; }
+    body.c-closed #c-toggle .ch, body.r-closed #r-toggle .ch { order:0; width:34px; height:34px; } body.c-closed #c-toggle .ch::before { content:"\25BE"; } body.r-closed #r-toggle .ch::before { content:"\25BE"; }
+    #c-toggle .ch::before, #r-toggle .ch::before { content:"\25B4"; }
     body.r-closed #rail { padding:0; }
     #bottom .hide-s { display:none; }
     .g-log .c-log { min-height:70vh; }
@@ -387,7 +399,7 @@
 
 <div id="dash">
   <aside id="rail">
-    <button id="r-toggle" title="Show or hide the vehicle panel"><span class="v">Vehicle</span><span class="sp"></span><span class="ch">&#8249;</span></button>
+    <button id="r-toggle" title="Fold the vehicle panel away or open it again"><span class="v">Vehicle</span><span class="sp"></span><span class="ch"></span></button>
     <div>
       <div class="r-kicker" id="r-kicker">On foot</div>
       <span class="r-mf" id="r-mf"></span>
@@ -412,7 +424,7 @@
     <section class="view" data-view="log"><div class="grid g-log" id="v-log"></div></section>
   </main>
   <aside id="contracts">
-    <button id="c-toggle" title="Show or hide the contracts rail"><span class="n" id="c-count">0</span><span class="v">Contracts</span><span class="sp"></span><span class="ch">&#8250;</span></button>
+    <button id="c-toggle" title="Fold the contracts rail away or open it again"><span class="n" id="c-count">0</span><span class="v">Contracts</span><span class="sp"></span><span class="ch"></span></button>
     <div class="c-body" id="c-list"></div>
     <div class="c-src">From Game.log</div>
   </aside>
