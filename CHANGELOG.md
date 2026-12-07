@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-07
 ### Fixed
 - The update banner and Settings now say "Close Star Citizen first" and disable Update now while the game runs; before, the click failed without a word (Velopack could not swap the files and relaunched the old version).
 
