@@ -11,6 +11,7 @@ with its own opacity, plus an alert layer that is never faded:
 Everything is laid out in logical pixels and multiplied by `k` (display scale times the user's HUD size).
 """
 import pathlib
+import re
 from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -198,6 +199,25 @@ def in_ship(f):
     return "3.2.1" in f or "3.2.2" in f
 
 
+# Manufacturer colours, from the ship's class-name prefix: the same table and picks as the dashboard (`MFR` in index.html, "approximate brand hues").
+# A manufacturer with no distinct colour (the page's DEF) keeps the HUD's own accent.
+MFR_COLORS = {
+    "RSI": "#4f9cff", "AEGS": "#8fd8ff", "ANVL": "#8be07a", "ORIG": "#a8d4ff", "DRAK": "#ff8a2a", "MISC": "#3f86ff", "CRUS": "#5a7bff",
+    "BANU": "#f2f6fa", "ESPR": "#ff5c5c", "ARGO": "#ff9a3c", "CNOU": "#f2f6fa", "KRIG": "#6fe0ff", "MRAI": "#4f8cff", "GRIN": "#ffd24a",
+    "AOPOA": "#ff5c5c", "VNCL": "#ff5c5c", "GAMA": "#b57bff",
+}
+
+
+def accent_for(snap):
+    """The HUD's accent colour: the manufacturer's while you are in a ship it is known for, else the default ACCENT. Same rule as the page."""
+    f = (snap or {}).get("fields") or {}
+    if not in_ship(f):
+        return ACCENT
+    cls = re.sub(r"_\d{6,}$", "", str(f.get("3.2.2") or f.get("3.2.1") or ""))
+    h = MFR_COLORS.get(cls.split("_")[0].upper())
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) if h else ACCENT
+
+
 def context(snap, cfg):
     """'flight' or 'foot': pinned by the user, else whatever the telemetry says right now."""
     mode = cfg.get("mode", "auto")
@@ -371,9 +391,10 @@ class Canvas:
         return out
 
 
-def _shape_layers(w, h, k, top=0):
+def _shape_layers(w, h, k, top=0, accent=None):
     """Backdrop (rounded panel) and outline (frame + corner ticks) for a panel of w x h starting `top` px down. Drawn at 3x
     and scaled down so the edges are smooth."""
+    accent = accent or ACCENT
     ss = 3
     r = int(8 * k * ss)
     panel = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
@@ -381,25 +402,25 @@ def _shape_layers(w, h, k, top=0):
     box = (1, top * ss + 1, w * ss - 2, h * ss - 2)
     ImageDraw.Draw(panel).rounded_rectangle(box, radius=r, fill=PANEL + (255,))
     fd = ImageDraw.Draw(frame)
-    fd.rounded_rectangle(box, radius=r, outline=ACCENT + (150,), width=max(1, int(k * ss * 0.9)))
+    fd.rounded_rectangle(box, radius=r, outline=accent + (150,), width=max(1, int(k * ss * 0.9)))
     t = int(14 * k * ss)                                    # brighter corner ticks
     for (x0, y0, dx, dy) in ((box[0], box[1], 1, 1), (box[2], box[1], -1, 1), (box[0], box[3], 1, -1), (box[2], box[3], -1, -1)):
-        fd.line([(x0, y0 + dy * r), (x0, y0 + dy * (r + t))], fill=ACCENT + (255,), width=max(2, int(k * ss * 1.6)))
-        fd.line([(x0 + dx * r, y0), (x0 + dx * (r + t), y0)], fill=ACCENT + (255,), width=max(2, int(k * ss * 1.6)))
+        fd.line([(x0, y0 + dy * r), (x0, y0 + dy * (r + t))], fill=accent + (255,), width=max(2, int(k * ss * 1.6)))
+        fd.line([(x0 + dx * r, y0), (x0 + dx * (r + t), y0)], fill=accent + (255,), width=max(2, int(k * ss * 1.6)))
     return panel.resize((w, h), Image.LANCZOS), frame.resize((w, h), Image.LANCZOS)
 
 
 _static_cache = {}
 
 
-def _static(kind, w, h, k, top, draw_labels):
+def _static(kind, w, h, k, top, draw_labels, accent=ACCENT):
     """Layers that do not change frame to frame (backdrop, outline, captions), cached per widget and size."""
-    key = (kind, w, h, round(k, 3))
+    key = (kind, w, h, round(k, 3), accent)
     hit = _static_cache.get(key)
     if hit is None:
         if len(_static_cache) > 24:
             _static_cache.clear()
-        panel, frame = _shape_layers(w, h, k, top)
+        panel, frame = _shape_layers(w, h, k, top, accent)
         labels = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         draw_labels(labels)
         hit = _static_cache[key] = {"panel": panel, "frame": frame, "labels": labels}
@@ -544,8 +565,8 @@ def _icon(d, kind, cx, cy, r, color):
             d.line((cx - r // 2, cy + r // 2, cx + r // 2, cy - r // 2), fill=color + (255,), width=w)
 
 
-def _level_color(fr):
-    return RED if fr is not None and fr < .15 else AMBER if fr is not None and fr < .35 else ACCENT
+def _level_color(fr, accent=ACCENT):
+    return RED if fr is not None and fr < .15 else AMBER if fr is not None and fr < .35 else accent
 
 
 def throttle_text(snap):
@@ -554,7 +575,7 @@ def throttle_text(snap):
     return ("%+d%%" % round(th["value"] * 100)) if th.get("connected") and isinstance(th.get("value"), (int, float)) else "--"
 
 
-def small_cells(snap, ctx, labels=None, thr=False):
+def small_cells(snap, ctx, labels=None, thr=False, accent=ACCENT):
     """What the HUD strip shows: [(icon, text, colour, sub)] in order; sub is a second small line (unit) or "". Same sources
     colour follows the value."""
     f = snap.get("fields") or {}
@@ -575,7 +596,7 @@ def small_cells(snap, ctx, labels=None, thr=False):
         for icon, name, p, zero in (("fuel", "H2", "3.2.8.3.2", True), ("qt", "QT", "3.2.8.3.3", False), ("boost", "BOOST", "3.2.8.3.5.3", True)):
             v = val(f, p, zero) if ship else None
             fr = max(0.0, min(1.0, v)) if isinstance(v, (int, float)) else None
-            out.append((icon, "%s %s" % (name, ("%d%%" % round(fr * 100)) if fr is not None else "--%"), _level_color(fr), ""))
+            out.append((icon, "%s %s" % (name, ("%d%%" % round(fr * 100)) if fr is not None else "--%"), _level_color(fr, accent), ""))
     else:
         for (name, c, m), icon in zip(VITALS, ("health", "oxygen", "food", "water")):
             fr = vital_frac(f, c, m)
@@ -586,7 +607,7 @@ def small_cells(snap, ctx, labels=None, thr=False):
     return out
 
 
-def small_chips(snap, labels=None):
+def small_chips(snap, labels=None, accent=ACCENT):
     """Flight state pills at the right end of the flight strip: [(icon, text, colour)] (empty when not in a ship)."""
     f = snap.get("fields") or {}
     if not in_ship(f):
@@ -594,9 +615,9 @@ def small_chips(snap, labels=None):
     gear = enum_name(labels, "3.2.8.1.2", f.get("3.2.8.1.2", 0))
     coupled = bool(f.get("3.2.8.2.1.2"))
     landed = bool(f.get("3.2.8.1.1"))
-    return [("landed" if landed else "inflight", "LANDED" if landed else "IN FLIGHT", ACCENT),
+    return [("landed" if landed else "inflight", "LANDED" if landed else "IN FLIGHT", accent),
             ("gear", "GEAR", GREEN if gear == "deployed" else AMBER if gear not in ("retracted", "0") else DIM),
-            ("coupled" if coupled else "decoupled", "COUPLED" if coupled else "DECOUPLED", ACCENT if coupled else AMBER)]
+            ("coupled" if coupled else "decoupled", "COUPLED" if coupled else "DECOUPLED", accent if coupled else AMBER)]
 
 
 SMALL_CELL_W = {"foot": (70, 70, 70, 70, 54, 80), "flight": (66, 80, 66, 66, 88, 78, 100)}   # logical px per cell
@@ -606,10 +627,11 @@ SMALL_PAD = 12
 
 def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     thr = throttle_on(cfg, ctx)
+    acc = accent_for(snap)
     W, H = main_size(ctx, k, thr)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    cells = small_cells(snap, ctx, labels, thr)
+    cells = small_cells(snap, ctx, labels, thr, acc)
     widths = SMALL_CELL_W[ctx][:4] + (THR_CELL_W,) + SMALL_CELL_W[ctx][4:] if thr else SMALL_CELL_W[ctx]
     starts = [SMALL_PAD + sum(widths[:i]) for i in range(len(cells))]
     mid = top + (H - top) // 2
@@ -617,8 +639,8 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     def static_dividers(img):
         d = ImageDraw.Draw(img)
         for x in starts[1:]:
-            d.line((u(x), top + u(8), u(x), H - u(8)), fill=ACCENT + (110,), width=max(1, u(1)))
-    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers)
+            d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc + (110,), width=max(1, u(1)))
+    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
@@ -626,7 +648,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
         _text(vd, (W // 2, mid), "WAITING FOR THE GAME", "num", u(10), DIM, "mm")
     else:
         for x, (icon, text, color, sub) in zip(starts, cells):
-            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost") else ACCENT)
+            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost") else acc)
             tx = u(x + 27)
             if sub:
                 _text(vd, (tx, mid - u(7)), text, "num", u(10), color, "lm")
@@ -634,7 +656,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
             else:
                 _text(vd, (tx, mid), text, "num", u(10), color, "lm")
         x = SMALL_PAD + sum(widths) + 4
-        for (icon, text, color), cw in zip(small_chips(snap, labels) if ctx == "flight" else [], SMALL_CHIP_W):
+        for (icon, text, color), cw in zip(small_chips(snap, labels, acc) if ctx == "flight" else [], SMALL_CHIP_W):
             vd.rounded_rectangle((u(x), mid - u(10), u(x + cw - 6), mid + u(10)), radius=u(5), fill=color + (40,), outline=color + (90,))
             _icon(vd, icon, u(x + 11), mid, u(11), color)
             _text(vd, (u(x + 21), mid), text, "ui", u(10), color, "lm")
@@ -682,17 +704,17 @@ def clock_size(ctx, k):
     return int(CLOCK_W * k), main_size(ctx, k)[1]
 
 
-def render_clock(now, cfg, k, fade, ctx):
+def render_clock(now, cfg, k, fade, ctx, accent=ACCENT):
     """The clock window left of the strip: a clock icon, the PC's local time in white, LOCAL TIME in grey below it."""
     W, H = clock_size(ctx, k)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    st = _static("clk-" + ctx, W, H, k, top, lambda img: None)
+    st = _static("clk-" + ctx, W, H, k, top, lambda img: None, accent)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
     mid = top + (H - top) // 2
-    _icon(vd, "clock", u(24), mid, u(15), ACCENT)
+    _icon(vd, "clock", u(24), mid, u(15), accent)
     _text(vd, (u(42), mid - u(7)), clock_text(now, cfg.get("clock24", True)), "num", u(12), WHITE, "lm")
     _text(vd, (u(42), mid + u(9)), "LOCAL TIME", "ui", u(9), DIM, "lm")
     return cv.compose(cfg.get("layers", {}), fade)
@@ -705,15 +727,16 @@ def location_size(ctx, k):
 def render_location(snap, cfg, k, fade, ctx):
     """The location window: same height and look as the strip, a pin, the place in white and system > body in grey below it."""
     W, H = location_size(ctx, k)
+    acc = accent_for(snap)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    st = _static("loc-" + ctx, W, H, k, top, lambda img: None)
+    st = _static("loc-" + ctx, W, H, k, top, lambda img: None, acc)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
     mid = top + (H - top) // 2
     name, sub = location_view(snap)
-    _icon(vd, "pin", u(24), mid, u(15), ACCENT)
+    _icon(vd, "pin", u(24), mid, u(15), acc)
     tx, room = u(42), W - u(42) - u(12)
     font = _font("num", u(10))
     if not name:
@@ -853,6 +876,7 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     """The contracts drawer. Returns (image, handle_width): the image already holds the handle on the screen-edge side and
     is cropped to the current openness (0 = handle only, 1 = fully out)."""
     items = contracts(snap)
+    acc = accent_for(snap)
     edge = cfg.get("drawer_edge", "right")
     u = lambda v: int(round(v * k))                                      # noqa: E731
     hw, cw_full = u(HANDLE_W), int(DRAWER_W * k)
@@ -867,17 +891,17 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
         _text(ImageDraw.Draw(tag), (u(HANDLE_H) // 2, hw // 2 + u(1)), "CONTRACTS", "ui", u(11), DIM, "mm")
         rot = tag.rotate(90 if edge == "left" else -90, expand=True)
         img.paste(rot, ((W - hw) if edge == "right" else 0, u(40)), rot)
-    st = _static("drawer-" + edge, W, H, k, 0, static_labels)                 # shape + caption only; the list is drawn per frame
+    st = _static("drawer-" + edge, W, H, k, 0, static_labels, acc)                 # shape + caption only; the list is drawn per frame
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"].copy()})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd, ld = ImageDraw.Draw(cv.im["values"]), ImageDraw.Draw(cv.im["labels"])
     hx = (W - hw) if edge == "right" else 0
     cx = 0 if edge == "right" else hw
     n = len(items)
-    badge = ACCENT if n else DIM
+    badge = acc if n else DIM
     _text(vd, (hx + hw // 2, u(26)), str(n), "num", u(15), badge, "mm")
     if hover:
-        vd.rectangle((hx + u(3), u(8), hx + hw - u(4), u(10)), fill=ACCENT + (255,))
+        vd.rectangle((hx + u(3), u(8), hx + hw - u(4), u(10)), fill=acc + (255,))
     if openness > 0.01:
         fl, fb = _font("ui", u(12)), _font("ui", u(11))
         y = u(18)
@@ -893,8 +917,8 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
             for o in c["open"][:3]:
                 for line in _wrap(o, fb, chw - u(2 * PAD + 12), 1):
                     y += u(15)
-                    _text(vd, (cx + u(PAD + 12), y), line, "ui", u(11), ACCENT)
-                    vd.ellipse((cx + u(PAD + 2), y - u(8), cx + u(PAD + 7), y - u(3)), outline=ACCENT + (255,))
+                    _text(vd, (cx + u(PAD + 12), y), line, "ui", u(11), acc)
+                    vd.ellipse((cx + u(PAD + 2), y - u(8), cx + u(PAD + 7), y - u(3)), outline=acc + (255,))
             if c["total"]:
                 y += u(15)
                 _text(ld, (cx + u(PAD + 12), y), "%d of %d done%s" % (c["done"], c["total"], ("  -  " + c["rep"]) if c.get("rep") else ""), "ui", u(10), DIM)

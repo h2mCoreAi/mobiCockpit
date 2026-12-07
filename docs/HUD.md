@@ -86,6 +86,8 @@ independent fading of backdrop, outline, labels and values, real click-through, 
    gear, landed/flying, coupled, MISL/HIT lights. *On foot*: health, oxygen, food, water, heart rate, body temperature.
    A reserved alert strip above it shows warnings at full strength, flashing. Click-through when locked.
    A **location window** sits directly to its right (same height and look: a pin, the place in white, SYSTEM > BODY in grey), from `Game.log`; the strip stays centred and the window hangs off its right edge. Setting `location` (on by default) turns it off.
+   **Colour:** every HUD piece takes the manufacturer's colour while you are in a ship (`hud.accent_for`, same table as the dashboard's `MFR`; manufacturers the dashboard leaves at its default keep the HUD's own light blue; on foot it is the default). The throttle bar keeps its own look.
+   **Drawer animation:** the HUD loop runs at 15 fps, but while the drawer slides only the drawer is redrawn, about 60 times a second, eased (`_drawer_fast`).
    A **clock window** sits directly to its left (same look: clock icon, the PC's local time, LOCAL TIME below). Settings `clock` (on by default) and `clock24` (24-hour by default; off gives 12-hour with AM/PM), in Settings and the tray. It reads the PC's clock, nothing from the game.
 2. **Contracts drawer** at a screen edge: a slim tab (count badge) that brightens on hover; a click slides it out to list
    every active contract with its open objectives; a click on it, or leaving it for a few seconds, closes it. It is the

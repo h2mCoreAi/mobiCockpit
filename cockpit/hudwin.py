@@ -379,6 +379,7 @@ class Hud:
         self._thread = None
         self.main = self.drawer = self.thr = self.loc = self.clk = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
+        self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
         self.hotkey_paused = False                      # True while the page records a new combination
         self._leave = None                              # when the pointer left the open drawer
         self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
@@ -437,6 +438,7 @@ class Hud:
                             self._thr_key_fired(name)
                     try:
                         self._thr_fast(time.monotonic())
+                        self._drawer_fast(time.monotonic())
                     except Exception as e:
                         self.info["error"] = "%s: %s" % (type(e).__name__, e)
                     self._stop.wait(0.016)
@@ -617,6 +619,26 @@ class Hud:
         else:
             self.thr.present(img, max(mon[0] - img.size[0] + 40, min(x, mon[2] - 40)), max(mon[1] - 10, min(y, mon[3] - 40)))
 
+    def _drawer_step(self, now, snap, cfg, k, mon, over_drawer):
+        """Move the drawer toward open or shut by the real time since its last step, draw it, and remember what is needed to draw it
+        again between the HUD's frames (`_drawer_fast`). Eased, so it starts and ends gently."""
+        step = max(0.0, now - self._dr_t) / DRAWER_SECONDS
+        self._dr_t = now
+        self.openness = min(1.0, self.openness + step) if self.drawer_open else max(0.0, self.openness - step)
+        o = 1.0 - (1.0 - self.openness) ** 3                                   # ease-out: fast at first, slowing into place
+        dimg, _ = hud.render_drawer(snap, cfg, k, o, over_drawer, self.fade, time.time())
+        dx, dy = drawer_position(cfg, mon, dimg.size)
+        self.drawer.present(dimg, dx, dy)
+        self._dr = (snap, cfg, k, mon, over_drawer)
+
+    def _drawer_fast(self, now):
+        """Between the HUD's 15 fps frames: while the drawer slides, draw only the drawer again (about 60 times a second), so the
+        slide is smooth. Draws nothing while it is still."""
+        d = self._dr
+        if d is None or not self.drawer.shown or self.openness == (1.0 if self.drawer_open else 0.0):
+            return
+        self._drawer_step(now, *d)
+
     def _thr_fast(self, now):
         """Between the HUD's 15 fps frames: draw the throttle bar again the moment its value changes (the loop wakes about 60 times a
         second anyway), so the bar moves as smoothly as the stick. Draws nothing while the value is still."""
@@ -683,7 +705,7 @@ class Hud:
 
         # clock window: directly to the left of the strip
         if cfg["clock"] and self.main.shown:
-            cimg = hud.render_clock(datetime.datetime.now(), cfg, k, self.fade, ctx)
+            cimg = hud.render_clock(datetime.datetime.now(), cfg, k, self.fade, ctx, hud.accent_for(snap))
             ml, mt, mr, mb = self.main.rect()
             self.clk.click_through(True)
             self.clk.present(cimg, ml - int(hud.LOC_GAP * k) - cimg.size[0], mb - cimg.size[1])
@@ -701,11 +723,7 @@ class Hud:
                     self._leave = self._leave or now
                     if now - self._leave > cfg["close_after"]:
                         self.drawer_open, self._leave = False, None
-            step = dt / DRAWER_SECONDS
-            self.openness = min(1.0, self.openness + step) if self.drawer_open else max(0.0, self.openness - step)
-            dimg, _ = hud.render_drawer(snap, cfg, k, self.openness, over_drawer, self.fade, time.time())
-            dx, dy = drawer_position(cfg, mon, dimg.size)
-            self.drawer.present(dimg, dx, dy)
+            self._drawer_step(now, snap, cfg, k, mon, over_drawer)
         else:
             self.drawer.hide()
             self.drawer_open = False

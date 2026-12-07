@@ -5,6 +5,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Added
+- The HUD (strip, Clock and Location windows, contracts drawer) takes the colour of the ship's manufacturer while you are in a ship, like the dashboard.
+
+### Fixed
+- The contracts drawer slides smoothly (it was redrawn at 15 fps, so the 0.18 s slide was about three frames); it now redraws about 60 times a second while moving, and eases into place.
+
 ## [0.3.5] - 2026-12-07
 ### Fixed
 - The update banner and Settings now say "Close Star Citizen first" and disable Update now while the game runs; before, the click failed without a word (Velopack could not swap the files and relaunched the old version).
