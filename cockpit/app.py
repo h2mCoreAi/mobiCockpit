@@ -484,17 +484,18 @@ def main():
     hooks["launch"] = launch_hook
 
     def up_auto():
-        """Check for a newer version a little after start, then every 4 hours (on unless the player switched it off). A check only reads the release list."""
+        """Check for a newer version 5 seconds after start, then every hour (on unless the player switched it off). A check only reads the release list.
+        The page also asks again when the window comes back into view (see paintUpdate in index.html)."""
         if state["quitting"]:
             return
         if st["update"]["auto"]:
             app_up.check()
-        t = threading.Timer(4 * 3600.0, up_auto)
+        t = threading.Timer(3600.0, up_auto)
         t.daemon = True
         t.start()
 
     if not a.selftest:                                           # the selftest must not touch the network
-        t1 = threading.Timer(45.0, up_auto)
+        t1 = threading.Timer(5.0, up_auto)
         t1.daemon = True
         t1.start()
 

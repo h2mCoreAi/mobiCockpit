@@ -36,6 +36,7 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Debug tab split** (owner): left half = the Server card (moved off Missions, which now holds Active and Finished), right half = raw stream and pins; stacks when narrow. Verified in the built-in browser at 1920 wide (mock, port 8751); not checked at tablet sizes.
 - **Left rail folds** (owner): on Missions and Activity the vehicle panel collapses to a 46 px strip on the left, like Contracts on the right; a click opens it (`dash-ropen`, remembered). Flight and On foot always show it; Debug already hides the dashboard. Verified in the built-in browser at 1920 wide (mock): widths per tab, open/close, no new console errors; not checked at tablet sizes.
 - **Fold arrows** (owner): both side rails (vehicle, contracts) have a bold bordered arrow button, open and folded (pulsing when folded); ▴/▾ in the stacked layout. Verified in the built-in browser at 1600 wide (mock); not checked at tablet sizes.
+- **Update check timing** (owner, after 0.3.3): first check 5 s after start (was 45 s), then hourly (was 4 h), plus a check when the window comes back into view (page-side, at most every 10 minutes, only while the auto tick is on). Checked: JS syntax, tests; not run live against GitHub; unreleased, not pushed.
 - **Tests:** all twelve files pass (`test_docs.py` after the doc edits); the exe was not rebuilt and the page was not checked at the tablet sizes (header spacing changed: `#hsp` replaced the status text as the gap).
 
 ## Current status
