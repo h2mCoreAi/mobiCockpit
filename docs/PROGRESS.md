@@ -46,6 +46,10 @@ full-panel size constants are gone (saved `collapsed` and the old position keys 
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
+## Clock window (2026-12-06, uncommitted)
+
+A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.render_clock`, `clock_text`), mirrored on the location window. All twelve test files pass; render checked as an image; not yet seen on the live HUD.
+
 ## Current status
 
 - **Date / HEAD:** 2026-12-03, `main` at the `v0.2.2` release commit, pushed and tagged. `v0.2.0` was `c0036ae`, `v0.1.1` `3922ecf`.

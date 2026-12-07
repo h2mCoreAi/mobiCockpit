@@ -7,6 +7,7 @@ Two windows (several small overlays beat one big transparent one):
 Neither window takes focus (WS_EX_NOACTIVATE, MA_NOACTIVATE), so the game keeps keyboard and mouse. The thread only reads
 this app's own state and the cursor position; it sends no input and touches no other process. Windows only.
 """
+import datetime
 import sys
 import threading
 import time
@@ -376,7 +377,7 @@ class Hud:
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = self.thr = self.loc = None
+        self.main = self.drawer = self.thr = self.loc = self.clk = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self.hotkey_paused = False                      # True while the page records a new combination
         self._leave = None                              # when the pointer left the open drawer
@@ -412,6 +413,7 @@ class Hud:
             self.main = Overlay(on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
+            self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
             self.loc = Overlay().create()                   # the location window, kept against the strip's right edge
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
@@ -442,7 +444,7 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in (self.main, self.drawer, self.thr, self.loc):
+            for o in (self.main, self.drawer, self.thr, self.loc, self.clk):
                 try:
                     o and o.destroy()
                 except Exception:
@@ -644,6 +646,7 @@ class Hud:
         if not visible:
             self.main.hide()
             self.loc.hide()
+            self.clk.hide()
             self.drawer.hide()
             self.info["visible"] = False
             return
@@ -677,6 +680,15 @@ class Hud:
             self.loc.present(limg, mr + int(hud.LOC_GAP * k), mb - limg.size[1])
         else:
             self.loc.hide()
+
+        # clock window: directly to the left of the strip
+        if cfg["clock"] and self.main.shown:
+            cimg = hud.render_clock(datetime.datetime.now(), cfg, k, self.fade, ctx)
+            ml, mt, mr, mb = self.main.rect()
+            self.clk.click_through(True)
+            self.clk.present(cimg, ml - int(hud.LOC_GAP * k) - cimg.size[0], mb - cimg.size[1])
+        else:
+            self.clk.hide()
 
         # drawer
         over_drawer = False
