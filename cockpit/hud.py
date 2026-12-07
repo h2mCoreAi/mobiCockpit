@@ -887,10 +887,11 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     W = hw + chw
 
     def static_labels(img):                                              # the handle's caption, drawn rotated
-        tag = Image.new("RGBA", (u(HANDLE_H), hw), (0, 0, 0, 0))
-        _text(ImageDraw.Draw(tag), (u(HANDLE_H) // 2, hw // 2 + u(1)), "CONTRACTS", "ui", u(11), DIM, "mm")
+        tl = int(_font("ui", u(11)).getlength("CONTRACTS")) + u(6)           # just as long as the word, so it sits right under the count and never runs past the bottom
+        tag = Image.new("RGBA", (tl, hw), (0, 0, 0, 0))
+        _text(ImageDraw.Draw(tag), (tl // 2, hw // 2 + u(1)), "CONTRACTS", "ui", u(11), DIM, "mm")
         rot = tag.rotate(90 if edge == "left" else -90, expand=True)
-        img.paste(rot, ((W - hw) if edge == "right" else 0, u(40)), rot)
+        img.paste(rot, ((W - hw) if edge == "right" else 0, u(38)), rot)
     st = _static("drawer-" + edge, W, H, k, 0, static_labels, acc)                 # shape + caption only; the list is drawn per frame
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"].copy()})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
