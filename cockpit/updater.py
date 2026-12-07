@@ -113,10 +113,11 @@ class Updater:
     `store` is the dict from `clean_store`, `save()` writes it; `quit_app()` closes the app after the apply is handed to Velopack."""
 
     def __init__(self, store, save, quit_app=None, factory=real_manager, notice=latest_release, current=__version__,
-                 log_path=None, packages_dir=None, clock=time.time, restart_args=None):
+                 log_path=None, packages_dir=None, clock=time.time, restart_args=None, running=None):
         self.store, self.save, self.quit_app, self.factory, self.notice = store, save, quit_app, factory, notice
         self.current, self.log_path, self.packages_dir, self.clock = current, log_path, packages_dir, clock
         self.restart_args = list(restart_args) if restart_args else None          # the new version starts with the arguments this one had
+        self.running = running                                                      # () -> True while Star Citizen runs (a read-only process-list look); None = never
         self.lock = threading.Lock()
         self.status = {"state": "idle", "message": "", "error": None, "latest": None, "current": current, "url": RELEASES_URL, "progress": 0, "at": None}
         self.manager = None
@@ -131,6 +132,7 @@ class Updater:
         s["skip"] = self.store.get("skip") or ""
         s["skipped"] = bool(s["latest"] and s["skip"] == s["latest"])
         s["installable"] = s["state"] == "available"
+        s["game_running"] = bool(self.running and s["state"] == "available" and self.running())   # the swap fails while the game runs: the page says so before the click
         return s
 
     def _set(self, **kw):
@@ -222,6 +224,8 @@ class Updater:
         with self.lock:
             if self.status["state"] != "available" or self.info is None or self.manager is None:
                 return dict(self.status, refused="No update is waiting. Check for updates first.")
+        if self.running and self.running():
+            return dict(self.snapshot(), refused="Star Citizen is running: close it to update.")
         self._set(state="downloading", message="Downloading...", error=None, progress=0)
         self.thread = threading.Thread(target=self._install, daemon=True, name="updater-install")
         self.thread.start()
