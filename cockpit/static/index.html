@@ -99,7 +99,7 @@
   body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash { grid-template-columns:300px minmax(0,1fr); }
   /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
      so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
-  body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:700px; }
+  body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
   body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="debug"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
@@ -168,6 +168,12 @@
   .card .chips .chip { padding:10px 12px; border-radius:10px; font-size:13px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
 
   /* left rail: who and what you are right now */
+  body.tabbed #dash { position:relative; }
+  .railgrip { display:none; position:absolute; top:12px; bottom:12px; width:14px; margin-left:-7px; cursor:ew-resize; touch-action:none; z-index:4; border-radius:6px; opacity:.25;
+              background:linear-gradient(90deg, transparent 0 40%, var(--cyan) 40% 60%, transparent 60%); }
+  .railgrip:hover, .railgrip.on { opacity:.95; }
+  body.tabbed[data-tab="flight"] .railgrip, body.tabbed[data-tab="foot"] .railgrip { display:block; }
+  body.locked .railgrip { display:none; }
   #rail { display:flex; flex-direction:column; gap:16px; padding:16px; overflow:auto; min-height:0; }
   .r-kicker { font-size:12px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
   .r-ship { font:600 24px/1.15 var(--ui); color:#fff; margin-top:4px; overflow-wrap:anywhere; }
@@ -228,7 +234,7 @@
   .card:hover .grip, .tl:hover .grip, .grip.on { opacity:.95; }
   .snapbox { position:absolute; z-index:5; border:2px dashed var(--cyan); background:#35d0ee14; border-radius:10px; pointer-events:none; }
   body.locked .grip { display:none; }
-  @media (max-width:899px) { .grip { display:none; } }
+  @media (max-width:899px) { .grip, .railgrip { display:none !important; } }
   .card-h { display:flex; justify-content:space-between; gap:10px; font-size:12px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; margin-bottom:12px; }
   .card-r { color:var(--text); letter-spacing:.1em; }
   .card-b { overflow:auto; min-height:0; flex:1; }
@@ -246,18 +252,21 @@
   .tape-i em { position:absolute; top:16px; transform:translateX(-50%); font-style:normal; font:600 13px var(--num); color:#9fb6c6; } .tape-i em.c { color:var(--cyan); }
   .tape::after { content:""; position:absolute; left:50%; top:0; width:3px; height:16px; margin-left:-1px; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
 
-  .g-foot { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .g-foot .c-status { grid-column:1 / -1; min-height:220px; }
+  /* Flight and On foot sit on a fine grid (twice the columns the layout used to have, rows of 79 px so two make a tile): resizing snaps to it.
+     Default sizes are spans of that grid; a size the user set is an inline span that wins over these. */
+  .g-foot, .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(79px,auto); }
+  .g-foot > .tl, .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
+  .g-foot .c-status { grid-column:1 / -1; grid-row:span 3; min-height:220px; }
   .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); } .g-log .c-log { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-log .card-b { flex:1; min-height:0; overflow:auto; }
-  .g-flight { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .g-flight .w2, .g-flight .wide { grid-column:1 / -1; }
+  .g-flight > .card { grid-row:span 2; } .g-flight #c-power, .g-flight #c-ifcs, .g-flight #c-weapons { grid-row:span 3; }
   .g-missions { grid-template-columns:minmax(0,1fr); }
   .g-missions .card { min-height:240px; }
-  @container (min-width:560px) { .g-foot { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-  @container (min-width:620px) { .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 2; } .g-flight .c-weapons { grid-column:1 / -1; } }
+  @container (min-width:560px) { .g-foot { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  @container (min-width:620px) { .g-flight { grid-template-columns:repeat(8,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 4; } .g-flight .c-weapons { grid-column:1 / -1; } }
   @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr); } }
-  @container (min-width:900px) { .g-foot { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(170px,auto) minmax(220px,1fr); } }
-  @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(150px,auto) minmax(200px,1fr); } .g-flight .c-weapons { grid-column:span 2; } }
+  @container (min-width:900px) { .g-foot { grid-template-columns:repeat(10,minmax(0,1fr)); } }
+  @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(12,minmax(0,1fr)); } .g-flight .c-weapons { grid-column:span 4; } }
 
   /* right rail: contracts at a glance (the Missions tab has the full list) */
   #contracts { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
@@ -386,7 +395,7 @@
     <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
   <section data-tab="general"><div class="sl">Cards</div>
-    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag the corner grip of a card on Flight or On foot to resize it; it snaps to the grid. Double-click the grip to reset one card.</span></div></section>
+    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag the corner grip of a card on Flight or On foot to resize it, or the bar on the pilot card's right edge to widen it; both snap to a grid. Double-click a grip to reset it.</span></div></section>
   <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
@@ -1678,10 +1687,12 @@ loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
 let fitScale = 1;
+let railWide = Math.max(300, Math.min(800, +lget("railw", 700) || 700));                  // width of the pilot/vehicle card on Flight and On foot, in the page's own px
+document.documentElement.style.setProperty("--railwide", railWide + "px");
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  const wide = !bare && (curTab === "flight" || curTab === "foot") ? 400 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
+  const wide = !bare && (curTab === "flight" || curTab === "foot") ? railWide - 300 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
   if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : 860));
   s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
@@ -1710,7 +1721,7 @@ for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").ad
 // ---- resizable cards: a grip in the corner of every card and tile on Flight and On foot. The size snaps to the grid's own columns and rows
 // (the layout already has them), is kept per tab and card in this browser (dash-sizes), and is clamped to the columns there are when the layout changes.
 const SIZE_GRIDS = { flight: "v-flight", foot: "v-foot" };
-let cardSizes = lget("sizes", {});
+let cardSizes = lget("gsizes", {});
 function gridTracks(grid) {
   const cs = getComputedStyle(grid), px = v => (v || "").split(" ").map(parseFloat).filter(n => !isNaN(n)), gap = k => parseFloat(cs[k]) || 0;
   const colW = px(cs.gridTemplateColumns), rowH = px(cs.gridTemplateRows), gx = gap("columnGap"), gy = gap("rowGap");
@@ -1729,7 +1740,7 @@ function applySizes(tab) {
 function saveSizes(tab, id, v) {
   const t = cardSizes[tab] = cardSizes[tab] || {};
   if (v) t[id] = v; else delete t[id];
-  lset("sizes", cardSizes); applySizes(tab);
+  lset("gsizes", cardSizes); applySizes(tab);
 }
 function startResize(e, card, tab) {
   if (e.button > 0 || document.body.classList.contains("locked")) return;
@@ -1766,7 +1777,25 @@ for (const [tab, id] of Object.entries(SIZE_GRIDS)) {
 }
 const applyAllSizes = () => { for (const tab of Object.keys(SIZE_GRIDS)) applySizes(tab); };
 new ResizeObserver(applyAllSizes).observe($("center"));                                             // a layout change (contracts folded, window resized) can change the column count
-$("setcardreset").onclick = () => { cardSizes = {}; lset("sizes", cardSizes); applyAllSizes(); };
+// the pilot/vehicle card: a handle on its right edge; the width snaps to 50 px steps (300 to 800) and the page scale follows (fit)
+const railGrip = el("div", "railgrip"), railEl = $("rail");
+railGrip.title = "Drag to make the pilot card wider or narrower (snaps). Double-click to reset."; $("dash").append(railGrip);
+const placeRailGrip = () => { railGrip.style.left = railEl.offsetLeft + railEl.offsetWidth + 6 + "px"; };
+new ResizeObserver(placeRailGrip).observe(railEl);
+function setRailWide(n) { railWide = n; lset("railw", n); document.documentElement.style.setProperty("--railwide", n + "px"); fit(); placeRailGrip(); }
+railGrip.onpointerdown = e => {
+  if (e.button > 0 || document.body.classList.contains("locked")) return;
+  e.preventDefault(); const dash = $("dash"), rr = railEl.getBoundingClientRect(), z = rr.width / railEl.offsetWidth || 1;
+  const box = el("div", "snapbox"); dash.append(box); railGrip.classList.add("on"); railGrip.setPointerCapture(e.pointerId);
+  let w = railWide;
+  const move = ev => { w = Math.max(300, Math.min(800, Math.round((ev.clientX - rr.left) / z / 50) * 50));
+    Object.assign(box.style, { left: railEl.offsetLeft + "px", top: railEl.offsetTop + "px", width: w + "px", height: railEl.offsetHeight + "px" }); };
+  const done = ev => { railGrip.removeEventListener("pointermove", move); railGrip.removeEventListener("pointerup", done); railGrip.removeEventListener("pointercancel", done);
+    box.remove(); railGrip.classList.remove("on"); if (ev.type === "pointerup" && w !== railWide) setRailWide(w); };
+  railGrip.addEventListener("pointermove", move); railGrip.addEventListener("pointerup", done); railGrip.addEventListener("pointercancel", done); move(e);
+};
+railGrip.ondblclick = () => setRailWide(700);
+$("setcardreset").onclick = () => { cardSizes = {}; lset("gsizes", cardSizes); applyAllSizes(); setRailWide(700); };
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });
