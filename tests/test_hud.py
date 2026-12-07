@@ -123,6 +123,23 @@ def test_location_window():
                 assert img.size == hud.location_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
 
 
+def test_hud_takes_the_ship_manufacturers_colour():
+    def ship(cls, extra=None):
+        return {"connected": True, "fields": {"3.2.2": cls, **(extra or {})}}
+    assert hud.accent_for(ship("DRAK_Cutlass_Black_123456789")) == (255, 138, 42)                  # Drake orange, as on the dashboard
+    assert hud.accent_for(ship("AEGS_Gladius_967467874913")) == (143, 216, 255) and hud.accent_for(ship("rsi_polaris")) == (79, 156, 255)
+    assert hud.accent_for(ship("TMBL_Cyclone")) == hud.ACCENT and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
+    assert hud.accent_for(snap("foot")) == hud.ACCENT and hud.accent_for({}) == hud.ACCENT and hud.accent_for(None) == hud.ACCENT
+    drak, aegs = ship("DRAK_Cutlass_Black_123456789"), ship("AEGS_Gladius_967467874913")
+    for fn in (lambda sn: hud.render_main(sn, CFG, 1.0, 0.0, 1.0, LABELS), lambda sn: hud.render_location(sn, CFG, 1.0, 1.0, "flight"),
+               lambda sn: hud.render_drawer(sn, CFG, 1.0, 1.0, False, 1.0, 0.0)[0]):
+        a, b = fn(drak), fn(aegs)
+        assert a.size == b.size and a.tobytes() != b.tobytes()                                      # the colour really changes the picture
+    c1 = hud.render_clock(__import__("datetime").datetime(2026, 12, 6, 9, 0), CFG, 1.0, 1.0, "flight", (255, 138, 42))
+    c2 = hud.render_clock(__import__("datetime").datetime(2026, 12, 6, 9, 0), CFG, 1.0, 1.0, "flight")
+    assert c1.tobytes() != c2.tobytes()
+
+
 def test_clock_window():
     import datetime
     d = hud.clean_config({})
