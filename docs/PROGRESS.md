@@ -39,14 +39,14 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Update check timing** (owner, after 0.3.3): first check 5 s after start (was 45 s), then hourly (was 4 h), plus a check when the window comes back into view (page-side, at most every 10 minutes, only while the auto tick is on). Checked: JS syntax, tests; not run live against GitHub; unreleased, not pushed.
 - **Tests:** all twelve files pass (`test_docs.py` after the doc edits); the exe was not rebuilt and the page was not checked at the tablet sizes (header spacing changed: `#hsp` replaced the status text as the gap).
 
-## Location window and collapsed-only HUD (2026-12-06, uncommitted)
+## Location window and collapsed-only HUD (2026-12-06, in v0.3.4)
 
 The expanded HUD panel was removed (owner): `hud.py` keeps only the strip (`render_main` = `render_small`), the `collapsed`, `monitor/x/y` and
 full-panel size constants are gone (saved `collapsed` and the old position keys are dropped on load; the strip uses `smonitor/sx/sy`). New
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
-## Clock window (2026-12-06, uncommitted)
+## v0.3.4: Clock window, Location window, collapsed-only HUD (2026-12-06; tagged and pushed on the owner's word, CI builds the draft release)
 
 A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.render_clock`, `clock_text`), mirrored on the location window. All twelve test files pass; render checked as an image; not yet seen on the live HUD.
 
