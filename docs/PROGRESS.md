@@ -46,7 +46,7 @@ full-panel size constants are gone (saved `collapsed` and the old position keys 
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
-## Manufacturer colours on the HUD, smooth drawer (2026-12-07, uncommitted)
+## v0.3.6: manufacturer colours on the HUD, smooth drawer (2026-12-07; tagged and pushed on the owner's word, CI builds and publishes)
 
 `hud.accent_for(snap)` themes the strip, Clock, Location and drawer (static cache keyed by colour). Drawer: cause of the choppy slide was the 15 fps frame loop with a 0.18 s slide; now `_drawer_fast` redraws only the drawer at ~60 Hz between frames with ease-out. Not checked on the real game. Throttle bar left on its own colours (not asked).
 
