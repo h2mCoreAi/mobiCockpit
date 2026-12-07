@@ -88,6 +88,9 @@
   body.tabbed > header > * { flex:none; }
   body.tabbed #tabs { flex-wrap:nowrap; }
   body.tabbed #hsp { flex:1 1 0; min-width:0; }
+  /* Debug: two windows side by side (Server | raw stream and pins); they stack when there is no room for two */
+  #dbgsplit { display:grid; grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)); gap:14px; align-items:start; margin-top:10px; }
+  #dbgsplit > div { min-width:0; } #dbg-srv .card { overflow:visible; } #dbg-raw { border:1px solid var(--edge); border-radius:12px; padding:4px 14px 12px; background:var(--card); } #dbg-raw #tiles { margin-top:6px; }
   #tstat { margin:8px 0 4px; color:var(--dim); font-size:13px; } #tstat b { color:var(--text); font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:12px; margin-right:6px; } #tstat-fps { margin-left:10px; }
   #tstat.bad #tstat-st { color:var(--amber); } #tstat.ok #tstat-st { color:var(--green); }
   #launchbtn { color:var(--green); border-color:#4be3a066; } #launchbtn:hover { color:#04080d; background:var(--green); border-color:var(--green); } #launchbtn[hidden] { display:none; }
@@ -241,7 +244,7 @@
   .g-missions .card { min-height:240px; }
   @container (min-width:560px) { .g-foot { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @container (min-width:620px) { .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 2; } .g-flight .c-weapons { grid-column:1 / -1; } }
-  @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr) minmax(240px,1fr); } .g-missions .c-active { grid-row:span 2; } }
+  @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr); } }
   @container (min-width:900px) { .g-foot { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(170px,auto) minmax(220px,1fr); } }
   @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:minmax(170px,auto) minmax(150px,auto) minmax(200px,1fr); } .g-flight .c-weapons { grid-column:span 2; } }
 
@@ -418,10 +421,15 @@
 <details id="dbg" open>
   <summary>Debug: raw stream and pins</summary>
   <div id="tstat"><b>Telemetry</b> <span id="tstat-st">connecting</span> <span id="tstat-fps"></span></div>
-  <div id="tiles"></div>
-  <div id="hint" style="color:var(--dim)">Pin any value from the list to track it here. Click a pinned label to rename it.</div>
-  <input id="q" type="search" placeholder="filter by name or value">
-  <table id="rows"></table>
+  <div id="dbgsplit">
+    <div id="dbg-srv"></div>
+    <div id="dbg-raw">
+      <div id="tiles"></div>
+      <div id="hint" style="color:var(--dim)">Pin any value from the list to track it here. Click a pinned label to rename it.</div>
+      <input id="q" type="search" placeholder="filter by name or value">
+      <table id="rows"></table>
+    </div>
+  </div>
 </details>
 
 <script>
@@ -1482,8 +1490,8 @@ function updateFlightTab() {
 // ---- Missions tab and contracts rail (from Game.log)
 const VM = $("v-missions");
 const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mDone = mkCard(VM, "done", "Finished");
-// ---- server card (Missions tab) and status-strip chip: everything comes from Game.log; the game does not send server fps, population or ping
-const mSrv = mkCard(VM, "server", "Server", "c-server");
+// ---- server card (Debug tab) and status-strip chip: everything comes from Game.log; the game does not send server fps, population or ping
+const mSrv = mkCard($("dbg-srv"), "server", "Server", "c-server");       // lives in the left half of the Debug tab
 const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
 const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; mSrv.body.append(srvHint);
 const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"]]
