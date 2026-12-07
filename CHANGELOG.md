@@ -8,6 +8,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ### Added
 - **Location window** to the right of the HUD strip: place, then SYSTEM > BODY (for example New Babbage, STANTON > MICROTECH), read from `Game.log`. Setting "Location window" (tray and Settings), on by default.
 
+- **Clock window** to the left of the HUD strip: local time, 24-hour or 12-hour (Settings and tray).
+
 ### Removed
 - The expanded HUD panel. The one-line strip is the only HUD format; the "Collapsed" setting is gone.
 

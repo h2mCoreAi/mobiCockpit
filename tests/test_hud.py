@@ -123,6 +123,20 @@ def test_location_window():
                 assert img.size == hud.location_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
 
 
+def test_clock_window():
+    import datetime
+    d = hud.clean_config({})
+    assert d["clock"] is True and d["clock24"] is True and hud.clean_config({"clock": False, "clock24": False})["clock24"] is False
+    t = lambda h, m: datetime.datetime(2026, 12, 6, h, m)                                # noqa: E731
+    assert [hud.clock_text(t(*x), True) for x in ((0, 5), (9, 7), (21, 47))] == ["00:05", "09:07", "21:47"]
+    assert [hud.clock_text(t(*x), False) for x in ((0, 5), (9, 7), (12, 0), (13, 30), (21, 47))] == ["12:05 AM", "9:07 AM", "12:00 PM", "1:30 PM", "9:47 PM"]
+    for ctx in ("flight", "foot"):
+        for k in (0.7, 1.0, 1.8):
+            for h24 in (True, False):
+                img = hud.render_clock(t(21, 47), hud.merge_config(CFG, {"clock24": h24}), k, 1.0, ctx)
+                assert img.size == hud.clock_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
+
+
 def _alpha(img, x, y):
     return img.getpixel((x, y))[3]
 

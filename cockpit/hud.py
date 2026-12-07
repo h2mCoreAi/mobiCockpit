@@ -38,6 +38,8 @@ DEFAULTS = {
     "smonitor": 0, "sx": None, "sy": None,            # the strip's monitor index and its offset from that monitor's top-left (None = top centre); only used when snap_bottom is off
     "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
     "snap_bottom": True,                               # the HUD (flight or foot) always sits at the bottom middle of its monitor, whatever its size
+    "clock": True,                                    # the local-time window to the left of the strip
+    "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
     "location": True,                                 # the location window to the right of the strip (system, body, place from Game.log)
     "drawer": True,
     "drawer_edge": "right",
@@ -122,7 +124,8 @@ def clean_config(raw):
     raw = raw if isinstance(raw, dict) else {}
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
-           "location": bool(raw.get("location", d["location"])), "snap_bottom": raw.get("snap_bottom") is not False,
+           "location": bool(raw.get("location", d["location"])), "clock": bool(raw.get("clock", d["clock"])),
+           "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
@@ -435,6 +438,7 @@ def _wrap(s, font, width, max_lines):
 # ------------------------------------------------------------------ main panel
 SMALL_SIZE = {"flight": (822, 46), "foot": (438, 34)}      # the one-line HUD (the alert strip is added on top)
 LOC_W = 250                                               # the location window's width (logical px); its height is the strip's
+CLOCK_W = 150                                             # the clock window's width (logical px)
 LOC_GAP = 6                                               # logical px between the strip and the location window
 
 
@@ -510,6 +514,10 @@ def _icon(d, kind, cx, cy, r, color):
     elif kind == "boost":                                                   # rocket
         d.polygon([(cx + r // 2, cy - r // 2), (cx + r // 6, cy - r // 2), (cx - r // 3, cy + r // 12), (cx, cy + r // 3)], fill=color + (255,))
         d.polygon([(cx - r // 3, cy + r // 12), (cx - r // 2, cy + r // 2), (cx - r // 12, cy + r // 3)], fill=color + (255,))
+    elif kind == "clock":                                                   # ring with two hands
+        d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), outline=color + (255,), width=w + 1)
+        d.line((cx, cy, cx, cy - r // 3), fill=color + (255,), width=w + 1)
+        d.line((cx, cy, cx + r // 4, cy + r // 8), fill=color + (255,), width=w + 1)
     elif kind == "pin":                                                     # map pin: a ring with a dot and a point below
         d.ellipse((cx - r // 3, cy - r // 2, cx + r // 3, cy + r // 8), outline=color + (255,), width=w + 1)
         d.ellipse((cx - w, cy - r // 4 - w, cx + w, cy - r // 4 + w), fill=color + (255,))
@@ -661,6 +669,33 @@ def location_view(snap):
     name = place or body or system or ""
     above = [x for x in (system, body) if x] if place else [system] if body and system else []
     return name, " > ".join(above).upper()
+
+
+def clock_text(now, h24):
+    """Local time as shown in the clock window: '21:47' or '9:47 PM'."""
+    if h24:
+        return "%02d:%02d" % (now.hour, now.minute)
+    return "%d:%02d %s" % (now.hour % 12 or 12, now.minute, "AM" if now.hour < 12 else "PM")
+
+
+def clock_size(ctx, k):
+    return int(CLOCK_W * k), main_size(ctx, k)[1]
+
+
+def render_clock(now, cfg, k, fade, ctx):
+    """The clock window left of the strip: a clock icon, the PC's local time in white, LOCAL TIME in grey below it."""
+    W, H = clock_size(ctx, k)
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    top = u(ALERT_H)
+    st = _static("clk-" + ctx, W, H, k, top, lambda img: None)
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
+    cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(cv.im["values"])
+    mid = top + (H - top) // 2
+    _icon(vd, "clock", u(24), mid, u(15), ACCENT)
+    _text(vd, (u(42), mid - u(7)), clock_text(now, cfg.get("clock24", True)), "num", u(12), WHITE, "lm")
+    _text(vd, (u(42), mid + u(9)), "LOCAL TIME", "ui", u(9), DIM, "lm")
+    return cv.compose(cfg.get("layers", {}), fade)
 
 
 def location_size(ctx, k):
