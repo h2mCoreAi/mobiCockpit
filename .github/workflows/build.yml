@@ -1,6 +1,7 @@
 # Release build (docs/SIGNPATH_PLAN.md item 2, docs/UPDATER_PLAN.md item 7).
 # Builds the installer, update packages and zip on a clean GitHub runner, scans them with VirusTotal, and on a version tag
-# creates a DRAFT release (the owner reads it and clicks Publish). Nothing is published by this workflow.
+# publishes the release once the build and the VirusTotal scan have both succeeded (changed 2026-12-06 on the owner's request;
+# before that it made a draft for the owner to publish by hand).
 # Run it by hand (Actions, build, Run workflow) to get the files as a downloadable artifact without any release.
 # Secret needed: VT_API_KEY (repo settings, secrets). Every action is pinned to a full commit SHA; update them on purpose.
 name: build
@@ -112,8 +113,8 @@ jobs:
           path: vt-notes.md
           if-no-files-found: ignore
 
-  draft-release:
-    # Only for a version tag. Creates a DRAFT; the owner reviews it and publishes it by hand.
+  release:
+    # Only for a version tag. Publishes the release (the in-app updater feed goes live with it) after build and scan succeed.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, scan]
     runs-on: ubuntu-latest
@@ -136,7 +137,7 @@ jobs:
           path: vt-notes
         continue-on-error: true
 
-      - name: Create the draft release
+      - name: Create and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -155,4 +156,4 @@ jobs:
             echo "- zip: \`$(sha256sum release-files/mobiCockpit-$ver-win64.zip | cut -d' ' -f1)\`"
             [ -f vt-notes/vt-notes.md ] && cat vt-notes/vt-notes.md
           } > notes.md
-          gh release create "$TAG" --draft --verify-tag --title "mobiCockpit $ver" --notes-file notes.md release-files/*
+          gh release create "$TAG" --verify-tag --title "mobiCockpit $ver" --notes-file notes.md release-files/*
