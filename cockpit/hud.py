@@ -35,12 +35,10 @@ DEFAULTS = {
     "scale": 1.0,
     "locked": True,                                   # click-through: the mouse goes to the game
     "edit": False,                                    # runtime only (never saved): drag the HUD to move it
-    "monitor": 0,                                     # index into the monitor list
-    "x": None, "y": None,                             # main panel offset from its monitor's top-left (None = top centre)
-    "smonitor": 0, "sx": None, "sy": None,            # the same for the collapsed one-line HUD: it has a position of its own
+    "smonitor": 0, "sx": None, "sy": None,            # the strip's monitor index and its offset from that monitor's top-left (None = top centre); only used when snap_bottom is off
     "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
-    "snap_bottom": True,                               # the HUD (full or collapsed, flight or foot) always sits at the bottom middle of its monitor, whatever its size
-    "collapsed": False,                               # one-line HUD: small icons and values instead of labels and bars (Settings or the tray menu; the HUD itself is never clicked)
+    "snap_bottom": True,                               # the HUD (flight or foot) always sits at the bottom middle of its monitor, whatever its size
+    "location": True,                                 # the location window to the right of the strip (system, body, place from Game.log)
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
@@ -124,7 +122,7 @@ def clean_config(raw):
     raw = raw if isinstance(raw, dict) else {}
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
-           "collapsed": bool(raw.get("collapsed", d["collapsed"])), "snap_bottom": raw.get("snap_bottom") is not False,
+           "location": bool(raw.get("location", d["location"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
@@ -152,18 +150,18 @@ def clean_config(raw):
     return out
 
 
-POSITION_KEYS = (("monitor", "x", "y"), ("smonitor", "sx", "sy"))      # full panel, collapsed strip: (monitor, x, y) setting names
+POSITION_KEYS = (("smonitor", "sx", "sy"),)             # (monitor, x, y) setting names of the strip
 
 
 def position_of(cfg):
-    """{'monitor', 'x', 'y'} of the view in use: the collapsed strip and the full panel are placed separately."""
-    mk, xk, yk = POSITION_KEYS[1 if cfg.get("collapsed") else 0]
+    """{'monitor', 'x', 'y'} of the strip."""
+    mk, xk, yk = POSITION_KEYS[0]
     return {"monitor": cfg.get(mk, 0), "x": cfg.get(xk), "y": cfg.get(yk)}
 
 
 def position_patch(cfg, monitor, x, y):
-    """The settings to save when the view in use was dropped at (monitor, x, y)."""
-    mk, xk, yk = POSITION_KEYS[1 if cfg.get("collapsed") else 0]
+    """The settings to save when the strip was dropped at (monitor, x, y)."""
+    mk, xk, yk = POSITION_KEYS[0]
     return {mk: monitor, xk: x, yk: y}
 
 
@@ -435,15 +433,12 @@ def _wrap(s, font, width, max_lines):
 
 
 # ------------------------------------------------------------------ main panel
-FLIGHT_SIZE, FOOT_SIZE = (420, 116), (336, 104)
+SMALL_SIZE = {"flight": (822, 46), "foot": (438, 34)}      # the one-line HUD (the alert strip is added on top)
+LOC_W = 250                                               # the location window's width (logical px); its height is the strip's
+LOC_GAP = 6                                               # logical px between the strip and the location window
 
 
-SMALL_SIZE = {"flight": (822, 46), "foot": (438, 34)}      # the collapsed one-line HUD (the alert strip is added on top)
-
-
-THR_X = 440                                               # centre of the throttle bar in the full flight panel (logical px)
-THR_PANEL_W = 44                                          # the full flight panel grows by this much to make room for it
-THR_CELL_W = 76                                          # extra width of the throttle cell in the collapsed flight strip
+THR_CELL_W = 76                                          # extra width of the throttle cell in the flight strip
 
 
 def throttle_on(cfg, ctx):
@@ -451,10 +446,10 @@ def throttle_on(cfg, ctx):
     return bool((cfg.get("throttle") or {}).get("enabled")) and ctx == "flight"
 
 
-def main_size(ctx, k, collapsed=False, thr=False):
-    w, h = SMALL_SIZE[ctx] if collapsed else FLIGHT_SIZE if ctx == "flight" else FOOT_SIZE
+def main_size(ctx, k, thr=False):
+    w, h = SMALL_SIZE[ctx]
     if thr and ctx == "flight":
-        w += THR_CELL_W if collapsed else THR_PANEL_W
+        w += THR_CELL_W
     return int(w * k), int((h + ALERT_H) * k)
 
 
@@ -515,6 +510,10 @@ def _icon(d, kind, cx, cy, r, color):
     elif kind == "boost":                                                   # rocket
         d.polygon([(cx + r // 2, cy - r // 2), (cx + r // 6, cy - r // 2), (cx - r // 3, cy + r // 12), (cx, cy + r // 3)], fill=color + (255,))
         d.polygon([(cx - r // 3, cy + r // 12), (cx - r // 2, cy + r // 2), (cx - r // 12, cy + r // 3)], fill=color + (255,))
+    elif kind == "pin":                                                     # map pin: a ring with a dot and a point below
+        d.ellipse((cx - r // 3, cy - r // 2, cx + r // 3, cy + r // 8), outline=color + (255,), width=w + 1)
+        d.ellipse((cx - w, cy - r // 4 - w, cx + w, cy - r // 4 + w), fill=color + (255,))
+        d.polygon([(cx - r // 4, cy), (cx + r // 4, cy), (cx, cy + r // 2)], fill=color + (255,))
     elif kind == "landed":                                                  # arrow down onto the ground
         d.line((cx, cy - r // 2, cx, cy + r // 6), fill=color + (255,), width=w + 1)
         d.polygon([(cx - r // 4, cy), (cx + r // 4, cy), (cx, cy + r // 3)], fill=color + (255,))
@@ -548,8 +547,8 @@ def throttle_text(snap):
 
 
 def small_cells(snap, ctx, labels=None, thr=False):
-    """What the collapsed HUD shows: [(icon, text, colour, sub)] in order; sub is a second small line (unit) or "". Same sources
-    as the full panel; colour follows the value."""
+    """What the HUD strip shows: [(icon, text, colour, sub)] in order; sub is a second small line (unit) or "". Same sources
+    colour follows the value."""
     f = snap.get("fields") or {}
     out = []
     if ctx == "flight":
@@ -580,7 +579,7 @@ def small_cells(snap, ctx, labels=None, thr=False):
 
 
 def small_chips(snap, labels=None):
-    """Flight state pills at the right end of the collapsed flight HUD: [(icon, text, colour)] (empty when not in a ship)."""
+    """Flight state pills at the right end of the flight strip: [(icon, text, colour)] (empty when not in a ship)."""
     f = snap.get("fields") or {}
     if not in_ship(f):
         return []
@@ -599,7 +598,7 @@ SMALL_PAD = 12
 
 def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     thr = throttle_on(cfg, ctx)
-    W, H = main_size(ctx, k, True, thr)
+    W, H = main_size(ctx, k, thr)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
     cells = small_cells(snap, ctx, labels, thr)
@@ -649,100 +648,53 @@ def _alert_strip(ad, snap, W, top, u, t):
 
 
 def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
-    """The main HUD panel as a straight-alpha RGBA image (alert strip on top, panel below). `t` drives the flashing."""
-    ctx = context(snap, cfg)
-    if cfg.get("collapsed"):
-        return render_small(snap, cfg, k, t, fade, ctx, labels)
-    thr = throttle_on(cfg, ctx)
-    W, H = main_size(ctx, k, False, thr)
+    """The HUD strip as a straight-alpha RGBA image (alert strip on top, one line below). `t` drives the flashing."""
+    return render_small(snap, cfg, k, t, fade, context(snap, cfg), labels)
+
+
+# ------------------------------------------------------------------ location window (right of the strip)
+def location_view(snap):
+    """(name, sub) for the location window from game.location (Game.log): the place if known, else the body, else the system; sub is
+    "SYSTEM > BODY" (or just the system). ("", "") while nothing was reported yet."""
+    loc = ((snap.get("game") or {}).get("location")) or {}
+    system, body, place = loc.get("system"), loc.get("body"), loc.get("place")
+    name = place or body or system or ""
+    above = [x for x in (system, body) if x] if place else [system] if body and system else []
+    return name, " > ".join(above).upper()
+
+
+def location_size(ctx, k):
+    return int(LOC_W * k), main_size(ctx, k)[1]
+
+
+def render_location(snap, cfg, k, fade, ctx):
+    """The location window: same height and look as the strip, a pin, the place in white and system > body in grey below it."""
+    W, H = location_size(ctx, k)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    f = snap.get("fields") or {}
-
-    def static_labels(img):
-        d = ImageDraw.Draw(img)
-        if ctx == "flight":
-            for i, name in enumerate(("SPEED", "ALTITUDE", "HEADING", "G-LOAD")):
-                _text(d, (u(PAD + i * 92), top + u(24)), name, "ui", u(10), DIM)
-            if thr:
-                _text(d, (u(THR_X), top + u(24)), "THR", "ui", u(10), DIM, "mm")
-        else:
-            for i, (name, _, _) in enumerate(VITALS):
-                _text(d, (u(PAD), top + u(27 + i * 20)), name, "ui", u(10), DIM)
-            _text(d, (u(250), top + u(24)), "HEART", "ui", u(10), DIM)
-            _text(d, (u(250), top + u(70)), "BODY", "ui", u(10), DIM)
-    st = _static("main-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_labels)
+    st = _static("loc-" + ctx, W, H, k, top, lambda img: None)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    vd, ad = ImageDraw.Draw(cv.im["values"]), cv.dr["alert"]
-
-    if not snap.get("connected") and not f:
-        _text(vd, (W // 2, top + (H - top) // 2 + u(4)), "WAITING FOR THE GAME", "num", u(12), DIM, "ms")
-    elif ctx == "flight":
-        ship = in_ship(f)
-        spd = val(f, "3.2.8.3.1", ship) if ship else None
-        alt = val(f, "3.2.8.3.6") if ship else None
-        hdg = val(f, "3.2.8.3.10", ship) if ship else None
-        gl = val(f, "3.2.8.3.4.1", ship) if ship else None
-        av, au = fmt_alt(alt)
-        cells = [(("%d" % round(spd)) if spd is not None else "--", "m/s"), (av, au),
-                 (("%03d" % (round(hdg) % 360)) if hdg is not None else "--", card8(hdg) if hdg is not None else ""),
-                 (("%.1f" % gl) if gl is not None else "--", "G")]
-        for i, (v, unit) in enumerate(cells):
-            _text(vd, (u(PAD + i * 92), top + u(50)), v, "num", u(21), WHITE)
-            _text(vd, (u(PAD + i * 92), top + u(66)), unit, "ui", u(11), DIM)
-        for i, (name, p, zero) in enumerate((("H2", "3.2.8.3.2", True), ("QT", "3.2.8.3.3", False), ("BOOST", "3.2.8.3.5.3", True))):
-            v = val(f, p, zero) if ship else None
-            x = PAD + i * 132
-            _text(vd, (u(x), top + u(86)), name, "ui", u(10), DIM)
-            fr = max(0.0, min(1.0, v)) if isinstance(v, (int, float)) else None
-            _bar(vd, u(x + 36), top + u(79), u(54), u(6), fr, RED if fr is not None and fr < .15 else AMBER if fr is not None and fr < .35 else ACCENT)
-            _text(vd, (u(x + 116), top + u(86)), ("%d%%" % round(fr * 100)) if fr is not None else "--", "ui", u(10), WHITE, "rs")
-        chips = []
-        if ship:
-            gear = enum_name(labels, "3.2.8.1.2", f.get("3.2.8.1.2", 0))
-            chips += [("LANDED" if f.get("3.2.8.1.1") else "IN FLIGHT", ACCENT), ("GEAR " + gear.upper(), GREEN if gear == "deployed" else AMBER if gear not in ("retracted", "0") else DIM),
-                      ("COUPLED" if f.get("3.2.8.2.1.2") else "DECOUPLED", ACCENT if f.get("3.2.8.2.1.2") else AMBER)]
-            for name, p in (("MISL", "3.2.7.10"), ("HIT", "3.2.7.9")):
-                s = f.get(p, 0)
-                chips.append((name, RED if s >= 5 else AMBER if s >= 3 else DIM))
-        if thr:                                                         # a slim vertical throttle bar at the right edge
-            th = snap.get("throttle") or {}
-            live = bool(th.get("connected")) and isinstance(th.get("value"), (int, float))
-            v = max(-1.0, min(1.0, th["value"])) if live else 0.0
-            bx0, bx1, by0, by1 = u(THR_X - 5), u(THR_X + 5), top + u(32), top + u(92)            # a slim centre-zero gauge
-            vd.rounded_rectangle((bx0, by0, bx1, by1), radius=u(5), fill=(26, 43, 58, 255))
-            ymid = (by0 + by1) // 2
-            ypos = int(by1 - (v + 1.0) / 2.0 * (by1 - by0))
-            if live and abs(ypos - ymid) > 1:
-                vd.rectangle((bx0 + 1, min(ypos, ymid), bx1 - 1, max(ypos, ymid)), fill=indicator_color(v, ACCENT, True) + (255,))
-            for pos in (cfg.get("throttle") or {}).get("detents") or []:
-                if isinstance(pos, (int, float)):
-                    dy = int(by1 - (max(-1.0, min(1.0, pos)) + 1.0) / 2.0 * (by1 - by0))
-                    vd.line((bx0 - u(3), dy, bx1 + u(3), dy), fill=AMBER + (255,), width=max(1, u(1)))
-            vd.line((bx0 - u(2), ymid, bx1 + u(2), ymid), fill=(WHITE if live else GREY) + (200,), width=max(1, u(1)))
-            if live:
-                vd.rounded_rectangle((bx0 - u(2), ypos - u(2), bx1 + u(2), ypos + u(2)), radius=u(2), fill=WHITE + (255,))
-            _text(vd, (u(THR_X), top + u(103)), throttle_text(snap), "ui", u(10), WHITE if live else DIM, "mm")
-        x = PAD
-        for text, color in chips:
-            _text(vd, (u(x), top + u(106)), text, "ui", u(10), color)
-            x += int(_font("ui", u(10)).getlength(text) / k) + 12
+    vd = ImageDraw.Draw(cv.im["values"])
+    mid = top + (H - top) // 2
+    name, sub = location_view(snap)
+    _icon(vd, "pin", u(24), mid, u(15), ACCENT)
+    tx, room = u(42), W - u(42) - u(12)
+    font = _font("num", u(10))
+    if not name:
+        _text(vd, (tx, mid), "LOCATION", "num", u(10), DIM, "lm")
     else:
-        for i, (name, c, m) in enumerate(VITALS):
-            fr = vital_frac(f, c, m)
-            y = 27 + i * 20
-            _bar(vd, u(78), top + u(y - 8), u(116), u(7), fr, vital_color(fr) if fr is not None else DIM)
-            _text(vd, (u(222), top + u(y)), ("%d%%" % round(fr * 100)) if fr is not None else "--", "ui", u(11),
-                  vital_color(fr) if fr is not None else DIM, "rs")
-        hr, bt = f.get("6.1.7"), f.get("6.1.5.1")
-        _text(vd, (u(250), top + u(50)), ("%d" % round(hr)) if isinstance(hr, (int, float)) else "--", "num", u(21), WHITE)
-        _text(vd, (u(250), top + u(88)), ("%.1f C" % bt) if isinstance(bt, (int, float)) else "--", "ui", u(13), WHITE)
-
-    _alert_strip(ad, snap, W, top, u, t)
-    if cfg.get("edit"):
-        ad.rectangle((0, top, W - 1, H - 1), outline=WHITE + (200,), width=max(1, u(1)))
-        _text(ad, (W // 2, H - u(8)), "DRAG TO MOVE  -  Settings: Done", "ui", u(10), WHITE, "ms")
+        line = name.upper()
+        while len(line) > 1 and font.getlength(line) > room:
+            line = line[:-1]
+        if line != name.upper():
+            line = line[:-1].rstrip() + "..."
+        _text(vd, (tx, mid - u(7)), line, "num", u(10), WHITE, "lm")
+        if sub:
+            subf = _font("ui", u(9))
+            while len(sub) > 1 and subf.getlength(sub) > room:
+                sub = sub[:-1]
+            _text(vd, (tx, mid + u(9)), sub, "ui", u(9), DIM, "lm")
     return cv.compose(cfg.get("layers", {}), fade)
 
 

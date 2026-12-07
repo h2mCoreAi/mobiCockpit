@@ -371,3 +371,9 @@ The Classic free-form card view was removed (owner): its markup, CSS, layout/dra
 `body.tabbed` stays as a constant class because most of the page CSS is written against it. The telemetry connection text (connecting, streaming, no telemetry) left the header for the top of the Debug tab; the
 header keeps the small live/offline pill. The contracts rail now starts folded (`dash-cclosed` defaults to closed; a device that already chose open keeps open).
 
+## 2026-12-06: expanded HUD removed, location window added
+
+Owner: keep only the collapsed HUD, centred, with a location window anchored to its right in the same style. Done as asked; the window is a second
+click-through overlay positioned from the strip's rectangle, so it follows snap-to-bottom and the size slider. Location comes from `Game.log`
+(rule 2: a file on disk, nothing from the game's memory); body names for Stanton are taken from the log's own zone line, with a numbering
+fallback marked as a guess. Rejected: a telemetry source (none carries a place name), a lookup of the player's position against a map (guesswork).

@@ -321,7 +321,7 @@ def placement(cfg, mon, size, k):
 
 def bottom_middle(work, size, k):
     """Where the HUD goes when it snaps: centred on the monitor's work area, resting just above the bottom edge (above the taskbar), and
-    never off the area, whatever the size (full or collapsed, flight or on foot)."""
+    never off the area, whatever the size (flight or on foot)."""
     wl, wt, wr, wb = work
     w, h = size
     x = wl + (wr - wl - w) // 2
@@ -376,7 +376,7 @@ class Hud:
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = self.thr = None
+        self.main = self.drawer = self.thr = self.loc = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self.hotkey_paused = False                      # True while the page records a new combination
         self._leave = None                              # when the pointer left the open drawer
@@ -412,6 +412,7 @@ class Hud:
             self.main = Overlay(on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
+            self.loc = Overlay().create()                   # the location window, kept against the strip's right edge
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -441,7 +442,7 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in (self.main, self.drawer, self.thr):
+            for o in (self.main, self.drawer, self.thr, self.loc):
                 try:
                     o and o.destroy()
                 except Exception:
@@ -642,10 +643,11 @@ class Hud:
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:
             self.main.hide()
+            self.loc.hide()
             self.drawer.hide()
             self.info["visible"] = False
             return
-        pos = hud.position_of(cfg)                          # the collapsed strip and the full panel each have their own spot
+        pos = hud.position_of(cfg)
         mon = mons[min(pos["monitor"], len(mons) - 1)]
         snapped = cfg["snap_bottom"]
         snap = self.get_snapshot()
@@ -666,6 +668,15 @@ class Hud:
         else:
             x, y = placement(pos, mon, img.size, k)
             self.main.present(img, x, y)
+
+        # location window: directly to the right of the strip, same height, never taking the strip off-centre
+        if cfg["location"] and self.main.shown:
+            limg = hud.render_location(snap, cfg, k, self.fade, ctx)
+            ml, mt, mr, mb = self.main.rect()
+            self.loc.click_through(True)
+            self.loc.present(limg, mr + int(hud.LOC_GAP * k), mb - limg.size[1])
+        else:
+            self.loc.hide()
 
         # drawer
         over_drawer = False

@@ -98,6 +98,18 @@ ignored.
   Item names are raw class names, only tidied (underscores to spaces).
 - Unverified: taking off shoulders separately from arms (the log showed one arms item).
 
+## Location (added 2026-12-06, read from `Game.log` only)
+
+Two tags, both seen in the owner's log (system, body and place as in Stanton > Microtech > New Babbage):
+- `<ProximitySensorMakingLocalHelper> ... zone [OOC_Stanton_4_Microtech]`: system `Stanton`, body code `4`, body `Microtech`.
+- `<RequestLocationInventory> ... Location[Stanton4_NewBabbage]`: system, body code and place (`NewBabbage` shown as `New Babbage`).
+
+`game.location` = `{system, body, place, code, t}`. A zone line sets system and body and forgets a place on another body; an
+inventory line sets the place. Cleared on a new log, a join and a return to the menu. Not verified: how often these tags
+appear while travelling between bodies or in space (the place can lag behind or stay on the last stop). Guess, labelled as such:
+if only an inventory line was seen, the body falls back to the usual Stanton numbering (1 Hurston, 2 Crusader, 3 ArcCorp, 4 Microtech;
+`body_from` is `"guess"`); it is only a fallback.
+
 ## Ignored on purpose
 
 `UpdateNotificationItem` (repeats of every notification), `GenerateLocationProperty`,

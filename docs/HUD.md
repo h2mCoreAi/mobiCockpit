@@ -82,9 +82,10 @@ independent fading of backdrop, outline, labels and values, real click-through, 
 
 **Two small windows, no big transparent canvas** (Overwolf's own guidance: several small overlays beat one big one):
 
-1. **Main HUD**: one panel that switches by context. *Flight*: speed, altitude, heading, G, hydrogen/quantum/boost bars,
+1. **Main HUD**: one line (the only format since 2026-12-06; the expanded panel was removed) that switches by context. *Flight*: speed, altitude, heading, G, hydrogen/quantum/boost bars,
    gear, landed/flying, coupled, MISL/HIT lights. *On foot*: health, oxygen, food, water, heart rate, body temperature.
    A reserved alert strip above it shows warnings at full strength, flashing. Click-through when locked.
+   A **location window** sits directly to its right (same height and look: a pin, the place in white, SYSTEM > BODY in grey), from `Game.log`; the strip stays centred and the window hangs off its right edge. Setting `location` (on by default) turns it off.
 2. **Contracts drawer** at a screen edge: a slim tab (count badge) that brightens on hover; a click slides it out to list
    every active contract with its open objectives; a click on it, or leaving it for a few seconds, closes it. It is the
    only clickable part (the game keeps every other click).
