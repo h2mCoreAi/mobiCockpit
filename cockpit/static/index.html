@@ -1159,15 +1159,16 @@ function paintUpdate() {
   const offer = (s.state === "available" || s.state === "notice") && !s.skipped && upDismissed !== s.latest;
   b.hidden = !(s.state === "downloading" || s.state === "applying" || fail || offer);
   if (b.hidden) return;
-  b.classList.toggle("err", fail);
+  b.classList.toggle("err", fail || (s.state === "available" && !!s.game_running));
   const act = $("updact"); act.textContent = "";
   const btn = (text, fn, on) => { const x = el("button", "hbtn" + (on ? " on" : ""), text); x.onclick = fn; act.append(x); };
   if (s.state === "downloading") $("updmsg").textContent = "Downloading version " + s.latest + (s.progress ? " (" + s.progress + "%)" : "") + "...";
   else if (s.state === "applying") $("updmsg").textContent = "Installing version " + s.latest + ". mobiCockpit will close and start again by itself.";
   else if (fail) { $("updmsg").textContent = "The update did not install (" + s.error + "). The version you have still works."; btn("Check again", () => upCall({ action: "check" }).then(paintUpdate), true); btn("Dismiss", () => { upErrSeen = s.at; paintUpdate(); }); }
   else if (s.state === "available") {
-    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ").";
+    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ")." + (s.game_running ? " Close Star Citizen first: the update cannot install while it runs." : "");
     btn("Update now", () => upCall({ action: "install" }).then(paintUpdate), true);
+    if (s.game_running) { act.firstChild.disabled = true; act.firstChild.title = "Star Citizen is running: close it to update."; $("upd").classList.add("err"); }
     btn("Later", () => { upDismissed = s.latest; paintUpdate(); });
     btn("Skip this version", () => upCall({ action: "skip", version: s.latest }).then(paintUpdate));
   } else {                                                                                       // notice: a copy the installer did not make
@@ -1195,7 +1196,8 @@ function paintUpdSettings() {
   msg.className = bad ? "note err" : "hudhint";
   msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "") +
     (s.at && s.state !== "idle" ? " Last checked " + new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "." : "");
-  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now";
+  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now"; inst.disabled = !!s.game_running;
+  if (s.game_running && s.state === "available") { msg.className = "note err"; msg.textContent += " Close Star Citizen first: the update cannot install while it runs."; }
   link.hidden = s.state !== "notice"; link.href = s.url || "#";
 }
 function buildUpdates() {
