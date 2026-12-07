@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Changed
+- The pilot/vehicle card on Flight and On foot is about twice as wide (700 instead of 300 design px). The page's scale is set against a wider design width on those tabs, so the other cards shrink to fit beside it; Missions and Activity are unchanged.
+
 ### Fixed
 - The word CONTRACTS on the drawer handle no longer hangs past the bottom of the window; it sits right under the contract count.
 

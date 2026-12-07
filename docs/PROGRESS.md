@@ -46,6 +46,10 @@ full-panel size constants are gone (saved `collapsed` and the old position keys 
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
+## Wider pilot card on Flight and On foot (2026-12-07, uncommitted)
+
+`--railw` (700 px on `data-tab` flight/foot, else 300) drives the `#dash` first column; `fit()` adds 400 to its 1500 design width on those tabs (`setTab` calls `fit()`), so the centre keeps its design-pixel width and the whole page zooms down instead of squeezing. Checked in the browser at 1511x784 on both tabs (mock). Side effect: the page rescales when switching between these tabs and Missions/Activity.
+
 ## Drawer handle caption fix (2026-12-07, uncommitted)
 
 The rotated CONTRACTS caption was centred in a 132 px tag pasted 40 px down, so it ran past the handle's bottom; the tag is now only as long as the word and starts at 38 px under the count (`render_drawer`). Checked as images on both edges at two sizes.

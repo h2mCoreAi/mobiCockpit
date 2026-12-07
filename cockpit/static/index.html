@@ -94,9 +94,12 @@
   #tstat { margin:8px 0 4px; color:var(--dim); font-size:13px; } #tstat b { color:var(--text); font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:12px; margin-right:6px; } #tstat-fps { margin-left:10px; }
   #tstat.bad #tstat-st { color:var(--amber); } #tstat.ok #tstat-st { color:var(--green); }
   #launchbtn { color:var(--green); border-color:#4be3a066; } #launchbtn:hover { color:#04080d; background:var(--green); border-color:var(--green); } #launchbtn[hidden] { display:none; }
-  body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:300px minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
-  body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash { grid-template-columns:300px minmax(0,1fr) 46px; }
+  body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:var(--railw,300px) minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
+  body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
   body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash { grid-template-columns:300px minmax(0,1fr); }
+  /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
+     so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
+  body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:700px; }
   body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="debug"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
@@ -1651,7 +1654,7 @@ setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("cl
 
 // ---- tabs, auto-switch, cockpit lock
 function setTab(t, fromUser) {
-  curTab = t; document.body.dataset.tab = t; syncRail(); if (!qp.get("tab")) lset("tab", t);
+  curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if (!qp.get("tab")) lset("tab", t);
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
@@ -1668,7 +1671,8 @@ let fitScale = 1;
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500), innerHeight / (bare ? 520 : 860));
+  const wide = !bare && (curTab === "flight" || curTab === "foot") ? 400 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
+  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : 860));
   s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
 }
