@@ -46,7 +46,7 @@ full-panel size constants are gone (saved `collapsed` and the old position keys 
 location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
 "Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
 
-## Update blocked while the game runs (2026-12-06, uncommitted)
+## v0.3.5: update blocked while the game runs (2026-12-07; tagged and pushed on the owner's word, CI builds and publishes)
 
 `Updater(running=starstrings.game_running)`: `snapshot()` has `game_running` (only while an update is waiting), `install()` refuses with "Star Citizen is running: close it to update."; the banner and Settings show it and disable the button. Evidence: `velopack_mobiCockpit.log` showed "Unable to start the update, because one or more running processes prevented it" (a file in `current` locked) on 2026-12-06 20:42 and 20:45 while the game ran. That the game is the locker is the owner's observation, not proven (no handle tool to see who holds the file).
 
