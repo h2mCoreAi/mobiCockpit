@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-07
 ### Added
 - The HUD (strip, Clock and Location windows, contracts drawer) takes the colour of the ship's manufacturer while you are in a ship, like the dashboard.
 
