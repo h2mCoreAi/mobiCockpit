@@ -39,6 +39,13 @@ Never rebuild `dist\` while the owner's exe runs, never leave a test instance ru
 - **Update check timing** (owner, after 0.3.3): first check 5 s after start (was 45 s), then hourly (was 4 h), plus a check when the window comes back into view (page-side, at most every 10 minutes, only while the auto tick is on). Checked: JS syntax, tests; not run live against GitHub; unreleased, not pushed.
 - **Tests:** all twelve files pass (`test_docs.py` after the doc edits); the exe was not rebuilt and the page was not checked at the tablet sizes (header spacing changed: `#hsp` replaced the status text as the gap).
 
+## Location window and collapsed-only HUD (2026-12-06, uncommitted)
+
+The expanded HUD panel was removed (owner): `hud.py` keeps only the strip (`render_main` = `render_small`), the `collapsed`, `monitor/x/y` and
+full-panel size constants are gone (saved `collapsed` and the old position keys are dropped on load; the strip uses `smonitor/sx/sy`). New
+location window (`location` setting, default on) right of the strip, anchored to its right edge, from two `Game.log` tags (`docs/GAMELOG.md`
+"Location"). All twelve test files pass; the render was checked as an image. Not yet seen on the real game: whether the location updates promptly in flight.
+
 ## Current status
 
 - **Date / HEAD:** 2026-12-03, `main` at the `v0.2.2` release commit, pushed and tagged. `v0.2.0` was `c0036ae`, `v0.1.1` `3922ecf`.

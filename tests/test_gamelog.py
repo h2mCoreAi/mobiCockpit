@@ -191,6 +191,25 @@ def worn(tr):
     return {r["port"]: r["cls"] for r in tr.loadout()}
 
 
+def test_location_from_zone_and_inventory_lines():
+    ts = "<2026-12-02T01:00:00.000Z> [Notice] "
+    inv = ts + "<RequestLocationInventory> Player[X] Requesting inventory for Location[Stanton4_NewBabbage] done"
+    zone = ts + "<ProximitySensorMakingLocalHelper> Entering zone [OOC_Stanton_4_Microtech] done"
+    assert parse_line(inv.strip())["source"] == "inventory" and parse_line(zone.strip())["source"] == "zone"
+    tr = GameTracker()
+    tr.handle(parse_line(inv.strip()))
+    assert tr.snapshot()["location"]["place"] == "New Babbage" and tr.snapshot()["location"]["system"] == "Stanton"
+    tr.handle(parse_line(zone.strip()))
+    loc = tr.snapshot()["location"]
+    assert (loc["system"], loc["body"], loc["place"]) == ("Stanton", "Microtech", "New Babbage")
+    tr.handle(parse_line((ts + "<ProximitySensorMakingLocalHelper> Entering zone [OOC_Stanton_2_Crusader] done").strip()))
+    loc = tr.snapshot()["location"]
+    assert loc["body"] == "Crusader" and not loc.get("place")                                  # another body: the old place is forgotten
+    tr.handle({"kind": "menu", "t": 1.0})
+    assert tr.snapshot()["location"] == {}
+    assert gamelog.nice_place("NewBabbage") == "New Babbage" and parse_line(ts + "<RequestLocationInventory> junk") is None
+
+
 def test_loadout_login_burst():
     tr = replay_to(LOAD, "T00:48:03.642Z> [Notice] <AttachmentReceived> Player[TestPilot] Attachment[PersonalMobiGlas")
     w = worn(tr)

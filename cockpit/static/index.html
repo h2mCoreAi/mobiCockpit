@@ -884,7 +884,7 @@ function buildHudSettings() {
     l.append(c, "Snap to the bottom middle of the screen (any HUD size)"); r.append(l); box.append(r); }
   hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
-  hudCheck(box, "Collapsed: one line of icons and values instead of the full panel", "collapsed");
+  hudCheck(box, "Location window: system, body and place to the right of the HUD", "location");
   let g = group(box, "Fade");
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
   hudSlider(g, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);

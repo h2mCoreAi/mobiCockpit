@@ -5,6 +5,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+### Added
+- **Location window** to the right of the HUD strip: place, then SYSTEM > BODY (for example New Babbage, STANTON > MICROTECH), read from `Game.log`. Setting "Location window" (tray and Settings), on by default.
+
+### Removed
+- The expanded HUD panel. The one-line strip is the only HUD format; the "Collapsed" setting is gone.
+
 ## [0.3.3] - 2026-12-06
 
 ### Added

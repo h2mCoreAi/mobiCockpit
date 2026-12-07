@@ -34,14 +34,14 @@ def test_config_is_made_safe():
     d = hud.clean_config({})
     assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"
     c = hud.clean_config({"enabled": 1, "edit": True, "mode": "evil", "drawer_edge": "top", "scale": 99, "idle": 0,
-                          "drawer_y": 5, "close_after": -4, "monitor": -2, "x": 10, "y": None,
+                          "drawer_y": 5, "close_after": -4, "smonitor": -2, "sx": 10, "sy": None,
                           "layers": {"panel": 7, "frame": -1, "labels": "x", "values": 0.0, "bogus": 1}})
     assert c["edit"] is False and c["mode"] == "auto" and c["drawer_edge"] == "right"            # runtime flag never kept
     assert c["scale"] == hud.SCALE_RANGE[1] and c["idle"] == hud.IDLE_RANGE[0] and c["drawer_y"] == 0.9 and c["close_after"] == 0
-    assert c["monitor"] == 0 and c["x"] is None and c["y"] is None                                # a half position is dropped
+    assert c["smonitor"] == 0 and c["sx"] is None and c["sy"] is None                                # a half position is dropped
     assert c["layers"] == {"panel": 1.0, "frame": 0.0, "labels": hud.DEFAULTS["layers"]["labels"], "values": hud.VALUES_FLOOR}
     assert hud.clean_config("junk") == hud.clean_config(None) == hud.clean_config([])
-    assert hud.clean_config({"x": 40, "y": 60})["x"] == 40 and hud.clean_config({"x": float("nan"), "y": 1})["x"] is None
+    assert hud.clean_config({"sx": 40, "sy": 60})["sx"] == 40 and hud.clean_config({"sx": float("nan"), "sy": 1})["sx"] is None
     assert hud.clean_config(hud.clean_config({"scale": 1.3, "layers": {"panel": .2}})) == hud.clean_config({"scale": 1.3, "layers": {"panel": .2}})
 
 
@@ -56,12 +56,12 @@ def test_merge_keeps_what_was_not_changed():
     assert hud.merge_config(cur, "junk") == cur
 
 
-def test_collapsed_hud_is_one_line_of_icons_and_values():
-    small = hud.merge_config(CFG, {"collapsed": True})
-    assert small["collapsed"] is True and CFG["collapsed"] is False and hud.clean_config({"collapsed": "x"})["collapsed"] is True
+def test_hud_is_one_line_of_icons_and_values():
+    small = CFG
+    assert "collapsed" not in CFG and hud.clean_config({})["location"] is True and hud.clean_config({"location": False})["location"] is False
     for scene, ctx, n in (("foot", "foot", 6), ("flight", "flight", 7)):
         img = hud.render_main(snap(scene), small, 1.0, 0.0, 1.0, LABELS)
-        assert img.size == hud.main_size(ctx, 1.0, True) and img.size[1] < hud.main_size(ctx, 1.0)[1]
+        assert img.size == hud.main_size(ctx, 1.0) and img.size == (hud.SMALL_SIZE[ctx][0], hud.SMALL_SIZE[ctx][1] + hud.ALERT_H)
         assert len(hud.small_cells(snap(scene), ctx)) == n
         assert img.getbbox() is not None
     assert [c[0] for c in hud.small_cells(snap("foot"), "foot")] == ["health", "oxygen", "food", "water", "heart", "temp"]
@@ -108,6 +108,21 @@ def test_formatting_helpers():
     assert hud.vital_frac({"a": 5, "b": 10}, "a", "b") == .5 and hud.vital_frac({}, "a", "b") is None and hud.vital_frac({"a": 1, "b": 0}, "a", "b") is None
 
 
+def test_location_window():
+    def sn(loc):
+        return {"connected": True, "fields": {}, "game": {"location": loc}}
+    assert hud.location_view(sn({"system": "Stanton", "body": "Microtech", "place": "New Babbage"})) == ("New Babbage", "STANTON > MICROTECH")
+    assert hud.location_view(sn({"system": "Stanton", "body": "Microtech"})) == ("Microtech", "STANTON")
+    assert hud.location_view(sn({"system": "Stanton"})) == ("Stanton", "") and hud.location_view(sn({})) == ("", "") and hud.location_view({}) == ("", "")
+    for ctx, scene in (("flight", "flight"), ("foot", "foot")):
+        for loc in ({"system": "Stanton", "body": "Microtech", "place": "New Babbage"}, {}, {"place": "A" * 80}):
+            sc = snap(scene)
+            sc["game"] = dict(sc.get("game") or {}, location=loc)
+            for k in (0.7, 1.0, 1.8):
+                img = hud.render_location(sc, CFG, k, 1.0, ctx)
+                assert img.size == hud.location_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
+
+
 def _alpha(img, x, y):
     return img.getpixel((x, y))[3]
 
@@ -117,17 +132,17 @@ def test_layers_fade_independently():
     full = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 1.0, "frame": 1.0, "labels": 1.0, "values": 1.0}}), 1.0, 0.0, 1.0, LABELS)
     assert full.mode == "RGBA" and full.size == hud.main_size("flight", 1.0)
     top = hud.ALERT_H
-    px, py = 200, top + 50                                                   # inside the panel, away from text
+    px, py = 200, top + 3                                                    # inside the panel, away from text
     assert _alpha(full, px, py) in (255, 254)                                # solid backdrop
     half = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": .5}}), 1.0, 0.0, 1.0, LABELS)
     assert abs(_alpha(half, px, py) - 127) <= 3
     none = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 0.0}}), 1.0, 0.0, 1.0, LABELS)
-    assert _alpha(none, px, py) == 0                                        # no backdrop at all: see-through
-    txt = [im for im in (full, none) if max(im.getpixel((x, top + 40))[3] for x in range(16, 90)) > 200]
+    assert _alpha(none, px, py) <= 1                                        # no backdrop at all: see-through
+    txt = [im for im in (full, none) if max(im.getpixel((x, y))[3] for x in range(16, 90) for y in range(top + 8, top + 38)) > 200]
     assert len(txt) == 2, "values must stay solid with the backdrop gone"
     quiet = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 0.0, "frame": 0.0, "labels": 0.0}}), 1.0, 0.0, 1.0, LABELS)
-    assert max(quiet.getpixel((x, top + 40))[3] for x in range(16, 90)) > 200       # only values left, still readable
-    assert max(quiet.getpixel((x, top + 18))[3] for x in range(16, 70)) == 0        # captions are gone
+    assert max(quiet.getpixel((x, y))[3] for x in range(16, 90) for y in range(top + 8, top + 38)) > 200       # only values left, still readable
+    assert sum(quiet.getchannel('A').getdata()) < sum(full.getchannel('A').getdata()) // 2   # backdrop, outline and labels are gone
     faded = hud.render_main(s, CFG, 1.0, 0.0, 0.2, LABELS)                          # calm fade scales the layers
     assert _alpha(faded, px, py) < _alpha(hud.render_main(s, CFG, 1.0, 0.0, 1.0, LABELS), px, py)
 
@@ -140,7 +155,7 @@ def test_alerts_are_never_faded():
     calm = hud.render_main(snap("flight"), off, 1.0, 0.0, 0.1, LABELS)
     assert _alpha(calm, 40, 8) == 0                                                 # and absent when nothing is wrong
     edit = hud.render_main(snap("flight"), hud.merge_config(CFG, {"edit": True}), 1.0, 0.0, 0.1, LABELS)
-    assert max(edit.getpixel((x, hud.main_size("flight", 1.0)[1] - 9))[3] for x in range(100, 300)) > 100   # edit hint shows
+    assert max(edit.getpixel((x, hud.main_size("flight", 1.0)[1] - 1))[3] for x in range(100, 300)) > 100   # edit hint shows
 
 
 def test_render_handles_odd_data_and_scales():
@@ -196,7 +211,7 @@ def test_server_lines_in_the_drawer():
     without, _ = hud.render_drawer({"game": {"missions": MISSIONS["missions"]}}, CFG, 1.0, 1.0, False, 1.0)
     assert with_srv.size[1] > without.size[1]                                                           # the drawer grows to hold the server lines
     shut, hw = hud.render_drawer(snap, CFG, 1.0, 0.0, False)
-    assert shut.size[0] == hw                                                                           # collapsed: still just the handle
+    assert shut.size[0] == hw                                                                           # folded: still just the handle
 
 
 def test_drop_line_and_drawer_height():
@@ -239,16 +254,13 @@ def test_overlay_window_wrapper():
     assert isinstance(hudwin.foreground_title(), str)
 
 
-def test_collapsed_and_full_hud_keep_separate_positions():
+def test_strip_position():
     from cockpit import hudwin
-    full = hud.merge_config(CFG, {"x": 100, "y": 200, "monitor": 1})
-    both = hud.merge_config(full, {"sx": 30, "sy": 40, "smonitor": 0})
-    assert hud.position_of(both) == {"monitor": 1, "x": 100, "y": 200}
-    small = hud.merge_config(both, {"collapsed": True})
+    small = hud.merge_config(CFG, {"sx": 30, "sy": 40, "smonitor": 0})
     assert hud.position_of(small) == {"monitor": 0, "x": 30, "y": 40}
-    moved = hud.merge_config(small, hud.position_patch(small, 1, 500, 60))      # drag the strip: the full panel stays put
-    assert hud.position_of(moved) == {"monitor": 1, "x": 500, "y": 60} and hud.position_of(hud.merge_config(moved, {"collapsed": False}))["x"] == 100
-    assert hud.position_of(hud.merge_config(CFG, {"collapsed": True}))["x"] is None            # nothing saved yet: top centre
+    moved = hud.merge_config(small, hud.position_patch(small, 1, 500, 60))
+    assert hud.position_of(moved) == {"monitor": 1, "x": 500, "y": 60}
+    assert hud.position_of(CFG)["x"] is None                                                   # nothing saved yet: top centre
     assert hud.clean_config({"sx": 5})["sx"] is None and hud.clean_config({"sx": 5, "sy": 6})["sy"] == 6   # a half position is dropped
     mon = (0, 0, 1920, 1080)
     assert hudwin.placement(hud.position_of(small), mon, (400, 80), 1.0) == (30, 40)
@@ -293,13 +305,11 @@ def test_throttle_bar_and_readouts():
     s["throttle"]["value"] = -0.4
     assert hud.throttle_text(s) == "-40%"
     assert hud.throttle_on(on, "flight") and not hud.throttle_on(on, "foot") and not hud.throttle_on(CFG, "flight")
-    base = hud.main_size("flight", 1.0)
-    assert hud.main_size("flight", 1.0, False, True)[0] == base[0] + hud.THR_PANEL_W and hud.main_size("foot", 1.0, False, True) == hud.main_size("foot", 1.0)
-    assert hud.main_size("flight", 1.0, True, True)[0] == hud.main_size("flight", 1.0, True)[0] + hud.THR_CELL_W
-    for cfg in (on, hud.merge_config(on, {"collapsed": True})):                                  # sizes follow the setting, and nothing raises
+    assert hud.main_size("flight", 1.0, True)[0] == hud.main_size("flight", 1.0)[0] + hud.THR_CELL_W and hud.main_size("foot", 1.0, True) == hud.main_size("foot", 1.0)
+    for cfg in (on,):                                  # sizes follow the setting, and nothing raises
         for sn in (s, snap("flight"), {"connected": False, "fields": {}}):
             img = hud.render_main(sn, cfg, 1.0, 0.0, 1.0, LABELS)
-            assert img.size == hud.main_size(hud.context(sn, cfg), 1.0, bool(cfg["collapsed"]), hud.throttle_on(cfg, hud.context(sn, cfg)))
+            assert img.size == hud.main_size(hud.context(sn, cfg), 1.0, hud.throttle_on(cfg, hud.context(sn, cfg)))
     assert hud.small_cells(s, "flight", None, True)[4] == ("throttle", "-40%", hud.WHITE, "THR") and len(hud.small_cells(s, "flight")) == 7
     assert len(hud.small_cells(s, "flight", None, True)) == 8 == len(hud.SMALL_CELL_W["flight"]) + 1
 
@@ -393,13 +403,13 @@ def test_throttle_bar_window_follows_the_settings():
 def test_placement():
     from cockpit import hudwin
     mon = (0, 0, 2560, 1440)
-    x, y = hudwin.placement(CFG, mon, (500, 180), 1.0)
+    x, y = hudwin.placement(hud.position_of(CFG), mon, (500, 180), 1.0)
     assert x == (2560 - 500) // 2 and 0 <= y < 40                                  # default: top centre
-    assert hudwin.placement(hud.merge_config(CFG, {"x": 100, "y": 200}), mon, (500, 180), 1.0) == (100, 200)
-    far = hudwin.placement(hud.merge_config(CFG, {"x": 90000, "y": 90000}), mon, (500, 180), 1.0)
+    assert hudwin.placement({"x": 100, "y": 200}, mon, (500, 180), 1.0) == (100, 200)
+    far = hudwin.placement({"x": 90000, "y": 90000}, mon, (500, 180), 1.0)
     assert far[0] < 2560 and far[1] < 1440                                         # a stale position never leaves the monitor
     second = (2560, 0, 4480, 1080)
-    assert hudwin.placement(hud.merge_config(CFG, {"x": 10, "y": 10}), second, (500, 180), 1.0) == (2570, 10)
+    assert hudwin.placement({"x": 10, "y": 10}, second, (500, 180), 1.0) == (2570, 10)
     assert hudwin.drawer_position(CFG, mon, (380, 235)) == (2560 - 380, int(0.3 * 1440))
     assert hudwin.drawer_position(hud.merge_config(CFG, {"drawer_edge": "left", "drawer_y": 0.9}), mon, (30, 235))[0] == 0
     assert hudwin.drawer_position(hud.merge_config(CFG, {"drawer_y": 0.9}), mon, (30, 700))[1] <= 1440 - 700
@@ -410,7 +420,7 @@ def test_hud_snaps_to_the_bottom_middle_whatever_its_size():
     assert hud.clean_config({})["snap_bottom"] is True and hud.clean_config({"snap_bottom": False})["snap_bottom"] is False
     assert hud.clean_config({"snap_bottom": 0})["snap_bottom"] is True                      # only an explicit false switches it off
     work = (0, 0, 2560, 1400)                                                               # 40 px taskbar at the bottom of a 2560x1440 screen
-    for size in ((822, 46), (438, 34), (700, 260), (1200, 400)):                            # collapsed flight, collapsed foot, full panels
+    for size in ((822, 46), (438, 34), (700, 260), (1200, 400)):                            # flight strip, foot strip, odd sizes
         x, y = hudwin.bottom_middle(work, size, 1.0)
         assert x == (2560 - size[0]) // 2 and y + size[1] == 1400 - 6, size                 # centred, just above the taskbar
         assert x >= 0 and y >= 0 and x + size[0] <= 2560 and y + size[1] <= 1400            # fully visible

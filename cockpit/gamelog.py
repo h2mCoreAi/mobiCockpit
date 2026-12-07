@@ -44,6 +44,15 @@ _ZONES = (("monitored", True, re.compile(r"^Entered Monitored Space$")), ("monit
           ("armistice", True, re.compile(r"^Entering Armistice Zone")), ("armistice", False, re.compile(r"^Leaving Armistice Zone")),
           ("jurisdiction", None, re.compile(r"^Entered (.+) Jurisdiction$")))
 _LOAD = re.compile(r"Loading GameModeRecord='(\w+)'")
+# where the player is, from two tags (docs/GAMELOG.md "Location"): an inventory request names the place, a proximity helper names the body's zone
+_LOCINV = re.compile(r"<RequestLocationInventory> .*?Location\[([A-Za-z]+?)(\d+[a-z]*)(?:_([A-Za-z0-9_]+))?\]")
+_OOCZONE = re.compile(r"<ProximitySensorMakingLocalHelper> .*?zone \[OOC_([A-Za-z]+)_(\d+[a-z]*)_([A-Za-z0-9]+)")
+STANTON_BODIES = {"1": "Hurston", "2": "Crusader", "3": "ArcCorp", "4": "Microtech"}      # fallback only when no zone line named the body (our knowledge, not the log's)
+
+
+def nice_place(s):
+    """'NewBabbage' -> 'New Babbage' (the log writes names without spaces)."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s.replace("_", " ")) if s else s
 # server / connection facts (docs/GAMELOG.md "Server")
 _BUILD = re.compile(r'^<[^>]+> BackupNameAttachment="\s*(?:\w+ )?Build\((\d+)\)')
 _BUILT = re.compile(r"^<[^>]+> Built on (.+?)\s*$")
@@ -217,6 +226,12 @@ def parse_line(entry):
     if tag == "Join PU":
         mm = _JOIN.search(entry)
         return {"kind": "join", "t": t, "address": mm.group(1), "port": int(mm.group(2)), "shard": mm.group(3)} if mm else None
+    if tag == "RequestLocationInventory":
+        mm = _LOCINV.search(entry)
+        return {"kind": "location", "t": t, "source": "inventory", "system": mm.group(1), "code": mm.group(2), "place": mm.group(3)} if mm else None
+    if tag == "ProximitySensorMakingLocalHelper":
+        mm = _OOCZONE.search(entry)
+        return {"kind": "location", "t": t, "source": "zone", "system": mm.group(1), "code": mm.group(2), "body": mm.group(3)} if mm else None
     if tag == "Vehicle Control Flow":
         mm = _DRIVER.search(entry)
         return {"kind": "ship_left", "t": t, "cls": ship_class(mm.group(1))} if mm else None
@@ -304,6 +319,7 @@ class GameTracker:
         self.finished = deque(maxlen=KEEP_FINISHED)   # mission ids, oldest first
         self.session = None                           # "menu" | "game" | None
         self.zone = {}                                # from HUD notifications only; unknown until the first one
+        self.location = {}                            # {system, body, place, t}: from RequestLocationInventory and ProximitySensorMakingLocalHelper lines; unknown until one appears
         self.session_t = None                         # when the current in-game session started
         self.feed = deque(maxlen=100)                  # mission start/end lines for the Activity card
         self.player = None                            # local nickname, only used to filter; never published
@@ -386,6 +402,7 @@ class GameTracker:
                 self.last_t = None
             self._clear_active(t)
             self.session, self.zone, self.session_t = None, {}, None
+            self.location = {}
             self.items.clear()
             self.server = self._new_server(self.server if k == "log_started" else None)
         elif k == "header":
@@ -399,6 +416,9 @@ class GameTracker:
             sv.update(address=ev["address"], port=ev["port"], shard=ev["shard"], joined_at=t, connected=True)
             self.conn = {"shard": ev["shard"], "joined_at": t}
             self.zone = {}                            # the areas entered on the previous server say nothing about this one
+            self.location = {}
+        elif k == "location":
+            self._locate(ev)
         elif k == "shard":
             self.server["shard"] = ev["shard"]
             if self.conn:
@@ -426,6 +446,7 @@ class GameTracker:
                 self._clear_active(t)
                 self.items.clear()                    # loadout is rebuilt by the burst on the next spawn
                 self.zone = {}
+                self.location = {}
             self.session = "menu"
         elif k == "game":
             if self.conn:                                 # joining logs a menu event first, then this: that menu was not a return to it
@@ -491,6 +512,23 @@ class GameTracker:
             out.append(("unknown", t, "UNKNOWN TAG %s | %s" % (ev["tag"], ev["raw"])))
         return out
 
+    def _locate(self, ev):
+        """A body zone line sets system and body (and forgets a place on another body); an inventory line sets the place."""
+        loc = self.location
+        if ev["source"] == "zone":
+            if loc.get("code") != ev["code"] or loc.get("system") != ev["system"]:
+                loc.clear()
+            loc.update(system=ev["system"], code=ev["code"], body=nice_place(ev["body"]), body_from="zone")
+        else:
+            if loc.get("code") != ev["code"] or loc.get("system") != ev["system"]:
+                loc.clear()
+                loc.update(system=ev["system"], code=ev["code"])
+            if ev.get("place"):
+                loc["place"] = nice_place(ev["place"])
+            if not loc.get("body") and ev["system"] == "Stanton" and ev["code"] in STANTON_BODIES:
+                loc.update(body=STANTON_BODIES[ev["code"]], body_from="guess")
+        loc["t"] = ev.get("t")
+
     def _attach(self, ev):
         """Persistent attachments are the truth; 'local' ones are provisional placeholders."""
         if ev["status"] != "persistent" or (self.player and ev["player"] != self.player):
@@ -533,7 +571,7 @@ class GameTracker:
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
                 "feed": list(self.feed), "loadout": self.loadout(),
-                "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view()}
+                "zone": dict(self.zone), "location": dict(self.location), "summary": self.summary(), "server": self.server_view()}
 
     def server_view(self):
         sv = dict(self.server, disconnects=list(self.server["disconnects"]))
