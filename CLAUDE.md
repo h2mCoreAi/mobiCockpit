@@ -4,7 +4,7 @@
 `docs/PROGRESS.md`. This file is only a pointer; if it disagrees with `AGENTS.md`, `AGENTS.md` wins.
 
 In one line: a Star Citizen dashboard (telemetry stream + `Game.log`, LIVE 4.10), served as
-a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tablet. Read-only by default. Released as v0.3.7 (MIT).
+a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tablet. Read-only by default. Released as v0.4.0 (MIT).
 
 ## Hard rules and guidelines (full text in AGENTS.md section 2; owner decision 2026-12-09)
 
