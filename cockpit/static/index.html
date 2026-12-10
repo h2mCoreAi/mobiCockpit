@@ -100,10 +100,25 @@
   /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
      so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
   body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
-  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="debug"] #dash { display:none; }
+  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
-  body.tabbed #bottom { display:flex; order:10; flex:none; }
+  /* Keybinds tab: read-only list of the player's own binds, searchable */
+  body.tabbed #kbv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed[data-tab="keys"] #kbv { display:block; }
+  #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
+  #kbq { flex:1 1 260px; min-width:200px; } #kb-count { color:var(--dim); font-size:13px; margin-left:auto; }
+  #kb-chips { display:flex; flex-wrap:wrap; gap:6px; } #kb-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  #kb-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #kb-note.bad { color:var(--amber); }
+  #kb-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:12px; align-items:start; }
+  .kbmap { border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:6px 14px 10px; min-width:0; }
+  .kbmap h4 { margin:8px 0 4px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); font-weight:600; }
+  .kbrow { display:flex; gap:10px; justify-content:space-between; align-items:baseline; padding:5px 0; border-top:1px solid var(--edge); }
+  .kbrow:first-of-type { border-top:0; } .kbrow .kn { min-width:0; overflow-wrap:anywhere; } .kbrow.cl .kn { color:var(--dim); }
+  .kbrow .kk { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
+  .kbk { font-family:ui-monospace,Consolas,monospace; font-size:12px; border:1px solid var(--edge); border-radius:6px; padding:1px 7px; white-space:nowrap; }
+  .kbk.keyboard { color:var(--cyan); } .kbk.joystick { color:var(--green); } .kbk.gamepad { color:var(--amber); } .kbk.mouse { color:#c9a3ff; } .kbk.none { color:var(--dim); font-style:italic; }
+  .kbk small { color:var(--dim); margin-left:6px; }  body.tabbed #bottom { display:flex; order:10; flex:none; }
   body.bare header, body.bare #banner, body.bare #upd { display:none !important; }
   /* update banner (rule 14): only in the tabbed view, only on the PC itself, and only when the player has something to decide */
   #upd { display:none; }
@@ -478,6 +493,16 @@
     </div>
   </div>
 </details>
+
+<section id="kbv">
+  <div id="kb-head">
+    <input id="kbq" type="search" placeholder="Search by action, key or button (for example: landing, F4, button 12)" autocomplete="off">
+    <div id="kb-chips"></div>
+    <span id="kb-count"></span>
+  </div>
+  <div id="kb-note"></div>
+  <div id="kb-list"></div>
+</section>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -1347,8 +1372,8 @@ function connect() {
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
 // Per-device choices (tab, auto, lock, contracts) live in localStorage.
-const TABS = [["flight", "Flight"], ["foot", "On foot"], ["missions", "Missions"], ["log", "Activity"], ["debug", "Debug"]];
-const NO_POPOUT = ["log", "debug"];                      // tabs that cannot open in their own window (runner.POP_TABS)
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["missions", "Missions"], ["log", "Activity"], ["keys", "Keybinds"], ["debug", "Debug"]];
+const NO_POPOUT = ["log", "debug", "keys"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
@@ -1676,6 +1701,7 @@ function setTab(t, fromUser) {
   curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if (!qp.get("tab")) lset("tab", t);
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
+  if (t === "keys") kbLoad();
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
 for (const [id, label] of TABS) {
@@ -1704,6 +1730,48 @@ $("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail()
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
+// ---- Keybinds tab (read-only; the data is /api/keybinds, the player's own actionmaps.xml, see cockpit/keybinds.py)
+let kbData = null, kbKind = "all", kbTimer = null;
+const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["cleared", "Cleared"]];
+for (const [id, label] of KB_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) c.classList.toggle("on", c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
+$("kbq").oninput = () => kbRender();
+async function kbLoad() {
+  if (curTab !== "keys") { clearTimeout(kbTimer); kbTimer = null; return; }
+  try { const r = await fetch("/api/keybinds"); if (r.ok) { kbData = await r.json(); kbRender(); } } catch (e) {}
+  clearTimeout(kbTimer); kbTimer = setTimeout(kbLoad, 10000);          // cheap: the server rereads the file only when it changed
+}
+function kbRender() {
+  const note = $("kb-note"), list = $("kb-list"), d = kbData;
+  if (!d) return;
+  list.textContent = ""; note.className = "";
+  if (!d.found) { note.classList.add("bad"); note.textContent = "No keybind file found. Set the game folder in Settings, and start the game once so it writes your action map."; $("kb-count").textContent = ""; return; }
+  if (d.error) { note.classList.add("bad"); note.textContent = "Could not read the keybind file: " + d.error; $("kb-count").textContent = ""; return; }
+  const words = $("kbq").value.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0, groups = new Map();
+  for (const a of d.actions) {
+    if (kbKind === "cleared" ? !a.cleared : (kbKind !== "all" && !a.binds.some(b => b.kind === kbKind))) continue;
+    if (a.cleared && kbKind !== "cleared" && !words.length) continue;          // cleared actions are noise until you look for them (Cleared chip or a search)
+    const hay = (a.label + " " + a.map_label + " " + a.action + " " + a.binds.map(b => b.input + " " + b.kind + " " + b.device).join(" ") + (a.cleared ? " cleared unbound" : "")).toLowerCase();
+    if (!words.every(w => hay.includes(w))) continue;
+    if (!groups.has(a.map_label)) groups.set(a.map_label, []);
+    groups.get(a.map_label).push(a); shown++;
+  }
+  for (const [name, acts] of groups) {
+    const box = el("div", "kbmap"); box.append(el("h4", "", name));
+    for (const a of acts) {
+      const row = el("div", "kbrow" + (a.cleared ? " cl" : "")), keys = el("div", "kk");
+      row.append(el("div", "kn", a.label));
+      if (a.cleared) keys.append(el("span", "kbk none", "cleared"));
+      for (const b of a.binds) { const k = el("span", "kbk " + b.kind, b.input); if (b.device) k.title = b.device; keys.append(k); }
+      row.append(keys); box.append(row);
+    }
+    list.append(box);
+  }
+  const bound = d.count, devs = d.devices.map(x => x.name).join(", ");
+  $("kb-count").textContent = shown + (shown === 1 ? " action" : " actions");
+  note.textContent = "Your own bindings, read from the game's action map (" + bound + " bound, " + (d.actions.length - bound) + " cleared). The game's built-in defaults are not stored in that file, so they are not listed. " + (devs ? "Devices: " + devs + "." : "");
+  if (!shown) list.append(el("div", "", "Nothing matches."));
+}
 function autoTab() {                      // boarding or leaving a ship moves Flight <-> On foot, but never pulls you off other tabs
   const inShip = inShipNow();
   if (qp.get("tab")) { prevShip = inShip; return; }      // a pop-out or deep link keeps the tab it was opened for
