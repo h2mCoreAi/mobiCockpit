@@ -395,3 +395,11 @@ Owner: make it clear that people may fork and modify the project, and send sugge
 ## 2026-12-09: a fixed release rule (H4, rule 16) so releases do not depend on remembering
 
 Owner: it is hard to judge when to ship a full new version; make it a hard rule with metrics. Decided: a release is due when `[Unreleased]` in the changelog holds a fix, or two entries, or the last tag is 7 days old; `tools/release_check.py` computes it and the agent runs it after every task. The owner's test of the rebuilt exe is the only gate; after it the push and tag are pre-authorised (a standing exception to the guideline that pushes need an OK each time), and no new feature starts while a release is due. Version: minor for features, patch for fixes only. Rejected: a calendar release (ships nothing when nothing changed), releasing on every commit (noise for people who update in-app), and a rule that asks the owner each time (the thing being solved). The thresholds (2 entries, 7 days) live in `tools/release_check.py` and can be changed there and here.
+
+## 2026-12-09: releases are published automatically and delivery is verified
+
+Owner: once the rule says release, everyone running the app must receive it. The tag already makes CI publish the release and its Velopack feed (no manual upload, no draft). Added `tools/verify_release.py` as the closing step of rule 16: it waits for CI and proves the feed lists the new version, since a published release with a wrong feed would reach nobody. Not covered by design: plain-zip copies and copies with the update check off.
+
+## 2026-12-09: the HUD location window is removed
+
+Owner: the location display does not work outside major cities; without a definitive fix, remove it and everything it needs. No fix exists in the log (only two tags, both city or Stanton-body specific; the telemetry sends none), so the window, its setting and toggles, the log parsing and `game.location` are gone. Revisit only if CIG logs the player's location.

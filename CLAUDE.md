@@ -12,7 +12,7 @@ a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tabl
 - H1: never read the game's memory, and never open, scan or inject into its process.
 - H2: never install a keyboard hook.
 - H3: never kill Star Citizen, its launcher or its anti-cheat.
-- H4: follow the release rule (AGENTS.md rule 16). Run `tools/release_check.py` at the end of every task and after every commit; when it says RELEASE DUE, start no new feature: rebuild, let the owner test, and once they confirm, do the full release (version, changelog, docs, tests, commit, tag, push, check CI) without asking again.
+- H4: follow the release rule (AGENTS.md rule 16). Run `tools/release_check.py` at the end of every task and after every commit; when it says RELEASE DUE, start no new feature: rebuild, let the owner test, and once they confirm, do the full release (version, changelog, docs, tests, commit, tag, push) without asking again, then run `tools/verify_release.py vX.Y.Z`: a release is finished only when it prints DELIVERED (CI published it and the update feed lists it, so every installed copy gets the update).
 
 **Everything else is a guideline**: a default the owner can change. If the owner goes beyond one, do it, add a dated entry to `docs/DECISIONS.md`, and move on.
 The approved specifications behind each default are in rules 1 to 15 of `AGENTS.md` section 2.

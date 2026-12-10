@@ -58,7 +58,7 @@ def test_merge_keeps_what_was_not_changed():
 
 def test_hud_is_one_line_of_icons_and_values():
     small = CFG
-    assert "collapsed" not in CFG and hud.clean_config({})["location"] is True and hud.clean_config({"location": False})["location"] is False
+    assert "collapsed" not in CFG
     for scene, ctx, n in (("foot", "foot", 6), ("flight", "flight", 7)):
         img = hud.render_main(snap(scene), small, 1.0, 0.0, 1.0, LABELS)
         assert img.size == hud.main_size(ctx, 1.0) and img.size == (hud.SMALL_SIZE[ctx][0], hud.SMALL_SIZE[ctx][1] + hud.ALERT_H)
@@ -108,21 +108,6 @@ def test_formatting_helpers():
     assert hud.vital_frac({"a": 5, "b": 10}, "a", "b") == .5 and hud.vital_frac({}, "a", "b") is None and hud.vital_frac({"a": 1, "b": 0}, "a", "b") is None
 
 
-def test_location_window():
-    def sn(loc):
-        return {"connected": True, "fields": {}, "game": {"location": loc}}
-    assert hud.location_view(sn({"system": "Stanton", "body": "Microtech", "place": "New Babbage"})) == ("New Babbage", "STANTON > MICROTECH")
-    assert hud.location_view(sn({"system": "Stanton", "body": "Microtech"})) == ("Microtech", "STANTON")
-    assert hud.location_view(sn({"system": "Stanton"})) == ("Stanton", "") and hud.location_view(sn({})) == ("", "") and hud.location_view({}) == ("", "")
-    for ctx, scene in (("flight", "flight"), ("foot", "foot")):
-        for loc in ({"system": "Stanton", "body": "Microtech", "place": "New Babbage"}, {}, {"place": "A" * 80}):
-            sc = snap(scene)
-            sc["game"] = dict(sc.get("game") or {}, location=loc)
-            for k in (0.7, 1.0, 1.8):
-                img = hud.render_location(sc, CFG, k, 1.0, ctx)
-                assert img.size == hud.location_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
-
-
 def test_hud_takes_the_ship_manufacturers_colour():
     def ship(cls, extra=None):
         return {"connected": True, "fields": {"3.2.2": cls, **(extra or {})}}
@@ -131,7 +116,7 @@ def test_hud_takes_the_ship_manufacturers_colour():
     assert hud.accent_for(ship("TMBL_Cyclone")) == hud.ACCENT and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
     assert hud.accent_for(snap("foot")) == hud.ACCENT and hud.accent_for({}) == hud.ACCENT and hud.accent_for(None) == hud.ACCENT
     drak, aegs = ship("DRAK_Cutlass_Black_123456789"), ship("AEGS_Gladius_967467874913")
-    for fn in (lambda sn: hud.render_main(sn, CFG, 1.0, 0.0, 1.0, LABELS), lambda sn: hud.render_location(sn, CFG, 1.0, 1.0, "flight"),
+    for fn in (lambda sn: hud.render_main(sn, CFG, 1.0, 0.0, 1.0, LABELS),
                lambda sn: hud.render_drawer(sn, CFG, 1.0, 1.0, False, 1.0, 0.0)[0]):
         a, b = fn(drak), fn(aegs)
         assert a.size == b.size and a.tobytes() != b.tobytes()                                      # the colour really changes the picture

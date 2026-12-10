@@ -4,6 +4,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+### Removed
+
+- **Location window removed from the HUD** (and the `location` setting, the Settings and tray toggle, and the Game.log location parsing behind it): it only worked in major cities and near the Stanton bodies, so it was empty or wrong everywhere else.
 
 ## [0.4.0] - 2026-12-09
 ### Added
