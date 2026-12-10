@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+### Added
+
 - **Keybinds tab:** every action in the game with its default keys, plus your own changes on top (keyboard, joystick, gamepad, mouse), searchable and filterable (Unbound, Changed by you). Read-only: the defaults are read once per game update from `Data.p4k` on disk (a few seconds, then cached) and your keybind file; nothing is ever written to the game.
 - **Contributing:** `CONTRIBUTING.md` and a README section say plainly that forks, changes, suggestions, corrections and bug reports are welcome (the license stays MIT).
 

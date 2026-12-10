@@ -6,11 +6,11 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-09): `v0.3.7` is released (resizable cards and pilot card). Tree clean at `d3077a2` plus uncommitted doc edits (the rules change). Owner's direction: the HUD is the top priority. Only rules H1 to H3 are hard now; the rest are guidelines (`AGENTS.md` section 2, `docs/DECISIONS.md` 2026-12-09). If the owner's message names a task, do that. If it is only "start" or "continue", begin step 1 below.**
+**State (2026-12-09): `v0.4.0` is released (Keybinds tab with the game's defaults, CONTRIBUTING.md); the owner tested the Keybinds tab in the rebuilt exe and it works. Owner's direction: the HUD is the top priority. Only rules H1 to H3 are hard now; the rest are guidelines (`AGENTS.md` section 2, `docs/DECISIONS.md` 2026-12-09). If the owner's message names a task, do that. If it is only "start" or "continue", begin step 1 below.**
 
 Steps (owner agreed the order on 2026-12-09):
 1. **HUD depth.** First confirm on the live game what is still unconfirmed (location window updating in flight, the drawer's server lines, real missile/critical-vital alerts on the HUD). Then build: a stick-input overlay on top of the throttle bar (needs the keybind list, step 2, to know which axis does what), widgets for power, weapons and loadout with per-widget toggles, and alert banners over the game.
-2. **Read-only keybind list with the game's defaults: BUILT 2026-12-09, uncommitted** (see its entry). Open: the owner's review of the tab in the rebuilt exe, conflict warnings (two actions on one key), then the write exception only if the owner asks.
+2. **Read-only keybind list with the game's defaults: DONE in v0.4.0** (see its entry; the owner confirmed it works). Next for it: conflict warnings (two actions on one key), then the write exception only if the owner asks.
 3. **MFD tab and single-panel pop-outs** (approved; the strongest community signal found on 2026-12-09, from forum posts only).
 4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry. Not before the HUD work is solid.
 5. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1).
@@ -20,11 +20,11 @@ Verification debt (do alongside): Launch game with the real RSI Launcher (only f
 Acceptance: every test passes (thirteen files); docs current per the Handover protocol; verified live where the change is visible.
 Guidelines (not rules, except H1 to H3): leave the owner's instance on 8750 and the Desktop copy alone, use port 8751 for tests and stop them, push, tag and release on the owner's word.
 
-## Keybinds tab with the game's defaults (2026-12-09, uncommitted)
+## v0.4.0: Keybinds tab with the game's defaults (2026-12-09; tagged and pushed on the owner's word, CI builds and publishes)
 
 The tab lists every action of the game (1,104 on this build) with its default keys, and the player's own changes on top (dashed = default, solid = yours; chips All / Keyboard / Joystick / Gamepad / Mouse / Unbound / Changed by you; search). New: `cockpit/p4k.py` (read-only `Data.p4k` reader), `cockpit/cryxml.py` (CryXmlB decoder), `cockpit/keydefaults.py` (defaults from `Data/Libs/Config/defaultProfile.xml`, names from `global.ini`, cached as `keybind_defaults.json` per `Data.p4k` size and time), `keybinds.merge`; `tests/test_keybinds.py` has 8 tests. A kind (keyboard, joystick, gamepad, mouse) the player touched replaces that kind's default; a blank bind means cleared. **Verified:** all 13 test files; against the owner's real `Data.p4k` (162 GB, read-only, game running): index scan 3.6 s, whole build about 4 s, 1,104 actions, 715 bound, 279 changed, spot checks (landing system N + button 27 + D-pad down, flight ready Right Alt + R + button 29); in the built-in browser on port 8751 (stopped afterwards): search, every chip, no-match. **Not verified:** the packaged exe (rebuild needed; the owner's copy runs from `dist/`, so quit it first), PTU (only the folder in use is read), the layout at tablet sizes, a build where `defaultProfile.xml` moves or changes shape (the tab then says the defaults could not be read and shows only the player's changes), the 'a kind the player touched replaces the default' rule against the in-game menu (it matches how the file is written, but not compared by eye). Known roughness: some actions have no label in `global.ini` and show a tidied internal name; joystick defaults are generic (Button 12), not tied to a device.
 
-## Forks and contributions (2026-12-09, uncommitted)
+## Forks and contributions (2026-12-09, in v0.4.0)
 
 License stays MIT (it already allows forks, changes and sharing). Added `CONTRIBUTING.md` and a README section: fork freely, send suggestions, corrections, bug reports and pull requests; never attach `Game.log`.
 
@@ -83,7 +83,7 @@ A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.ren
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-09, `main` at `d3077a2` (the `v0.3.7` release). Older releases: `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. The test counts below are from 2026-12-03 and are out of date; all twelve files pass.
+- **Date / HEAD:** 2026-12-09, `main` at the `v0.4.0` release commit. Older releases: `v0.3.7` `d3077a2`, `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. The test counts below are from 2026-12-03 and are out of date; all twelve files pass.
 - **Working tree:** 2026-12-09: uncommitted doc edits only (hard rules reduced to H1 to H3, this status block, the Next action). Earlier: clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
