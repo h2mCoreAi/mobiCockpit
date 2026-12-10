@@ -8,10 +8,11 @@ a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tabl
 
 ## Hard rules and guidelines (full text in AGENTS.md section 2; owner decision 2026-12-09)
 
-**Only three rules are hard (never):**
+**Only four rules are hard:**
 - H1: never read the game's memory, and never open, scan or inject into its process.
 - H2: never install a keyboard hook.
 - H3: never kill Star Citizen, its launcher or its anti-cheat.
+- H4: follow the release rule (AGENTS.md rule 16). Run `tools/release_check.py` at the end of every task and after every commit; when it says RELEASE DUE, start no new feature: rebuild, let the owner test, and once they confirm, do the full release (version, changelog, docs, tests, commit, tag, push, check CI) without asking again.
 
 **Everything else is a guideline**: a default the owner can change. If the owner goes beyond one, do it, add a dated entry to `docs/DECISIONS.md`, and move on.
 The approved specifications behind each default are in rules 1 to 15 of `AGENTS.md` section 2.
@@ -22,7 +23,7 @@ Defaults to follow unless told otherwise:
 2. Read game files on disk only (exe schema, `Game.log`, later the keybind file). Writes are limited to the approved ones: StarStrings (rule 13), a saved keybind (rule 2, not built), the app's own updater (rule 14). Game controllers: read-only axis reads (rule 12). Launch Game starts the RSI Launcher only (rule 15).
 3. Stop only your own test instance, by port (use 8751). The owner's app owns 8750; avoid rebuilding `dist\` while it runs.
 4. Do not leave a test instance running; LAN/tablet access is opt-in, off by default.
-5. Commit when the owner says "Commit"; push, tag and release on their word (the repo is public: https://github.com/h2mCoreAi/mobiCockpit). Owner wants short replies.
+5. Commit when the owner says "Commit"; push, tag and release on their word (except releases that H4 orders, once the owner's test passed) (the repo is public: https://github.com/h2mCoreAi/mobiCockpit). Owner wants short replies.
 6. **After every commit the docs should be current:** update `docs/PROGRESS.md` (always) and `AGENTS.md`
    (when files, commands, rules or structure change), plus `docs/DECISIONS.md` for choices. See
    "Handover protocol" in `AGENTS.md`. Enable the hook once: `git config core.hooksPath .githooks`.

@@ -15,8 +15,8 @@ Last full review: 2026-12-05, at release `v0.2.2` (rule 15, the Classic removal 
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
-1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the thirteen test
+1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py`: if it says RELEASE DUE, finishing that release comes first (rule 16). Skim `docs/DECISIONS.md` headings.
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the fourteen test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -50,19 +50,20 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
   `v0.1.0` tag/release were done at the owner's request on 2026-12-02. **Still never push, tag or release without the
   owner's explicit OK** (rule 8). Committer identity is a placeholder (`mobiCockpit <mobicockpit@localhost>`).
 
-## 2. Hard rules (three) and guidelines (everything else)
+## 2. Hard rules (four) and guidelines (everything else)
 
-**Owner decision 2026-12-09:** only the three rules below are hard. They protect the player's game account (anti-cheat) and nothing, not
+**Owner decision 2026-12-09:** only the four rules below are hard (H1 to H3 protect the game account; H4, added the same day, keeps releases on a fixed schedule). They protect the player's game account (anti-cheat) and nothing, not
 a request and not a convenience, overrides them. Every numbered item after them (1 to 15) is a **guideline**: a default the owner chose and
 the specification of what was approved, to be followed unless the owner says otherwise in this session. Where those items say "never" or
 "only", read "by default". When the owner decides to go beyond a guideline, do it, say so in one line, and add a dated entry to
 `docs/DECISIONS.md`; no need to ask again each time. Rationale: `docs/DECISIONS.md`, 2026-12-09.
 
-**Hard rules (absolute, never):**
+**Hard rules (absolute):**
 
 - **H1. Never read the running game's memory, and never open, scan or inject into the game process.** Files on disk are fine.
 - **H2. Never install a keyboard hook** (`SetWindowsHookEx`, raw input). Reading the state of a few configured keys (`RegisterHotKey`, key-state polling) is fine.
 - **H3. Never kill or force-stop Star Citizen, its launcher or its anti-cheat.** Only stop mobiCockpit processes you started, by port.
+- **H4. The release rule (rule 16, section 3b) is followed every time.** Run `tools/release_check.py` at the end of every task and after every commit. When it says RELEASE DUE, do the whole release (rebuild, owner test, then bump, changelog, docs, tests, commit, tag, push, verify CI) and start no new feature first. Once the owner has confirmed the build works, the push and tag are pre-authorised: do not ask again.
 
 **Guidelines (defaults; the owner can change any of them):**
 
@@ -105,7 +106,7 @@ the specification of what was approved, to be followed unless the owner says oth
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**. Screen grabs taken to verify the UI can show the owner's live game
    (it has happened): look at them, then delete them; never send or keep them.
-8. **Suggestion: push, tag or publish a release only with the owner's OK** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when the owner asks** (they say "Commit"); until then finish the
+8. **Suggestion: push, tag or publish a release only with the owner's OK, except the releases rule 16 / H4 orders (the owner pre-authorised those once their test passed)** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when the owner asks** (they say "Commit"); until then finish the
    work, verify, and ask. The repo is **public**: nothing private may ever be committed (rule 7).
 9. **Third-party code and designs are not copied.** Another Star Citizen dashboard (the owner has a local copy; it is
    not named in this public repo) was studied for layout *principles* and feature ideas only; its license forbids presenting
@@ -175,11 +176,26 @@ Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit 
 commit message). `tests/test_docs.py` fails if a file is missing from the table below or a path named in
 this file does not exist.
 
-## 3b. Release process (only when the owner asks)
+## 3b. Release rule 16 (hard rule H4; owner, 2026-12-09): when a release is due, it happens
+
+**When it is due** (`tools/release_check.py` prints RELEASE DUE and exits 10). Anything a player would notice goes into `[Unreleased]` in `CHANGELOG.md` as one bullet when the change is made (docs, rules, tests and tooling do not). It is due when that section is not empty and any one of these holds:
+1. **Fix:** an entry is a fix (under `### Fixed`, or starting `**Fix`). Fixes ship promptly.
+2. **Features:** two or more entries have piled up.
+3. **Age:** the newest tag is 7 or more days old.
+The number: any non-fix entry means a minor bump (0.4.0 to 0.5.0), only fixes means a patch bump (0.4.0 to 0.4.1). A game patch that breaks the dashboard is a fix release at once.
+
+**What the agent must do:**
+- Run `.venv\Scripts\python tools\release_check.py` at the end of every task and after every commit, and keep `[Unreleased]` current while working.
+- Due: say so in one line, start no new feature, and make the release candidate: tests pass, rebuild `dist\` (the owner quits their copy first), launch it for the owner.
+- **The owner's test is the only gate.** Once they say it works (or "release"), do everything below without asking again: the push and the tag are pre-authorised for this. If they find a problem, fix it and test again; the release stays due.
+- The full release, in order: bump `__version__`, date the `[Unreleased]` section as the new version in `CHANGELOG.md` (with its link line), the zip name in `README.md`, the version in `CLAUDE.md` and the Published row of section 4 here, `docs/PROGRESS.md` (status, the release entry, a rewritten Next action), `docs/DECISIONS.md` if a choice was made; all test files pass; commit; `git tag -a vX.Y.Z`; `git push origin main vX.Y.Z`; check the CI run (`gh run list`) and report whether the release published; one-line summary to the owner.
+- Never release while tests fail or the owner's test has not passed. Never skip a due release because the owner did not mention it.
+
+**The mechanics (the CI tag build does the rest; steps 2 and 4 are the local checks):**
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All thirteen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All fourteen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -283,6 +299,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tools/START-HERE.txt` | Player-facing text; `build.ps1` copies it into the package (and checks it is there) |
 | `tools/make_version_file.py` | Writes the Windows version resource for `mobiCockpit.exe` (product name, version from `cockpit/__init__.py`, publisher `TheRealKestryl`); `build.ps1` passes it to PyInstaller as `--version-file` and `release.ps1` refuses an exe without it (`docs/SIGNPATH_PLAN.md` item 1) |
 | `.github/workflows/build.yml` | Release build on GitHub Actions (SignPath plan item 2): on a `v*` tag or a manual run it installs the pinned requirements (`requirements-lock.txt`) and `vpk` 1.2.161, runs `tools/release.ps1` on `windows-latest`, uploads the files as an artifact, uploads `Setup.exe` and the zip to VirusTotal (secret `VT_API_KEY`) and waits for the verdict (`tools/vt_report.py`), and on a tag only publishes the release itself once build and scan succeed (owner's request, 2026-12-06; was a draft). Pushing the tag is still only on the owner's word (rule 8), so the tag is the publish decision. Actions are pinned by commit SHA. Manual run verified on GitHub (build, pack, VirusTotal: 0 malicious); the tag path (draft release) is untested |
+| `tools/release_check.py` | Rule 16 / H4: reads `[Unreleased]` in `CHANGELOG.md`, the newest tag and its age, and prints whether a release is DUE (exit 10) with the next version number; the three triggers are a fix, two entries, or a 7 day old tag. Stdlib only, writes nothing; run at the end of every task |
 | `tools/vt_report.py` | Polls VirusTotal for the verdict on the uploaded files (by SHA-256), prints engine counts, writes a Markdown table to the release notes and the job summary, warns on a detection, never fails the build (stdlib only; tested in `tests/test_updater.py`) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
 | `tools/watch.py` | Debug helper (change recorder). An untracked reflection probe may sit in the git-ignored `local/` folder; the game does not support reflection |
@@ -295,6 +312,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_joy.py` | Normalising, reverse and deadzone, detent crossing, throttle auto-detect (a sprung stick axis loses), axis statistics, device identity across plug orders, a fake device layer with unplug, settings clamping, the engine (off reads nothing, unplug and rescan, a missing device is not swapped, detents, detect), the poll service (rate limit, last change kept, clean stop) and a read-only smoke test of the real winmm layer |
 | `tests/test_starstrings.py` | Path safety (traversal, absolute, non-ini), zip planning, install with backup, hash and size checks, redirects off GitHub refused, the `user.cfg` line, channel update, the background updater (refuses while the game runs, stops when it starts), the endpoint. No network, temp folders only. |
 | `tests/test_keybinds.py` | CryXmlB decoding (a small encoder is in the test), the `Data.p4k` reader on a synthetic archive (never written, encrypted and oversized entries refused), action-map parsing, readable names, merging defaults with the player's changes (replace per kind, cleared, unknown actions), the defaults cache per build, found / missing / cached / damaged / oversized file, the GET-only endpoint. Temp folders only, ports 8784 and 8785 |
+| `tests/test_release_check.py` | The release-due check: only `[Unreleased]` is read, each trigger, the minor and patch version numbers. No git |
 | `tests/test_launcher.py` | Finding the launcher, one start per click window, refusal while the game runs or the launcher is missing, a failed start reported, the cached process check, the loopback-only strict endpoint (exactly `{"action": "launch"}`, cross-origin refused, 404 without the hook) |
 | `tests/test_updater.py` | Version compare, saved options, every stage and error code with a fake manager (check, not installed, refused install, install order and quit, bad checksum cleaned up and never applied, failing apply keeps the app, one check at a time), log cap, source run cannot self-update, the endpoint (this PC only, cross-origin refused, strict input). No network, no Velopack install |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
@@ -321,7 +339,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all thirteen
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all fourteen
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
@@ -333,6 +351,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_updater.py
 .venv\Scripts\python tests\test_launcher.py
 .venv\Scripts\python tests\test_keybinds.py
+.venv\Scripts\python tests\test_release_check.py
 .venv\Scripts\python tests\test_docs.py
 ```
 
