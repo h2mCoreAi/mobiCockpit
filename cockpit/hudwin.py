@@ -377,7 +377,7 @@ class Hud:
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = self.thr = self.loc = self.clk = None
+        self.main = self.drawer = self.thr = self.clk = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
         self.hotkey_paused = False                      # True while the page records a new combination
@@ -415,7 +415,6 @@ class Hud:
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
-            self.loc = Overlay().create()                   # the location window, kept against the strip's right edge
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -446,7 +445,7 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in (self.main, self.drawer, self.thr, self.loc, self.clk):
+            for o in (self.main, self.drawer, self.thr, self.clk):
                 try:
                     o and o.destroy()
                 except Exception:
@@ -667,7 +666,6 @@ class Hud:
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:
             self.main.hide()
-            self.loc.hide()
             self.clk.hide()
             self.drawer.hide()
             self.info["visible"] = False
@@ -694,21 +692,12 @@ class Hud:
             x, y = placement(pos, mon, img.size, k)
             self.main.present(img, x, y)
 
-        # location window: directly to the right of the strip, same height, never taking the strip off-centre
-        if cfg["location"] and self.main.shown:
-            limg = hud.render_location(snap, cfg, k, self.fade, ctx)
-            ml, mt, mr, mb = self.main.rect()
-            self.loc.click_through(True)
-            self.loc.present(limg, mr + int(hud.LOC_GAP * k), mb - limg.size[1])
-        else:
-            self.loc.hide()
-
         # clock window: directly to the left of the strip
         if cfg["clock"] and self.main.shown:
             cimg = hud.render_clock(datetime.datetime.now(), cfg, k, self.fade, ctx, hud.accent_for(snap))
             ml, mt, mr, mb = self.main.rect()
             self.clk.click_through(True)
-            self.clk.present(cimg, ml - int(hud.LOC_GAP * k) - cimg.size[0], mb - cimg.size[1])
+            self.clk.present(cimg, ml - int(hud.CLK_GAP * k) - cimg.size[0], mb - cimg.size[1])
         else:
             self.clk.hide()
 
