@@ -5,7 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Keybinds tab:** a searchable, read-only list of your own bindings (keyboard, joystick, gamepad, mouse) read from the game's action map, with your device names. It shows only what you changed in the game; the game's built-in defaults are not stored in that file.
+- **Keybinds tab:** every action in the game with its default keys, plus your own changes on top (keyboard, joystick, gamepad, mouse), searchable and filterable (Unbound, Changed by you). Read-only: the defaults are read once per game update from `Data.p4k` on disk (a few seconds, then cached) and your keybind file; nothing is ever written to the game.
+- **Contributing:** `CONTRIBUTING.md` and a README section say plainly that forks, changes, suggestions, corrections and bug reports are welcome (the license stays MIT).
 
 ## [0.3.7] - 2026-12-07
 ### Changed

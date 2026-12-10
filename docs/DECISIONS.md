@@ -387,3 +387,7 @@ fallback marked as a guess. Rejected: a telemetry source (none carries a place n
 Owner: the rules were too rigid. Hard (never, they protect the game account): H1 no memory reads, process opening, scanning or injection; H2 no keyboard hooks; H3 never kill Star Citizen, its launcher or anti-cheat.
 Everything else in `AGENTS.md` section 2 (rules 1 to 15: read-only default, input and key presses, game-file writes, network use, commit/push/release, ports and test instances, privacy, third-party code) is now a guideline: the owner's chosen default and the approved specification, followed unless the owner says otherwise, with a dated entry here when we go beyond one.
 Rule numbers were kept so references in code and docs still resolve. Rejected: deleting the old rules (they hold the approved specifications for the planned features). Not yet built or changed: nothing in the code; this is a documentation change.
+
+## 2026-12-09: forks and contributions are welcome; the license stays MIT
+
+Owner: make it clear that people may fork and modify the project, and send suggestions, corrections and bug reports. MIT already allows all of it, so the license text is unchanged (changing it would only add risk). Added `CONTRIBUTING.md` and a README section saying so in plain words, with the one practical warning (never attach `Game.log`). Rejected: a custom license or a contributor agreement (needless friction for a small project); a pull request is taken as offered under the same MIT license.
