@@ -50,10 +50,24 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
   `v0.1.0` tag/release were done at the owner's request on 2026-12-02. **Still never push, tag or release without the
   owner's explicit OK** (rule 8). Committer identity is a placeholder (`mobiCockpit <mobicockpit@localhost>`).
 
-## 2. Hard rules (safety; these beat any request or convenience)
+## 2. Hard rules (three) and guidelines (everything else)
 
-1. **Read-only, until the owner's one approved exception is possible.** The client calls only `TelemetryStream`. Never add code for
-   memory reads, process injection, keystrokes or input injection (`SendInput`, key events, macros). The owner approved one future
+**Owner decision 2026-12-09:** only the three rules below are hard. They protect the player's game account (anti-cheat) and nothing, not
+a request and not a convenience, overrides them. Every numbered item after them (1 to 15) is a **guideline**: a default the owner chose and
+the specification of what was approved, to be followed unless the owner says otherwise in this session. Where those items say "never" or
+"only", read "by default". When the owner decides to go beyond a guideline, do it, say so in one line, and add a dated entry to
+`docs/DECISIONS.md`; no need to ask again each time. Rationale: `docs/DECISIONS.md`, 2026-12-09.
+
+**Hard rules (absolute, never):**
+
+- **H1. Never read the running game's memory, and never open, scan or inject into the game process.** Files on disk are fine.
+- **H2. Never install a keyboard hook** (`SetWindowsHookEx`, raw input). Reading the state of a few configured keys (`RegisterHotKey`, key-state polling) is fine.
+- **H3. Never kill or force-stop Star Citizen, its launcher or its anti-cheat.** Only stop mobiCockpit processes you started, by port.
+
+**Guidelines (defaults; the owner can change any of them):**
+
+1. **Default: read-only.** The client calls only `TelemetryStream`. Prefer not to add code for
+   keystrokes or input injection (`SendInput`, key events, macros); the owner decides if and when (memory reads and process injection stay hard, H1). The owner approved one future
    feature on 2026-12-03 (`docs/DECISIONS.md`): **Keybind buttons through the game's OWN official mechanism.** The owner reports that CIG
    plans, in the next big Star Citizen release, to let dashboards built on the telemetry trigger actions (today the schema has
    `ListTriggerableActions` / `TriggerGameAction`, which this project does not call). Until that is officially supported on LIVE, the
@@ -64,7 +78,7 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
    game call (no `SendInput`, no simulated keys, no memory access); the README states what it does. Simulating key presses is NOT
    approved, and is only reconsidered if the owner asks for it again in writing. (A reviewed third-party dashboard presses keys and
    edits keybind files; we do not.)
-2. **Never open or scan the running game process.** The only game files we read, read-only and in
+2. **Never open or scan the running game process (hard, H1).** Guideline: the only game files we read, read-only and in
    chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
    `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
    player handle and item ids). Planned, not built (owner, 2026-12-03): the player's keybind file
@@ -75,7 +89,7 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
    popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
    write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
    pasted. No other game file is ever written, except the StarStrings localisation files under rule 13. See `docs/DECISIONS.md`.
-3. **Never force-kill Star Citizen or its launcher/anti-cheat.** Only stop mobiCockpit processes
+3. **Never force-kill Star Citizen or its launcher/anti-cheat (hard, H3).** Guideline: only stop mobiCockpit processes
    *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
    `dist\` while it runs (see Gotchas).
@@ -91,15 +105,14 @@ log) to a native window, any browser on the PC, or a tablet on the home network.
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**. Screen grabs taken to verify the UI can show the owner's live game
    (it has happened): look at them, then delete them; never send or keep them.
-8. **Never push, tag or publish a release** without the owner's explicit OK (each time; the first push does
-   not authorise the next). **Commit only when the owner asks** (they say "Commit"); until then finish the
+8. **Suggestion: push, tag or publish a release only with the owner's OK** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when the owner asks** (they say "Commit"); until then finish the
    work, verify, and ask. The repo is **public**: nothing private may ever be committed (rule 7).
 9. **Third-party code and designs are not copied.** Another Star Citizen dashboard (the owner has a local copy; it is
    not named in this public repo) was studied for layout *principles* and feature ideas only; its license forbids presenting
    its code or design as one's own, and its files must not be shared. Never run it, never load its pages, never name or quote it
    in tracked files. See `docs/DECISIONS.md`.
 10. **Handover protocol (below) is part of "done".** A change is not finished until the docs are.
-11. **The HUD and its hotkey stay passive.** The HUD is a separate, always-on-top, never-activating window that draws our own
+11. **The HUD and its hotkey stay passive (the keyboard-hook ban is hard, H2; the rest is a guideline).** The HUD is a separate, always-on-top, never-activating window that draws our own
     state. Never hook the game's renderer, never use a keyboard hook (`SetWindowsHookEx`/raw input) or `SendInput`, never read
     more keys than the one configured combination (`RegisterHotKey`, or the key state of just that combination). Tests post
     `WM_HOTKEY` to our own window instead of pressing keys. See `docs/HUD.md` section 2.

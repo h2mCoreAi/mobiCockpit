@@ -6,24 +6,19 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**`v0.2.2` (HUD snaps to the bottom middle) was released on 2026-12-03 after `v0.2.1` (StarStrings updater, rule 13) and `v0.2.0` (throttle bar, accepted by the owner on the live game). Open: the owner's check of the real StarStrings update into the game folders (the first automatic update runs 20 s after the app starts with the game closed; look for `global.ini` and its `.mobicockpit-backup`, then the in-game text), a second controller, a clean-PC smoke test of the zip, the in-app updater (`docs/UPDATER_PLAN.md`, a plan only: phase 0 is a Velopack feasibility spike, waiting for the owner's go-ahead and rule 14). Code signing is decided: unsigned for now (see DECISIONS). Otherwise none queued; the owner picks the next feature (candidates in AGENTS.md section 4).**
-port 50051, the F10 drawer hotkey, the tray menu accepted as is, the empty-drawer overlap fixed). If the owner's message names a task,
-do that. If it is only "start" or "continue", propose one of the candidates below in one line and begin; the owner decides scope.
+**State (2026-12-09): `v0.3.7` is released (resizable cards and pilot card). Tree clean at `d3077a2` plus uncommitted doc edits (the rules change). Owner's direction: the HUD is the top priority. Only rules H1 to H3 are hard now; the rest are guidelines (`AGENTS.md` section 2, `docs/DECISIONS.md` 2026-12-09). If the owner's message names a task, do that. If it is only "start" or "continue", begin step 1 below.**
 
-**First (2026-12-06, uncommitted work): the owner tries the new Launch game button with the real RSI Launcher (not yet tried; unit tests and the browser only used fakes), checks the folded contracts rail, and says "Commit".**
+Steps (owner agreed the order on 2026-12-09):
+1. **HUD depth.** First confirm on the live game what is still unconfirmed (location window updating in flight, the drawer's server lines, real missile/critical-vital alerts on the HUD). Then build: a stick-input overlay on top of the throttle bar (needs the keybind list, step 2, to know which axis does what), widgets for power, weapons and loadout with per-widget toggles, and alert banners over the game.
+2. **Read-only keybind list** (approved 2026-12-03; reads `actionmaps.xml`, shows the player's binds with real device names). Unlocks the stick-input overlay and later conflict display.
+3. **MFD tab and single-panel pop-outs** (approved; the strongest community signal found on 2026-12-09, from forum posts only).
+4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry. Not before the HUD work is solid.
+5. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1).
 
-Steps (candidates, in no order; the owner approved a feature list on 2026-12-03, see Open work 3b, none of it built):
-1. Smoke-test `mobiCockpit-0.1.1-win64.zip` on a clean PC (no Python, no schema): first-run schema extraction, game-folder banner, window.
-2. Add a test for the telemetry port fallback (the mock on two ports; `client.run` takes a comma list).
-3. Confirm the HUD drawer's server lines over the real game (the owner looks; unconfirmed so far).
-4. Code signing: decided to stay unsigned (2026-12-06); optionally look into SignPath Foundation's free open-source signing later.
-5. HUD follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes; or a per-session shard history
-   from `logbackups`.
-The tray menu is accepted: it can land oddly on the first right-click from the hidden-icons flyout, and `tray.log` records the DPI state
-(both system-aware at 120 DPI; the logged menu rectangle reads 0.8x the cursor, probably a scaled read) if it is ever worth chasing.
+Verification debt (do alongside): Launch game with the real RSI Launcher (only fakes tried); the real StarStrings update into the game folders; a clean-PC smoke test of the zip; touch on a real tablet; the empty cells a resized card can leave. Optional: a test for the telemetry port fallback. Code signing is decided: unsigned for now.
 
 Acceptance: every test passes (twelve files); docs current per the Handover protocol; verified live where the change is visible.
-Never rebuild `dist\` while the owner's exe runs, never leave a test instance running, and push, tag or release only on the owner's word.
+Guidelines (not rules, except H1 to H3): leave the owner's instance on 8750 and the Desktop copy alone, use port 8751 for tests and stop them, push, tag and release on the owner's word.
 
 ## v0.3.3: Launch game, Classic removed, Debug split, fold arrows (2026-12-06; tagged and pushed on the owner's word, CI builds the draft release)
 
@@ -80,8 +75,8 @@ A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.ren
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-03, `main` at the `v0.2.2` release commit, pushed and tagged. `v0.2.0` was `c0036ae`, `v0.1.1` `3922ecf`.
-- **Working tree:** clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
+- **Date / HEAD:** 2026-12-09, `main` at `d3077a2` (the `v0.3.7` release). Older releases: `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. The test counts below are from 2026-12-03 and are out of date; all twelve files pass.
+- **Working tree:** 2026-12-09: uncommitted doc edits only (hard rules reduced to H1 to H3, this status block, the Next action). Earlier: clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** `tests/test_wire_and_stream.py` (11), `test_gamelog.py` (32), `test_settings.py` (22),
   `test_schema.py` (5), `test_splash.py` (3), `test_winfx.py` (5), `test_hud.py` (29), `test_joy.py` (20), `test_docs.py` (5): 132 in all.
