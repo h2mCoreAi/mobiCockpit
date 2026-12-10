@@ -381,3 +381,9 @@ Owner: keep only the collapsed HUD, centred, with a location window anchored to 
 click-through overlay positioned from the strip's rectangle, so it follows snap-to-bottom and the size slider. Location comes from `Game.log`
 (rule 2: a file on disk, nothing from the game's memory); body names for Stanton are taken from the log's own zone line, with a numbering
 fallback marked as a guess. Rejected: a telemetry source (none carries a place name), a lookup of the player's position against a map (guesswork).
+
+## 2026-12-09: only three hard rules, the rest are guidelines
+
+Owner: the rules were too rigid. Hard (never, they protect the game account): H1 no memory reads, process opening, scanning or injection; H2 no keyboard hooks; H3 never kill Star Citizen, its launcher or anti-cheat.
+Everything else in `AGENTS.md` section 2 (rules 1 to 15: read-only default, input and key presses, game-file writes, network use, commit/push/release, ports and test instances, privacy, third-party code) is now a guideline: the owner's chosen default and the approved specification, followed unless the owner says otherwise, with a dated entry here when we go beyond one.
+Rule numbers were kept so references in code and docs still resolve. Rejected: deleting the old rules (they hold the approved specifications for the planned features). Not yet built or changed: nothing in the code; this is a documentation change.
