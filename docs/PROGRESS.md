@@ -10,15 +10,19 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 Steps (owner agreed the order on 2026-12-09):
 1. **HUD depth.** First confirm on the live game what is still unconfirmed (location window updating in flight, the drawer's server lines, real missile/critical-vital alerts on the HUD). Then build: a stick-input overlay on top of the throttle bar (needs the keybind list, step 2, to know which axis does what), widgets for power, weapons and loadout with per-widget toggles, and alert banners over the game.
-2. **Read-only keybind list** (approved 2026-12-03; reads `actionmaps.xml`, shows the player's binds with real device names). Unlocks the stick-input overlay and later conflict display.
+2. **Read-only keybind list: BUILT 2026-12-09, uncommitted** (see its entry). Open: defaults for actions the player never changed, the owner's review of the tab, a rebuild of `dist/`.
 3. **MFD tab and single-panel pop-outs** (approved; the strongest community signal found on 2026-12-09, from forum posts only).
 4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry. Not before the HUD work is solid.
 5. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1).
 
 Verification debt (do alongside): Launch game with the real RSI Launcher (only fakes tried); the real StarStrings update into the game folders; a clean-PC smoke test of the zip; touch on a real tablet; the empty cells a resized card can leave. Optional: a test for the telemetry port fallback. Code signing is decided: unsigned for now.
 
-Acceptance: every test passes (twelve files); docs current per the Handover protocol; verified live where the change is visible.
+Acceptance: every test passes (thirteen files); docs current per the Handover protocol; verified live where the change is visible.
 Guidelines (not rules, except H1 to H3): leave the owner's instance on 8750 and the Desktop copy alone, use port 8751 for tests and stop them, push, tag and release on the owner's word.
+
+## Keybinds tab, read-only (2026-12-09, uncommitted)
+
+`cockpit/keybinds.py` + `GET /api/keybinds` + the Keybinds tab (search box, kind chips, grouped cards) + `tests/test_keybinds.py` (7 tests). It reads the player's `actionmaps.xml`, which holds only what the player changed (here 48 bound, 231 cleared): the game's defaults are inside Data.p4k, which we never open, so the tab says defaults are not listed. **Verified:** all 13 test files; in the built-in browser against `--mock` on port 8751 reading the owner's real file (read-only): the tab renders, search, every chip and a no-match search behave, no console errors; test instance stopped. **Not verified:** the packaged exe (needs a rebuild), tablet sizes, the PTU folder (only the folder in use is read), a very large or odd-named device list. **Next for this feature:** show the game's default binds (needs a source we may read), conflict warnings, then the write exception (rule 2) only if the owner asks.
 
 ## v0.3.3: Launch game, Classic removed, Debug split, fold arrows (2026-12-06; tagged and pushed on the owner's word, CI builds the draft release)
 

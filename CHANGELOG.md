@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Keybinds tab:** a searchable, read-only list of your own bindings (keyboard, joystick, gamepad, mouse) read from the game's action map, with your device names. It shows only what you changed in the game; the game's built-in defaults are not stored in that file.
+
 ## [0.3.7] - 2026-12-07
 ### Changed
 - Card resizing snaps to a finer grid (twice the columns, rows of 79 px, so half the step it was). New saved-size key; sizes set with the first version are dropped.

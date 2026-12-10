@@ -16,7 +16,7 @@ Last full review: 2026-12-05, at release `v0.2.2` (rule 15, the Classic removal 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twelve test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the thirteen test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -81,7 +81,7 @@ the specification of what was approved, to be followed unless the owner says oth
 2. **Never open or scan the running game process (hard, H1).** Guideline: the only game files we read, read-only and in
    chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
    `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
-   player handle and item ids). Planned, not built (owner, 2026-12-03): the player's keybind file
+   player handle and item ids). Read-only listing BUILT 2026-12-09 (`cockpit/keybinds.py`, Keybinds tab); the rest planned, not built (owner, 2026-12-03): the player's keybind file
    (`USER\Client\0\Profiles\default\actionmaps.xml`), to list keybinds, to warn when a key chosen in the dashboard is already used, and,
    as the ONE game file this project may ever write, to save a keybind the player sets in the dashboard. Writing it needs all of: opt-in
    and off by default; only the one binding the player just chose, never any other line; refused while Star Citizen is running (detected
@@ -179,7 +179,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twelve test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All thirteen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -193,7 +193,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 |---|---|
 | Telemetry decode, schema labels | Done. 176 fields on 4.10.201.48085. Labels are per-user, generated from the player's own exe |
 | Game.log: missions, loadout, zone, session | Done (M1-M5); formats in `docs/GAMELOG.md` |
-| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Activity / Debug (the Activity log has its own tab; the others no longer carry a log card), left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
+| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Activity / Keybinds / Debug (the Activity log has its own tab; the others no longer carry a log card), left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
 | Launch game | Done: header button, app window only, shown only while Star Citizen is not running; starts the RSI Launcher (rule 15, `cockpit/launcher.py`). Not yet tried against the real launcher on the owner's PC |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only. Hardened in the code review (Host check, setup endpoint loopback-only) |
@@ -254,6 +254,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `cockpit/gamelog.py` | `LogTail` (open-read-close polling, 4 MB per poll so a big log is replayed in pieces), `parse_line`, `GameTracker` (missions, `location` (system, body, place from two tags, see `docs/GAMELOG.md` "Location"), loadout, zone, session summary, per-connection records for the shard history (`conn`, `closed`, `drain_closed`, `finish`, `last_ship` from the `ClearDriver` line), and `server`: build, shard, region, address, connection time, disconnects with average client fps; see `docs/GAMELOG.md` "Server and connection"), `run()` thread (follows `Setup.game_dir`, survives any bad line: `PARSER ERROR` lines go to `unknown_events.log`); writes `logs/missions.log` and `logs/unknown_events.log`. Format notes: `docs/GAMELOG.md` |
 | `cockpit/shards.py` | Shard history: `ShardHistory` (finished server connections in `shards.json` next to `settings.json`: shard id, join/leave times, cause and reason, kind normal/dropped/lost, last ship piloted, last area; no server address; 300 kept; damaged file kept as `.bad`), `view()` (recent connections, the last drop, `match` same/different against the server you are on now, only for a drop in the last 24 h: `DROP_WINDOW`; a `menu` flag marks a connection that went back to the menu with no disconnect line) and `backfill()` (reads `logbackups` once, read-only, parsing only the lines it needs; each file remembered by name and size). Why: after a drop your ship is on the server you were on |
 | `cockpit/starstrings.py` | The StarStrings updater (rule 13): fetch the release metadata from GitHub, download and check the zip (size cap, SHA-256), validate every path, write only Data/Localization `.ini` files with a one-time backup, append the `g_language` line to `user.cfg`; `Updater` runs it on a background thread and keeps the status for `/api/starstrings`. Network, clock and process list are injectable. |
+| `cockpit/keybinds.py` | The Keybinds tab's data (rule 2, read-only): `actionmaps_path` (`<game folder>/user/client/0/Profiles/default/actionmaps.xml`), `parse` (ElementTree; each action's name made readable with `pretty`, each bind with `pretty_input`; a blank bind such as `js3_ ` is a cleared bind; devices and their product names from the `<options>` lines, without the GUID), `Keybinds` (`snapshot()`, cached by the file's size and time, 8 MB cap, a damaged file gives an `error` and never raises, the file is only ever opened for reading). The file lists only what the player changed: the game's defaults are in Data.p4k, which is never opened, so the tab says so. `web.make_server` offers it as `GET /api/keybinds` whenever there is a setup (window and browser mode; GET only, any allowed client may read, nothing can be written) |
 | `cockpit/launcher.py` | Launch Game (rule 15): `find_launcher` (RSI Launcher.exe next to the game folder, then Program Files), `Launcher` (`snapshot()` = running / available / launching, with the process-list answer cached for 5 s; `launch()` refuses while the game runs, when the launcher is missing or within 20 s of a click, otherwise `os.startfile` of the launcher). Process check, file test, opener and clock are injectable. `app.py` wires it as the `launch` hook (`/api/launch`, loopback only) |
 | `cockpit/updater.py` | The in-app updater (rule 14, `docs/UPDATER_PLAN.md` phase 3): `Updater` checks GitHub for a newer release through Velopack's `UpdateManager` (`real_manager`), `install()` downloads (checked against the feed's SHA-256) and hands over to `Update.exe`, then quits the app (`wait_exit_then_apply_updates`); status states idle/checking/available/current/notice/not_installed/downloading/applying/error with error codes `check_failed`, `download_failed`, `verify_failed`, `apply_failed`; one log line per stage in `updater.log` next to `window.json`; a plain-zip or source copy (no installer) only reports a newer version (`latest_release`, `notice` state). `clean_store` keeps the `auto` tick (default on) and a skipped version. Velopack, the lookup and the clock are injectable. The page banner is phase 4. Test hook: env var `MOBICOCKPIT_TEST_UPDATE_FEED` points the manager at a local (loopback) HTTP feed, any other value is ignored; the relaunch passes the app's own arguments |
 | `cockpit/chirp.py` | The throttle bar's sounds: sine chirps made in memory and played through winmm `PlaySoundW` (shared audio, works over a game), one short thread per play, `plan()` decides what an engine tick should sound like (home tick with cooldown and count, detent tick, low tone when the controller is lost; silent unless the feature is on). |
@@ -290,6 +291,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 | `tests/test_winfx.py` | Opacity, click-through and title-bar calls on a real hidden Win32 window, clamping, icon file |
 | `tests/test_joy.py` | Normalising, reverse and deadzone, detent crossing, throttle auto-detect (a sprung stick axis loses), axis statistics, device identity across plug orders, a fake device layer with unplug, settings clamping, the engine (off reads nothing, unplug and rescan, a missing device is not swapped, detents, detect), the poll service (rate limit, last change kept, clean stop) and a read-only smoke test of the real winmm layer |
 | `tests/test_starstrings.py` | Path safety (traversal, absolute, non-ini), zip planning, install with backup, hash and size checks, redirects off GitHub refused, the `user.cfg` line, channel update, the background updater (refuses while the game runs, stops when it starts), the endpoint. No network, temp folders only. |
+| `tests/test_keybinds.py` | Action-map parsing (names, inputs, devices, cleared binds, mouse and gamepad), the helpers, refusal of non-action-map text, found / missing / cached / damaged / oversized file, the file never written, the GET-only endpoint. Temp folders only, ports 8784 and 8785 |
 | `tests/test_launcher.py` | Finding the launcher, one start per click window, refusal while the game runs or the launcher is missing, a failed start reported, the cached process check, the loopback-only strict endpoint (exactly `{"action": "launch"}`, cross-origin refused, 404 without the hook) |
 | `tests/test_updater.py` | Version compare, saved options, every stage and error code with a fake manager (check, not installed, refused install, install order and quit, bad checksum cleaned up and never applied, failing apply keeps the app, one check at a time), log cap, source run cannot self-update, the endpoint (this PC only, cross-origin refused, strict input). No network, no Velopack install |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
@@ -316,7 +318,7 @@ StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shar
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twelve
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all thirteen
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
@@ -327,6 +329,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_starstrings.py
 .venv\Scripts\python tests\test_updater.py
 .venv\Scripts\python tests\test_launcher.py
+.venv\Scripts\python tests\test_keybinds.py
 .venv\Scripts\python tests\test_docs.py
 ```
 
@@ -357,6 +360,7 @@ functions. Two views share all data code:
   ~1 s to unlock). Deep links: `/?tab=flight`, `&bare=1` (no header/tab bar, for a tablet or pop-out).
 - **Classic view: removed (2026-12-06).** `body.tabbed` is always set (kept as a constant class); the free-form board, its layouts (`layout-*` settings keys are no longer accepted and old ones are dropped on load), Edit layout/Export/Import and the per-card opacity code are gone.
 - **Telemetry status** (`#tstat`, `paintTelemetry`): the connecting / streaming / no telemetry text and fps live at the top of the Debug tab, not in the header (the header keeps only the live/offline pill). `#hsp` is the header's flexible gap.
+- **Keybinds tab (`#kbv`, tab id `keys`):** like Debug it hides `#dash`; a sticky search box (every word must match the action, its group, the raw action name, the key or button, the device name or `cleared`), kind chips (All, Keyboard, Joystick, Gamepad, Mouse, Cleared) and one card per action group. `kbLoad` fetches `/api/keybinds` on opening and every 10 s while the tab shows; `kbRender` draws with `textContent` only. Cleared actions are hidden unless the Cleared chip or a search is used. Not offered as a pop-out (`NO_POPOUT`).
 - **Launch game (`#launchbtn`, rule 15):** header button, shown only when `/api/app` says `launch` (app window, this PC), the launcher was found, `/api/launch` says the game is not running and telemetry is not flowing. `launchPoll` asks every 5 s (the server caches the process-list answer for 5 s); a click POSTs `{action: "launch"}`.
 - **Vehicle rail** (`#rail`, left) folds to a strip on Missions and Activity (`RAIL_FOLDS`, `syncRail`, `#r-toggle`, class `r-closed`, `dash-ropen`); Flight and On foot always show it.
 - **Contracts rail** starts folded (`dash-cclosed` defaults to closed); one click opens it and the choice is remembered per device.
