@@ -67,7 +67,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
     local_only = host in ("127.0.0.1", "localhost", "::1")
     hooks = hooks or {}
     if setup is not None:                              # the player's own keybinds, read-only (rule 2); same in window and browser mode
-        hooks.setdefault("keybinds", keybinds.Keybinds(lambda: setup.game_dir).snapshot)
+        hooks.setdefault("keybinds", keybinds.Keybinds(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).snapshot)
     cache = [(None, b"")]                             # one JSON encoding per state change, shared by every client
 
     def blob(snap):

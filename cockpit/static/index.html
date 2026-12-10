@@ -118,7 +118,8 @@
   .kbrow .kk { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
   .kbk { font-family:ui-monospace,Consolas,monospace; font-size:12px; border:1px solid var(--edge); border-radius:6px; padding:1px 7px; white-space:nowrap; }
   .kbk.keyboard { color:var(--cyan); } .kbk.joystick { color:var(--green); } .kbk.gamepad { color:var(--amber); } .kbk.mouse { color:#c9a3ff; } .kbk.none { color:var(--dim); font-style:italic; }
-  .kbk small { color:var(--dim); margin-left:6px; }  body.tabbed #bottom { display:flex; order:10; flex:none; }
+  .kbk small { color:var(--dim); margin-left:6px; }
+  .kbk.default { border-style:dashed; opacity:.8; } .kbk.yours { font-weight:700; } .kbrow .kn small { color:var(--dim); font-size:11px; }  body.tabbed #bottom { display:flex; order:10; flex:none; }
   body.bare header, body.bare #banner, body.bare #upd { display:none !important; }
   /* update banner (rule 14): only in the tabbed view, only on the PC itself, and only when the player has something to decide */
   #upd { display:none; }
@@ -1730,28 +1731,28 @@ $("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail()
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
-// ---- Keybinds tab (read-only; the data is /api/keybinds, the player's own actionmaps.xml, see cockpit/keybinds.py)
+// ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)
 let kbData = null, kbKind = "all", kbTimer = null;
-const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["cleared", "Cleared"]];
+const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["unbound", "Unbound"], ["changed", "Changed by you"]];
 for (const [id, label] of KB_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) c.classList.toggle("on", c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
 $("kbq").oninput = () => kbRender();
 async function kbLoad() {
   if (curTab !== "keys") { clearTimeout(kbTimer); kbTimer = null; return; }
   try { const r = await fetch("/api/keybinds"); if (r.ok) { kbData = await r.json(); kbRender(); } } catch (e) {}
-  clearTimeout(kbTimer); kbTimer = setTimeout(kbLoad, 10000);          // cheap: the server rereads the file only when it changed
+  clearTimeout(kbTimer); kbTimer = setTimeout(kbLoad, kbData && kbData.defaults && kbData.defaults.state === "building" ? 2000 : 10000);     // the server rereads the file only when it changed
 }
 function kbRender() {
   const note = $("kb-note"), list = $("kb-list"), d = kbData;
   if (!d) return;
   list.textContent = ""; note.className = "";
-  if (!d.found) { note.classList.add("bad"); note.textContent = "No keybind file found. Set the game folder in Settings, and start the game once so it writes your action map."; $("kb-count").textContent = ""; return; }
-  if (d.error) { note.classList.add("bad"); note.textContent = "Could not read the keybind file: " + d.error; $("kb-count").textContent = ""; return; }
+  const df = d.defaults || {}, haveDef = df.state === "ready";
+  if (!d.found && !haveDef) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No keybind file found either. Set the game folder in Settings, and start the game once so it writes your action map."; $("kb-count").textContent = ""; return; }
+  if (d.error) { note.classList.add("bad"); note.textContent = "Could not read your keybind file: " + d.error; if (!haveDef) { $("kb-count").textContent = ""; return; } }
   const words = $("kbq").value.toLowerCase().split(/\s+/).filter(Boolean);
-  let shown = 0, groups = new Map();
+  let shown = 0; const groups = new Map();
   for (const a of d.actions) {
-    if (kbKind === "cleared" ? !a.cleared : (kbKind !== "all" && !a.binds.some(b => b.kind === kbKind))) continue;
-    if (a.cleared && kbKind !== "cleared" && !words.length) continue;          // cleared actions are noise until you look for them (Cleared chip or a search)
-    const hay = (a.label + " " + a.map_label + " " + a.action + " " + a.binds.map(b => b.input + " " + b.kind + " " + b.device).join(" ") + (a.cleared ? " cleared unbound" : "")).toLowerCase();
+    if (kbKind === "unbound" ? !a.unbound : kbKind === "changed" ? !a.changed : (kbKind !== "all" && !a.binds.some(b => b.kind === kbKind))) continue;
+    const hay = (a.label + " " + a.map_label + " " + a.action + " " + a.activation + " " + a.binds.map(b => b.input + " " + b.kind + " " + b.device + " " + b.source).join(" ") + (a.unbound ? " unbound" : "") + (a.changed ? " changed yours" : "")).toLowerCase();
     if (!words.every(w => hay.includes(w))) continue;
     if (!groups.has(a.map_label)) groups.set(a.map_label, []);
     groups.get(a.map_label).push(a); shown++;
@@ -1759,17 +1760,23 @@ function kbRender() {
   for (const [name, acts] of groups) {
     const box = el("div", "kbmap"); box.append(el("h4", "", name));
     for (const a of acts) {
-      const row = el("div", "kbrow" + (a.cleared ? " cl" : "")), keys = el("div", "kk");
-      row.append(el("div", "kn", a.label));
-      if (a.cleared) keys.append(el("span", "kbk none", "cleared"));
-      for (const b of a.binds) { const k = el("span", "kbk " + b.kind, b.input); if (b.device) k.title = b.device; keys.append(k); }
+      const row = el("div", "kbrow" + (a.unbound ? " cl" : "")), keys = el("div", "kk"), nm = el("div", "kn", a.label);
+      if (a.activation) nm.append(el("small", "", " " + a.activation));
+      if (a.changed) nm.title = "You changed this in the game";
+      row.append(nm);
+      if (a.unbound) keys.append(el("span", "kbk none", "unbound"));
+      for (const b of a.binds) { const k = el("span", "kbk " + b.kind + " " + b.source, b.input); k.title = (b.source === "yours" ? "Your binding" : "Game default") + (b.device ? ": " + b.device : ""); keys.append(k); }
       row.append(keys); box.append(row);
     }
     list.append(box);
   }
-  const bound = d.count, devs = d.devices.map(x => x.name).join(", ");
   $("kb-count").textContent = shown + (shown === 1 ? " action" : " actions");
-  note.textContent = "Your own bindings, read from the game's action map (" + bound + " bound, " + (d.actions.length - bound) + " cleared). The game's built-in defaults are not stored in that file, so they are not listed. " + (devs ? "Devices: " + devs + "." : "");
+  const devs = d.devices.map(x => x.name).join(", ");
+  if (!d.error) {
+    if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only the bindings you changed for now."; }
+    else if (df.state === "ready") note.textContent = "Every action with the game's default keys. Solid keys are your own changes (" + d.changed + " actions), dashed ones are the game's defaults. " + d.count + " of " + d.total + " actions have a binding. " + (devs ? "Your devices: " + devs + "." : "") + (d.found ? "" : " No personal keybind file yet, so this is the defaults only.");
+    else { note.classList.add("bad"); note.textContent = (df.message || "The game's defaults could not be read.") + " Showing only the bindings you changed."; }
+  }
   if (!shown) list.append(el("div", "", "Nothing matches."));
 }
 function autoTab() {                      // boarding or leaving a ship moves Flight <-> On foot, but never pulls you off other tabs

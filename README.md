@@ -223,3 +223,10 @@ lines the parser did not recognise (the early warning after a patch).
 
 [MIT](LICENSE), copyright TheRealKestryl. Third-party parts (the Orbitron font, SIL OFL 1.1) are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Forks, suggestions, corrections and bugs
+
+The MIT license already lets you copy, modify, fork, share and even sell this project; the only condition is that you keep the
+copyright notice and license text. No permission needed, no license change needed. Suggestions, corrections and bug reports are very
+welcome: open an issue at https://github.com/h2mCoreAi/mobiCockpit/issues, or send a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how (and please never attach `Game.log`, it holds your player handle).
