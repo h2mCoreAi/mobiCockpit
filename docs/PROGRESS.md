@@ -19,6 +19,10 @@ Verification debt (do alongside): the HUD "keep showing" option was tested by th
 
 Acceptance: every test passes (fifteen files); docs current per the Handover protocol; verified live where the change is visible. Releases follow rule 16 (AGENTS.md section 3b): run `tools/release_check.py` after every task and commit.
 
+## Docs review (2026-12-13, uncommitted)
+
+Fixed stale text found in a review of `AGENTS.md`: the section 13 updater row (said "not built"), roadmap item 1 (release list stopped at v0.2.2), and a note in section 2 plus `CLAUDE.md` saying rule 16 lives in section 3b. Also (owner's yes): the source file table moved from `AGENTS.md` (was about 30k tokens, over one Read) to `docs/ARCHITECTURE.md`; `tests/test_docs.py` and `.githooks/pre-commit` now look there, so a new source, test or tool file is listed in `docs/ARCHITECTURE.md`. Some facts still repeat across sections of `AGENTS.md` and may drift. Verified: `tests/test_docs.py` run; the other test files do not read these docs.
+
 ## Release rule H4 / rule 16 (2026-12-09, in v0.5.0's history)
 
 `tools/release_check.py` + `tests/test_release_check.py` (3 tests) + AGENTS.md rule 16 (section 3b) + H4 in the hard rules + CLAUDE.md. Due = a fix, or two `[Unreleased]` entries, or a 7 day old tag; the owner's test of the rebuilt exe is the gate, then the agent releases without asking. **Verified:** the new tests and the tool on the current tree (no release due); all 14 test files. `tools/verify_release.py` + `tests/test_verify_release.py` (3 tests) prove delivery after the tag: run live against the real `v0.4.0` release it printed DELIVERED (5 files, feed lists 0.4.0). **Not verified:** the first real release under the rule, and a failing CI run (only the checker's judgement is unit-tested). Keep `[Unreleased]` in `CHANGELOG.md` current as each user-visible change is made.

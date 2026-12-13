@@ -1,8 +1,8 @@
 r"""Docs stay in step with the code (plain asserts). Run: .venv\Scripts\python tests\test_docs.py
 
 Two checks that make the handover protocol in AGENTS.md hard to forget:
-1. every source, test and tool file is named in AGENTS.md;
-2. every file path AGENTS.md puts in backticks exists on disk (generated or optional paths excepted).
+1. every source, test and tool file is named in docs/ARCHITECTURE.md (the table moved out of AGENTS.md);
+2. every file path AGENTS.md and docs/ARCHITECTURE.md put in backticks exists on disk (generated or optional paths excepted).
 """
 import pathlib
 import re
@@ -10,6 +10,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+ARCH = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")   # the source file table lives here
+BOTH = AGENTS + "\n" + ARCH
 
 # paths that legitimately do not exist in a clean checkout (generated, per-user, or examples)
 OPTIONAL = {
@@ -28,16 +30,16 @@ def test_every_source_file_is_listed_in_agents_md():
         rel = p.relative_to(ROOT).as_posix()
         if p.parent.name == "fixtures":            # fixtures are described as a folder, not one by one
             continue
-        if p.name == "__init__.py" and "__init__.py" in AGENTS:
+        if p.name == "__init__.py" and "__init__.py" in ARCH:
             continue
-        if rel not in AGENTS and p.name not in AGENTS:
+        if rel not in ARCH and p.name not in ARCH:
             missing.append(rel)
-    assert not missing, "add these to the architecture table in AGENTS.md: %s" % missing
+    assert not missing, "add these to the source file table in docs/ARCHITECTURE.md: %s" % missing
 
 
 def test_paths_named_in_agents_md_exist():
     bad = []
-    for m in re.finditer(r"`([A-Za-z0-9_./\\-]+\.(?:py|md|ps1|html|json|txt|log|cmd)|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)`", AGENTS):
+    for m in re.finditer(r"`([A-Za-z0-9_./\\-]+\.(?:py|md|ps1|html|json|txt|log|cmd)|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)`", BOTH):
         s = m.group(1).replace("\\", "/")
         if s in OPTIONAL or s.startswith(("http", "%APPDATA%", "..", "/")) or "*" in s or "<" in s or " " in s:   # "/..." = URL routes
             continue
@@ -47,7 +49,7 @@ def test_paths_named_in_agents_md_exist():
             bad.append(s)
         elif "/" in s and not (ROOT / s).exists() and not (ROOT / s.rstrip("/")).exists():
             bad.append(s)
-    assert not bad, "AGENTS.md names paths that do not exist: %s" % sorted(set(bad))
+    assert not bad, "AGENTS.md or docs/ARCHITECTURE.md names paths that do not exist: %s" % sorted(set(bad))
 
 
 def test_no_control_characters_in_text_files():
