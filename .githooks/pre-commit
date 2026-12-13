@@ -17,10 +17,10 @@ if ! printf '%s\n' "$staged" | grep -qx 'docs/PROGRESS.md'; then
   fail=1
 fi
 newfiles=$(printf '%s\n' "$added" | grep -E '^(cockpit/[^/]+\.py|tools/[^/]+|tests/test_[^/]+\.py|mobicockpit_window\.py)$')
-if [ -n "$newfiles" ] && ! printf '%s\n' "$staged" | grep -qx 'AGENTS.md'; then
-  echo "BLOCKED: new source/test/tool file(s) added but AGENTS.md is not part of this commit:"
+if [ -n "$newfiles" ] && ! printf '%s\n' "$staged" | grep -qx 'docs/ARCHITECTURE.md'; then
+  echo "BLOCKED: new source/test/tool file(s) added but docs/ARCHITECTURE.md is not part of this commit:"
   printf '  %s\n' $newfiles
-  echo "  List them in the architecture table of AGENTS.md."
+  echo "  List them in the source file table of docs/ARCHITECTURE.md."
   fail=1
 fi
 if [ "$fail" = 1 ]; then
