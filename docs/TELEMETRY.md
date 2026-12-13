@@ -98,3 +98,15 @@ No server name, shard, region, server or client fps, ping, packet loss or popula
 `sc.game.telemetry.v1`) has only `vehicle`, `weapons`, `events`, `actor`, `force_feedback` and `turret`, and one RPC
 (`TelemetryStream`). The ~17 frames per second are the stream rate, not the game's frame rate. Server and connection facts come from
 `Game.log`, see `docs/GAMELOG.md` "Server and connection".
+
+## Audit for the MFD panels (2026-12-13, one ship, about 6 minutes, LIVE 4.10.201.48085)
+
+A recorder polled the running app twice a second while the owner flew an Aegis Vanguard Sentinel (723 samples; the owner also spent 440 samples on foot). It counted, per field, how many frames carried it and the distinct values. **Only one ship was flown, so a field missing here is not proven missing everywhere.** Raw numbers stayed out of the repo (they hold item ids).
+
+**Moves (live data):** speed, vertical speed, altitude, radar altitude, atmospheric density, heading, G current and max, hydrogen, boost reserves and **boost output** (`3.2.8.3.5.2`, 0.23 to 1.0 while boosting; the MFD did not show it before), all annunciators except PWR/COOL/HIT/MISL (those stayed constant on this ship: PWR, HIT and MISL nominal, COOL off), gear (all four states seen), `vtol` (stayed deployed), `is_landed` (a few frames), **weapons `preset_index` (`4.2`, values 1, 2 and 4; zero is omitted)**, the weapon list (the order and the item names change when the preset changes).
+
+**Constant on this ship (true or nominal all along, so unproven as live signals):** all IFCS enabled/active pairs (coupled, ESP, gravity comp, G-safe is absent, speed limiter, prox assist, stability, core, wind comp, command behaviour), the advanced-HUD settings (`3.2.8.2.12` to `.15`), power (every group on; gravity generators never on), `precision_lines`, every weapon powered, ready and in the preset, countermeasures (decoy 48, noise 5, unchanged: no launch was tried).
+
+**Never seen at all:** doors (`3.2.6.*`), transformation (`3.2.8.1.4`), the preset name (`4.3`), force feedback (`7.*`, including gunfire and stick shaker) and turret (`8.*`). A Vanguard has no doors or transformation in the data; the owner did not sit in a turret, and force feedback may need a force-feedback device. **Seen only a moment:** lights enabled (2 frames), light amplification (2 frames), gimbals locked (on foot, 1 frame). On foot the weapons list (`4.4`) and countermeasure type still arrive from the last ship; the page already ignores vehicle data when not in a ship.
+
+**Consequences for the MFD:** the Doors, Door lock and Transform cells stay conditional (they appear only when the game sends them). Added to the MFD (and the Weapons header on the Flight tab): boost output on the Flight data panel, and "Preset N" in the Weapons header when there is no preset name. Nothing in the data says a weapon fired or is hot: ready-to-fire stayed true. Still to audit: a second ship with doors, a ship with a VTOL or transformation, a turret seat, a ground vehicle or boat, firing weapons, launching countermeasures, and a quantum spool.
