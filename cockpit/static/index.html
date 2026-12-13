@@ -95,12 +95,12 @@
   #tstat.bad #tstat-st { color:var(--amber); } #tstat.ok #tstat-st { color:var(--green); }
   #launchbtn { color:var(--green); border-color:#4be3a066; } #launchbtn:hover { color:#04080d; background:var(--green); border-color:var(--green); } #launchbtn[hidden] { display:none; }
   body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:var(--railw,300px) minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
-  body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
-  body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash { grid-template-columns:300px minmax(0,1fr); }
+  body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]):not([data-tab="mfd"]) #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
+  body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash { grid-template-columns:300px minmax(0,1fr); }
   /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
      so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
   body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
-  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash { display:none; }
+  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   /* Keybinds tab: read-only list of the player's own binds, searchable */
@@ -221,7 +221,7 @@
   #center { min-height:0; overflow:auto; container-type:inline-size; }
   .view { display:none; }
   body.tabbed[data-tab="foot"] .view[data-view="foot"], body.tabbed[data-tab="flight"] .view[data-view="flight"],
-  body.tabbed[data-tab="missions"] .view[data-view="missions"], body.tabbed[data-tab="log"] .view[data-view="log"] { display:flex; flex-direction:column; min-height:100%; }
+  body.tabbed[data-tab="missions"] .view[data-view="missions"], body.tabbed[data-tab="log"] .view[data-view="log"], body.tabbed[data-tab="mfd"] .view[data-view="mfd"] { display:flex; flex-direction:column; min-height:100%; }
   .view > .grid { flex:1; }
   .grid { display:grid; gap:12px; grid-auto-rows:minmax(150px, auto); }
   .vnote { display:none; margin:0 0 12px; padding:10px 14px; border:1px dashed var(--edge); border-radius:10px; color:var(--dim); letter-spacing:.16em; text-transform:uppercase; font-size:12px; text-align:center; }
@@ -298,8 +298,8 @@
   #r-toggle { display:none; align-items:center; gap:10px; width:100%; flex:none; padding:0 0 12px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
   #r-toggle .sp { flex:1; }
-  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle { display:flex; }
-  body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash { grid-template-columns:46px minmax(0,1fr); }
+  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle, body.tabbed[data-tab="mfd"] #r-toggle { display:flex; }
+  body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="mfd"] #dash { grid-template-columns:46px minmax(0,1fr); }
   body.r-closed #rail { padding:0; gap:0; }
   body.r-closed #rail > :not(#r-toggle) { display:none; }
   body.r-closed #r-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; justify-content:flex-start; }
@@ -364,7 +364,7 @@
     body.tabbed h1 { font-size:17px; }
   }
   @media (max-width:899px) {
-    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]) #dash, body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
+    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]):not([data-tab="mfd"]) #dash, body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash, body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="mfd"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
     body.tabbed #dash > * { min-height:auto; overflow:visible; }
     body.tabbed .view { min-height:auto !important; }
     body.tabbed #center { order:1; } body.tabbed #contracts { order:2; } body.tabbed #rail { order:3; }
@@ -378,6 +378,32 @@
     #bottom .hide-s { display:none; }
     .g-log .c-log { min-height:70vh; }
   }
+
+  /* MFD tab: panels that reflow with the room they get (auto-fit columns), each card sizes its own contents by its width (container queries) */
+  .mfdbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:0 0 10px; }
+  .mfdbar .g { display:flex; align-items:center; gap:4px; } .mfdbar .l { font-size:11px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; margin-right:4px; }
+  .mfdbar .hbtn { padding:3px 10px; }
+  /* in a detached window the controls slide down over the panels from a small handle, so the panels get the whole window */
+  body.bare .mfdbar { position:fixed; z-index:30; top:0; left:0; right:0; margin:0; padding:8px 12px; background:#04070bf2; border-bottom:1px solid var(--edge); transform:translateY(-110%); transition:transform .18s; }
+  body.bare .mfdbar.open, body.bare .mfdbar:focus-within { transform:none; }
+  .mfdh { display:none; }
+  body.bare .mfdh { display:block; position:fixed; z-index:31; top:2px; right:2px; width:26px; height:20px; padding:0; border:1px solid var(--line); border-radius:6px; background:#04070bcc; color:var(--dim); font:700 14px/1 var(--ui); cursor:pointer; opacity:.35; }
+  body.bare .mfdh:hover, body.bare .mfdh.on { opacity:1; color:var(--cyan); border-color:var(--cyan); }
+  body.tabbed.bare[data-tab="mfd"] #rail, body.tabbed.bare[data-tab="mfd"] #contracts, body.tabbed.bare[data-tab="mfd"] #bottom { display:none; }       /* a detached MFD window is only its panels */
+  body.tabbed.bare[data-tab="mfd"] .view[data-view="mfd"] { height:100%; min-height:0; }
+  body.tabbed.bare[data-tab="mfd"] #dash { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding:8px; }
+  .g-mfd { grid-template-columns:repeat(auto-fit, minmax(min(280px,100%),1fr)); grid-auto-rows:minmax(140px,1fr); }
+  .g-mfd[data-cols="1"] { grid-template-columns:minmax(0,1fr); } .g-mfd[data-cols="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); } .g-mfd[data-cols="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .g-mfd .card { container-type:inline-size; }
+  .mcells { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; }
+  .mc { border:1px solid var(--edge); border-radius:10px; padding:8px 10px; background:#08111a; min-width:0; }
+  .mc span { display:block; font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mc b { display:block; margin-top:4px; font:600 17px var(--num); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+  .mcells.big .mc b { font-size:26px; }
+  .mc.on b { color:var(--cyan); } .mc.ok b { color:var(--green); } .mc.warn { border-color:#ffb54a88; } .mc.warn b { color:var(--amber); }
+  .mc.crit { border-color:#ff5c5caa; } .mc.crit b { color:var(--red); } .mc.off b { color:#2f4556; }
+  @container (max-width:240px) { .mcells { grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; } .mc { padding:6px 8px; } .mc b { font-size:14px; } .mcells.big .mc b { font-size:19px; } .mc span { font-size:10px; letter-spacing:.06em; } }
+  @container (min-width:440px) { .mcells { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } .mc b { font-size:21px; } .mcells.big .mc b { font-size:34px; } .mc span { font-size:12px; } }
 
 </style>
 </head>
@@ -458,6 +484,7 @@
   <main id="center">
     <section class="view" data-view="flight"><div class="vnote">Not in a vehicle</div><div class="grid g-flight" id="v-flight"></div></section>
     <section class="view" data-view="foot"><div class="grid g-foot" id="v-foot"></div></section>
+    <section class="view" data-view="mfd"><div class="vnote">Not in a vehicle</div><div class="mfdbar" id="mfdbar"></div><div class="grid g-mfd" id="v-mfd"></div></section>
     <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
     <section class="view" data-view="log"><div class="grid g-log" id="v-log"></div></section>
   </main>
@@ -1280,9 +1307,9 @@ function showTabMenu(e, id) {
   m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + "px";
 }
 for (const ev of ["pointerdown", "keydown", "resize", "blur"]) window.addEventListener(ev, e => { if (!$("ctxmenu").hidden && !e.target.closest?.("#ctxmenu")) $("ctxmenu").hidden = true; });
-function popout(tab) {
+function popout(tab, extra) {
   if (!appInfo.popout) return false;
-  fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab }) }).catch(() => {});
+  fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ tab }, extra || {})) }).catch(() => {});
   return true;
 }
 function note(id, text, cls) { const n = $(id); n.textContent = text; n.className = "note" + (cls ? " " + cls : ""); }
@@ -1373,7 +1400,7 @@ function connect() {
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
 // Per-device choices (tab, auto, lock, contracts) live in localStorage.
-const TABS = [["flight", "Flight"], ["foot", "On foot"], ["missions", "Missions"], ["log", "Activity"], ["keys", "Keybinds"], ["debug", "Debug"]];
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["keys", "Keybinds"], ["debug", "Debug"]];
 const NO_POPOUT = ["log", "debug", "keys"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
@@ -1556,18 +1583,119 @@ function updateFlightTab() {
   chipSet(powChips, POWER.map(([l, n]) => [l, fields["3.2.9." + n] ? "on" : "off"]));
   const coupled = !!fields["3.2.8.2.1.2"];
   chipSet(ifcsChips, [[coupled ? "Coupled" : "Decoupled", coupled ? "on" : "warn"]].concat(IFCS.slice(1).filter(([, b]) => fields[b + ".1"] || fields[b + ".2"]).map(([l, b]) => [l, fields[b + ".2"] ? "on" : "off"])));
+  renderCm(cmBox);
+  renderWeapons(lWpn);
+}
+// shared by the Flight tab and the MFD panels (one drawing, so they cannot drift apart)
+function renderCm(box) {
   const ck = JSON.stringify(listAt("4.5").map(k => [fields[k + ".1"], fields[k + ".2"]]));
-  if (cmBox.dataset.k !== ck) { cmBox.dataset.k = ck; cmBox.textContent = "";
-    for (const k of listAt("4.5")) { const d = el("div"); d.append(el("b", "", String(fields[k + ".2"] ?? 0)), el("span", "", title(enumName("4.5.1", fields[k + ".1"] ?? 0)))); cmBox.append(d); }
-    if (!cmBox.children.length) cmBox.append(el("div", "empty", "None reported"));
-  }
-  lWpn.r.textContent = [fields["4.3"] ? String(fields["4.3"]) : "", fields["4.1.8"] ? "Gimbals locked" : ""].filter(Boolean).join(" · ");
+  if (box.dataset.k === ck) return;
+  box.dataset.k = ck; box.textContent = "";
+  for (const k of listAt("4.5")) { const d = el("div"); d.append(el("b", "", String(fields[k + ".2"] ?? 0)), el("span", "", title(enumName("4.5.1", fields[k + ".1"] ?? 0)))); box.append(d); }
+  if (!box.children.length) box.append(el("div", "empty", "None reported"));
+}
+function renderWeapons(card) {
+  card.r.textContent = [fields["4.3"] ? String(fields["4.3"]) : "", fields["4.1.8"] ? "Gimbals locked" : ""].filter(Boolean).join(" · ");
   const wk = JSON.stringify(listAt("4.4").map(k => [fields[k + ".1"], fields[k + ".2"], fields[k + ".3"]]));
-  if (lWpn.body.dataset.k !== wk) { lWpn.body.dataset.k = wk; lWpn.body.textContent = "";
-    for (const k of listAt("4.4")) { const r = el("div", "wr"), p = fields[k + ".2"], rd = fields[k + ".3"];
-      r.append(el("span", "nm", wName(fields[k + ".1"] || "Weapon")), el("span", "chip " + (rd ? "ok" : p ? "on" : "off"), rd ? "Ready" : p ? "Powered" : "Off")); lWpn.body.append(r); }
-    if (!lWpn.body.children.length) lWpn.body.append(el("div", "empty", "No weapons reported"));
+  if (card.body.dataset.k === wk) return;
+  card.body.dataset.k = wk; card.body.textContent = "";
+  for (const k of listAt("4.4")) { const r = el("div", "wr"), p = fields[k + ".2"], rd = fields[k + ".3"];
+    r.append(el("span", "nm", wName(fields[k + ".1"] || "Weapon")), el("span", "chip " + (rd ? "ok" : p ? "on" : "off"), rd ? "Ready" : p ? "Powered" : "Off")); card.body.append(r); }
+  if (!card.body.children.length) card.body.append(el("div", "empty", "No weapons reported"));
+}
+
+// ---- MFD tab: ship-system panels for a second screen. Same data as the Flight tab, drawn as big cells that reflow with the room they get.
+// A bare window can show just some panels: /?tab=mfd&panel=power,lights&inst=mfd1 (the app opens these; see docs/MFD_PLAN.md).
+const MFD_PANELS = [["flight", "Flight data"], ["power", "Power"], ["lights", "Status lights"], ["ifcs", "Flight computer"], ["weapons", "Weapons"], ["cm", "Countermeasures"], ["gear", "Gear and doors"]];
+const mfdPick = (qp.get("panel") || "").split(",").filter(p => MFD_PANELS.some(m => m[0] === p));
+const mfdInst = /^mfd[1-4]$/.test(qp.get("inst") || "") ? qp.get("inst") : "main";          // which window this is: sizes are remembered per window
+const VMFD = $("v-mfd"), MFD = {};
+for (const [id, label] of MFD_PANELS) if (!mfdPick.length || mfdPick.includes(id)) {
+  const c = mkCard(VMFD, "m-" + id, label, "mfd-card");
+  if (id === "weapons") c.c.classList.add("c-weapons");
+  else if (id === "cm") { c.cm = el("div", "cmx"); c.body.append(c.cm); }
+  else { c.cells = el("div", "mcells" + (id === "flight" ? " big" : "")); c.body.append(c.cells); }
+  MFD[id] = c;
+}
+const MFD_SIZES = { s: 0.8, m: 1, l: 1.3 };
+let mfdSize = lget("mfd-size-" + mfdInst, "auto"), mfdCols = lget("mfd-cols-" + mfdInst, "auto");
+if (!(mfdSize === "auto" || MFD_SIZES[mfdSize])) mfdSize = "auto";
+if (!["auto", "1", "2", "3"].includes(String(mfdCols))) mfdCols = "auto";
+function mfdBarPaint() {
+  const bar = $("mfdbar"); bar.textContent = "";
+  const group = (label, opts, cur, set) => { const g = el("span", "g"); g.append(el("span", "l", label));
+    for (const [id, text] of opts) { const b = el("button", "hbtn" + (String(cur) === id ? " on" : ""), text); b.onclick = () => { set(id); mfdBarPaint(); }; g.append(b); } bar.append(g); };
+  group("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], mfdSize, id => { mfdSize = id; lset("mfd-size-" + mfdInst, id); fit(); });
+  group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"]], mfdCols, id => { mfdCols = id; lset("mfd-cols-" + mfdInst, id); VMFD.dataset.cols = id; });
+  if (qp.get("pop") === "1" && mfdInst !== "main") {                  // a detached MFD window: choose its panels; the app remembers them and the page reloads
+    const g = el("span", "g"); g.append(el("span", "l", "Panels"));
+    const have = MFD_PANELS.map(m => m[0]).filter(id => MFD[id]);
+    for (const [id, label] of MFD_PANELS) { const b = el("button", "hbtn" + (MFD[id] ? " on" : ""), label);
+      b.onclick = () => { const next = MFD[id] ? have.filter(x => x !== id) : MFD_PANELS.map(m => m[0]).filter(x => x === id || have.includes(x));
+        if (!next.length) return;
+        fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: "mfd", inst: mfdInst, panels: next }) })
+          .then(() => { const u = new URL(location.href); u.searchParams.set("panel", next.join(",")); location.href = u.toString(); }).catch(() => {}); };
+      g.append(b); }
+    bar.append(g);
+    const tb = el("button", "hbtn", "Tile all"); tb.title = "Arrange every open MFD window on this monitor";
+    tb.onclick = () => fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: "mfd", action: "tile" }) }).catch(() => {});
+    bar.append(tb);
+  } else if (appInfo.popout && qp.get("bare") !== "1") {
+    const nb = el("button", "hbtn", "New MFD window"); nb.title = "Open the panels shown here in a window of their own (or right-click one panel)";
+    nb.onclick = () => popout("mfd", { panels: MFD_PANELS.map(m => m[0]).filter(id => MFD[id]) });
+    bar.append(nb);
   }
+}
+VMFD.dataset.cols = String(mfdCols); mfdBarPaint();
+{ const h = el("button", "mfdh", "\u22EF"); h.title = "MFD size, columns and panels"; h.onclick = () => h.classList.toggle("on", $("mfdbar").classList.toggle("open")); document.body.append(h); }
+for (const [id] of MFD_PANELS) if (MFD[id]) MFD[id].c.addEventListener("contextmenu", e => {         // right-click a panel: open it in its own window
+  if (!appInfo.popout || qp.get("bare") === "1") return;
+  e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
+  const b = el("button", "", "Pop out this panel"); b.onclick = () => { m.hidden = true; popout("mfd", { panels: [id] }); }; m.append(b);
+  m.hidden = false; const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + "px";
+});
+function mcells(box, list, empty) {            // list of [label, value, class, tooltip]; rebuilt only when it changes
+  const k = JSON.stringify(list); if (box.dataset.k === k) return; box.dataset.k = k; box.textContent = "";
+  for (const [l, v, c, t] of list) { const d = el("div", "mc " + (c || "")); d.append(el("span", "", l), el("b", "", v)); d.title = t || (l + ": " + v); box.append(d); }
+  if (!list.length) box.append(el("div", "empty", empty || "Not in a vehicle"));
+}
+let mfdN = -1;
+function updateMfd() {
+  const ship = inShipNow(), v = (p, z) => ship ? val(p, z) : undefined, on = (b, yes, no) => b ? yes : no;
+  try { updateMfdPanels(ship, v, on); } finally {
+    if (qp.get("bare") === "1" && mfdSize === "auto") { const n = VMFD.querySelectorAll(".mc,.wr,.cmx div").length; if (n !== mfdN) { mfdN = n; fit(); } }   // the panels grew or shrank (weapons, a ship change): fit the window again
+  }
+}
+function updateMfdPanels(ship, v, on) {
+  if (MFD.flight) {
+    const spd = v("3.2.8.3.1", true), alt = v("3.2.8.3.6"), vs = v("3.2.8.3.8", true), hd = v("3.2.8.3.10", true), gc = v("3.2.8.3.4.1", true), br = v("3.2.8.3.5.3", true), boost = ship && !!fields["3.2.8.3.5.1"];
+    const big = has(alt) && Math.abs(alt) >= 10000;
+    mcells(MFD.flight.cells, ship ? [["Speed m/s", has(spd) ? Math.round(spd).toLocaleString() : "--"], ["Altitude " + (big ? "km" : "m"), !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString()],
+      ["Vertical m/s", fx(vs, 1)], ["Heading", has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") + "° " + card8(hd) : "--"], ["G-load", fx(gc, 1)],
+      ["Boost", has(br) ? Math.round(br * 100) + "%" + (boost ? " on" : "") : "--", fields["3.2.8.3.5.4"] ? "warn" : boost ? "on" : ""]] : []);
+  }
+  if (MFD.power) mcells(MFD.power.cells, ship ? POWER.map(([l, n]) => [l, on(fields["3.2.9." + n], "On", "Off"), on(fields["3.2.9." + n], "on", "off")]) : []);
+  if (MFD.lights) mcells(MFD.lights.cells, ship ? ANNUN.map(([l, n]) => {
+    const s = fields["3.2.7." + n] ?? 0, name = s ? title(enumName("3.2.7." + n, s)) : "--";
+    return [l, name, s === 1 ? "ok" : s === 2 ? "off" : s === 3 || s === 4 ? "warn" : s >= 5 ? "crit" : "", l === "COOL" ? "What the COOL light means is not known (it reads Off on most ships)" : ""];
+  }) : []);
+  if (MFD.ifcs) {
+    const coupled = !!fields["3.2.8.2.1.2"];
+    mcells(MFD.ifcs.cells, ship ? [["Coupled", coupled ? "Coupled" : "Decoupled", coupled ? "on" : "warn"]].concat(IFCS.slice(1).filter(([, b]) => fields[b + ".1"] || fields[b + ".2"])
+      .map(([l, b]) => [l, fields[b + ".2"] ? "Active" : "Ready", fields[b + ".2"] ? "on" : ""])) : []);
+  }
+  if (MFD.gear) {
+    const gear = enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0), l = [["Status", fields["3.2.8.1.1"] ? "Landed" : "In flight", fields["3.2.8.1.1"] ? "" : "on"],
+      ["Gear", title(gear), gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn"], ["Lights", on(fields["3.2.5"], "On", "Off"), on(fields["3.2.5"], "on", "off")]];
+    if (fields["3.2.8.1.3"]) l.push(["VTOL", title(enumName("3.2.8.1.3", fields["3.2.8.1.3"])), "on"]);
+    if (fields["3.2.8.1.4"]) l.push(["Transform", title(enumName("3.2.8.1.4", fields["3.2.8.1.4"])), "on"]);
+    if (fields["3.2.6.1"]) l.push(["Doors", title(enumName("3.2.6.1", fields["3.2.6.1"])), ""]);
+    if (fields["3.2.6.2"]) l.push(["Door lock", title(enumName("3.2.6.2", fields["3.2.6.2"])), ""]);
+    mcells(MFD.gear.cells, ship ? l : []);
+  }
+  if (MFD.cm) { const b = MFD.cm.cm; if (ship) renderCm(b); else if (b.dataset.k !== "none") { b.dataset.k = "none"; b.textContent = ""; b.append(el("div", "empty", "Not in a vehicle")); } }
+  if (MFD.weapons) { const c = MFD.weapons; if (ship) renderWeapons(c); else if (c.body.dataset.k !== "none") { c.body.dataset.k = "none"; c.r.textContent = ""; c.body.textContent = ""; c.body.append(el("div", "empty", "Not in a vehicle")); } }
 }
 
 // ---- Missions tab and contracts rail (from Game.log)
@@ -1694,6 +1822,7 @@ function updateDash(s) {
   updateRail(s.game); updateContracts(s.game); updateServer(s.game);
   if (curTab === "foot") updateFootTab(s.game);
   if (curTab === "flight") updateFlightTab();
+  if (curTab === "mfd") updateMfd();
 }
 setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("clock").textContent = hhmmss(new Date());
 
@@ -1709,7 +1838,7 @@ for (const [id, label] of TABS) {
   const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, id));                                          // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = "Right-click to open in its own window"; }).then(upNow).then(launchPoll);
+loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = "Right-click to open in its own window"; }).then(upNow).then(launchPoll);
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
@@ -1721,11 +1850,31 @@ function fit() {
   let s = 1;
   const wide = !bare && (curTab === "flight" || curTab === "foot") ? railWide - 300 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
   if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : 860));
+  if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
+    if (MFD_SIZES[mfdSize]) s = MFD_SIZES[mfdSize];
+    else if (bare) {                                       // Auto in its own window: try 1, 2 or as many columns as fit, and keep the one that leaves the biggest text with no panel scrolling
+      const n = Math.max(1, Object.keys(MFD).length), start = Math.min(1.6, Math.sqrt(innerWidth * innerHeight / (n * 360 * 260)));
+      const fitCols = cols => {
+        let z = start; VMFD.dataset.cols = cols;
+        for (let i = 0; i < 4; i++) {
+          document.documentElement.style.zoom = z; document.documentElement.style.setProperty("--z", z);
+          const c = $("center"), worst = c.scrollHeight > c.clientHeight + 1 ? c.clientHeight / c.scrollHeight : 1;
+          if (worst >= 1 || z <= 0.7) break;
+          z = Math.max(0.7, z * worst * 0.97);
+        }
+        return z;
+      };
+      let best = null;
+      for (const c of (String(mfdCols) === "auto" && n > 1 ? ["auto", "2", "1"] : [String(mfdCols)])) { const z = fitCols(c); if (!best || z > best[0] + 0.02) best = [z, c]; }
+      VMFD.dataset.cols = best[1]; s = best[0];
+      fitScale = null;                                      // the zoom was set by hand above: let the normal path write the final value
+    }
+  }
   s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
 }
 addEventListener("resize", fit);
-const RAIL_FOLDS = ["missions", "log"];                      // tabs that do not need the vehicle panel
+const RAIL_FOLDS = ["missions", "log", "mfd"];                      // tabs that do not need the vehicle panel
 function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !rOpen); }
 $("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };

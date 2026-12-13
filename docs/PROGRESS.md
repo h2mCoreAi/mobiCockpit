@@ -6,16 +6,19 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-13): `v0.5.0` is released and DELIVERED (CI published it, the update feed lists it).** It adds the HUD option `game_running` ("keep showing while the game is running", for screenshot tools) and removes the HUD location window (it only worked in major cities; the `location` setting, toggles, `Game.log` location parsing and `game.location` are gone). `v0.4.0` added the Keybinds tab with the game's defaults. Tree clean, all fifteen test files pass, `tools/release_check.py` says no release due. The owner's installed copies update themselves.
+**State (2026-12-13): `v0.5.0` is released and DELIVERED. On top of it, uncommitted: the MFD tab and detachable MFD windows are built (`docs/MFD_PLAN.md`), one `[Unreleased]` entry in `CHANGELOG.md`.** Release check: one feature entry, so no release is due yet (two features, a fix or a 7 day old tag make it due; rule 16).
+
+What was built: the MFD tab (seven panels, `index.html`), up to four detached MFD windows (`mfd1` to `mfd4`) with their own panels, geometry, opacity and Pin saved in `window.json`, Size (Auto, S, M, L) and Columns controls, a panel chooser and "Tile all" in a window's handle menu, tray items (New MFD window, Tile, Close all), `POST /api/popout` for MFD, `winfx.tile`. **Verified:** all fifteen test files pass (the MFD ones are in `tests/test_settings.py`); `--selftest` on real windows (port 8752, mock): four MFD windows opened, the fifth refused, panels changed, tiled 2x2 on the monitor with no overlap, opacity set, all closed, main window alive; the page checked in the browser pane at 1920x1080, 1024x768, 820x1180, 390x844, 2560x720 and as bare windows of 420x320 and 1000x700 (no clipped text except an ellipsised label that now has a tooltip, no horizontal overflow). **Not verified:** on the owner's real game and ships (the telemetry audit in `docs/MFD_PLAN.md` section 5 is still to do: which of the doors, transformation and other fields really move), the tray items clicked by hand, tiling across the owner's two monitors with different scaling (125 % and 100 %), a real tablet, the exe rebuilt (`dist\` not rebuilt: the UI reaches the exe only after a rebuild).
 
 Only rules H1 to H4 are hard; everything else is a guideline (`AGENTS.md` section 2, `docs/DECISIONS.md`). If the owner's message names a task, do that. If it is only "start" or "continue", pick from the Steps below and say which. Steps:
-1. **The owner dropped HUD depth (2026-12-09).** Do not build more HUD widgets unless asked. Small HUD fixes only.
-2. **Keybinds tab follow-ups:** conflict warnings (two actions on one key); the write exception only if the owner asks.
-3. **MFD tab and single-panel pop-outs** (approved). Plan written 2026-12-13: `docs/MFD_PLAN.md` (finding: no new telemetry, mostly a rearrangement of Flight data; start with its section 5 audit and the owner's answers to its section 7). Not built.
-4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry.
-5. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1).
+1. **Owner tries the MFD:** rebuild `dist\` (the owner's copy is separate), let them open MFD windows next to the game, collect what to change. Open questions in `docs/MFD_PLAN.md` section 7 (which panels to group, resizable panels, anything to match in behaviour).
+2. **Telemetry audit** (plan section 5): watch the Debug raw table on real ships and write the result into `docs/TELEMETRY.md`; drop or add panel cells to match.
+3. **Ground tab** (approved; check what the telemetry sends for ground vehicles first: `vehicle.state.type` has GROUND, GRAVLEV and BOAT).
+4. **Keybinds tab follow-ups:** conflict warnings (two actions on one key); the write exception only if the owner asks.
+5. **Social, later:** a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry.
+6. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1). The owner dropped HUD depth (2026-12-09): small HUD fixes only.
 
-Verification debt (do alongside): the HUD "keep showing" option was tested by the owner with the live game; still open: Launch game with the real RSI Launcher (only fakes tried), the real StarStrings update into the game folders, a clean-PC smoke test of the zip, touch on a real tablet, the empty cells a resized card can leave. Code signing is decided: unsigned for now.
+Verification debt (do alongside): Launch game with the real RSI Launcher (only fakes tried), the real StarStrings update into the game folders, a clean-PC smoke test of the zip, touch on a real tablet, the empty cells a resized card can leave. Code signing is decided: unsigned for now.
 
 Acceptance: every test passes (fifteen files); docs current per the Handover protocol; verified live where the change is visible. Releases follow rule 16 (AGENTS.md section 3b): run `tools/release_check.py` after every task and commit.
 

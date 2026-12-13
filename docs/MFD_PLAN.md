@@ -1,6 +1,6 @@
 # MFD tab: plan (2026-12-13, not built)
 
-Status: **plan only, nothing built.** Approved in principle by the owner on 2026-12-03 (`docs/DECISIONS.md`); the owner asked for this plan on 2026-12-13. Read `AGENTS.md` first.
+Status: **built 2026-12-13 (steps 2 and 3 of section 6; the live telemetry audit of section 5 is still open, and the owner has not yet tried it on the game).** Approved in principle by the owner on 2026-12-03 (`docs/DECISIONS.md`); the owner asked for this plan on 2026-12-13. Read `AGENTS.md` first.
 
 ## 1. What "MFD" means here, and the honest finding
 

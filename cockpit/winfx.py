@@ -231,3 +231,76 @@ def set_click_through(hwnd, on, opacity=1.0):
         return set_opacity(hwnd, opacity)
     except Exception:
         return False
+
+
+def work_area(hwnd):
+    """(left, top, right, bottom) of the work area (screen without the taskbar) of the monitor that holds `hwnd`, in the coordinate space
+    of the calling thread's DPI mode, or None."""
+    if sys.platform != "win32" or not hwnd:
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes as w
+        u = _user32()
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", w.DWORD), ("rcMonitor", w.RECT), ("rcWork", w.RECT), ("dwFlags", w.DWORD)]
+        u.MonitorFromWindow.restype = ctypes.c_void_p
+        u.MonitorFromWindow.argtypes = [ctypes.c_void_p, w.DWORD]
+        u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(mi)
+        if not u.GetMonitorInfoW(u.MonitorFromWindow(hwnd, 2), ctypes.byref(mi)):       # 2 = the nearest monitor
+            return None
+        r = mi.rcWork
+        return (r.left, r.top, r.right, r.bottom)
+    except Exception:
+        return None
+
+
+def tile(hwnds, rects_for):
+    """Place our own windows in a tidy layout on the monitor of the first one. `rects_for(area, n)` gives [(x, y, w, h)]. Everything is done in the
+    first window's own DPI mode (the thread borrows it for the call), so its coordinates and the monitor's agree even with mixed scaling.
+    Moves and resizes our own windows only; returns how many were placed."""
+    if sys.platform != "win32" or not hwnds:
+        return 0
+    try:
+        import ctypes
+        u = _user32()
+        u.GetWindowDpiAwarenessContext.restype = ctypes.c_void_p
+        u.GetWindowDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        u.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        u.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        old = u.SetThreadDpiAwarenessContext(u.GetWindowDpiAwarenessContext(hwnds[0]))
+        try:
+            area = work_area(hwnds[0])
+            if not area:
+                return 0
+            placed = 0
+            for h, (x, y, w, hh) in zip(hwnds, rects_for(area, len(hwnds))):
+                u.ShowWindow(h, 9)                                  # SW_RESTORE: a minimised or maximised window cannot be placed
+                if u.SetWindowPos(h, None, x, y, w, hh, 0x4 | 0x10):  # SWP_NOZORDER | SWP_NOACTIVATE
+                    placed += 1
+            return placed
+        finally:
+            if old:
+                u.SetThreadDpiAwarenessContext(old)
+    except Exception:
+        return 0
+
+
+def window_rect(hwnd):
+    """(left, top, right, bottom) of a window as the calling thread's DPI mode sees it, or None. For self-checks."""
+    if sys.platform != "win32" or not hwnd:
+        return None
+    try:
+        from ctypes import wintypes as w
+        import ctypes
+        u = _user32()
+        r = w.RECT()
+        u.GetWindowRect.argtypes = [ctypes.c_void_p, ctypes.POINTER(w.RECT)]
+        return (r.left, r.top, r.right, r.bottom) if u.GetWindowRect(hwnd, ctypes.byref(r)) else None
+    except Exception:
+        return None

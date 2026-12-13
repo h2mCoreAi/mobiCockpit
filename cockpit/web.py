@@ -9,8 +9,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import __version__, keybinds
 
 STATIC = pathlib.Path(__file__).with_name("static")
-POP_TAB_IDS = ("flight", "foot", "missions")       # tabs that can open in their own window (runner.POP_TABS)
-WINDOW_IDS = ("main",) + POP_TAB_IDS               # windows whose opacity / always-on-top the page may set
+POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
+MFD_IDS = ("mfd1", "mfd2", "mfd3", "mfd4")         # the MFD window instances (runner.MFD_IDS)
+MFD_PANELS = ("flight", "power", "lights", "ifcs", "weapons", "cm", "gear")    # runner.MFD_PANELS
+WINDOW_IDS = ("main", "flight", "foot", "missions") + MFD_IDS   # windows whose opacity / always-on-top the page may set
 try:
     _HOSTNAME = socket.gethostname().lower()
 except OSError:
@@ -174,8 +176,26 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if self.path == "/api/popout":
                     tab = changes.get("tab") if isinstance(changes, dict) else None
                     if tab not in POP_TAB_IDS:
-                        raise ValueError("expected {\"tab\": \"flight\" | \"foot\" | \"missions\"}")
-                    return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab))}).encode())
+                        raise ValueError("expected {\"tab\": \"flight\" | \"foot\" | \"missions\" | \"mfd\"}")
+                    if tab != "mfd":
+                        if set(changes) - {"tab"}:
+                            raise ValueError("only the MFD takes more than a tab")
+                        return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab))}).encode())
+                    # MFD windows: {"tab": "mfd", "panels": [...]} opens one; + "inst" changes the panels of an open one; {"action": "tile"} arranges them
+                    if set(changes) - {"tab", "panels", "inst", "action"} or changes.get("action") not in (None, "tile"):
+                        raise ValueError("expected {\"tab\": \"mfd\", \"panels\": [...]} or {\"tab\": \"mfd\", \"action\": \"tile\"}")
+                    if changes.get("action") == "tile":
+                        if "mfd_tile" not in hooks or set(changes) - {"tab", "action"}:
+                            raise ValueError("nothing to tile")
+                        return self._send(200, "application/json", json.dumps({"ok": True, "placed": int(hooks["mfd_tile"]())}).encode())
+                    panels = changes.get("panels")
+                    if not isinstance(panels, list) or not 1 <= len(panels) <= len(MFD_PANELS) or any(p not in MFD_PANELS for p in panels):
+                        raise ValueError("panels must be a list of: " + ", ".join(MFD_PANELS))
+                    if "inst" in changes:
+                        if changes["inst"] not in MFD_IDS or "mfd_set" not in hooks:
+                            raise ValueError("unknown MFD window")
+                        return self._send(200, "application/json", json.dumps({"ok": bool(hooks["mfd_set"](changes["inst"], panels))}).encode())
+                    return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab, panels))}).encode())
                 if self.path == "/api/setup":
                     if not isinstance(changes, dict) or not isinstance(changes.get("game_dir"), str):
                         raise ValueError("expected {\"game_dir\": \"...\"}")

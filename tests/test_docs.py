@@ -94,7 +94,7 @@ def test_branding_is_spelled_out_everywhere():
     from cockpit import splash
     assert splash.BY_LEFT + splash.BY_RIGHT == "by " + AUTHOR
     src = (ROOT / "cockpit" / "app.py").read_text(encoding="utf-8")
-    for needle in ("create_window(BRAND + \" \" + __version__", "create_window(BRAND + \" - \"", "BRAND + \" \" + __version__, pystray.Menu"):
+    for needle in ("create_window(BRAND + \" \" + __version__", "return BRAND + \" - \" + pop_label[tab]", "return BRAND + \" - MFD: \"", "BRAND + \" \" + __version__, pystray.Menu"):
         assert needle in src, "app.py lost the branded title: " + needle
     assert 'MessageBoxW(None, text, BRAND' in src and ", BRAND)" in src        # message box and tray notifications
 
