@@ -947,6 +947,7 @@ function buildHudSettings() {
   g = group(box, "Behaviour");
   hudCheck(g, "Click-through: the mouse goes to the game", "locked");
   hudCheck(g, "Hide unless Star Citizen is the front window", "game_only");
+  hudCheck(g, "...but keep showing while the game is running (for screenshot tools)", "game_running");
   if ((h.monitors || 1) > 1) hudSelect(g, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, smonitor: +v, x: null, y: null, sx: null, sy: null }));
   if (h.error) box.append(el("div", "note err", "HUD problem: " + h.error));
 }

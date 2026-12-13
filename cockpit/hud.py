@@ -45,6 +45,7 @@ DEFAULTS = {
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
     "close_after": 8,                                 # seconds the drawer waits (pointer away) before closing; 0 = never
+    "game_running": False,                            # with game_only: keep showing while the game is running, even when another window (a screenshot tool) is in front
     "game_only": False,                               # show only while Star Citizen (or mobiCockpit) is the front window
     "hotkey": "",                                     # toggles the contracts drawer, e.g. "Ctrl+Alt+C"; "" = none
     "hotkey_mode": "poll",                            # "poll" works over games run as administrator and takes no key from the game
@@ -126,7 +127,8 @@ def clean_config(raw):
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
            "clock": bool(raw.get("clock", d["clock"])),
            "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
-           "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"]))}
+           "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
+           "game_running": bool(raw.get("game_running", d["game_running"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
     hk = parse_hotkey(raw.get("hotkey"), bare=True)               # bare keys are kept; the standard method refuses them at registration

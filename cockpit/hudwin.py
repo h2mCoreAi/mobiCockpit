@@ -298,6 +298,27 @@ def foreground_title():
     return buf.value
 
 
+def game_window_exists():
+    """True while Star Citizen's window exists (any state, also behind other windows). Looks at window titles and classes only; never opens the game's process."""
+    a = _load()
+    ctypes, w, u = a["ctypes"], a["w"], a["u"]
+    found = []
+    proto = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+
+    def cb(h, _):
+        t = ctypes.create_unicode_buffer(64)
+        u.GetWindowTextW(h, t, 64)
+        if t.value.startswith("Star Citizen"):
+            c = ctypes.create_unicode_buffer(64)
+            u.GetClassNameW(h, c, 64)
+            if c.value == "CryENGINE":
+                found.append(h)
+                return False
+        return True
+    u.EnumWindows(proto(cb), 0)
+    return bool(found)
+
+
 def cursor():
     a = _load()
     p = a["w"].POINT()
@@ -542,7 +563,9 @@ class Hud:
         """False when "only while Star Citizen is in front" is on and it is not."""
         if cfg["game_only"]:
             t = foreground_title()
-            return t.startswith("Star Citizen") or t.startswith("mobiCockpit")
+            if t.startswith("Star Citizen") or t.startswith("mobiCockpit"):
+                return True
+            return bool(cfg.get("game_running")) and game_window_exists()
         return True
 
     def _visible(self, cfg):

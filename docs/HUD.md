@@ -107,3 +107,7 @@ the foreground, edit (drag to move) and lock.
 - More widgets (power, weapons, loadout), per-widget enable.
 - Voice/sound variants for alerts; colour-blind palettes.
 - Over exclusive fullscreen nothing can be shown; no workaround is planned.
+
+## Keep showing while the game runs (2026-12-13)
+
+Setting `game_running` (off by default), used with `game_only`: the HUD stays visible while the game's window exists (title starts with `Star Citizen`, window class `CryENGINE`; found by `hudwin.game_window_exists`, an `EnumWindows` pass over titles and classes), so alt-tabbing to a screenshot tool does not hide it. No process is opened (H1).

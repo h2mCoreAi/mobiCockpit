@@ -81,7 +81,7 @@ off until you do.
   is wrong and the pointer is away. Alerts never fade.
 - **Also:** the HUD snaps to the bottom middle of the screen by default (flight or on foot, always fully visible above the
   taskbar; untick Snap in Settings to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
-  on by default), drag to move (Settings, Move HUD, when Snap is off), and hide unless Star Citizen is the front window.
+  on by default), drag to move (Settings, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
 - **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
   while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
   combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as
@@ -108,7 +108,7 @@ off until you do.
 your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
 The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the install folder (`%LOCALAPPDATA%\mobiCockpit`) and it finishes the update.
 
-**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.4.0-win64.zip` from the
+**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.5.0-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
 certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the

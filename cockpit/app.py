@@ -587,6 +587,7 @@ def main():
         hud_item("Clock window (left of the HUD)", "clock"), hud_item("24-hour clock (off: 12-hour)", "clock24"),
         hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
         hud_item("Hide unless Star Citizen is in front", "game_only"),
+        hud_item("...but keep showing while the game is running", "game_running"),
         pystray.MenuItem("Restart as administrator (if the hotkey fails in the game)", restart_elevated, visible=lambda item: not hudwin.is_admin())))]
     items += [pystray.MenuItem("Quit", quit_all)]
     class Tray(pystray.Icon):
