@@ -84,4 +84,4 @@ Acceptance: the MFD fits every tested size on its own and the Auto / size toggle
 
 ## 8. Not planned
 
-Buttons that press keys or trigger actions (held until CIG supports it, rule 1), ammo, heat, hull or shield bars (not in the data), a 3D ship model (large files, against the app's size goal), and anything that needs an account or a server.
+Buttons that press keys or trigger actions (held until CIG supports it, rule 1; the owner was told on 2026-12-13 that Star Citizen 5.0 will let telemetry dashboards send inputs such as pips: check the 5.0 patch notes and schema, then rule 1's specification applies), ammo, heat, hull or shield bars (not in the data), a 3D ship model (large files, against the app's size goal), and anything that needs an account or a server.
