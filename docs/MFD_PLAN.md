@@ -57,7 +57,7 @@ The MFD must fit whatever screen or window it is on (1920x1080 monitor, tablet, 
 
 **Checks:** the usual four sizes plus a very wide strip (2560x720) and a pop-out of 400x300; a resize by hand must never leave clipped text or an empty half screen. The pane's resize emulation does not fire `resize` (`AGENTS.md` section 8), so test by firing the event or loading at each size.
 
-## 5. Checks before building (the telemetry audit)
+## 5. Checks before building (first audit done 2026-12-13, one ship: results in `docs/TELEMETRY.md`, "Audit for the MFD panels"; more ships still to do) (the telemetry audit)
 
 A quick search of `index.html` suggests these decoded fields may not be shown anywhere yet; confirm each by watching the Debug raw table on a live ship, and write the result into `docs/TELEMETRY.md`:
 

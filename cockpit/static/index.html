@@ -1595,7 +1595,8 @@ function renderCm(box) {
   if (!box.children.length) box.append(el("div", "empty", "None reported"));
 }
 function renderWeapons(card) {
-  card.r.textContent = [fields["4.3"] ? String(fields["4.3"]) : "", fields["4.1.8"] ? "Gimbals locked" : ""].filter(Boolean).join(" · ");
+  const preset = fields["4.3"] ? String(fields["4.3"]) : fields["4.2"] ? "Preset " + fields["4.2"] : "";        // the game names a preset rarely (never seen on a Vanguard); its number comes whenever it is not 0
+  card.r.textContent = [preset, fields["4.1.8"] ? "Gimbals locked" : ""].filter(Boolean).join(" · ");
   const wk = JSON.stringify(listAt("4.4").map(k => [fields[k + ".1"], fields[k + ".2"], fields[k + ".3"]]));
   if (card.body.dataset.k === wk) return;
   card.body.dataset.k = wk; card.body.textContent = "";
@@ -1673,7 +1674,8 @@ function updateMfdPanels(ship, v, on) {
     const big = has(alt) && Math.abs(alt) >= 10000;
     mcells(MFD.flight.cells, ship ? [["Speed m/s", has(spd) ? Math.round(spd).toLocaleString() : "--"], ["Altitude " + (big ? "km" : "m"), !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString()],
       ["Vertical m/s", fx(vs, 1)], ["Heading", has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") + "° " + card8(hd) : "--"], ["G-load", fx(gc, 1)],
-      ["Boost", has(br) ? Math.round(br * 100) + "%" + (boost ? " on" : "") : "--", fields["3.2.8.3.5.4"] ? "warn" : boost ? "on" : ""]] : []);
+      ["Boost", has(br) ? Math.round(br * 100) + "%" + (boost ? " on" : "") : "--", fields["3.2.8.3.5.4"] ? "warn" : boost ? "on" : ""],
+      ["Boost output", boost && has(fields["3.2.8.3.5.2"]) ? Math.round(fields["3.2.8.3.5.2"] * 100) + "%" : "--", boost ? "on" : ""]] : []);
   }
   if (MFD.power) mcells(MFD.power.cells, ship ? POWER.map(([l, n]) => [l, on(fields["3.2.9." + n], "On", "Off"), on(fields["3.2.9." + n], "on", "off")]) : []);
   if (MFD.lights) mcells(MFD.lights.cells, ship ? ANNUN.map(([l, n]) => {

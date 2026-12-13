@@ -12,7 +12,7 @@ What was built: the MFD tab (seven panels, `index.html`), up to four detached MF
 
 Only rules H1 to H4 are hard; everything else is a guideline (`AGENTS.md` section 2, `docs/DECISIONS.md`). If the owner's message names a task, do that. If it is only "start" or "continue", pick from the Steps below and say which. Steps:
 1. **Owner tries the MFD:** rebuild `dist\` (the owner's copy is separate), let them open MFD windows next to the game, collect what to change. Open questions in `docs/MFD_PLAN.md` section 7 (which panels to group, resizable panels, anything to match in behaviour).
-2. **Telemetry audit** (plan section 5): watch the Debug raw table on real ships and write the result into `docs/TELEMETRY.md`; drop or add panel cells to match.
+2. **Telemetry audit, second round** (plan section 5): the first round (one ship, a Vanguard) is in `docs/TELEMETRY.md`. Still to record: a ship with doors, a VTOL or transformation ship, a turret seat, a ground vehicle or boat, firing weapons, countermeasures, a quantum spool. Boost output and the preset index are already on the MFD (uncommitted, 2026-12-13); drop or add other cells to match what the second round shows.
 3. **Ground tab** (approved; check what the telemetry sends for ground vehicles first: `vehicle.state.type` has GROUND, GRAVLEV and BOAT).
 4. **Keybinds tab follow-ups:** conflict warnings (two actions on one key); the write exception only if the owner asks.
 5. **Social, later:** a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry.
