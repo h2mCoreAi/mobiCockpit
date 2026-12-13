@@ -485,4 +485,5 @@ functions. Two views share all data code:
 | In-app updater (built, rule 14): phases, gates, troubleshooting map, open items | `docs/UPDATER_PLAN.md` |
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
+| MFD tab plan (proposal, not built): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
 | Short pointer for Claude Code sessions | `CLAUDE.md` |

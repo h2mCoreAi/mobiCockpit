@@ -11,7 +11,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 Only rules H1 to H4 are hard; everything else is a guideline (`AGENTS.md` section 2, `docs/DECISIONS.md`). If the owner's message names a task, do that. If it is only "start" or "continue", pick from the Steps below and say which. Steps:
 1. **The owner dropped HUD depth (2026-12-09).** Do not build more HUD widgets unless asked. Small HUD fixes only.
 2. **Keybinds tab follow-ups:** conflict warnings (two actions on one key); the write exception only if the owner asks.
-3. **MFD tab and single-panel pop-outs** (approved; the strongest community signal found, from forum posts only).
+3. **MFD tab and single-panel pop-outs** (approved). Plan written 2026-12-13: `docs/MFD_PLAN.md` (finding: no new telemetry, mostly a rearrangement of Flight data; start with its section 5 audit and the owner's answers to its section 7). Not built.
 4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry.
 5. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1).
 
