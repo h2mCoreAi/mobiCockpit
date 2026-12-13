@@ -49,6 +49,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
 - **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.
   Telemetry connection status is at the top of the Debug tab.
+- **MFD tab and MFD windows:** the MFD tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors) as big cells that reflow to fit the window. Size (Auto, S, M, L) and Columns can be set by hand. Right-click a panel or press "New MFD window" to open panels in their own windows (up to four, for example on a second monitor); each remembers its panels, size and place, and the tray's Pop out menu can tile them on one monitor. It shows only what the game reports; ammo, heat and shield levels are not sent by the game.
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
   that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
   the ones open when you quit come back next time.

@@ -96,6 +96,64 @@ def ask_to_show(port, timeout=1.5):
 MAIN_SIZE, MAIN_MIN = (1300, 850), (400, 300)
 POP_SIZE, POP_MIN = (560, 760), (280, 200)
 POP_TABS = (("flight", "Flight"), ("foot", "On foot"), ("missions", "Missions"))
+# MFD windows (docs/MFD_PLAN.md): up to MFD_MAX detached windows, each an instance id showing its own panels of the MFD tab
+MFD_IDS = ("mfd1", "mfd2", "mfd3", "mfd4")
+MFD_MAX = len(MFD_IDS)
+MFD_SIZE, MFD_MIN = (420, 320), (240, 160)
+MFD_PANELS = ("flight", "power", "lights", "ifcs", "weapons", "cm", "gear")          # keep in step with MFD_PANELS in index.html
+MFD_LABELS = {"flight": "Flight data", "power": "Power", "lights": "Status lights", "ifcs": "Flight computer", "weapons": "Weapons",
+              "cm": "Countermeasures", "gear": "Gear and doors"}
+
+
+def is_mfd(wid):
+    return wid in MFD_IDS
+
+
+def pop_size(wid):
+    """(default size, minimum size) for a pop-out window id."""
+    return (MFD_SIZE, MFD_MIN) if wid in MFD_IDS else (POP_SIZE, POP_MIN)
+
+
+def clean_panels(panels):
+    """A list of MFD panel names made safe: only known names, no repeats, in the tab's own order. Junk or empty gives all panels."""
+    want = panels if isinstance(panels, (list, tuple)) else []
+    got = [p for p in MFD_PANELS if p in want]
+    return got or list(MFD_PANELS)
+
+
+def clean_mfd(saved):
+    """window.json's "mfd" part: {instance id: [panel names]} for the open or remembered MFD windows."""
+    saved = saved if isinstance(saved, dict) else {}
+    mfd = saved.get("mfd") if isinstance(saved.get("mfd"), dict) else {}
+    return {i: clean_panels(mfd[i]) for i in MFD_IDS if i in mfd}
+
+
+def tile_rects(area, n, layout="auto"):
+    """Where to put n windows on a monitor's work area (left, top, right, bottom): [(x, y, w, h)]. layout: "grid", "row", "column" or "auto"
+    (a very wide screen gets a row, a tall one a column, anything else a grid). A short last row stretches over the full width."""
+    if n <= 0:
+        return []
+    l, t, r, b = area
+    W, H = max(1, r - l), max(1, b - t)
+    if layout == "auto":
+        layout = "row" if W >= 2.2 * H and n >= 3 else "column" if H >= 1.25 * W and n >= 3 else "grid"
+    if layout == "row":
+        cols = [n]
+    elif layout == "column":
+        cols = [1] * n
+    else:
+        per = 1 if n == 1 else 2 if n <= 4 else 3                   # windows per row; rows stretch to fill
+        if n == 2 and W < H:
+            per = 1                                                  # two windows on a portrait screen stack
+        cols = [per] * (n // per) + ([n % per] if n % per else [])
+    out, rows, y0 = [], len(cols), 0
+    for ri, c in enumerate(cols):
+        y1 = t + round(H * (ri + 1) / rows)
+        for ci in range(c):
+            x0, x1 = l + round(W * ci / c), l + round(W * (ci + 1) / c)
+            out.append((x0, t + y0, x1 - x0, y1 - t - y0))
+        y0 = y1 - t
+    return out
 
 
 def on_screen_xy(x, y):
@@ -150,9 +208,9 @@ def clean_popouts(saved, bounds=None):
     """window.json's pop-out part made safe: {"pop": {tab: geometry}, "pop_open": [tabs], "pop_top": bool}.
     Unknown tabs and junk are dropped; every geometry goes through clean_window with the pop-out size limits."""
     saved = saved if isinstance(saved, dict) else {}
-    tabs = [t for t, _ in POP_TABS]
+    tabs = [t for t, _ in POP_TABS] + list(MFD_IDS)
     pop = saved.get("pop") if isinstance(saved.get("pop"), dict) else {}
-    geo = {t: clean_window(pop[t], bounds, POP_SIZE, POP_MIN) for t in tabs if isinstance(pop.get(t), dict)}
+    geo = {t: clean_window(pop[t], bounds, *pop_size(t)) for t in tabs if isinstance(pop.get(t), dict)}
     opened = saved.get("pop_open") if isinstance(saved.get("pop_open"), list) else []
     return {"pop": geo, "pop_open": [t for t in tabs if t in opened],
             "pop_top": bool(saved.get("pop_top", True))}

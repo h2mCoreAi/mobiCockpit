@@ -302,6 +302,64 @@ def test_app_info_and_popout_endpoint():
         srv.server_close()
 
 
+def test_mfd_windows_settings_and_layout():
+    """MFD windows (docs/MFD_PLAN.md): panel lists are made safe, geometry uses the MFD size limits, the tile layout fills the screen without overlap."""
+    from cockpit import runner
+    assert runner.clean_panels(["cm", "bogus", "power", "power"]) == ["power", "cm"]                 # known names only, in the tab's order
+    assert runner.clean_panels("power") == list(runner.MFD_PANELS) and runner.clean_panels(None) == list(runner.MFD_PANELS) and runner.clean_panels([]) == list(runner.MFD_PANELS)
+    assert runner.clean_mfd({"mfd": {"mfd2": ["gear"], "mfd9": ["power"], "mfd1": "junk"}}) == {"mfd2": ["gear"], "mfd1": list(runner.MFD_PANELS)}
+    assert runner.clean_mfd({"mfd": [1]}) == {} and runner.clean_mfd(None) == {} and runner.MFD_MAX == 4
+    got = runner.clean_popouts({"pop": {"mfd1": {"x": 100, "y": 100, "w": 300, "h": 200}, "mfd2": {"w": 10, "h": 10}, "mfd5": {"w": 400, "h": 300}},
+                                "pop_open": ["mfd2", "mfd1", "mfd5"]}, (0, 0, 3840, 1080))
+    assert got["pop"]["mfd1"]["w"] == 300 and got["pop"]["mfd2"]["w"] == runner.MFD_SIZE[0] and "mfd5" not in got["pop"]      # too small: the default; unknown id: dropped
+    assert got["pop_open"] == ["mfd1", "mfd2"] and runner.pop_size("mfd3") == (runner.MFD_SIZE, runner.MFD_MIN) and runner.pop_size("flight") == (runner.POP_SIZE, runner.POP_MIN)
+    for area in ((0, 0, 1920, 1040), (0, 0, 2560, 1400), (0, 0, 3440, 1040), (0, 0, 1080, 1900)):
+        for n in (1, 2, 3, 4):
+            for layout in ("auto", "grid", "row", "column"):
+                rs = runner.tile_rects(area, n, layout)
+                assert len(rs) == n, (area, n, layout)
+                assert sum(w * h for _, _, w, h in rs) == (area[2] - area[0]) * (area[3] - area[1]), (area, n, layout)        # covers the whole work area
+                for i, (x, y, w, h) in enumerate(rs):
+                    assert w > 0 and h > 0 and x >= area[0] and y >= area[1] and x + w <= area[2] and y + h <= area[3]
+                    for (x2, y2, w2, h2) in rs[i + 1:]:
+                        assert x + w <= x2 or x2 + w2 <= x or y + h <= y2 or y2 + h2 <= y, ("overlap", area, n, layout)
+    assert runner.tile_rects((0, 0, 3440, 1040), 4) == [(0, 0, 860, 1040), (860, 0, 860, 1040), (1720, 0, 860, 1040), (2580, 0, 860, 1040)]      # ultrawide: a row
+    assert len(runner.tile_rects((0, 0, 1920, 1040), 4)) == 4 and runner.tile_rects((0, 0, 1920, 1040), 0) == []
+
+
+def test_mfd_endpoint_and_page_wiring():
+    calls = []
+    hooks = {"popout": lambda t, p=None: calls.append(("popout", t, p)) or True, "mfd_set": lambda i, p: calls.append(("set", i, p)) or True,
+             "mfd_tile": lambda: calls.append(("tile",)) or 3, "window": lambda w, want: {"opacity": 1.0, "top": False, "min": 0.3, "click_through": False}}
+    srv = make_server("127.0.0.1", 8786, State(), hooks=hooks)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        u = "http://127.0.0.1:8786/api/popout"
+        assert _req(u, {"tab": "mfd", "panels": ["power", "cm"]})[0] == 200 and calls[-1] == ("popout", "mfd", ["power", "cm"])
+        assert _req(u, {"tab": "mfd", "inst": "mfd2", "panels": ["gear"]})[0] == 200 and calls[-1] == ("set", "mfd2", ["gear"])
+        code, body = _req(u, {"tab": "mfd", "action": "tile"})
+        assert code == 200 and json.loads(body) == {"ok": True, "placed": 3} and calls[-1] == ("tile",)
+        n = len(calls)
+        for bad in ({"tab": "mfd"}, {"tab": "mfd", "panels": []}, {"tab": "mfd", "panels": ["power", "x"]}, {"tab": "mfd", "panels": "power"},
+                    {"tab": "mfd", "panels": ["power"] * 8}, {"tab": "mfd", "inst": "mfd9", "panels": ["power"]}, {"tab": "mfd", "inst": "../x", "panels": ["power"]},
+                    {"tab": "mfd", "action": "format"}, {"tab": "mfd", "action": "tile", "panels": ["power"]}, {"tab": "mfd", "panels": ["power"], "extra": 1},
+                    {"tab": "flight", "panels": ["power"]}):
+            assert _req(u, bad)[0] == 400, bad
+        assert _req(u, {"tab": "mfd", "panels": ["power"]}, {"Origin": "http://evil.example"})[0] == 403 and len(calls) == n          # nothing ran for a bad or foreign request
+        assert _req("http://127.0.0.1:8786/api/window", {"win": "mfd3", "opacity": 0.8})[0] == 200                                         # MFD windows have opacity and Pin
+        assert _req("http://127.0.0.1:8786/api/window", {"win": "mfd5", "opacity": 0.8})[0] == 400
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    # the page and the app agree on the panel names, and the MFD tab is wired in
+    import re
+    from cockpit import runner
+    html = (pathlib.Path(__file__).resolve().parents[1] / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    m = re.search(r"const MFD_PANELS = \[(.*?)\];", html)
+    assert m and re.findall(r'\["(\w+)", "', m.group(1)) == list(runner.MFD_PANELS), "MFD_PANELS in index.html differs from runner.MFD_PANELS"
+    assert '["mfd", "MFD"]' in html and 'data-view="mfd"' in html and "updateMfd()" in html
+
+
 def test_window_endpoint_opacity_and_pin():
     got = {}
 

@@ -212,7 +212,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 |---|---|
 | Telemetry decode, schema labels | Done. 176 fields on 4.10.201.48085. Labels are per-user, generated from the player's own exe |
 | Game.log: missions, loadout, zone, session | Done (M1-M5); formats in `docs/GAMELOG.md` |
-| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / Missions / Activity / Keybinds / Debug (the Activity log has its own tab; the others no longer carry a log card), left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
+| Cockpit view (default, tabbed) | Done: tabs Flight / On foot / MFD / Missions / Activity / Keybinds / Debug (the Activity log has its own tab; the others no longer carry a log card), left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
 | Launch game | Done: header button, app window only, shown only while Star Citizen is not running; starts the RSI Launcher (rule 15, `cockpit/launcher.py`). Not yet tried against the real launcher on the owner's PC |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only. Hardened in the code review (Host check, setup endpoint loopback-only) |
@@ -221,6 +221,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
 | Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag `v0.5.0` (2026-12-13: HUD keeps showing while the game runs, location window removed; v0.4.0 2026-12-09: Keybinds tab with the game's defaults, CONTRIBUTING.md; pushed on the owner's word, CI builds and publishes it), release `v0.3.7` (resizable cards and pilot card, drawer caption fix), release `v0.3.6` (manufacturer colours on the HUD, smooth drawer), release `v0.3.5` (updater refuses while the game runs), release `v0.3.4` (one-line HUD only, Location and Clock windows), release `v0.3.3` (2026-12-06: Launch game, Classic removed, Debug split), release `v0.3.2` (2026-12-06, first built by the CI tag workflow; `v0.3.1`, `v0.3.0` was the first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.2-win64.zip` (`v0.3.0`, `v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
+| MFD tab and MFD windows | Built 2026-12-13, uncommitted until the owner says: seven panels, up to four detached windows, Auto / S / M / L size, tiling (`docs/MFD_PLAN.md`). Checked in the browser pane at six sizes and with `--selftest` on real windows; not yet tried by the owner on the live game |
 | M8a pop-out windows | Done (`8dc8116`): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
 | Window look | Done (`43159dd`): per-window opacity and Pin, dark header-coloured title bar, "mC" app icon (window, taskbar, tray, exe) |
 | M8b game overlay (the HUD) | Done (`43159dd`): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
@@ -327,6 +328,7 @@ functions. Two views share all data code:
   ~1 s to unlock). Deep links: `/?tab=flight`, `&bare=1` (no header/tab bar, for a tablet or pop-out).
 - **Classic view: removed (2026-12-06).** `body.tabbed` is always set (kept as a constant class); the free-form board, its layouts (`layout-*` settings keys are no longer accepted and old ones are dropped on load), Edit layout/Export/Import and the per-card opacity code are gone.
 - **Telemetry status** (`#tstat`, `paintTelemetry`): the connecting / streaming / no telemetry text and fps live at the top of the Debug tab, not in the header (the header keeps only the live/offline pill). `#hsp` is the header's flexible gap.
+- **MFD tab (tab id `mfd`, `#v-mfd`; plan and decisions: `docs/MFD_PLAN.md`):** seven panels (Flight data, Power, Status lights, Flight computer, Weapons, Countermeasures, Gear and doors) of big cells, no data the Flight tab lacks. In the main window it folds the vehicle rail like Missions. A bare window opened with `/?tab=mfd&panel=power,lights&inst=mfd1&bare=1&pop=1` shows only those panels; the app opens up to four such windows (`mfd1` to `mfd4`, `runner.MFD_IDS`) from a panel right-click, "New MFD window", the tray or `POST /api/popout`, remembers each one's panels (`window.json` key `mfd`), geometry, opacity and Pin, and can tile them on one monitor. Size (Auto, S, M, L) and Columns are per window in localStorage; in Auto a bare window shrinks its text until no panel scrolls and picks 1, 2 or auto columns. `MFD_PANELS` in `index.html` must equal `runner.MFD_PANELS` (a test checks).
 - **Keybinds tab (`#kbv`, tab id `keys`):** like Debug it hides `#dash`; a sticky search box (every word must match the action, its group, the raw action name, the activation, the key or button, the device name, `unbound` or `changed`), kind chips (All, Keyboard, Joystick, Gamepad, Mouse, Unbound, Changed by you) and one card per action group, every action of the game with its default keys (dashed) and the player's own changes (solid). `kbLoad` fetches `/api/keybinds` on opening and every 10 s while the tab shows (every 2 s while the server is still reading the defaults, which are cached afterwards); `kbRender` draws with `textContent` only. Not offered as a pop-out (`NO_POPOUT`).
 - **Launch game (`#launchbtn`, rule 15):** header button, shown only when `/api/app` says `launch` (app window, this PC), the launcher was found, `/api/launch` says the game is not running and telemetry is not flowing. `launchPoll` asks every 5 s (the server caches the process-list answer for 5 s); a click POSTs `{action: "launch"}`.
 - **Vehicle rail** (`#rail`, left) folds to a strip on Missions and Activity (`RAIL_FOLDS`, `syncRail`, `#r-toggle`, class `r-closed`, `dash-ropen`); Flight and On foot always show it.
@@ -381,7 +383,7 @@ functions. Two views share all data code:
 - For UI checks use the built-in browser pane: `resize_window` to 1920x1080 / 1024x768 / 820x1180 /
   390x844, test with `--mock`, and against the live game for real data; reset the viewport to `desktop`
   afterwards. Prefer `javascript_tool` / `get_page_text` over screenshots for facts.
-- `cockpit.app --selftest N --report FILE` opens the real window briefly (the splash, the window, a pop-out and the HUD
+- `cockpit.app --selftest N --report FILE` opens the real window briefly (the splash, the window, a pop-out, four MFD windows and the HUD
   appear on the owner's screen) and checks close/hide/show, pop-outs, opacity/click-through, the HUD (drawer, layers, hotkey)
   and the LAN toggle (binding `127.0.0.2`, no firewall prompt). A second
   launch on the same port reports `already_running`; a port held by another program reports `port_error`.
@@ -451,7 +453,7 @@ functions. Two views share all data code:
   address is shown now.
 - Release CI runs `tests/test_docs.py` on a clean checkout: a backticked path-like name in AGENTS.md that exists only in your working folder (build output such as releases.win.json) fails it there but not locally. Write such names without backticks. v0.5.0 needed a re-tag because of this.
 - After moving a tag, `tools/verify_release.py` can read the old failed run for a minute and say NOT DELIVERED: run it again. Re-tagging an unpublished release needs `git tag -f` and a forced tag push (ask the owner first: it is a force push).
-- Tests start servers on ports 8761-8781; keep them unique when adding tests.
+- Tests start servers on ports 8761-8786; keep them unique when adding tests.
 
 ## 12. Owner preferences
 

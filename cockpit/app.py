@@ -160,6 +160,7 @@ def main():
     raw, bounds = load_settings(sp), desktop_bounds()
     st = runner.clean_window(raw, bounds)                              # never off-screen, minimised or tiny
     st.update(runner.clean_popouts(raw, bounds))                       # same rules for each pop-out window
+    st["mfd"] = runner.clean_mfd(raw)                                  # which panels each MFD window (mfd1..mfd4) shows
     st["hud"] = hud.clean_config(raw.get("hud"))                       # the HUD (hud.py): layers, drawer, position
     st["starstrings"] = starstrings.clean_store(raw.get("starstrings"))   # StarStrings updater: version stamps and its two options
     st["update"] = updater.clean_store(raw.get("update"))                  # in-app updater (rule 14): the auto-check tick and a skipped version
@@ -264,13 +265,14 @@ def main():
     # ---- pop-out windows (M8a): one tab per window, each with its own remembered geometry
     pops, pop_lock = {}, threading.Lock()              # tab -> open pywebview window
     pop_label = dict(runner.POP_TABS)
+    pop_label.update({i: "MFD" for i in runner.MFD_IDS})
     ghost = {"on": False}                              # pop-outs ignore the mouse (runtime only, never saved)
 
     def geo(wid):
         """The saved settings of one window: "main" or a pop-out tab."""
         if wid == "main":
             return st
-        return st["pop"].get(wid) or dict(runner.clean_window({}, None, runner.POP_SIZE, runner.POP_MIN), top=st["pop_top"])
+        return st["pop"].get(wid) or dict(runner.clean_window({}, None, *runner.pop_size(wid)), top=st["pop_top"])
 
     def fx(w, wid):
         """Title bar in the dashboard's colours, the saved opacity, and click-through for ghosted pop-outs."""
@@ -283,10 +285,17 @@ def main():
         return True
 
     def pop_url(tab):
+        if tab in runner.MFD_IDS:                  # an MFD window: the instance id and its panels (names from a fixed list)
+            return url + "?tab=mfd&inst=%s&panel=%s&bare=1&pop=1" % (tab, ",".join(runner.clean_panels(st["mfd"].get(tab))))
         return url + "?tab=%s&bare=1&pop=1" % tab
 
+    def pop_title(tab):
+        if tab in runner.MFD_IDS:
+            return BRAND + " - MFD: " + ", ".join(runner.MFD_LABELS[p] for p in runner.clean_panels(st["mfd"].get(tab)))
+        return BRAND + " - " + pop_label[tab]
+
     def remember_pop(tab, **kw):
-        g = dict(st["pop"].get(tab) or runner.clean_window({}, None, runner.POP_SIZE, runner.POP_MIN))
+        g = dict(st["pop"].get(tab) or runner.clean_window({}, None, *runner.pop_size(tab)))
         g.update(kw)
         st["pop"] = dict(st["pop"], **{tab: g})
         remember()
@@ -295,14 +304,30 @@ def main():
         """The set of open pop-outs changed: remember it (they reopen next start) and refresh the tray ticks."""
         if state["quitting"]:
             return                                 # Quit closes them all: keep the list as it was
-        remember(pop_open=[t for t, _ in runner.POP_TABS if t in pops])
+        remember(pop_open=[t for t in [t for t, _ in runner.POP_TABS] + list(runner.MFD_IDS) if t in pops])
         try:
             tray.update_menu()
         except Exception:
             pass
 
-    def pop_open(tab):
-        """Open (or bring forward) the pop-out for one tab. Returns True when a window is showing it."""
+    def mfd_slot(panels):
+        """Which MFD window id a request for `panels` means: a window already showing exactly those panels, else the first free id, else None (all four are open)."""
+        want = runner.clean_panels(panels)
+        for i in runner.MFD_IDS:
+            if i in pops and runner.clean_panels(st["mfd"].get(i)) == want:
+                return i
+        return next((i for i in runner.MFD_IDS if i not in pops), None)
+
+    def pop_open(tab, panels=None):
+        """Open (or bring forward) the pop-out for one tab. Returns True when a window is showing it.
+        tab "mfd" (from the page) opens an MFD window for `panels` in the first free slot (at most four); an id mfd1..mfd4 reopens that slot."""
+        if tab == "mfd":
+            tab = mfd_slot(panels)
+            if tab is None:
+                return False                       # four MFD windows are open: the cap
+            if tab not in pops:
+                st["mfd"] = dict(st["mfd"], **{tab: runner.clean_panels(panels)})
+                remember()
         if tab not in pop_label or state["quitting"]:
             return False
         if not use_window:                         # browser mode: a tab of its own is the nearest thing
@@ -318,9 +343,9 @@ def main():
                     pass
                 return True
             g = geo(tab)
-            w = webview.create_window(BRAND + " - " + pop_label[tab], pop_url(tab), width=g["w"], height=g["h"],
+            w = webview.create_window(pop_title(tab), pop_url(tab), width=g["w"], height=g["h"],
                                       x=g.get("x"), y=g.get("y"), on_top=bool(g.get("top")), background_color="#04070b",
-                                      min_size=runner.POP_MIN)
+                                      min_size=runner.pop_size(tab)[1])
             pops[tab] = w
 
         live = {"v": True, "max": False}             # a closing or maximised window reports sizes not worth keeping
@@ -334,7 +359,7 @@ def main():
                 remember_pop(tab, x=x, y=y)
 
         def resized(ww, hh):
-            if keep() and ww >= runner.POP_MIN[0] and hh >= runner.POP_MIN[1]:
+            if keep() and ww >= runner.pop_size(tab)[1][0] and hh >= runner.pop_size(tab)[1][1]:
                 remember_pop(tab, w=ww, h=hh)
 
         def closing():
@@ -370,7 +395,34 @@ def main():
                 pass
             pop_changed()
 
+    def mfd_open_ids():
+        return [i for i in runner.MFD_IDS if i in pops]
+
+    def mfd_tile(layout="auto"):
+        """Arrange the open MFD windows on the monitor of the first one (winfx.tile, our own windows only). Returns how many were placed."""
+        ids = mfd_open_ids()
+        hs = [h for h in (winfx.hwnd_of(pops[i]) for i in ids) if h]
+        return winfx.tile(hs, lambda area, n: runner.tile_rects(area, n, layout)) if hs else 0
+
+    def mfd_close_all():
+        for i in mfd_open_ids():
+            pop_close(i)
+
+    def mfd_set(inst, panels):
+        """Change which panels an open MFD window shows (the page then reloads itself with the new list). False when that window is not open."""
+        if inst not in runner.MFD_IDS or inst not in pops:
+            return False
+        st["mfd"] = dict(st["mfd"], **{inst: runner.clean_panels(panels)})
+        remember()
+        try:
+            pops[inst].set_title(pop_title(inst))
+        except Exception:
+            pass
+        return True
+
     hooks["popout"] = pop_open
+    hooks["mfd_tile"] = mfd_tile
+    hooks["mfd_set"] = mfd_set
 
     def window_hook(wid, want):
         """GET/POST /api/window: read or change one window's opacity and always-on-top. None = no such window."""
@@ -579,6 +631,10 @@ def main():
     pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:
         pop_items += [pystray.Menu.SEPARATOR,
+                      pystray.MenuItem("New MFD window (all panels)", lambda icon, item: pop_open("mfd", list(runner.MFD_PANELS))),
+                      pystray.MenuItem("Tile MFD windows on their monitor", lambda icon, item: mfd_tile(), enabled=lambda item: len(mfd_open_ids()) > 1),
+                      pystray.MenuItem("Close all MFD windows", lambda icon, item: mfd_close_all(), enabled=lambda item: bool(mfd_open_ids())),
+                      pystray.Menu.SEPARATOR,
                       pystray.MenuItem("Pop-outs always on top", pops_on_top, checked=lambda item: st["pop_top"]),
                       pystray.MenuItem("Click-through (mouse passes through)", pops_ghost, checked=lambda item: ghost["on"])]
     items += [pystray.MenuItem("Pop out", pystray.Menu(*pop_items))]
@@ -713,6 +769,7 @@ def main():
                 shown = not state["hidden"]
                 extra = {"close_hides": hid, "toggle_shows_after_close": shown}
                 extra.update(pop_selftest())
+                extra.update(mfd_selftest())
                 extra.update(hud_selftest())
                 extra["tray_dpi_aware"] = tray.aware is True                  # the tray menu pops up at the cursor on scaled displays
                 extra.update(lan_selftest())
@@ -823,6 +880,32 @@ def main():
                 time.sleep(1.5)
                 out["pop_closed"] = "missions" not in pops and "missions" not in st["pop_open"]
                 out["main_alive_after_pop_close"] = not state["quitting"] and win is not None
+                return out
+
+            def mfd_selftest():
+                """MFD windows (docs/MFD_PLAN.md): several at once, the cap of four, panels changed, tiled on one monitor, saved for the next start, closed."""
+                out = {}
+                out["mfd_open_three"] = all(pop_open("mfd", [p]) for p in ("power", "lights", "weapons")) and mfd_open_ids() == ["mfd1", "mfd2", "mfd3"]
+                out["mfd_same_panels_reuse"] = pop_open("mfd", ["power"]) and mfd_open_ids() == ["mfd1", "mfd2", "mfd3"]      # already showing those panels: no fourth window
+                out["mfd_fourth"] = pop_open("mfd", ["gear"]) and len(mfd_open_ids()) == 4
+                out["mfd_cap"] = pop_open("mfd", ["cm"]) is False and len(mfd_open_ids()) == 4                              # a fifth is refused
+                time.sleep(2.5)
+                out["mfd_panels_saved"] = st["mfd"].get("mfd1") == ["power"] and st["mfd"].get("mfd4") == ["gear"] and st["pop_open"][-4:] == list(runner.MFD_IDS)
+                out["mfd_set_panels"] = mfd_set("mfd2", ["lights", "ifcs"]) and st["mfd"]["mfd2"] == ["lights", "ifcs"]
+                out["mfd_tiled"] = mfd_tile("grid") == 4
+                time.sleep(1.0)
+                hs = [winfx.hwnd_of(pops[i]) for i in runner.MFD_IDS]
+                out["mfd_have_handles"] = all(hs)
+                rc = [winfx.window_rect(h) for h in hs]
+                out["mfd_tiles_apart"] = all(rc) and all(rc[i][0] >= rc[j][2] - 40 or rc[j][0] >= rc[i][2] - 40 or rc[i][1] >= rc[j][3] - 40 or rc[j][1] >= rc[i][3] - 40
+                                                         for i in range(4) for j in range(i + 1, 4))         # no two overlap by more than the invisible resize borders
+                out["mfd_rects"] = rc
+                window_hook("mfd3", {"opacity": 0.7})
+                out["mfd_opacity"] = abs((winfx.get_opacity(hs[2]) or 0) - 0.7) < 0.02 and st["pop"]["mfd3"]["opacity"] == 0.7
+                mfd_close_all()
+                time.sleep(1.0)
+                out["mfd_closed"] = not mfd_open_ids() and not any(i in st["pop_open"] for i in runner.MFD_IDS)
+                out["main_alive_after_mfd"] = not state["quitting"] and win is not None
                 return out
 
             restore = list(st["pop_open"])     # pop-outs that were open at the last Quit come back
