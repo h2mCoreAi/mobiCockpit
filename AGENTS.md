@@ -221,7 +221,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
 | Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag `v0.5.0` (2026-12-13: HUD keeps showing while the game runs, location window removed; v0.4.0 2026-12-09: Keybinds tab with the game's defaults, CONTRIBUTING.md; pushed on the owner's word, CI builds and publishes it), release `v0.3.7` (resizable cards and pilot card, drawer caption fix), release `v0.3.6` (manufacturer colours on the HUD, smooth drawer), release `v0.3.5` (updater refuses while the game runs), release `v0.3.4` (one-line HUD only, Location and Clock windows), release `v0.3.3` (2026-12-06: Launch game, Classic removed, Debug split), release `v0.3.2` (2026-12-06, first built by the CI tag workflow; `v0.3.1`, `v0.3.0` was the first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.2-win64.zip` (`v0.3.0`, `v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
-| MFD tab and MFD windows | Built 2026-12-13, uncommitted until the owner says: seven panels, up to four detached windows, Auto / S / M / L size, tiling (`docs/MFD_PLAN.md`). Checked in the browser pane at six sizes and with `--selftest` on real windows; not yet tried by the owner on the live game |
+| MFD tab and MFD windows | Built and pushed 2026-12-13 (not yet in a release; no release is due): seven panels, up to four detached windows, Auto / S / M / L size, tiling (`docs/MFD_PLAN.md`). Checked in the browser pane at six sizes and with `--selftest` on real windows; not yet tried by the owner on the live game |
 | M8a pop-out windows | Done (`8dc8116`): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
 | Window look | Done (`43159dd`): per-window opacity and Pin, dark header-coloured title bar, "mC" app icon (window, taskbar, tray, exe) |
 | M8b game overlay (the HUD) | Done (`43159dd`): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
@@ -246,7 +246,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
 4. **Planned, owner-approved 2026-12-03 (none built; the owner picks the order):** Keybind buttons (only through the game's official
-   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); an MFD tab; a Ground tab; a Hangar page (ships the player
+   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); a Ground tab (the MFD tab is built, see section 4); a Hangar page (ships the player
    has piloted are added to a hangar list from the log, with remove); more overlay alerts (reminders and other alerts we can raise
    locally; invites and requests would need a server we do not run, see the Looking for Group decision).
 5. Verification debt and ideas: `docs/PROGRESS.md`.
@@ -487,5 +487,5 @@ functions. Two views share all data code:
 | In-app updater (built, rule 14): phases, gates, troubleshooting map, open items | `docs/UPDATER_PLAN.md` |
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
-| MFD tab plan (proposal, not built): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
+| MFD tab plan (built; later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
 | Short pointer for Claude Code sessions | `CLAUDE.md` |
