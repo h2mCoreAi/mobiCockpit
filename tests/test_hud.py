@@ -267,7 +267,8 @@ def test_overlay_window_wrapper():
     assert o.hwnd is None
     mons = hudwin.monitors()
     assert mons and all(m[2] > m[0] and m[3] > m[1] for m in mons)
-    assert isinstance(hudwin.foreground_title(), str)
+    assert isinstance(hudwin.foreground_title(), str) and isinstance(hudwin.game_window_exists(), bool)
+    assert hud.clean_config({})["game_running"] is False and hud.clean_config({"game_running": True})["game_running"] is True
 
 
 def test_strip_position():

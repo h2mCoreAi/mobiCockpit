@@ -6,6 +6,8 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
+**2026-12-13 (released as v0.5.0 after the owner's test passed):** HUD option `game_running` (keep showing while the game's window exists, so a screenshot tool in front does not hide it); The owner tested it with the game and it works. Run `tools/verify_release.py v0.5.0` to confirm delivery.
+
 **2026-12-09 (uncommitted, after v0.4.0):** the HUD location window was removed on the owner's order (it only worked in major cities; no definitive fix found): `render_location`, `location_view`, the `location` setting, the Settings and tray toggles, the `Game.log` location parsing and `game.location`, their tests and docs. `[Unreleased]` in `CHANGELOG.md` has that entry; `tools/release_check.py` says whether a release is due. Also added `tools/verify_release.py` (rule 16 delivery check; DELIVERED printed for v0.4.0).
 
 **State (2026-12-09): `v0.4.0` is released (Keybinds tab with the game's defaults, CONTRIBUTING.md); the owner tested the Keybinds tab in the rebuilt exe and it works. Owner's direction: the HUD is the top priority. Only rules H1 to H3 are hard now; the rest are guidelines (`AGENTS.md` section 2, `docs/DECISIONS.md` 2026-12-09). If the owner's message names a task, do that. If it is only "start" or "continue", begin step 1 below.**
@@ -89,7 +91,7 @@ A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.ren
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-09, `main` at the `v0.4.0` release commit. Older releases: `v0.3.7` `d3077a2`, `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. All fifteen test files pass (2026-12-09); per-file counts are in the test files themselves.
+- **Date / HEAD:** 2026-12-13, `main` at the `v0.5.0` release commit. Older: `v0.4.0` 2026-12-09. Older releases: `v0.3.7` `d3077a2`, `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. All fifteen test files pass (2026-12-09); per-file counts are in the test files themselves.
 - **Working tree:** 2026-12-09: uncommitted: location window removal, `tools/verify_release.py` and its docs. Earlier: clean after the commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** the fifteen files in `tests/` (listed in AGENTS.md section 6); run each with `.venv\Scripts\python tests\<file>.py`.

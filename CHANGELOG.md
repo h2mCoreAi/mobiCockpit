@@ -4,6 +4,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-12-13
+### Added
+
+- **HUD option "keep showing while the game is running"** (Settings, HUD, and the tray): with "Hide unless Star Citizen is in front" on, the HUD no longer hides when you alt-tab to a screenshot tool, as long as the game's window exists. It only looks at window titles and classes; it never opens the game's process.
+
 ### Removed
 
 - **Location window removed from the HUD** (and the `location` setting, the Settings and tray toggle, and the Game.log location parsing behind it): it only worked in major cities and near the Stanton bodies, so it was empty or wrong everywhere else.

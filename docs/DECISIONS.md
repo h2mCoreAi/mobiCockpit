@@ -403,3 +403,7 @@ Owner: once the rule says release, everyone running the app must receive it. The
 ## 2026-12-09: the HUD location window is removed
 
 Owner: the location display does not work outside major cities; without a definitive fix, remove it and everything it needs. No fix exists in the log (only two tags, both city or Stanton-body specific; the telemetry sends none), so the window, its setting and toggles, the log parsing and `game.location` are gone. Revisit only if CIG logs the player's location.
+
+## 2026-12-13: HUD can stay up while the game runs
+
+Owner: alt-tabbing to a screenshot tool hid the HUD. Added the opt-in `game_running` setting: the game's window existing (title and class only, no process access) counts as in front. Default off.
