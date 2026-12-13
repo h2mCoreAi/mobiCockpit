@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-09, after release `v0.5.0` (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
+Last full review: 2026-12-13, after release `v0.5.0` (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
 
 ---
 
@@ -215,7 +215,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only. Hardened in the code review (Host check, setup endpoint loopback-only) |
 | Packaging | `tools\build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data), `START-HERE.txt` inside, logs in `%APPDATA%`. First-run schema extraction + game-folder banner |
-| Settings | Server-side `settings.json`, one-time import of what older versions kept in localStorage; header Settings dialog: game folder, "This window" (opacity, Pin), HUD (layers, drawer, hotkey, behaviour), pop-outs, sound, tablet address, version, branding line |
+| Settings | Server-side `settings.json`, one-time import of what older versions kept in localStorage; header Settings dialog: game folder, "This window" (opacity, Pin), HUD (layers, drawer, hotkey, behaviour incl. "hide unless the game is in front" and "...but keep showing while the game is running"), pop-outs, sound, tablet address, version, branding line |
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
 | Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag `v0.5.0` (2026-12-13: HUD keeps showing while the game runs, location window removed; v0.4.0 2026-12-09: Keybinds tab with the game's defaults, CONTRIBUTING.md; pushed on the owner's word, CI builds and publishes it), release `v0.3.7` (resizable cards and pilot card, drawer caption fix), release `v0.3.6` (manufacturer colours on the HUD, smooth drawer), release `v0.3.5` (updater refuses while the game runs), release `v0.3.4` (one-line HUD only, Location and Clock windows), release `v0.3.3` (2026-12-06: Launch game, Classic removed, Debug split), release `v0.3.2` (2026-12-06, first built by the CI tag workflow; `v0.3.1`, `v0.3.0` was the first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.2-win64.zip` (`v0.3.0`, `v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
@@ -243,8 +243,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
 4. **Planned, owner-approved 2026-12-03 (none built; the owner picks the order):** Keybind buttons (only through the game's official
-   action calls once CIG supports them, see rule 1; waiting on the next big release); listing the player's keybinds (read-only, rule 2; also wanted for conflict
-   alerts: choosing a key for a dashboard button pops up what already uses it); an MFD tab; a Ground tab; a Hangar page (ships the player
+   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); an MFD tab; a Ground tab; a Hangar page (ships the player
    has piloted are added to a hangar list from the log, with remove); more overlay alerts (reminders and other alerts we can raise
    locally; invites and requests would need a server we do not run, see the Looking for Group decision).
 5. Verification debt and ideas: `docs/PROGRESS.md`.
@@ -508,6 +507,8 @@ functions. Two views share all data code:
   role, not the seat.
 - The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing
   address is shown now.
+- Release CI runs `tests/test_docs.py` on a clean checkout: a backticked path-like name in AGENTS.md that exists only in your working folder (build output such as releases.win.json) fails it there but not locally. Write such names without backticks. v0.5.0 needed a re-tag because of this.
+- After moving a tag, `tools/verify_release.py` can read the old failed run for a minute and say NOT DELIVERED: run it again. Re-tagging an unpublished release needs `git tag -f` and a forced tag push (ask the owner first: it is a force push).
 - Tests start servers on ports 8761-8781; keep them unique when adding tests.
 
 ## 12. Owner preferences
