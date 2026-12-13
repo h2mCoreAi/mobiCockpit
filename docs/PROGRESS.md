@@ -6,25 +6,20 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**2026-12-13 (released as v0.5.0 after the owner's test passed):** HUD option `game_running` (keep showing while the game's window exists, so a screenshot tool in front does not hide it); The owner tested it with the game and it works. Run `tools/verify_release.py v0.5.0` to confirm delivery.
+**State (2026-12-13): `v0.5.0` is released and DELIVERED (CI published it, the update feed lists it).** It adds the HUD option `game_running` ("keep showing while the game is running", for screenshot tools) and removes the HUD location window (it only worked in major cities; the `location` setting, toggles, `Game.log` location parsing and `game.location` are gone). `v0.4.0` added the Keybinds tab with the game's defaults. Tree clean, all fifteen test files pass, `tools/release_check.py` says no release due. The owner's installed copies update themselves.
 
-**2026-12-09 (uncommitted, after v0.4.0):** the HUD location window was removed on the owner's order (it only worked in major cities; no definitive fix found): `render_location`, `location_view`, the `location` setting, the Settings and tray toggles, the `Game.log` location parsing and `game.location`, their tests and docs. `[Unreleased]` in `CHANGELOG.md` has that entry; `tools/release_check.py` says whether a release is due. Also added `tools/verify_release.py` (rule 16 delivery check; DELIVERED printed for v0.4.0).
-
-**State (2026-12-09): `v0.4.0` is released (Keybinds tab with the game's defaults, CONTRIBUTING.md); the owner tested the Keybinds tab in the rebuilt exe and it works. Owner's direction: the HUD is the top priority. Only rules H1 to H3 are hard now; the rest are guidelines (`AGENTS.md` section 2, `docs/DECISIONS.md` 2026-12-09). If the owner's message names a task, do that. If it is only "start" or "continue", begin step 1 below.**
-
-Steps (owner agreed the order on 2026-12-09):
-1. **HUD depth.** First confirm on the live game what is still unconfirmed (the drawer's server lines, real missile/critical-vital alerts on the HUD). Then build: a stick-input overlay on top of the throttle bar (needs the keybind list, step 2, to know which axis does what), widgets for power, weapons and loadout with per-widget toggles, and alert banners over the game.
-2. **Read-only keybind list with the game's defaults: DONE in v0.4.0** (see its entry; the owner confirmed it works). Next for it: conflict warnings (two actions on one key), then the write exception only if the owner asks.
-3. **MFD tab and single-panel pop-outs** (approved; the strongest community signal found on 2026-12-09, from forum posts only).
-4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry. Not before the HUD work is solid.
+Only rules H1 to H4 are hard; everything else is a guideline (`AGENTS.md` section 2, `docs/DECISIONS.md`). If the owner's message names a task, do that. If it is only "start" or "continue", pick from the Steps below and say which. Steps:
+1. **The owner dropped HUD depth (2026-12-09).** Do not build more HUD widgets unless asked. Small HUD fixes only.
+2. **Keybinds tab follow-ups:** conflict warnings (two actions on one key); the write exception only if the owner asks.
+3. **MFD tab and single-panel pop-outs** (approved; the strongest community signal found, from forum posts only).
+4. **Social, later:** write a plan (`docs/SOCIAL_PLAN.md`) for a party-only relay with no accounts and nothing stored; needs a server, a `PRIVACY.md` change and a decision entry.
 5. **Held:** key-press buttons wait for CIG's official dashboard support (rule 1).
 
-Verification debt (do alongside): Launch game with the real RSI Launcher (only fakes tried); the real StarStrings update into the game folders; a clean-PC smoke test of the zip; touch on a real tablet; the empty cells a resized card can leave. Optional: a test for the telemetry port fallback. Code signing is decided: unsigned for now.
+Verification debt (do alongside): the HUD "keep showing" option was tested by the owner with the live game; still open: Launch game with the real RSI Launcher (only fakes tried), the real StarStrings update into the game folders, a clean-PC smoke test of the zip, touch on a real tablet, the empty cells a resized card can leave. Code signing is decided: unsigned for now.
 
-Acceptance: every test passes (fifteen files); docs current per the Handover protocol; verified live where the change is visible.
-Guidelines (not rules, except H1 to H3): leave the owner's instance on 8750 and the Desktop copy alone, use port 8751 for tests and stop them, push, tag and release on the owner's word.
+Acceptance: every test passes (fifteen files); docs current per the Handover protocol; verified live where the change is visible. Releases follow rule 16 (AGENTS.md section 3b): run `tools/release_check.py` after every task and commit.
 
-## Release rule H4 / rule 16 (2026-12-09, uncommitted)
+## Release rule H4 / rule 16 (2026-12-09, in v0.5.0's history)
 
 `tools/release_check.py` + `tests/test_release_check.py` (3 tests) + AGENTS.md rule 16 (section 3b) + H4 in the hard rules + CLAUDE.md. Due = a fix, or two `[Unreleased]` entries, or a 7 day old tag; the owner's test of the rebuilt exe is the gate, then the agent releases without asking. **Verified:** the new tests and the tool on the current tree (no release due); all 14 test files. `tools/verify_release.py` + `tests/test_verify_release.py` (3 tests) prove delivery after the tag: run live against the real `v0.4.0` release it printed DELIVERED (5 files, feed lists 0.4.0). **Not verified:** the first real release under the rule, and a failing CI run (only the checker's judgement is unit-tested). Keep `[Unreleased]` in `CHANGELOG.md` current as each user-visible change is made.
 
