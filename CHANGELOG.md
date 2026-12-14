@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-14
+### Changed
+
+- **Keybinds opens showing every keybind in one column:** Bound only is now off by default (it hid the actions that have no key) and Columns starts at 1. Both are still yours to change and are remembered.
+
 ## [0.6.2] - 2026-12-14
 ### Fixed
 

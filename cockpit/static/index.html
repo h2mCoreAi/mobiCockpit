@@ -1968,7 +1968,7 @@ const HELP_TAB = {
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
-  keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only hides actions with no key; Columns sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
+  keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only (off by default) hides actions with no key; Columns (1 by default) sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
 const HELP_SECTIONS = [
@@ -2057,7 +2057,7 @@ $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); do
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 // ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)
-let kbData = null, kbKind = "all", kbTimer = null, kbShut = lget("kbshut", {}), kbBound = lget("kbbound", true);
+let kbData = null, kbKind = "all", kbTimer = null, kbShut = lget("kbshut", {}), kbBound = lget("kbbound2", false);
 // Categories for the game's action maps (first match wins; the order here is the order on the page).
 const KB_CATS = [
   { id: "fly", name: "Flying", note: "Movement, docking, quantum, radar, lights", re: /^(Flight - (Movement|Docking|Quantum|Radar)|IFCS|Lights)/ },
@@ -2073,17 +2073,17 @@ const KB_CATS = [
 const kbCat = name => (KB_CATS.find(c => c.re.test(name)) || KB_CATS[KB_CATS.length - 1]).id;
 const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["unbound", "Unbound"], ["changed", "Changed by you"]];
 for (const [id, label] of KB_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) c.classList.toggle("on", c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
-let kbCols = String(lget("kbcols", "auto")); if (!["auto", "1", "2", "3", "4"].includes(kbCols)) kbCols = "auto";
+let kbCols = String(lget("kbcols2", "1")); if (!["auto", "1", "2", "3", "4"].includes(kbCols)) kbCols = "auto";
 function kbColsPaint() {
   const box = $("kb-cols"); box.textContent = ""; $("kb-list").dataset.cols = kbCols;
   const g = el("span", "g"); g.append(el("span", "l", "Columns"));
-  for (const [id, text] of [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]) { const b = el("button", "hbtn" + (kbCols === id ? " on" : ""), text); b.onclick = () => { kbCols = id; lset("kbcols", id); kbColsPaint(); }; g.append(b); }
+  for (const [id, text] of [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]) { const b = el("button", "hbtn" + (kbCols === id ? " on" : ""), text); b.onclick = () => { kbCols = id; lset("kbcols2", id); kbColsPaint(); }; g.append(b); }
   box.append(g);
 }
 kbColsPaint();
 $("kbq").oninput = () => kbRender();
 $("kb-bound").classList.toggle("on", kbBound);
-$("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound", kbBound); $("kb-bound").classList.toggle("on", kbBound); kbRender(); };
+$("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound2", kbBound); $("kb-bound").classList.toggle("on", kbBound); kbRender(); };
 async function kbLoad() {
   if (curTab !== "keys") { clearTimeout(kbTimer); kbTimer = null; return; }
   try { const r = await fetch("/api/keybinds"); if (r.ok) { kbData = await r.json(); kbRender(); } } catch (e) {}
