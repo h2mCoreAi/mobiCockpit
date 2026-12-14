@@ -5,6 +5,17 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+### Changed
+
+- **The menu bar keeps one size on every tab:** it grew on some tabs (the page zoom differs per tab) and pushed Settings onto a second row. The header now cancels the tab's zoom, so its size and row are fixed by the window alone.
+- **Keybinds tab is organised:** the game's 47 action maps are grouped into nine categories (Flying, Combat, Ship systems, Mining and scanning, On foot, Ground vehicles, Views and cameras, Social and interface, Other), most used first, each foldable, with a button row to jump to one. Rarely needed ones start folded, repeated map names are dropped from the action names, and a new **Bound only** button (on by default) hides the 389 actions that have no key.
+
+### Added
+
+- **Countermeasure burst size:** the Countermeasures panel (Flight and MFD) shows "last launch N" under the decoy or noise count and the Activity log records each launch. The game sends only the count, so the burst size is worked out from how far the count fell (drops within about a second are one launch); it follows your burst setting live, and a refill or a ship change never counts.
+- **Help page:** a Help button in the header (or press `?`) opens a short page (about 340 words): what the tab you are on shows, one line for each other tab, what each header button does, windows and tablet, and what to try when something is wrong. Tabs and the MFD Size and Columns controls have hover hints. The README and START-HERE now cover every tab.
+
 ## [0.5.3] - 2026-12-13
 ### Added
 
