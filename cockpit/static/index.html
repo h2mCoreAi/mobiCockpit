@@ -108,9 +108,15 @@
   body.tabbed[data-tab="keys"] #kbv { display:block; }
   #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
   #kbq { flex:1 1 260px; min-width:200px; } #kb-count { color:var(--dim); font-size:13px; margin-left:auto; }
+  #kb-bound.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #kb-chips { display:flex; flex-wrap:wrap; gap:6px; } #kb-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #kb-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #kb-note.bad { color:var(--amber); }
-  #kb-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:12px; align-items:start; }
+  #kb-cats { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } #kb-cats button { font-size:12px; } #kb-cats small { color:var(--dim); margin-left:6px; }
+  .kbcat { margin:0 0 14px; } .kbcat > h3 { display:flex; align-items:baseline; gap:10px; margin:0 0 8px; padding:6px 2px; cursor:pointer; user-select:none; font-size:15px; letter-spacing:.04em; border-bottom:1px solid var(--edge); }
+  .kbcat > h3 .arr { color:var(--cyan); width:14px; } .kbcat > h3 small { color:var(--dim); font-weight:400; font-size:12px; } .kbcat > h3 .why { color:var(--dim); font-weight:400; font-size:12px; margin-left:auto; }
+  .kbcat.shut > .kbgrid { display:none; }
+  .kbgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:12px; align-items:start; }
+  #kb-list { display:block; }
   .kbmap { border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:6px 14px 10px; min-width:0; }
   .kbmap h4 { margin:8px 0 4px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); font-weight:600; }
   .kbrow { display:flex; gap:10px; justify-content:space-between; align-items:baseline; padding:5px 0; border-top:1px solid var(--edge); }
@@ -138,6 +144,10 @@
   .thrbar i { position:absolute; top:0; bottom:0; background:var(--cyan); opacity:.55; } .thrbar b { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--cyan); }
   .thrbar u { position:absolute; top:0; bottom:0; width:1px; left:50%; background:var(--dim); }
   .thrstep { font-size:12px; color:var(--text); line-height:1.5; } .thrstep h4 { margin:0 0 6px; color:var(--cyan); font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  #helpdlg { width:min(600px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
+  #helpdlg .hp { padding:7px 0; border-top:1px solid var(--edge); font-size:13px; line-height:1.45; } #helpdlg .hp:first-of-type { border-top:0; }
+  #helpdlg .hp b { color:var(--cyan); font-weight:600; } #helpdlg .hp.now { background:#35d0ee12; border-radius:6px; padding:8px 10px; border:1px solid var(--cyan); }
+  #helpdlg .hs { margin:10px 0 2px; color:var(--dim); font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
   .help { display:none; } #setdlg.showhelp .help { display:block; }
   #setdlg { width:min(560px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
   .stabs { display:flex; gap:6px; margin:0 0 6px; flex-wrap:wrap; align-items:center; } .stabs .sp { flex:1; }
@@ -258,6 +268,7 @@
   .kv span { color:var(--dim); letter-spacing:.12em; text-transform:uppercase; } .kv b { font:600 15px var(--num); color:var(--text); text-align:right; }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
+  .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
   .cmx b { display:block; font:600 34px/1 var(--num); color:var(--cyan); } .cmx span { font-size:11px; letter-spacing:.16em; color:var(--dim); text-transform:uppercase; }
   .wr { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #0f1d29; }
   .wr .nm { flex:1; min-width:0; font:500 14px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -432,6 +443,7 @@
   <button id="autobtn" class="hbtn on" title="Switch between Flight and On foot by itself when you board or leave a ship">Auto</button>
   <button id="lockbtn" class="hbtn" title="Cockpit lock: blocks stray touches. Tap to lock, hold to unlock.">Lock<i></i></button>
   <button id="hudbtn" class="hbtn" title="Show or hide the in-game HUD. Right-click a tab for more." hidden>HUD</button>
+  <button id="helpbtn" class="hbtn" title="Short help for this tab and the buttons (or press ?)">Help</button>
   <button id="setbtn" class="hbtn" title="Settings">Settings</button>
 </header>
 <div id="ctxmenu" hidden></div>
@@ -463,6 +475,8 @@
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <button id="setclose" class="hbtn">Close</button></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+<dialog id="helpdlg"><h3>Help</h3><div id="helpbody"></div>
+  <div class="row" style="justify-content:space-between"><span class="note">Press ? any time to open this.</span><button id="helpclose" class="hbtn on">Close</button></div></dialog>
 <dialog id="thrdlg"><h3>Throttle setup</h3><div id="thrbody"></div>
   <div class="row" style="justify-content:space-between"><button id="thrback" class="hbtn">Back</button><span id="thrpos" class="note"></span>
     <span><button id="thrcancel" class="hbtn">Close</button> <button id="thrnext" class="hbtn on">Next</button></span></div></dialog>
@@ -537,9 +551,11 @@
   <div id="kb-head">
     <input id="kbq" type="search" placeholder="Search by action, key or button (for example: landing, F4, button 12)" autocomplete="off">
     <div id="kb-chips"></div>
+    <button id="kb-bound" class="hbtn" title="Hide the actions that have no key or button, so only what you can use is listed (the Unbound filter still shows them)">Bound only</button>
     <span id="kb-count"></span>
   </div>
   <div id="kb-note"></div>
+  <div id="kb-cats"></div>
   <div id="kb-list"></div>
 </section>
 
@@ -1395,7 +1411,7 @@ function onState(s) {
   paintTelemetry(s);
   if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
-  updateShip(); applyManufacturer();
+  updateShip(); applyManufacturer(); if (fresh) cmTrack();
   if (vis) updateTiles();
   trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); autoTab();
   if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); }
@@ -1623,11 +1639,37 @@ function updateFlightTab() {
   renderWeapons(lWpn);
 }
 // shared by the Flight tab and the MFD panels (one drawing, so they cannot drift apart)
+// Countermeasure burst size: the game sends only the count (4.5.2), never the burst size. It is worked out here from how far the count falls when you
+// launch (drops within CM_WINDOW of each other are one launch), so it follows your burst setting in real time: launch a burst of 3, it says 3; change the
+// setting and launch again, it says the new number. A rise (a refill) or a ship change never counts. Always runs, shown or not (like the alerts).
+const CM_WINDOW = 900, cmState = {};            // type -> { prev, start, size, timer, last }
+let cmShip = null;
+function cmTrack() {
+  const ship = inShipNow() ? (fields["3.2.2"] || "ship") : null;
+  if (ship !== cmShip) { cmShip = ship; for (const k of Object.keys(cmState)) { clearTimeout(cmState[k].timer); delete cmState[k]; } }
+  if (!ship) return;
+  const seen = new Set();
+  for (const k of listAt("4.5")) {
+    const type = fields[k + ".1"] ?? 0, amt = fields[k + ".2"] ?? 0; seen.add(type);
+    const s = cmState[type] = cmState[type] || { prev: amt, start: null, size: 0, timer: 0, last: null };
+    if (amt < s.prev) {
+      if (s.start === null) s.start = s.prev;                                  // the first drop of a launch: remember the count before it
+      s.size = s.start - amt; s.last = s.size; clearTimeout(s.timer);
+      s.timer = setTimeout(() => { logAdd(title(enumName("4.5.1", type)) + " launched: " + s.size, "ev"); s.start = null; }, CM_WINDOW);
+    }
+    s.prev = amt;
+  }
+}
 function renderCm(box) {
-  const ck = JSON.stringify(listAt("4.5").map(k => [fields[k + ".1"], fields[k + ".2"]]));
+  const ck = JSON.stringify(listAt("4.5").map(k => [fields[k + ".1"], fields[k + ".2"], (cmState[fields[k + ".1"] ?? 0] || {}).last]));
   if (box.dataset.k === ck) return;
   box.dataset.k = ck; box.textContent = "";
-  for (const k of listAt("4.5")) { const d = el("div"); d.append(el("b", "", String(fields[k + ".2"] ?? 0)), el("span", "", title(enumName("4.5.1", fields[k + ".1"] ?? 0)))); box.append(d); }
+  for (const k of listAt("4.5")) {
+    const ty = fields[k + ".1"] ?? 0, d = el("div"), last = (cmState[ty] || {}).last;
+    d.append(el("b", "", String(fields[k + ".2"] ?? 0)), el("span", "", title(enumName("4.5.1", ty))));
+    if (last) { const l = el("span", "cmlast", "last launch " + last); l.title = "Worked out from how far the count fell when you launched; the game does not send the burst size."; d.append(l); }
+    box.append(d);
+  }
   if (!box.children.length) box.append(el("div", "empty", "None reported"));
 }
 function renderWeapons(card) {
@@ -1660,7 +1702,8 @@ if (!(mfdSize === "auto" || MFD_SIZES[mfdSize])) mfdSize = "auto";
 if (!["auto", "1", "2", "3"].includes(String(mfdCols))) mfdCols = "auto";
 function mfdBarPaint() {
   const bar = $("mfdbar"); bar.textContent = "";
-  const group = (label, opts, cur, set) => { const g = el("span", "g"); g.append(el("span", "l", label));
+  const GTIP = { Size: "Text size: Auto fits the window; S, M and L set it by hand.", Columns: "How many columns the panels use: Auto picks the best fit." };
+  const group = (label, opts, cur, set) => { const g = el("span", "g"); g.title = GTIP[label] || ""; g.append(el("span", "l", label));
     for (const [id, text] of opts) { const b = el("button", "hbtn" + (String(cur) === id ? " on" : ""), text); b.onclick = () => { set(id); mfdBarPaint(); }; g.append(b); } bar.append(g); };
   group("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], mfdSize, id => { mfdSize = id; lset("mfd-size-" + mfdInst, id); fit(); });
   group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"]], mfdCols, id => { mfdCols = id; lset("mfd-cols-" + mfdInst, id); VMFD.dataset.cols = id; });
@@ -1913,11 +1956,53 @@ function setTab(t, fromUser) {
   if (t === "keys") kbLoad();
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
+// ---- Help: short on purpose. The first block is about the tab you are on; "?" or the Help button opens it.
+const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: oxygen, food, water, temperatures and radiation.",
+  mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
+  keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
+const HELP_TAB = {
+  flight: "Speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Drag a card's corner to resize it (double-click the corner to reset). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  foot: "Oxygen, food, water, body and outside temperature, air, pressure, radiation and zone. Colours show how low a vital is; below 15 % an alarm repeats (click the vital to silence it).",
+  mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
+  missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
+  log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
+  keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only hides actions with no key. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
+  debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
+};
+const HELP_SECTIONS = [
+  ["Header buttons", [
+    ["Auto", "switches Flight and On foot by itself when you board or leave a ship."],
+    ["Lock", "blocks stray touches: tap to lock, hold about a second to unlock."],
+    ["Sound", "alarms and warning beeps on or off."],
+    ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
+    ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
+    ["Settings", "game folder, window opacity and Pin, HUD, Throttle bar, StarStrings and update options."]]],
+  ["Windows and tablet", [
+    ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
+    ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust."]]],
+  ["If something is wrong", [
+    ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
+    ["HUD hotkey", "works on the desktop but not in the game? Settings, HUD, Drawer hotkey, choose Compatibility."],
+    ["Updates", "a banner appears when a newer version exists; it installs only when you click Update now."],
+    ["Privacy", "never post Game.log or the logs: they hold your player name. Bugs and ideas: github.com/h2mCoreAi/mobiCockpit/issues."]]],
+];
+function openHelp() {
+  const box = $("helpbody"); box.textContent = "";
+  const row = (head, text, cls) => { const d = el("div", "hp" + (cls ? " " + cls : "")); d.append(el("b", "", head), document.createTextNode(" " + text)); return d; };
+  const now = TABS.find(x => x[0] === curTab);
+  if (now && HELP_TAB[curTab]) { box.append(el("div", "hs", "This tab")); box.append(row(now[1] + ".", HELP_TAB[curTab], "now")); }
+  const others = TABS.filter(x => x[0] !== curTab && HELP_TAB[x[0]]);
+  box.append(el("div", "hs", "The other tabs")); for (const [id] of others) { const tip = TAB_TIP[id] || "", i = tip.indexOf(": "); box.append(row(tip.slice(0, i + 1), tip.slice(i + 2))); }
+  for (const [title, items] of HELP_SECTIONS) { box.append(el("div", "hs", title)); for (const [h, tx] of items) box.append(row(h + ":", tx)); }
+  if (!$("helpdlg").open) $("helpdlg").showModal();
+}
+$("helpbtn").onclick = openHelp; $("helpclose").onclick = () => $("helpdlg").close();
+addEventListener("keydown", e => { if (e.key === "?" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") && !document.querySelector("dialog[open]")) { e.preventDefault(); openHelp(); } });
 for (const [id, label] of TABS) {
-  const b = el("button", "", label); b.dataset.t = id; b.onclick = () => setTab(id, true); $("tabs").append(b);
+  const b = el("button", "", label); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, id));                                          // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = "Right-click to open in its own window"; }).then(upNow).then(launchPoll);
+loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (TAB_TIP[b.dataset.t] || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll);
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
@@ -1951,6 +2036,11 @@ function fit() {
   }
   s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
+  // The menu bar never changes size or row with the tab: the page zoom differs per tab (Flight, MFD sizes...), so the header gets the opposite zoom
+  // and ends up at one fixed size, worked out from the window alone.
+  const hb = innerWidth >= 900 ? Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, Math.min(innerWidth / 1500, innerHeight / 860))) * 100) / 100 : 1;
+  const hz = Math.round(hb / s * 1000) / 1000, hd = document.querySelector("header");
+  if (hd && hd.dataset.z !== String(hz)) { hd.dataset.z = String(hz); hd.style.zoom = hz === 1 ? "" : hz; }
 }
 addEventListener("resize", fit);
 const RAIL_FOLDS = ["missions", "log", "mfd"];                      // tabs that do not need the vehicle panel
@@ -1960,10 +2050,25 @@ $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); do
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 // ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)
-let kbData = null, kbKind = "all", kbTimer = null;
+let kbData = null, kbKind = "all", kbTimer = null, kbShut = lget("kbshut", {}), kbBound = lget("kbbound", true);
+// Categories for the game's action maps (first match wins; the order here is the order on the page).
+const KB_CATS = [
+  { id: "fly", name: "Flying", note: "Movement, docking, quantum, radar, lights", re: /^(Flight - (Movement|Docking|Quantum|Radar)|IFCS|Lights)/ },
+  { id: "combat", name: "Combat", note: "Weapons, targeting, missiles, turrets, shields", re: /^(Vehicles - (Weapons|Targeting|Target Cycling|Missiles|Shields)|Turret|Spaceship auto|Flight - Target)/ },
+  { id: "sys", name: "Ship systems", note: "Power, HUD, seats, displays, mobiGlas", re: /^(Flight - (Power|HUD)|Vehicles? - (Cockpit|Seats|Multi|Mobiglas)|Vehicle - Mobiglas)/ },
+  { id: "work", name: "Mining, salvage and scanning", note: "Ship tools", re: /^(Vehicles - (Mining|Salvage|Scanning)|Mining)/ },
+  { id: "foot", name: "On foot", note: "Walking, zero-G, quick keys, hacking", re: /^(On Foot|E\.V\.A|Quick Keys|Hacking|Stop Watch)/ },
+  { id: "ground", name: "Ground vehicles", note: "Rovers and buggies", re: /^Ground Vehicle/ },
+  { id: "view", name: "Views and cameras", note: "Ship views, camera modes", re: /^(Vehicles - View|Camera|Flycam)/ },
+  { id: "social", name: "Social and interface", note: "Emotes, chat, voice, maps", re: /^(Social|VOIP|Mapui|UI textfield)/ },
+  { id: "other", name: "Other and developer", note: "Rarely needed", re: /./, shut: true },
+];
+const kbCat = name => (KB_CATS.find(c => c.re.test(name)) || KB_CATS[KB_CATS.length - 1]).id;
 const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["unbound", "Unbound"], ["changed", "Changed by you"]];
 for (const [id, label] of KB_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) c.classList.toggle("on", c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
 $("kbq").oninput = () => kbRender();
+$("kb-bound").classList.toggle("on", kbBound);
+$("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound", kbBound); $("kb-bound").classList.toggle("on", kbBound); kbRender(); };
 async function kbLoad() {
   if (curTab !== "keys") { clearTimeout(kbTimer); kbTimer = null; return; }
   try { const r = await fetch("/api/keybinds"); if (r.ok) { kbData = await r.json(); kbRender(); } } catch (e) {}
@@ -1979,24 +2084,45 @@ function kbRender() {
   const words = $("kbq").value.toLowerCase().split(/\s+/).filter(Boolean);
   let shown = 0; const groups = new Map();
   for (const a of d.actions) {
+    if (kbBound && a.unbound && kbKind !== "unbound") continue;
     if (kbKind === "unbound" ? !a.unbound : kbKind === "changed" ? !a.changed : (kbKind !== "all" && !a.binds.some(b => b.kind === kbKind))) continue;
     const hay = (a.label + " " + a.map_label + " " + a.action + " " + a.activation + " " + a.binds.map(b => b.input + " " + b.kind + " " + b.device + " " + b.source).join(" ") + (a.unbound ? " unbound" : "") + (a.changed ? " changed yours" : "")).toLowerCase();
     if (!words.every(w => hay.includes(w))) continue;
     if (!groups.has(a.map_label)) groups.set(a.map_label, []);
     groups.get(a.map_label).push(a); shown++;
   }
-  for (const [name, acts] of groups) {
-    const box = el("div", "kbmap"); box.append(el("h4", "", name));
-    for (const a of acts) {
-      const row = el("div", "kbrow" + (a.unbound ? " cl" : "")), keys = el("div", "kk"), nm = el("div", "kn", a.label);
-      if (a.activation) nm.append(el("small", "", " " + a.activation));
-      if (a.changed) nm.title = "You changed this in the game";
-      row.append(nm);
-      if (a.unbound) keys.append(el("span", "kbk none", "unbound"));
-      for (const b of a.binds) { const k = el("span", "kbk " + b.kind + " " + b.source, b.input); k.title = (b.source === "yours" ? "Your binding" : "Game default") + (b.device ? ": " + b.device : ""); keys.append(k); }
-      row.append(keys); box.append(row);
+  // Group the game's 47 maps into a few categories, most used first; rarely used ones (debug, character customizer, spectator) start folded.
+  const cats = new Map(KB_CATS.map(c => [c.id, { c, maps: [], n: 0 }]));
+  for (const [name, acts] of groups) { const id = kbCat(name), e = cats.get(id); e.maps.push([name, acts]); e.n += acts.length; }
+  const filtering = words.length > 0 || (kbKind !== "all" && kbKind !== "unbound"), jump = $("kb-cats"); jump.textContent = "";
+  for (const { c, maps, n } of cats.values()) {
+    if (!maps.length) continue;
+    const shut = !filtering && kbShut[c.id] !== undefined ? kbShut[c.id] : (!filtering && haveDef && c.shut), sec = el("div", "kbcat" + (shut ? " shut" : "")), h = el("h3");
+    const arrow = el("span", "arr", shut ? "▸" : "▾");
+    h.append(arrow, document.createTextNode(c.name), el("small", "", n + (n === 1 ? " action" : " actions")), el("span", "why", c.note));
+    sec.id = "kbc-" + c.id;
+    h.onclick = () => { const s = sec.classList.toggle("shut"); arrow.textContent = s ? "▸" : "▾"; kbShut[c.id] = s; lset("kbshut", kbShut); };
+    const b = el("button", "hbtn", c.name); b.append(el("small", "", String(n)));
+    b.onclick = () => { sec.classList.remove("shut"); arrow.textContent = "▾"; kbShut[c.id] = false; lset("kbshut", kbShut); sec.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    jump.append(b); sec.append(h);
+    const grid = el("div", "kbgrid");
+    for (const [name, acts] of maps) {
+      const box = el("div", "kbmap"); box.append(el("h4", "", name));
+      const pre = name.toLowerCase() + " ";
+      for (const a of acts) {
+        const row = el("div", "kbrow" + (a.unbound ? " cl" : "")), keys = el("div", "kk");
+        let lab = a.label; if (lab.toLowerCase().startsWith(pre) && lab.length > pre.length) lab = lab[pre.length].toUpperCase() + lab.slice(pre.length + 1);   // the map name is already the heading
+        const nm = el("div", "kn", lab);
+        if (a.activation) nm.append(el("small", "", " " + a.activation));
+        if (a.changed) nm.title = "You changed this in the game";
+        row.append(nm);
+        if (a.unbound) keys.append(el("span", "kbk none", "unbound"));
+        for (const b of a.binds) { const k = el("span", "kbk " + b.kind + " " + b.source, b.input); k.title = (b.source === "yours" ? "Your binding" : "Game default") + (b.device ? ": " + b.device : ""); keys.append(k); }
+        row.append(keys); box.append(row);
+      }
+      grid.append(box);
     }
-    list.append(box);
+    sec.append(grid); list.append(sec);
   }
   $("kb-count").textContent = shown + (shown === 1 ? " action" : " actions");
   const devs = d.devices.map(x => x.name).join(", ");

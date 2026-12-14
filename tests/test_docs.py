@@ -99,6 +99,24 @@ def test_branding_is_spelled_out_everywhere():
     assert 'MessageBoxW(None, text, BRAND' in src and ", BRAND)" in src        # message box and tray notifications
 
 
+def test_every_tab_has_in_app_help_and_the_user_docs_name_every_tab():
+    """The Help dialog and the tab tooltips must cover every tab, and README and START-HERE must mention every tab by its on-screen name."""
+    html = (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    tabs = re.search(r"const TABS = \[(.*?)\];", html, re.S).group(1)
+    pairs = re.findall(r'\["(\w+)", "([^"]+)"\]', tabs)
+    assert len(pairs) >= 7, pairs
+    help_tab = re.search(r"const HELP_TAB = \{(.*?)\n\};", html, re.S).group(1)
+    tips = re.search(r"const TAB_TIP = \{(.*?)\};", html, re.S).group(1)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    start = (ROOT / "tools" / "START-HERE.txt").read_text(encoding="utf-8")
+    for tid, label in pairs:
+        assert re.search(r"\b%s:" % tid, help_tab), "HELP_TAB has no text for the %s tab" % tid
+        assert re.search(r"\b%s:" % tid, tips), "TAB_TIP has no tooltip for the %s tab" % tid
+        assert label in readme, "README.md does not mention the %s tab" % label
+        assert label in start, "tools/START-HERE.txt does not mention the %s tab" % label
+    assert 'id="helpbtn"' in html and 'id="helpdlg"' in html
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -34,14 +34,17 @@ Made with the built-in fake telemetry (`--mock`); no real player data.
 Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
 
 - **Flight:** speed, altitude, vertical speed, heading tape, G-load, hydrogen, quantum, ship state,
-  countermeasures, power, flight computer, weapons.
+  countermeasures, power, flight computer, weapons. Drag a card's corner to resize it (double-click the corner to reset); the pilot card has a drag bar on its right edge.
 - **On foot:** oxygen, food, water, body temperature, atmosphere, outside temperature, pressure,
   gravity, radiation, zone, status, activity.
 - **Missions:** active contracts with every objective, finished contracts, this session's counts, and a **Server** card:
   region (a guess from the shard code), shard, game build, how long you have been connected, the server address (hidden until
   you click it), the last disconnect, and the average client fps of past connections. A small chip with the region and shard
   number is always in the status strip, and the HUD drawer shows the same two lines. All of it comes from `Game.log`.
-- **Debug:** the raw stream, with pins.
+- **Activity:** a live feed of what changed (boarding, gear, warnings, contracts), and a **Deaths** card: each time you died or were downed, the last readings the game sent before it (ship or on foot, speed, G, oxygen, temperatures, zone) and how long until you were back. The game does not say why you died, so no cause is guessed. Kept on your PC in `deaths.json`.
+- **Keybinds:** every action in the game with its default keys, and your own changes on top; search or filter by device. Read-only: nothing is written to the game's files.
+- **Debug:** connection status and the raw stream, with pins.
+- **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
 - Always visible: a left rail (ship or "no vehicle", health, heart rate, vitals, loadout), a contracts
   rail, and a status strip (overall state, ship status lights, zone, session, clock).
 - Critical vitals (under 15%) sound a repeating alarm (click the vital to silence it); ship warnings
@@ -49,7 +52,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
 - **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.
   Telemetry connection status is at the top of the Debug tab.
-- **MFD tab and MFD windows:** the MFD tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors) as big cells that reflow to fit the window. Size (Auto, S, M, L) and Columns can be set by hand. Right-click a panel or press "New MFD window" to open panels in their own windows (up to four, for example on a second monitor); each remembers its panels, size and place, and the tray's Pop out menu can tile them on one monitor. It shows only what the game reports; ammo, heat and shield levels are not sent by the game.
+- **MFD tab and MFD windows:** the MFD tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors) as big cells that reflow to fit the window. Size (Auto, S, M, L) and Columns can be set by hand, and you can drag a panel by its title to rearrange them (they snap into the grid; Reset order undoes it). Right-click a panel or press "New MFD window" to open panels in their own windows (up to four, for example on a second monitor); each remembers its panels, size and place, and the tray's Pop out menu can tile them on one monitor. It shows only what the game reports; ammo, heat and shield levels are not sent by the game.
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
   that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
   the ones open when you quit come back next time.
@@ -83,6 +86,7 @@ off until you do.
 - **Also:** the HUD snaps to the bottom middle of the screen by default (flight or on foot, always fully visible above the
   taskbar; untick Snap in Settings to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
   on by default), drag to move (Settings, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
+- **Clock window:** an optional small window with your local time to the left of the HUD strip (Settings, HUD; 12 or 24 hour).
 - **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
   while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
   combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as
@@ -109,7 +113,7 @@ off until you do.
 your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
 The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the install folder (`%LOCALAPPDATA%\mobiCockpit`) and it finishes the update.
 
-**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.5.3-win64.zip` from the
+**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.6.0-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
 certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the
@@ -172,7 +176,7 @@ tab bar. Your tab choice, view and lock are remembered per device.
 
 - `%APPDATA%\mobiCockpit\`: `settings.json` (layouts, pins, labels, sound), `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
-  settings, including the hotkey), `tray.log` (where the tray menu opened).
+  settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `tray.log` (where the tray menu opened).
 - Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below) in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
   contain your player name and aUEC balance: do not post them publicly.
@@ -205,18 +209,13 @@ lines the parser did not recognise (the early warning after a patch).
 - The zone comes from HUD notices and is unknown until the first one appears after a restart.
 - Loadout names are the game's raw class names, only tidied.
 - The telemetry API is unannounced and CIG may change or remove it; its anti-cheat/ToS stance is
-  unknown. Use at your own risk. Targets LIVE 4.10 only (the 5.0 PTU had the server disabled).
+  unknown. Use at your own risk. Built and tested on LIVE 4.10; on newer builds (such as 5.0) it works only while the game still offers the telemetry server. Ground vehicles (Cyclone, Ursa) send no driving data, so there is nothing to show for them.
 
 ## Tests
 
+Plain asserts, no framework: run every `tests\test_*.py` (the full list is in `AGENTS.md`), for example:
+
 ```powershell
-.venv\Scripts\python tests\test_wire_and_stream.py
-.venv\Scripts\python tests\test_gamelog.py
-.venv\Scripts\python tests\test_settings.py
-.venv\Scripts\python tests\test_schema.py
-.venv\Scripts\python tests\test_splash.py
-.venv\Scripts\python tests\test_winfx.py
-.venv\Scripts\python tests\test_hud.py
 .venv\Scripts\python tests\test_docs.py
 ```
 

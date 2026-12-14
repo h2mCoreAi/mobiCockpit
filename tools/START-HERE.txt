@@ -25,6 +25,13 @@ turns it off) and shows a banner. It installs only when you click Update now. Th
 If Windows shows "unknown publisher" (SmartScreen), choose More info, Run anyway: the app is
 unsigned (a free hobby project with no paid certificate; the source is public). If the window cannot open (no WebView2 runtime) it opens your browser instead.
 
+The tabs
+--------
+Flight and On foot (they switch by themselves when you board or leave a ship), MFD (ship-system panels for a second screen:
+drag a panel's title to move it, right-click one to open it in its own window), Missions (contracts and the server you are on),
+Activity (what changed, and a Deaths card), Keybinds (every game action with its keys, read-only) and Debug (connection status
+and the raw stream). For anything else click Help in the header, or press ?.
+
 Pop-outs and the HUD
 --------------------
 Right-click the Flight, On foot or Missions tab to open it in its own window (opacity slider and Pin under the title
