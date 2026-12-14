@@ -117,6 +117,19 @@ def test_every_tab_has_in_app_help_and_the_user_docs_name_every_tab():
     assert 'id="helpbtn"' in html and 'id="helpdlg"' in html
 
 
+def test_the_menu_bar_never_wraps_and_keeps_one_size_on_every_tab():
+    """Owner, 2026-12-14: Settings dropped to a second row and the bar grew on some tabs. Guard the two causes: a CSS rule that lets the header wrap
+    above 899 px, and fit() losing the counter-zoom or the shrink-to-fit loop."""
+    html = (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    plain = re.sub(r"@media[^{]*\{.*?\}\s*\}", "", html, flags=re.S)                           # the rules outside any media query
+    rules = re.findall(r"body\.tabbed\s*>\s*header\s*\{[^}]*flex-wrap:\s*(\w+)", plain)
+    assert rules and rules[-1] == "nowrap", "the last body.tabbed > header rule must be flex-wrap:nowrap (found %s)" % rules
+    assert re.search(r"@media \(max-width:899px\) \{ body\.tabbed > header \{ flex-wrap:wrap; \} \}", html), "only below 900 px may the header wrap"
+    fit = html[html.index("function fit() {"):]
+    fit = fit[:fit.index("addEventListener(\"resize\", fit)")]
+    assert "hb / s" in fit and "hd.scrollWidth > hd.clientWidth" in fit, "fit() must cancel the tab's zoom on the header and shrink it until it fits on one row"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -373,7 +373,7 @@
 
   /* header fits at any window size: the page is zoomed with the window (fit()), so these widths are in the zoomed page's own pixels */
   /* (media queries see the real window width, not the zoomed one, so the header is made compact and allowed to wrap at any size) */
-  body.tabbed #tabs button { padding:0 13px; } body.tabbed > header { gap:9px; flex-wrap:wrap; row-gap:4px; } @media (max-width:1700px) { #ver { display:none; } }
+  body.tabbed #tabs button { padding:0 13px; } body.tabbed > header { gap:9px; flex-wrap:nowrap; row-gap:4px; } @media (max-width:899px) { body.tabbed > header { flex-wrap:wrap; } } @media (max-width:1700px) { #ver { display:none; } }
   /* narrower screens: contracts fold away, then everything stacks and scrolls */
   @media (max-width:1100px), (pointer:coarse) {
     #tabs button { height:48px; font-size:15px; padding:0 14px; }
@@ -2041,8 +2041,13 @@ function fit() {
   // The menu bar never changes size or row with the tab: the page zoom differs per tab (Flight, MFD sizes...), so the header gets the opposite zoom
   // and ends up at one fixed size, worked out from the window alone.
   const hb = innerWidth >= 900 ? Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, Math.min(innerWidth / 1500, innerHeight / 860))) * 100) / 100 : 1;
-  const hz = Math.round(hb / s * 1000) / 1000, hd = document.querySelector("header");
-  if (hd && hd.dataset.z !== String(hz)) { hd.dataset.z = String(hz); hd.style.zoom = hz === 1 ? "" : hz; }
+  let hz = Math.round(hb / s * 1000) / 1000;
+  const hd = document.querySelector("header");
+  if (hd && innerWidth >= 900 && !bare) {                    // one row always: if the buttons do not fit this window, shrink the whole menu bar (the same on every tab) until they do
+    hd.style.zoom = hz === 1 ? "" : hz;
+    for (let i = 0; i < 20 && hd.scrollWidth > hd.clientWidth + 1 && hz > 0.3; i++) { hz = Math.round(hz * 0.96 * 1000) / 1000; hd.style.zoom = hz; }
+    hd.dataset.z = String(hz);
+  } else if (hd && hd.dataset.z !== String(hz)) { hd.dataset.z = String(hz); hd.style.zoom = hz === 1 ? "" : hz; }
 }
 addEventListener("resize", fit);
 const RAIL_FOLDS = ["missions", "log", "mfd"];                      // tabs that do not need the vehicle panel
