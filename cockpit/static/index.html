@@ -109,6 +109,8 @@
   #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
   #kbq { flex:1 1 260px; min-width:200px; } #kb-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #kb-bound.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  #kb-cols { display:flex; margin:0; } #kb-cols .hbtn.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  #kb-list[data-cols="1"] .kbgrid { grid-template-columns:minmax(0,1fr); } #kb-list[data-cols="2"] .kbgrid { grid-template-columns:repeat(2,minmax(0,1fr)); } #kb-list[data-cols="3"] .kbgrid { grid-template-columns:repeat(3,minmax(0,1fr)); } #kb-list[data-cols="4"] .kbgrid { grid-template-columns:repeat(4,minmax(0,1fr)); }
   #kb-chips { display:flex; flex-wrap:wrap; gap:6px; } #kb-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #kb-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #kb-note.bad { color:var(--amber); }
   #kb-cats { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } #kb-cats button { font-size:12px; } #kb-cats small { color:var(--dim); margin-left:6px; }
@@ -552,6 +554,7 @@
     <input id="kbq" type="search" placeholder="Search by action, key or button (for example: landing, F4, button 12)" autocomplete="off">
     <div id="kb-chips"></div>
     <button id="kb-bound" class="hbtn" title="Hide the actions that have no key or button, so only what you can use is listed (the Unbound filter still shows them)">Bound only</button>
+    <span id="kb-cols" class="mfdbar" title="How many cards sit side by side: Auto fits as many as the window allows."></span>
     <span id="kb-count"></span>
   </div>
   <div id="kb-note"></div>
@@ -1268,9 +1271,8 @@ function paintUpdate() {
   else if (s.state === "applying") $("updmsg").textContent = "Installing version " + s.latest + ". mobiCockpit will close and start again by itself.";
   else if (fail) { $("updmsg").textContent = "The update did not install (" + s.error + "). The version you have still works."; btn("Check again", () => upCall({ action: "check" }).then(paintUpdate), true); btn("Dismiss", () => { upErrSeen = s.at; paintUpdate(); }); }
   else if (s.state === "available") {
-    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ")." + (s.game_running ? " Close Star Citizen first: the update cannot install while it runs." : "");
+    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ")." + (s.game_running ? " Star Citizen is running: the app will restart for a few seconds." : "");
     btn("Update now", () => upCall({ action: "install" }).then(paintUpdate), true);
-    if (s.game_running) { act.firstChild.disabled = true; act.firstChild.title = "Star Citizen is running: close it to update."; $("upd").classList.add("err"); }
     btn("Later", () => { upDismissed = s.latest; paintUpdate(); });
     btn("Skip this version", () => upCall({ action: "skip", version: s.latest }).then(paintUpdate));
   } else {                                                                                       // notice: a copy the installer did not make
@@ -1298,8 +1300,8 @@ function paintUpdSettings() {
   msg.className = bad ? "note err" : "hudhint";
   msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "") +
     (s.at && s.state !== "idle" ? " Last checked " + new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "." : "");
-  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now"; inst.disabled = !!s.game_running;
-  if (s.game_running && s.state === "available") { msg.className = "note err"; msg.textContent += " Close Star Citizen first: the update cannot install while it runs."; }
+  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now";
+  if (s.game_running && s.state === "available") msg.textContent += " Star Citizen is running: the app will restart for a few seconds.";
   link.hidden = s.state !== "notice"; link.href = s.url || "#";
 }
 function buildUpdates() {
@@ -1966,7 +1968,7 @@ const HELP_TAB = {
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
-  keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only hides actions with no key. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
+  keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only hides actions with no key; Columns sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
 const HELP_SECTIONS = [
@@ -2066,6 +2068,14 @@ const KB_CATS = [
 const kbCat = name => (KB_CATS.find(c => c.re.test(name)) || KB_CATS[KB_CATS.length - 1]).id;
 const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["unbound", "Unbound"], ["changed", "Changed by you"]];
 for (const [id, label] of KB_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) c.classList.toggle("on", c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
+let kbCols = String(lget("kbcols", "auto")); if (!["auto", "1", "2", "3", "4"].includes(kbCols)) kbCols = "auto";
+function kbColsPaint() {
+  const box = $("kb-cols"); box.textContent = ""; $("kb-list").dataset.cols = kbCols;
+  const g = el("span", "g"); g.append(el("span", "l", "Columns"));
+  for (const [id, text] of [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]) { const b = el("button", "hbtn" + (kbCols === id ? " on" : ""), text); b.onclick = () => { kbCols = id; lset("kbcols", id); kbColsPaint(); }; g.append(b); }
+  box.append(g);
+}
+kbColsPaint();
 $("kbq").oninput = () => kbRender();
 $("kb-bound").classList.toggle("on", kbBound);
 $("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound", kbBound); $("kb-bound").classList.toggle("on", kbBound); kbRender(); };

@@ -4,6 +4,13 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+### Changed
+
+- **App updates install while the game runs:** the update only replaces mobiCockpit's own files, so the Update button no longer waits for Star Citizen to close. The app restarts for a few seconds (the HUD blinks out), and the banner says so. The StarStrings text update still waits for the game to close, because it writes game files.
+
+### Added
+
+- **Keybinds Columns:** choose Auto, 1, 2, 3 or 4 columns of cards, like the MFD's Columns control; the choice is remembered.
 
 ## [0.6.0] - 2026-12-14
 ### Changed
