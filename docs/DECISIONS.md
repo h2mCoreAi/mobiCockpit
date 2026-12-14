@@ -417,3 +417,7 @@ Added `tools/audit_telemetry.py` (read-only recorder of which telemetry fields m
 ## 2026-12-13: telemetry audits read the log, not a live recorder
 
 Owner: further audits must simply read the log files. `ChangeLogger` already writes every field change (labelled, old -> new, all of vehicle, weapons, force feedback and turret) to `telemetry.log`, so `tools/audit_log.py` replaces `tools/audit_telemetry.py` (a polling recorder that needed the app open, the owner flying on cue and was lost with its scratch folder). Limits to remember: only changes are logged (a field with no change lines is constant), small float wobble is filtered, a field that leaves the frame shows as `(none)` (the game omits zero and false), and the log rotates at 5 MB keeping one backup, so audit soon after flying. Rejected: keeping both tools; a larger log or a raw frame dump (it would hold more item ids for no gain).
+
+## 2026-12-13: Ground tab dropped
+
+Owner decision. The approved Ground tab (2026-12-03) is dropped: a log audit of an Ursa Rover and a Cyclone on 5.0 showed the stream carries no vehicle block for ground vehicles (only the seat name, crew role and a few weapon settings; details in `docs/TELEMETRY.md`). Rejected: a small "driving a Cyclone" card (it shows only what the player knows); building blind. Reopen only if a hover vehicle or boat sends real vehicle data.
