@@ -10,7 +10,7 @@ both of those checks can be switched off.
   action names out of `Data.p4k` and `global.ini`, all read-only. It never sends input to the
   game, never reads the game's memory, and never talks to Cloud Imperium Games' servers.
 - Everything it learns is shown on your screen and kept in files on your PC only:
-  - `%APPDATA%\mobiCockpit\`: your settings, window and HUD layout, the field names generated from your own game files, the game's default keybinds read from `Data.p4k` (`keybind_defaults.json`, rebuilt after a game update), and a tray log.
+  - `%APPDATA%\mobiCockpit\`: your settings, window and HUD layout, the field names generated from your own game files, the game's default keybinds read from `Data.p4k` (`keybind_defaults.json`, rebuilt after a game update), your death log (`deaths.json`: when it happened and the last readings the telemetry sent before, such as speed and oxygen; no handle, address or item id), and a tray log.
   - `%APPDATA%\mobiCockpit\logs\`: `telemetry.log`, `missions.log`, `unknown_events.log`. These can contain your player name and aUEC
     balance, so do not post them publicly. The app never uploads them.
   - Updater messages in `updater.log` next to your settings.

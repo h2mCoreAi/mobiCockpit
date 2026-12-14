@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import client, gamelog, logger, mock, shards, winfx
+from . import client, deaths, gamelog, logger, mock, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -241,6 +241,8 @@ def start(a, hooks=None):
     if not a.no_log:
         log_path = pathlib.Path(a.log_dir) / "telemetry.log"
         threads.append(threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True))
+    threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(
+        state, deaths.DeathLog((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "deaths.json"), stop)))
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
         history = shards.ShardHistory((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "shards.json")
         threads.append(threading.Thread(target=gamelog.run, daemon=True, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),

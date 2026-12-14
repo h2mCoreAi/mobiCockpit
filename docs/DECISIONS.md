@@ -421,3 +421,7 @@ Owner: further audits must simply read the log files. `ChangeLogger` already wri
 ## 2026-12-13: Ground tab dropped
 
 Owner decision. The approved Ground tab (2026-12-03) is dropped: a log audit of an Ursa Rover and a Cyclone on 5.0 showed the stream carries no vehicle block for ground vehicles (only the seat name, crew role and a few weapon settings; details in `docs/TELEMETRY.md`). Rejected: a small "driving a Cyclone" card (it shows only what the player knows); building blind. Reopen only if a hover vehicle or boat sends real vehicle data.
+
+## 2026-12-13: release number 0.5.3
+
+Owner: the release carrying the death log and MFD drag-to-reorder is v0.5.3 (0.5.2 is skipped on purpose), not the 0.6.0 that rule 16's feature-bump would give. The owner owns the numbering; rule 16's "any non-fix entry means a minor bump" is a default.
