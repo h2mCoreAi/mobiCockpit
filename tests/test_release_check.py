@@ -28,20 +28,17 @@ def test_reads_only_the_unreleased_section():
     assert rc.unreleased("no sections at all") == []
 
 
-def test_when_a_release_is_due():
+def test_a_release_is_never_due_on_its_own():
     new, fix = (False, "x"), (True, "y")
-    assert rc.decide([], 30) == (False, [])                                   # nothing to ship, however old
-    assert rc.decide([new], 1) == (False, [])                                 # one feature, fresh: wait
-    assert rc.decide([fix], 0)[0] and "fix" in rc.decide([fix], 0)[1][0]      # a fix ships promptly
-    assert rc.decide([new, new], 0)[0]                                        # two changes piled up
-    assert rc.decide([new], rc.MAX_DAYS)[0] and not rc.decide([new], rc.MAX_DAYS - 1)[0]
-    assert rc.decide([new], None) == (False, [])                              # no tag yet: age cannot trigger
+    for entries in ([], [new], [fix], [new, new, fix]):
+        for days in (0, 30, None):
+            assert rc.decide(entries, days) == (False, [])                    # the owner says when (2026-12-14)
 
 
-def test_next_version_is_minor_for_features_and_patch_for_fixes_only():
-    assert rc.next_version("0.4.0", [(False, "a"), (True, "b")]) == "0.5.0"
-    assert rc.next_version("0.4.0", [(True, "b")]) == "0.4.1"
-    assert rc.next_version("0.4.3", [(False, "a")]) == "0.5.0"
+def test_next_version_is_always_a_patch_bump():
+    assert rc.next_version("0.4.0", [(False, "a"), (True, "b")]) == "0.4.1"
+    assert rc.next_version("0.6.0") == "0.6.1"
+    assert rc.next_version("0.4.9", [(False, "a")]) == "0.4.10"
 
 
 if __name__ == "__main__":

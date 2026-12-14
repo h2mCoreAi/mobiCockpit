@@ -1,22 +1,16 @@
-"""Is a release due? (AGENTS.md rule 16.) Prints the tally and exits 0 when nothing is due, 10 when a release is due.
+"""Release tally (AGENTS.md rule 16, as changed by the owner on 2026-12-14). Prints the tally and always exits 0.
 
 Run it at the end of every task and after every commit:  .venv\\Scripts\\python tools\\release_check.py
 Stdlib only; reads CHANGELOG.md and git, writes nothing.
 
-A release is DUE when the [Unreleased] section of CHANGELOG.md has user-visible entries and any one of these holds:
-  1. FIX      an entry is a fix (listed under "### Fixed" or starting with "**Fix"): fixes ship promptly;
-  2. FEATURES two or more entries have piled up (MIN_ENTRIES);
-  3. AGE      the newest tag is MAX_DAYS (7) or more days old.
-Docs-only work, rule changes and tests never count (they are not in [Unreleased] unless a player would notice them).
-The next version is a minor bump (0.x.0) when any entry is not a fix, otherwise a patch bump (0.x.y).
+Releases happen only when the owner says so; nothing becomes "due" by itself (the old triggers, two entries or seven days, are gone).
+Version numbers are patch bumps only (0.6.0 -> 0.6.1); a minor or major bump happens only when the owner asks for it.
+The tally lists what is waiting in the [Unreleased] section of CHANGELOG.md and the next patch version.
 """
 import re
 import subprocess
 import sys
 import time
-
-MIN_ENTRIES = 2
-MAX_DAYS = 7
 
 
 def unreleased(changelog):
@@ -35,23 +29,15 @@ def unreleased(changelog):
     return out
 
 
-def next_version(current, entries):
+def next_version(current, entries=None):
+    """Patch bumps only (owner, 2026-12-14); the entries no longer change the number."""
     a, b, c = (int(x) for x in current.split("."))
-    return "%d.%d.0" % (a, b + 1) if any(not f for f, _ in entries) else "%d.%d.%d" % (a, b, c + 1)
+    return "%d.%d.%d" % (a, b, c + 1)
 
 
 def decide(entries, days_since_tag):
-    """-> (due, [reasons])."""
-    if not entries:
-        return False, []
-    why = []
-    if any(f for f, _ in entries):
-        why.append("a fix is waiting")
-    if len(entries) >= MIN_ENTRIES:
-        why.append("%d changes have piled up (limit %d)" % (len(entries), MIN_ENTRIES))
-    if days_since_tag is not None and days_since_tag >= MAX_DAYS:
-        why.append("the last release is %d days old (limit %d)" % (days_since_tag, MAX_DAYS))
-    return bool(why), why
+    """-> (due, [reasons]). Never due on its own: the owner decides when to release."""
+    return False, []
 
 
 def _git(*args):
@@ -76,10 +62,7 @@ def main():
     print("version %s | last tag %s (%s days ago) | %s commits since | %d unreleased entries%s" % (version, tag or "none", days if days is not None else "?", ahead, len(entries), " | UNCOMMITTED CHANGES" if dirty else ""))
     for fix, text in entries:
         print("  %s %s" % ("fix " if fix else "new ", text[:100]))
-    if due:
-        print("RELEASE DUE (%s). Next version: %s. Follow AGENTS.md rule 16." % ("; ".join(why), next_version(version, entries)))
-        return 10
-    print("No release due.")
+    print("No release due: releases happen only when the owner says. %d entries waiting; next version would be %s (patch bump)." % (len(entries), next_version(version)))
     return 0
 
 

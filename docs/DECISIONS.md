@@ -425,3 +425,11 @@ Owner decision. The approved Ground tab (2026-12-03) is dropped: a log audit of 
 ## 2026-12-13: release number 0.5.3
 
 Owner: the release carrying the death log and MFD drag-to-reorder is v0.5.3 (0.5.2 is skipped on purpose), not the 0.6.0 that rule 16's feature-bump would give. The owner owns the numbering; rule 16's "any non-fix entry means a minor bump" is a default.
+
+## 2026-12-14: the app update may install while the game runs
+
+Owner asked why the app could not update while Star Citizen runs, given the app writes no game files. There was no good reason: rule 14 limits the update to the app's own install folder, and the "close the game first" block was a conservative default copied from the StarStrings rule (rule 13), which does write game files and keeps its wait. Chosen: the app update is no longer refused while the game runs; the banner only warns that the app restarts for a few seconds. Not verified on the live game: that the Velopack swap and restart work cleanly with Star Citizen running (the app is a separate process, so none is expected).
+
+## 2026-12-14: releases only on the owner's word, patch numbers only
+
+Owner: "you're increasing version way too fast", then "patch numbers only, release when I say", then "unless I specifically request otherwise, all releases should be an increase of 0.0.1". Rule 16's triggers (a fix waiting, two entries piled up, seven days since the last tag) and its minor bump for any non-fix entry are removed. `tools/release_check.py` now prints the tally and the next patch version and never says a release is due. When the owner says release, the rest of rule 16 (owner's test, full release, `verify_release.py` until DELIVERED) is unchanged. The release in progress (v0.6.0) was numbered under the old rule; the next is 0.6.1.

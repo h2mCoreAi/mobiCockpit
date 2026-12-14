@@ -132,7 +132,7 @@ class Updater:
         s["skip"] = self.store.get("skip") or ""
         s["skipped"] = bool(s["latest"] and s["skip"] == s["latest"])
         s["installable"] = s["state"] == "available"
-        s["game_running"] = bool(self.running and s["state"] == "available" and self.running())   # the swap fails while the game runs: the page says so before the click
+        s["game_running"] = bool(self.running and s["state"] == "available" and self.running())   # only informs: an update touches the app's own folder, never the game, so it may install while the game runs (the app restarts for a few seconds)
         return s
 
     def _set(self, **kw):
@@ -224,8 +224,6 @@ class Updater:
         with self.lock:
             if self.status["state"] != "available" or self.info is None or self.manager is None:
                 return dict(self.status, refused="No update is waiting. Check for updates first.")
-        if self.running and self.running():
-            return dict(self.snapshot(), refused="Star Citizen is running: close it to update.")
         self._set(state="downloading", message="Downloading...", error=None, progress=0)
         self.thread = threading.Thread(target=self._install, daemon=True, name="updater-install")
         self.thread.start()

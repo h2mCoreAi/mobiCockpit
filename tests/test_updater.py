@@ -146,18 +146,16 @@ def test_a_copy_that_was_not_installed_only_reports_a_newer_version():
     assert wait(u)["error"] == "check_failed"
 
 
-def test_install_is_refused_while_the_game_runs_and_the_status_says_so():
+def test_install_is_allowed_while_the_game_runs_and_the_status_only_informs():
     game = {"on": True}
     m = FakeManager(latest="0.3.0")
     u, _, q = make(m, running=lambda: game["on"])
     u.check()
     wait(u)
     assert u.snapshot()["game_running"] is True
-    s = u.install()
-    assert s.get("refused") and "Star Citizen" in s["refused"] and s["state"] == "available" and m.calls == ["check"] and q == []
+    assert not u.install().get("refused")                          # the update only touches the app's own folder, so the game running is no reason to wait
     game["on"] = False
     assert u.snapshot()["game_running"] is False
-    assert not u.install().get("refused")
     wait(u)
     assert make(FakeManager(latest="0.3.0"))[0].snapshot()["game_running"] is False
 
