@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-14
+### Fixed
+
+- **Fix: the menu bar never drops Settings to a second row:** in a narrow window (about 900 to 1100 px) the buttons wrapped. The bar now stays on one row and, when the window is too narrow, shrinks as a whole, the same on every tab. (v0.6.0 and v0.6.1 only fixed the size changing between tabs.)
+
 ## [0.6.1] - 2026-12-14
 ### Changed
 
