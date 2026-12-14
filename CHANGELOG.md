@@ -4,8 +4,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+
+## [0.5.3] - 2026-12-13
 ### Added
 
+- **Death log:** a Deaths card on the Activity tab lists each time you died or were downed (also when the game sends no event and your health simply reaches zero), the last readings before it (ship or on foot, speed, G, oxygen, temperatures, zone) and how long until you respawned or got back up. It never guesses a cause, because the game does not say. Kept on this PC in `deaths.json`.
 - **Drag MFD panels to rearrange them:** grab a panel's title and drop it on another panel's slot; it snaps into that slot of the grid (the columns come from Size, Columns and the window) and the others shift along. The order is remembered per window, and a "Reset order" button restores the default.
 
 ## [0.5.1] - 2026-12-13

@@ -273,7 +273,13 @@
   .g-foot, .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(79px,auto); }
   .g-foot > .tl, .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
   .g-foot .c-status { grid-column:1 / -1; grid-row:span 3; min-height:220px; }
-  .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); } .g-log .c-log { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-log .card-b { flex:1; min-height:0; overflow:auto; }
+  .g-log { grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+  .g-log .c-deaths { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-deaths .card-b { flex:1; min-height:0; overflow:auto; }
+  .dth { padding:8px 0; border-bottom:1px solid var(--line); } .dth:last-child { border-bottom:0; }
+  .dth b { font-size:14px; } .dth.died b { color:var(--red); } .dth.downed b { color:var(--amber); }
+  .dth .dw, .dth .dr { font-size:12px; color:var(--dim); margin-top:2px; } .dth .dr { color:var(--text); opacity:.85; }
+  .dthnote { font-size:12px; color:var(--dim); margin-top:8px; }
+   .g-log .c-log { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-log .card-b { flex:1; min-height:0; overflow:auto; }
   .g-flight .w2, .g-flight .wide { grid-column:1 / -1; }
   .g-flight > .card { grid-row:span 2; } .g-flight #c-power, .g-flight #c-ifcs, .g-flight #c-weapons { grid-row:span 3; }
   .g-missions { grid-template-columns:minmax(0,1fr); }
@@ -377,6 +383,7 @@
     body.r-closed #rail { padding:0; }
     #bottom .hide-s { display:none; }
     .g-log .c-log { min-height:70vh; }
+    .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; } .g-log .c-deaths { min-height:40vh; }
   }
 
   /* MFD tab: panels that reflow with the room they get (auto-fit columns), each card sizes its own contents by its width (container queries) */
@@ -1391,7 +1398,7 @@ function onState(s) {
   updateShip(); applyManufacturer();
   if (vis) updateTiles();
   trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); autoTab();
-  if (vis) { renderLog(); updateDash(s); updateBottom(s); }
+  if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); }
   const now = Date.now();
   if (vis && now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
@@ -1513,6 +1520,31 @@ const fOt = mkTile(VF, "otemp", "Outside temp"), fPr = mkTile(VF, "press", "Pres
 const fStatus = mkCard(VF, "status", "Status", "c-status");
 const VLOG = $("v-log"), lLog = mkCard(VLOG, "log", "Activity", "c-log");      // the Activity tab: one big card, so a long log never pushes other cards down
 lLog.body.classList.add("logsink");
+const lDeaths = mkCard(VLOG, "deaths", "Deaths", "c-deaths");
+const LOCO = { 1: "On foot", 2: "In space (EVA)", 3: "Seated" };
+function updateDeaths(d) {                 // the death log (cockpit/deaths.py): what the telemetry read just before, never a guessed cause
+  d = d || {}; const list = d.recent || [], k = JSON.stringify(list.map(r => [r.id, r.kind, r.back_at, Math.floor(Date.now() / 60000)]));
+  if (lDeaths.body.dataset.k === k) return; lDeaths.body.dataset.k = k; lDeaths.body.textContent = ""; lDeaths.r.textContent = d.count ? String(d.count) : "";
+  if (!list.length) { lDeaths.body.append(el("div", "empty", "No deaths recorded yet")); }
+  for (const r of list) {
+    const b = r.before || {}, row = el("div", "dth " + (r.kind === "health zero" ? "" : r.kind));
+    const when = new Date(r.t * 1000), head = el("div", "");
+    head.append(el("b", "", r.kind === "died" ? "Died" : r.kind === "downed" ? "Downed" : "Health reached zero"), document.createTextNode("  " + when.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " (" + ago(r.t) + ")"));
+    const where = [b.ship ? "In " + shipName(b.ship) : (LOCO[b.loco] || ""), b.area || "", b.armistice ? "Armistice zone" : ""].filter(Boolean).join(" \u00B7 ");
+    const back = r.back_at ? (r.respawned ? "Respawned" : "Back on your feet") + " after " + fmtDur(r.back_at - r.t) : (Date.now() / 1000 - r.t < 1800 ? "Still down" : "No sign of coming back");
+    const rd = [];
+    if (b.speed !== undefined) rd.push("speed " + Math.round(b.speed) + " m/s"); if (b.g !== undefined) rd.push("G " + b.g);
+    if (b.alt !== undefined && b.ship) rd.push("altitude " + Math.round(b.alt) + " m");
+    if (b.oxygen !== undefined) rd.push("oxygen " + Math.round(b.oxygen * 100) + " %"); if (b.hunger !== undefined) rd.push("hunger " + Math.round(b.hunger));
+    if (b.thirst !== undefined) rd.push("thirst " + Math.round(b.thirst)); if (b.body_temp !== undefined) rd.push("body " + b.body_temp + " \u00B0C");
+    if (b.ext_temp !== undefined && b.ext_temp > -200) rd.push("outside " + b.ext_temp + " \u00B0C"); if (b.radiation) rd.push("radiation " + b.radiation);
+    if (b.breathable === false) rd.push("no breathable air");
+    row.append(head, el("div", "dw", [where, back].filter(Boolean).join(" \u00B7 ")));
+    if (rd.length) row.append(el("div", "dr", "Last readings: " + rd.join(", ")));
+    lDeaths.body.append(row);
+  }
+  lDeaths.body.append(el("div", "dthnote", "The game does not say why you died. These are the last readings it sent before."));
+}
 [[fO2, "Oxygen"], [fFood, "Hunger"], [fWater, "Thirst"]].forEach(([T, key]) => { (vitalEls[key] = vitalEls[key] || []).push(T.t); T.t.onclick = () => muteVital(key); });
 const kvState = mkKV(fStatus.body, "State"), kvRole = mkKV(fStatus.body, "Crew role"), kvTox = mkKV(fStatus.body, "Intoxication"), kvUec = mkKV(fStatus.body, "aUEC"), kvUecD = mkKV(fStatus.body, "Since page load");
 function updateFootTab(g) {

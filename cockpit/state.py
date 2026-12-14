@@ -27,10 +27,17 @@ class State:
         self.game = {}                        # Game.log tracker output (cockpit/gamelog.py)
         self.setup = {}                       # first-run / schema status (cockpit/schema.py)
         self.throttle = {}                    # throttle axis picture (cockpit/joy.py), empty until the feature runs
+        self.deaths = {}                      # death log view (cockpit/deaths.py)
 
     def set_setup(self, setup):
         with self.cond:
             self.setup = setup
+            self.seq += 1
+            self.cond.notify_all()
+
+    def set_deaths(self, deaths):
+        with self.cond:
+            self.deaths = deaths
             self.seq += 1
             self.cond.notify_all()
 
@@ -75,7 +82,7 @@ class State:
             return {"seq": self.seq, "connected": self.connected,
                     "status": self.status, "fps": round(self.fps, 1),
                     "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup,
-                    "throttle": self.throttle}
+                    "throttle": self.throttle, "deaths": self.deaths}
 
     def wait(self, last_seq, timeout=15):
         with self.cond:

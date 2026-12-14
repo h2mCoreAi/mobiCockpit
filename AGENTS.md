@@ -9,14 +9,14 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-13, after release `v0.5.1` (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
+Last full review: 2026-12-13, after release `v0.5.3` (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
 
 ---
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py`: if it says RELEASE DUE, finishing that release comes first (rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the fifteen test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the sixteen test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -198,7 +198,7 @@ The number: any non-fix entry means a minor bump (0.4.0 to 0.5.0), only fixes me
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All fifteen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All sixteen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -220,7 +220,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Settings | Server-side `settings.json`, one-time import of what older versions kept in localStorage; header Settings dialog: game folder, "This window" (opacity, Pin), HUD (layers, drawer, hotkey, behaviour incl. "hide unless the game is in front" and "...but keep showing while the game is running"), pop-outs, sound, tablet address, version, branding line |
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
-| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag `v0.5.1` (2026-12-13: MFD tab and detachable MFD windows; v0.5.0 2026-12-13: HUD keeps showing while the game runs, location window removed; v0.4.0 2026-12-09: Keybinds tab with the game's defaults, CONTRIBUTING.md; pushed on the owner's word, CI builds and publishes it), release `v0.3.7` (resizable cards and pilot card, drawer caption fix), release `v0.3.6` (manufacturer colours on the HUD, smooth drawer), release `v0.3.5` (updater refuses while the game runs), release `v0.3.4` (one-line HUD only, Location and Clock windows), release `v0.3.3` (2026-12-06: Launch game, Classic removed, Debug split), release `v0.3.2` (2026-12-06, first built by the CI tag workflow; `v0.3.1`, `v0.3.0` was the first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.2-win64.zip` (`v0.3.0`, `v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
+| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT, tag `v0.5.3` (2026-12-13: death log, drag MFD panels; v0.5.1 2026-12-13: MFD tab and detachable MFD windows; v0.5.0 2026-12-13: HUD keeps showing while the game runs, location window removed; v0.4.0 2026-12-09: Keybinds tab with the game's defaults, CONTRIBUTING.md; pushed on the owner's word, CI builds and publishes it), release `v0.3.7` (resizable cards and pilot card, drawer caption fix), release `v0.3.6` (manufacturer colours on the HUD, smooth drawer), release `v0.3.5` (updater refuses while the game runs), release `v0.3.4` (one-line HUD only, Location and Clock windows), release `v0.3.3` (2026-12-06: Launch game, Classic removed, Debug split), release `v0.3.2` (2026-12-06, first built by the CI tag workflow; `v0.3.1`, `v0.3.0` was the first with the installer `mobiCockpit-win-Setup.exe` and the update feed) with `mobiCockpit-0.3.2-win64.zip` (`v0.3.0`, `v0.2.2`, `v0.2.1`, `v0.2.0`, `v0.1.1` 2026-12-03, `v0.1.0` 2026-12-02) |
 | MFD tab and MFD windows | Built and pushed 2026-12-13 (not yet in a release; no release is due): seven panels, up to four detached windows, Auto / S / M / L size, tiling (`docs/MFD_PLAN.md`). Checked in the browser pane at six sizes and with `--selftest` on real windows; not yet tried by the owner on the live game |
 | M8a pop-out windows | Done (`8dc8116`): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
 | Window look | Done (`43159dd`): per-window opacity and Pin, dark header-coloured title bar, "mC" app icon (window, taskbar, tray, exe) |
@@ -230,6 +230,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Throttle bar | Done (`v0.2.0`, accepted by the owner on the live game): reads the player's own controller read-only (rule 12), shown in the HUD with optional chirps; off by default; `docs/THROTTLE_PLAN.md` |
 | StarStrings updater | Done (`v0.2.1`): rule 13; automatic by default, one tick in Settings turns it off; `cockpit/starstrings.py`. Owner's check of a real update into the game folders still open |
 | In-app updater | Phases 0 to 7 done (rule 14, `docs/UPDATER_PLAN.md`): the banner and Settings section are in, Velopack packaging and `tools\release.ps1`, `cockpit/updater.py`, `/api/update`, auto-check 5 s after start, every hour and on the window coming back into view (on by default). Phase 5 (scratch end-to-end) passed. `v0.3.0` is the first Velopack release; `v0.3.1` (phase 7) is the first real in-app update, owner confirmed it works; failed-apply case tested (old version relaunches). Scratch installs share the app id with the real one: use a different `--packId` or restore shortcuts and the Add/Remove entry. The update check sends no ID (wire-checked: only the GitHub releases request); the installer is packed `--runtime win-x64`. SignPath application preparation: `docs/SIGNPATH_PLAN.md`. Open items and the planned VirusTotal GitHub Actions workflow (needs a repo secret from the owner): `docs/UPDATER_PLAN.md`, "Open items after phase 7" |
+| Death log | Built 2026-12-13 (`cockpit/deaths.py`, `deaths.json`, a Deaths card beside the Activity log): when you died or were downed, the last readings before it, and when you were back; never a cause. Checked in the browser pane with seeded data; not yet seen with a real death. |
 | Shard history | Done: finished server connections kept in `shards.json`, last-drop verdict on the Missions tab server card (`cockpit/shards.py`) |
 | Open | Tray menu position on the owner's PC (logged to `tray.log`), see `docs/PROGRESS.md` Next action |
 
@@ -239,7 +240,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 ## 5. Roadmap (priority order; owner picks)
 
 1. **Release prep for other players:** logs in `%APPDATA%\mobiCockpit\logs`, version, `START-HERE.txt`, Settings
-   dialog, zip, the installer and update feed, the GitHub releases (latest `v0.5.1`, see section 4) and README screenshots are done. Remaining: clean-PC smoke test of the zip.
+   dialog, zip, the installer and update feed, the GitHub releases (latest `v0.5.3`, see section 4) and README screenshots are done. Remaining: clean-PC smoke test of the zip.
    Code signing: decided 2026-12-06 to stay unsigned (no paid certificate); SignPath Foundation's free signing for open source is a possible later step (`docs/DECISIONS.md`).
 2. **Pop-out windows (M8a):** done. Possible follow-ups: per-window on-top (today one setting for all pop-outs),
    a Debug pop-out, a smaller layout tuned for narrow pop-outs.
@@ -269,7 +270,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 
 | What | Where |
 |---|---|
-| User data (settings, labels, window and HUD settings) | `%APPDATA%\mobiCockpit\` (`settings.json`, `labels.json`, `labels.meta.json`, `window.json` = main window, pop-outs, opacity, HUD settings incl. the hotkey; `shards.json` = the shard history; `updater.log` = the updater's one line per stage, `window.json` key `update` = its auto tick and a skipped version; `app.ico`; `tray.log` = where each tray menu opened, rotated at 64 KB); override with `--settings-dir` |
+| User data (settings, labels, window and HUD settings) | `%APPDATA%\mobiCockpit\` (`settings.json`, `labels.json`, `labels.meta.json`, `window.json` = main window, pop-outs, opacity, HUD settings incl. the hotkey; `shards.json` = the shard history; `deaths.json` = the death log; `updater.log` = the updater's one line per stage, `window.json` key `update` = its auto tick and a skipped version; `app.ico`; `tray.log` = where each tray menu opened, rotated at 64 KB); override with `--settings-dir` |
 | Logs | Packaged exe: `%APPDATA%\mobiCockpit\logs\`; source runs: `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`); `--log-dir` overrides (`runner.default_log_dir`) |
 | Game (owner) | `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\` (`Bin64\StarCitizen.exe`, `Game.log`, `build_manifest.id`) |
 | Per-device UI state | browser `localStorage` keys `dash-tab`, `dash-ropen`, `dash-auto`, `dash-lock`, `dash-cclosed` (not the shared settings, so tablet and monitor differ) |
@@ -284,7 +285,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all fifteen
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all sixteen
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
@@ -295,6 +296,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_starstrings.py
 .venv\Scripts\python tests\test_updater.py
 .venv\Scripts\python tests\test_launcher.py
+.venv\Scripts\python tests\test_deaths.py
 .venv\Scripts\python tests\test_keybinds.py
 .venv\Scripts\python tests\test_release_check.py
 .venv\Scripts\python tests\test_verify_release.py
