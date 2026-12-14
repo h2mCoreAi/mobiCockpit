@@ -246,7 +246,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
 4. **Planned, owner-approved 2026-12-03 (none built; the owner picks the order):** Keybind buttons (only through the game's official
-   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); a Ground tab (the MFD tab is built, see section 4); a Hangar page (ships the player
+   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); (a Ground tab was dropped 2026-12-13: ground vehicles send no vehicle data; the MFD tab is built, see section 4); a Hangar page (ships the player
    has piloted are added to a hangar list from the log, with remove); more overlay alerts (reminders and other alerts we can raise
    locally; invites and requests would need a server we do not run, see the Looking for Group decision).
 5. Verification debt and ideas: `docs/PROGRESS.md`.
