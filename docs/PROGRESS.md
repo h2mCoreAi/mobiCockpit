@@ -4,9 +4,10 @@ Status and open work. Read `AGENTS.md` first (rules, architecture, commands). Ra
 `docs/DECISIONS.md`. HUD research and design: `docs/HUD.md`. API and log facts: `docs/TELEMETRY.md`, `docs/GAMELOG.md`.
 Update this file in the same commit as any change (see "Handover protocol" in `AGENTS.md`).
 
+
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-13): `v0.5.0` is released and DELIVERED. On top of it, committed and pushed to `origin/main` (`c38387a` and later): the MFD tab and detachable MFD windows (`docs/MFD_PLAN.md`), boost output and the weapon preset number, the first telemetry audit notes, `tools/audit_telemetry.py`, `docs/ARCHITECTURE.md` (the source file table moved out of `AGENTS.md`).** Tree clean. All fifteen test files pass. `tools/release_check.py`: one feature entry in `[Unreleased]`, so no release is due yet (a second feature, a fix or a 7 day old tag makes it due; rule 16). `dist\` was rebuilt from the pushed code and the owner's copy was relaunched.
+**State (2026-12-13): `v0.5.1` is the release that carries the MFD tab and detachable MFD windows (the owner asked for it as 0.5.1, not 0.6.0, because their installed 0.5.0 had no MFD tab; they had not yet tried it on the live game).** It is tagged and pushed; delivery is confirmed by `tools/verify_release.py v0.5.1` (see the release entry below). Before it: the telemetry audit now reads the app's log (`tools/audit_log.py`, round 2 in `docs/TELEMETRY.md`). Tree clean after the release commit. All fifteen test files pass.
 
 MFD built: the MFD tab (seven panels, `index.html`), up to four detached MFD windows (`mfd1` to `mfd4`) with panels, geometry, opacity and Pin saved in `window.json`, Size (Auto, S, M, L) and Columns, a panel chooser and "Tile all" in a window's handle menu, tray items (New MFD window, Tile, Close all), `POST /api/popout` for MFD, `winfx.tile`. **Verified:** the tests (MFD ones are in `tests/test_settings.py`); `--selftest` on real windows (four MFD windows opened, the fifth refused, panels changed, tiled 2x2 with no overlap, opacity set, closed); the page in the browser pane at six sizes and as bare windows. **Not verified:** by the owner on the live game, the tray items clicked by hand, tiling across the owner's two monitors (125 % and 100 %), a real tablet.
 

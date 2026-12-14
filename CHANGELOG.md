@@ -4,6 +4,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+
+## [0.5.1] - 2026-12-13
 ### Added
 
 - **MFD tab and detachable MFD windows:** a new MFD tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors, with boost output and the weapon preset number) as large cells that fit any window or screen by themselves. A Size control (Auto, S, M, L) and a Columns control change it by hand. Right-click a panel, or use "New MFD window", to open panels in windows of their own: up to four at once, each remembering its panels, size and place, with an opacity slider and Pin. The tray's Pop out menu can tile them on one monitor.
