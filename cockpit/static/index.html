@@ -395,6 +395,10 @@
   .g-mfd { grid-template-columns:repeat(auto-fit, minmax(min(280px,100%),1fr)); grid-auto-rows:minmax(140px,1fr); }
   .g-mfd[data-cols="1"] { grid-template-columns:minmax(0,1fr); } .g-mfd[data-cols="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); } .g-mfd[data-cols="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .g-mfd .card { container-type:inline-size; }
+  .g-mfd { position:relative; }
+  .g-mfd .card-h { cursor:grab; touch-action:none; user-select:none; }
+  .g-mfd .card.dragging { z-index:6; opacity:.88; box-shadow:0 10px 30px #000a; cursor:grabbing; pointer-events:none; }
+  body.locked .g-mfd .card-h { cursor:default; }
   .mcells { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; }
   .mc { border:1px solid var(--edge); border-radius:10px; padding:8px 10px; background:#08111a; min-width:0; }
   .mc span { display:block; font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1628,6 +1632,7 @@ function mfdBarPaint() {
     for (const [id, text] of opts) { const b = el("button", "hbtn" + (String(cur) === id ? " on" : ""), text); b.onclick = () => { set(id); mfdBarPaint(); }; g.append(b); } bar.append(g); };
   group("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], mfdSize, id => { mfdSize = id; lset("mfd-size-" + mfdInst, id); fit(); });
   group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"]], mfdCols, id => { mfdCols = id; lset("mfd-cols-" + mfdInst, id); VMFD.dataset.cols = id; });
+  if (Object.keys(MFD).length > 1) { const rb = el("button", "hbtn", "Reset order"); rb.title = "Put the panels back in their default order (drag a panel's title to move it)"; rb.onclick = mfdReset; bar.append(rb); }
   if (qp.get("pop") === "1" && mfdInst !== "main") {                  // a detached MFD window: choose its panels; the app remembers them and the page reloads
     const g = el("span", "g"); g.append(el("span", "l", "Panels"));
     const have = MFD_PANELS.map(m => m[0]).filter(id => MFD[id]);
@@ -1647,6 +1652,46 @@ function mfdBarPaint() {
     bar.append(nb);
   }
 }
+// ---- drag a panel by its title to move it. Panels sit in an auto-flow grid (its columns come from Size, Columns and the window), so a panel snaps into
+// the slot of another panel: the dashed box shows the slot it will take, the others shift along. The order is kept per window in this browser (dash-mfd-order-<window>).
+const mfdOrderKey = "mfd-order-" + mfdInst;
+function mfdOrder() { return [...VMFD.children].filter(c => c.classList.contains("card")).map(c => c.id.slice(4)); }          // card ids are c-m-<panel>
+function mfdApplyOrder() {
+  const saved = lget(mfdOrderKey, []), ids = MFD_PANELS.map(m => m[0]).filter(id => MFD[id]);
+  const order = (Array.isArray(saved) ? saved.filter(id => MFD[id]) : []); for (const id of ids) if (!order.includes(id)) order.push(id);
+  for (const id of order) VMFD.append(MFD[id].c);
+}
+function mfdReset() { lset(mfdOrderKey, null); try { localStorage.removeItem("dash-" + mfdOrderKey); } catch (e) {} mfdApplyOrder(); fit(); }
+function mfdStartDrag(e, id) {
+  if (e.button > 0 || document.body.classList.contains("locked") || Object.keys(MFD).length < 2) return;
+  const card = MFD[id].c, h = e.currentTarget, grid = VMFD, gr = grid.getBoundingClientRect(), z = gr.width / grid.offsetWidth || 1;
+  const cards = [...grid.children].filter(c => c.classList.contains("card"));
+  const slots = cards.map(c => ({ c, x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }));       // where every slot is when the drag starts
+  const from = cards.indexOf(card), x0 = e.clientX, y0 = e.clientY;
+  let box = null, to = from, drag = false;
+  h.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const dx = ev.clientX - x0, dy = ev.clientY - y0;
+    if (!drag) { if (Math.hypot(dx, dy) < 6) return; drag = true; card.classList.add("dragging"); box = el("div", "snapbox"); grid.append(box); }
+    card.style.transform = "translate(" + dx / z + "px," + dy / z + "px)";
+    const px = (ev.clientX - gr.left) / z, py = (ev.clientY - gr.top) / z;                                            // the pointer in the grid's own pixels (undoing the page zoom)
+    let best = from, bd = 1e18;
+    slots.forEach((s, i) => { const inside = px >= s.x && px <= s.x + s.w && py >= s.y && py <= s.y + s.h, d = inside ? 0 : Math.hypot(px - (s.x + s.w / 2), py - (s.y + s.h / 2)); if (d < bd) { bd = d; best = i; } });
+    to = best; const s = slots[to];
+    Object.assign(box.style, { left: s.x + "px", top: s.y + "px", width: s.w + "px", height: s.h + "px", display: to === from ? "none" : "" });
+  };
+  const done = ev => {
+    h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", done); h.removeEventListener("pointercancel", done);
+    if (box) box.remove(); card.classList.remove("dragging"); card.style.transform = "";
+    if (drag && ev.type === "pointerup" && to !== from) {
+      const order = cards.map(c => c.id.slice(4)); order.splice(from, 1); order.splice(to, 0, id);
+      lset(mfdOrderKey, order); mfdApplyOrder(); fit();
+    }
+  };
+  h.addEventListener("pointermove", move); h.addEventListener("pointerup", done); h.addEventListener("pointercancel", done);
+}
+for (const [id] of MFD_PANELS) if (MFD[id]) { const h = MFD[id].c.querySelector(".card-h"); h.title = "Drag to move this panel"; h.addEventListener("pointerdown", e => mfdStartDrag(e, id)); }
+mfdApplyOrder();
 VMFD.dataset.cols = String(mfdCols); mfdBarPaint();
 { const h = el("button", "mfdh", "\u22EF"); h.title = "MFD size, columns and panels"; h.onclick = () => h.classList.toggle("on", $("mfdbar").classList.toggle("open")); document.body.append(h); }
 for (const [id] of MFD_PANELS) if (MFD[id]) MFD[id].c.addEventListener("contextmenu", e => {         // right-click a panel: open it in its own window

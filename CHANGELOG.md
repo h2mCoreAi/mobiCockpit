@@ -4,6 +4,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+### Added
+
+- **Drag MFD panels to rearrange them:** grab a panel's title and drop it on another panel's slot; it snaps into that slot of the grid (the columns come from Size, Columns and the window) and the others shift along. The order is remembered per window, and a "Reset order" button restores the default.
 
 ## [0.5.1] - 2026-12-13
 ### Added
