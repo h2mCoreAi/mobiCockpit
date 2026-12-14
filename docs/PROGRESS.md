@@ -7,14 +7,11 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-14): `v0.6.0` is the latest release (DELIVERED, `tools/verify_release.py v0.6.0`).** Tags this stretch: `v0.5.1` (MFD tab, detachable MFD windows), `v0.5.3` (death log, drag-to-reorder MFD panels; 0.5.2 skipped on the owner's word), `v0.6.0` (Help page, countermeasure burst size, organised Keybinds tab, fixed-size menu bar). All sixteen test files pass.
+**State (2026-12-14): `v0.6.1` is the latest release (tested by the owner on the rebuilt exe, then released on their word; delivery: `tools/verify_release.py v0.6.1`).** It adds the Keybinds Columns control and lets the app update install while the game runs. Before it: `v0.6.0` (Help page, countermeasure burst size, organised Keybinds tab, fixed-size menu bar), `v0.5.3` (death log, drag-to-reorder MFD panels; 0.5.2 skipped), `v0.5.1` (MFD tab, detachable MFD windows). All sixteen test files pass; tree clean after the release commit.
 
-**Release policy changed (owner, 2026-12-14):** releases happen only when the owner says so, and every release is +0.0.1 (next: 0.6.1) unless the owner asks otherwise. `tools/release_check.py` only prints a tally and never says "due". The rest of rule 16 (owner's test of the rebuilt exe, full release, `verify_release.py` until DELIVERED) is unchanged. `docs/DECISIONS.md`, 2026-12-14.
+**Release policy (owner, 2026-12-14):** releases happen only when the owner says so, and every release is +0.0.1 (next: 0.6.2) unless the owner asks otherwise. `tools/release_check.py` only prints a tally. The rest of rule 16 (owner's test of the rebuilt exe, full release, `verify_release.py` until DELIVERED) is unchanged. `docs/DECISIONS.md`, 2026-12-14.
 
-**Committed after v0.6.0, not released (all in `[Unreleased]` in `CHANGELOG.md`; the commit after the v0.6.0 tag; the owner has not yet said "release"):**
-- **Keybinds Columns:** Auto/1/2/3/4 (`kbCols`, `dash-kbcols`) beside the filters, like the MFD's. Checked in the browser pane; the owner is trying it.
-- **App updates install while the game runs:** `cockpit/updater.py` no longer refuses; the banner only warns that the app restarts for a few seconds (the StarStrings update still waits, it writes game files). Test updated. Not verified on a real installed copy with the game running.
-- The release-policy change above (tool, tests, rule text) and this docs review.
+**Not verified on a real installed copy:** that an app update installs cleanly while Star Citizen runs (the app is a separate process; none is expected to fail).
 
 **Things in v0.6.0 that still need the owner on the live game:** the countermeasure "last launch N" (the page works the burst size out from the count falling, the game sends only the count; how the count falls in a real burst is unknown: have the owner launch bursts of 1, 2 and 3; `docs/TELEMETRY.md` "Countermeasure burst size"); the death log with a real death; MFD drag by touch or in a detached window; the menu bar and Keybinds tab on a tablet and the Help page on a phone-sized screen. The Settings dialog's own "? Help" texts were not re-read for stale facts.
 
@@ -23,7 +20,7 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 **Owner note (2026-12-13): Star Citizen 5.0 will let telemetry dashboards send inputs such as pips** (the owner was told this; not verified by us). Rule 1 keeps the Keybind buttons held until CIG officially supports it and the owner confirms; when 5.0 is on LIVE, read the patch notes and the new schema (the exe extraction in `cockpit/schema.py` will show `ListTriggerableActions` / `TriggerGameAction`), then follow rule 1's specification and record a decision.
 
 Only rules H1 to H4 are hard; everything else is a guideline (`AGENTS.md` section 2, `docs/DECISIONS.md`). If the owner's message names a task, do that. If it is only "start" or "continue", ask which of these (nothing is mandatory). Steps:
-1. **Finish what is open:** the owner's test of the items above; on "release" do rule 16 as 0.6.1.
+1. **Nothing is open;** ask the owner what is next (steps below are ideas, none mandatory).
 2. **Telemetry audit, later rounds:** run `.venv\Scripts\python tools\audit_log.py --since "<time>" --ship <name>` after any flight. Missing so far: turret, doors or ramps, transformation, firing, countermeasure launch, quantum spool, a boat.
 3. **Keybinds tab follow-ups:** conflict warnings (two actions on one key); the write exception only if the owner asks.
 4. **Other owner-approved ideas, none built:** Hangar page, more overlay alerts, COOL light meaning (needs evidence), HUD follow-ups (small fixes only, the owner dropped HUD depth 2026-12-09).
@@ -106,7 +103,7 @@ A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.ren
 
 ## Current status
 
-- **Date / HEAD:** 2026-12-14, `main` at the `v0.6.0` release commit (`origin/main` equals it); `main` is one commit ahead of the tag (not pushed). Older: `v0.5.3`, `v0.4.0` 2026-12-09. Older releases: `v0.3.7` `d3077a2`, `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. All sixteen test files pass (2026-12-14); per-file counts are in the test files themselves.
+- **Date / HEAD:** 2026-12-14, `main` at the `v0.6.0` release commit (`origin/main` equals it); `main` is at the `v0.6.1` release commit. Older: `v0.5.3`, `v0.4.0` 2026-12-09. Older releases: `v0.3.7` `d3077a2`, `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. All sixteen test files pass (2026-12-14); per-file counts are in the test files themselves.
 - **Working tree:** 2026-12-14: see the Next action (uncommitted items). `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
 - **Tests (all must pass):** the sixteen files in `tests/` (listed in AGENTS.md section 6); run each with `.venv\Scripts\python tests\<file>.py`.
