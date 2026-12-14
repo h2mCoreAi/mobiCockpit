@@ -4,6 +4,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 `cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
 
 ## [Unreleased]
+
+## [0.6.1] - 2026-12-14
 ### Changed
 
 - **App updates install while the game runs:** the update only replaces mobiCockpit's own files, so the Update button no longer waits for Star Citizen to close. The app restarts for a few seconds (the HUD blinks out), and the banner says so. The StarStrings text update still waits for the game to close, because it writes game files.
