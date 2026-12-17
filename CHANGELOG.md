@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New Hangar tab:** the ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). Each card shows the maker's colours, when you last flew it and how often. Filter by maker; Remove takes a ship off the list (it returns if you pilot it again). History starts from when mobiCockpit first logged your flights.
+
 - **Two colours per ship maker:** each manufacturer now has a primary and a secondary colour (new palette). The primary tints text and highlights as before; the secondary tints the card and panel edges on the dashboard and the HUD frames. Tumbril and Xi'an have colours of their own. On foot, and for unknown ships, both use one default blue on the dashboard and the HUD.
 
 ## [0.6.3] - 2026-12-14

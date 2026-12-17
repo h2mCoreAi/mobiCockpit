@@ -16,7 +16,7 @@ Last full review: 2026-12-14, after release `v0.6.3` (rule 15, the Classic remov
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the sixteen test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the seventeen test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -196,7 +196,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All sixteen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All seventeen test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -248,8 +248,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
 4. **Planned, owner-approved 2026-12-03 (none built; the owner picks the order):** Keybind buttons (only through the game's official
-   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); (a Ground tab was dropped 2026-12-13: ground vehicles send no vehicle data; the MFD tab is built, see section 4); a Hangar page (ships the player
-   has piloted are added to a hangar list from the log, with remove); more overlay alerts (reminders and other alerts we can raise
+   action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); (a Ground tab was dropped 2026-12-13: ground vehicles send no vehicle data; the MFD tab is built, see section 4); (the Hangar tab is built, see section 8; 3D ship models are research only, see `docs/PROGRESS.md`); more overlay alerts (reminders and other alerts we can raise
    locally; invites and requests would need a server we do not run, see the Looking for Group decision).
 5. Verification debt and ideas: `docs/PROGRESS.md`.
 
@@ -286,7 +285,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all sixteen
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all seventeen
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
@@ -298,6 +297,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_updater.py
 .venv\Scripts\python tests\test_launcher.py
 .venv\Scripts\python tests\test_deaths.py
+.venv\Scripts\python tests\test_hangar.py
 .venv\Scripts\python tests\test_keybinds.py
 .venv\Scripts\python tests\test_release_check.py
 .venv\Scripts\python tests\test_verify_release.py
@@ -332,6 +332,7 @@ functions. Two views share all data code:
 - **Classic view: removed (2026-12-06).** `body.tabbed` is always set (kept as a constant class); the free-form board, its layouts (`layout-*` settings keys are no longer accepted and old ones are dropped on load), Edit layout/Export/Import and the per-card opacity code are gone.
 - **Telemetry status** (`#tstat`, `paintTelemetry`): the connecting / streaming / no telemetry text and fps live at the top of the Debug tab, not in the header (the header keeps only the live/offline pill). `#hsp` is the header's flexible gap.
 - **MFD tab (tab id `mfd`, `#v-mfd`; plan and decisions: `docs/MFD_PLAN.md`):** seven panels (Flight data, Power, Status lights, Flight computer, Weapons, Countermeasures, Gear and doors) of big cells, no data the Flight tab lacks. In the main window it folds the vehicle rail like Missions. A bare window opened with `/?tab=mfd&panel=power,lights&inst=mfd1&bare=1&pop=1` shows only those panels; the app opens up to four such windows (`mfd1` to `mfd4`, `runner.MFD_IDS`) from a panel right-click, "New MFD window", the tray or `POST /api/popout`, remembers each one's panels (`window.json` key `mfd`), geometry, opacity and Pin, and can tile them on one monitor. Size (Auto, S, M, L) and Columns are per window in localStorage; in Auto a bare window shrinks its text until no panel scrolls and picks 1, 2 or auto columns. `MFD_PANELS` in `index.html` must equal `runner.MFD_PANELS` (a test checks). **Drag to reorder:** a panel's title is its handle (`mfdStartDrag`); the panel snaps into another panel's slot, the dashed snap box shows it, the order is kept per window in localStorage (`dash-mfd-order-<window>`, `mfdApplyOrder`, "Reset order" in the bar). Locked cockpit or a single panel: no drag.
+- **Hangar tab (`#hgv`, tab id `hangar`, owner 2026-12-16):** like Keybinds it hides `#dash`. The ships the player has piloted, newest first, from `cockpit/hangar.py` (`Hangar`, stored in `hangar.json`). A ship counts when the telemetry's crew role (6.2.2) is pilot while a ship class (3.2.2) is set, so passenger, gunner and crew seats never count; a restart in the middle of a sitting is not counted again. History before this ran is rebuilt on each start from the app's own `telemetry.log` and `.1` (so it starts when the app first logged, and the log keeps only about two files). **`Game.log`'s ClearDriver line is NOT used:** it looks like a pilot-seat line but also fires for NPC and streamed ships (checked 2026-12-16 on 546 real logs). The state carries the list as `snapshot.hangar`. Cards use the maker's primary and secondary colours (`MFR`) and show last piloted, times piloted and a Remove button (POST `/api/hangar` `{"remove": class}`, loopback only, so a tablet cannot remove). A removed ship returns only if piloted again later. No CIG art or 3D models yet (owner: later; see `docs/PROGRESS.md`). The game has no list of owned ships, so this is only what the player flew.
 - **Keybinds tab (`#kbv`, tab id `keys`):** like Debug it hides `#dash`; a sticky search box (every word must match the action, its group, the raw action name, the activation, the key or button, the device name, `unbound` or `changed`), kind chips (All, Keyboard, Joystick, Gamepad, Mouse, Unbound, Changed by you), a "Bound only" toggle (OFF by default: the default view lists every keybind; when on it hides actions with no key), a Columns control (Auto, 1 to 4, default 1, like the MFD's), then one card per action map, every action of the game with its default keys (dashed) and the player's own changes (solid). The maps are grouped by `KB_CATS` / `kbCat` into nine foldable categories (Flying, Combat, Ship systems, Mining and scanning, On foot, Ground vehicles, Views and cameras, Social and interface, Other; Other starts folded, folds are remembered) with a jump-button row; the map name is stripped from the action labels. Adding a map the regexes do not know lands in Other. `kbLoad` fetches `/api/keybinds` on opening and every 10 s while the tab shows (every 2 s while the server is still reading the defaults, which are cached afterwards); `kbRender` draws with `textContent` only. Not offered as a pop-out (`NO_POPOUT`).
 - **Help (`#helpbtn`, `#helpdlg`, `openHelp`):** short on purpose (about 340 words, keep it that way). `HELP_TAB` (one paragraph per tab, shown first for the current tab), `TAB_TIP` (the one-line tab tooltips and the other-tabs list) and `HELP_SECTIONS` (header buttons, windows and tablet, troubleshooting) are the only text; `?` opens it. **When you add or change a tab, a header button or a user-visible feature, update the Help text, README and `tools/START-HERE.txt` in the same commit:** `tests/test_docs.py` fails if a tab lacks help, a tooltip or a README / START-HERE mention.
 - **Countermeasure burst size (`cmTrack`, `renderCm`, `cmState`):** the telemetry has only the count (`4.5.2`); `cmTrack` (called from `onState`, always, shown or not) watches it fall per type and treats drops within 900 ms as one launch, so the card shows "last launch N" and Activity logs "Decoy launched: N". A rise (refill) or a ship change never counts. Labelled as worked out, not reported. Not yet seen on a real launch (`docs/TELEMETRY.md`).
@@ -459,7 +460,7 @@ functions. Two views share all data code:
 - Release CI runs `tests/test_docs.py` on a clean checkout: a backticked path-like name in AGENTS.md that exists only in your working folder (build output such as releases.win.json) fails it there but not locally. Write such names without backticks. v0.5.0 needed a re-tag because of this.
 - After moving a tag, `tools/verify_release.py` can read the old failed run for a minute and say NOT DELIVERED: run it again. Re-tagging an unpublished release needs `git tag -f` and a forced tag push (ask the owner first: it is a force push).
 - **The menu bar must stay on one row and one size on every tab** (owner, 2026-12-14, after it wrapped Settings twice). Two causes bit us: the page zoom differs per tab (fixed by the header's opposite zoom in `fit()`) and a late CSS rule that allowed the header to wrap (now `nowrap` above 899 px, `fit()` shrinks the bar to fit). Adding a header button widens it: nothing to do, `fit()` copes, but check the bar at 910 and 1000 px wide. `tests/test_docs.py` guards the rule and the loop.
-- Tests start servers on ports 8761-8786; keep them unique when adding tests.
+- Tests start servers on ports 8761-8787; keep them unique when adding tests.
 
 ## 12. Owner preferences
 

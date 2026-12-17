@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import client, deaths, gamelog, logger, mock, shards, winfx
+from . import client, deaths, gamelog, hangar, logger, mock, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -228,6 +228,10 @@ def start(a, hooks=None):
     if hooks is not None:
         hooks.setdefault("lan_urls", lambda: lan_urls(a.port))      # shown read-only in the Settings dialog
         hooks.setdefault("lan_on", lambda: lan)                     # the window host replaces it (tray toggle)
+    ships = hangar.Hangar((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "hangar.json", lambda: state.set_hangar(ships.view()))
+    state.set_hangar(ships.view())
+    hooks = hooks if hooks is not None else {}
+    hooks["hangar"] = ships.act                                       # POST /api/hangar (loopback only): remove a ship from the list
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
     if a.mock:
@@ -241,6 +245,7 @@ def start(a, hooks=None):
     if not a.no_log:
         log_path = pathlib.Path(a.log_dir) / "telemetry.log"
         threads.append(threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True))
+    threads.append(threading.Thread(target=hangar.run, daemon=True, name="hangar", args=(state, ships, stop, log_path)))
     threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(
         state, deaths.DeathLog((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "deaths.json"), stop)))
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder

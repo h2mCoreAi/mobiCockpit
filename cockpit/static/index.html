@@ -100,12 +100,22 @@
   /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
      so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
   body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
-  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash { display:none; }
+  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   /* Keybinds tab: read-only list of the player's own binds, searchable */
   body.tabbed #kbv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="keys"] #kbv { display:block; }
+  /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
+  body.tabbed #hgv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed[data-tab="hangar"] #hgv { display:block; }
+  #hg-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:2px 0 10px; } #hg-chips { display:flex; flex-wrap:wrap; gap:6px; } #hg-count { color:var(--dim); font-size:13px; margin-left:auto; }
+  #hg-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  #hg-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  .hgc { border:1px solid var(--edge); border-top:3px solid var(--cyan); border-radius:10px; background:var(--card); padding:12px 14px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .hgc .hg-m { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); } .hgc .hg-n { font:600 18px/1.2 var(--ui); overflow-wrap:anywhere; }
+  .hgc .hg-d { font-size:12px; color:var(--dim); } .hgc .hg-d b { color:var(--text); font-weight:600; } .hgc .hg-x { align-self:flex-start; margin-top:6px; }
+  #hg-note { color:var(--dim); font-size:12px; margin-top:14px; }
   #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
   #kbq { flex:1 1 260px; min-width:200px; } #kb-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #kb-bound.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
@@ -549,6 +559,11 @@
   </div>
 </details>
 
+<section id="hgv">
+  <div id="hg-head"><div id="hg-chips"></div><span id="hg-count"></span></div>
+  <div id="hg-list"></div>
+  <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Remove works on the PC that runs mobiCockpit.</div>
+</section>
 <section id="kbv">
   <div id="kb-head">
     <input id="kbq" type="search" placeholder="Search by action, key or button (for example: landing, F4, button 12)" autocomplete="off">
@@ -1417,7 +1432,7 @@ function onState(s) {
   updateShip(); applyManufacturer(); if (fresh) cmTrack();
   if (vis) updateTiles();
   trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); autoTab();
-  if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); }
+  if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); if (curTab === "hangar") updateHangar(s.hangar); }
   const now = Date.now();
   if (vis && now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
@@ -1430,8 +1445,8 @@ function connect() {
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
 // Per-device choices (tab, auto, lock, contracts) live in localStorage.
-const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["keys", "Keybinds"], ["debug", "Debug"]];
-const NO_POPOUT = ["log", "debug", "keys"];                      // tabs that cannot open in their own window (runner.POP_TABS)
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["hangar", "Hangar"], ["keys", "Keybinds"], ["debug", "Debug"]];
+const NO_POPOUT = ["log", "debug", "keys", "hangar"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
@@ -1957,18 +1972,20 @@ function setTab(t, fromUser) {
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (t === "keys") kbLoad();
+  if (t === "hangar") updateHangar(lastState && lastState.hangar);
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
 // ---- Help: short on purpose. The first block is about the tab you are on; "?" or the Help button opens it.
 const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: oxygen, food, water, temperatures and radiation.",
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
-  keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
+  hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "Speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Drag a card's corner to resize it (double-click the corner to reset). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "Oxygen, food, water, body and outside temperature, air, pressure, radiation and zone. Colours show how low a vital is; below 15 % an alarm repeats (click the vital to silence it).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
+  hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card wears the maker's colours. Filter by maker at the top; Remove takes a ship off the list (on the PC that runs mobiCockpit) and it returns only if you pilot it again.",
   keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only (off by default) hides actions with no key; Columns (1 by default) sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
@@ -2057,6 +2074,35 @@ $("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail()
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
+// ---- Hangar tab: ships the player has piloted (cockpit/hangar.py, from Game.log; no CIG art, the colours are the maker's)
+let hgMaker = "all";
+function hgRemove(cls) {
+  fetch("/api/hangar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ remove: cls }) })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(d => { $("hg-list").dataset.k = ""; updateHangar(d); })
+    .catch(() => { $("hg-count").textContent = "Remove only works on the PC that runs mobiCockpit"; });
+}
+function updateHangar(h) {
+  h = h || {}; const ships = h.ships || [], list = $("hg-list"), k = JSON.stringify([ships.map(s => [s.cls, s.last, s.count]), hgMaker]);
+  if (list.dataset.k === k) return; list.dataset.k = k;
+  const makerOf = cls => cls.split("_")[0].toUpperCase(), seen = [...new Set(ships.map(s => makerOf(s.cls)))].sort((a, b) => ((MFR[a] || [a])[0]).localeCompare((MFR[b] || [b])[0]));
+  if (hgMaker !== "all" && !seen.includes(hgMaker)) hgMaker = "all";
+  const chips = $("hg-chips"); chips.textContent = "";
+  if (seen.length > 1) for (const m of ["all", ...seen]) { const b = el("button", "hbtn" + (m === hgMaker ? " on" : ""), m === "all" ? "All" : (MFR[m] || [m])[0]); b.onclick = () => { hgMaker = m; updateHangar(lastState && lastState.hangar); }; chips.append(b); }
+  const shown = ships.filter(s => hgMaker === "all" || makerOf(s.cls) === hgMaker);
+  $("hg-count").textContent = ships.length ? shown.length + " of " + ships.length + " ship" + (ships.length === 1 ? "" : "s") : "";
+  list.textContent = "";
+  if (!ships.length) list.append(el("div", "empty", "No ships yet. A ship is added when you sit in its pilot seat."));
+  const day = t => new Date(t * 1000).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+  for (const s of shown) {
+    const pre = makerOf(s.cls), m = MFR[pre], c = el("div", "hgc");
+    if (m) { c.style.setProperty("--cyan", m[1]); c.style.setProperty("--cyan2", m[2]); } else { c.style.setProperty("--cyan", DEF); c.style.setProperty("--cyan2", DEF2); }
+    c.style.setProperty("--edge", "color-mix(in srgb, var(--cyan2) 15%, #16283a)");
+    const x = el("button", "hbtn hg-x", "Remove"); x.title = "Take this ship off the list. It comes back only if you pilot it again."; x.onclick = () => hgRemove(s.cls);
+    const d = (b, text) => { const r = el("div", "hg-d"); r.append(el("b", "", b), document.createTextNode(text)); return r; };
+    c.append(el("div", "hg-m", m ? m[0] : pre), el("div", "hg-n", shipName(s.cls).replace(/^\S+\s/, "") || shipName(s.cls)), d("Last piloted ", day(s.last)), d("Piloted ", s.count + (s.count === 1 ? " time" : " times") + (s.first < s.last - 86400 ? " since " + day(s.first) : "")), x);
+    list.append(c);
+  }
+}
 // ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)
 let kbData = null, kbKind = "all", kbTimer = null, kbShut = lget("kbshut", {}), kbBound = lget("kbbound2", false);
 // Categories for the game's action maps (first match wins; the order here is the order on the page).

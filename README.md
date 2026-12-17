@@ -42,6 +42,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   you click it), the last disconnect, and the average client fps of past connections. A small chip with the region and shard
   number is always in the status strip, and the HUD drawer shows the same two lines. All of it comes from `Game.log`.
 - **Activity:** a live feed of what changed (boarding, gear, warnings, contracts), and a **Deaths** card: each time you died or were downed, the last readings the game sent before it (ship or on foot, speed, G, oxygen, temperatures, zone) and how long until you were back. The game does not say why you died, so no cause is guessed. Kept on your PC in `deaths.json`.
+- **Hangar:** the ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so it starts from when mobiCockpit first logged your flights). Each card shows the maker's colours, when you last flew it and how often. Filter by maker; Remove takes a ship off the list (it returns only if you pilot it again). Saved in `hangar.json`.
 - **Keybinds:** every action in the game with its default keys, and your own changes on top; search or filter by device. Read-only: nothing is written to the game's files.
 - **Debug:** connection status and the raw stream, with pins.
 - **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
