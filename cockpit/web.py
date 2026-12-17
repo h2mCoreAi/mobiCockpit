@@ -127,6 +127,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/launch" and "launch" in hooks:
                 pass
+            elif self.path == "/api/hangar" and "hangar" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
@@ -153,6 +155,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if not isinstance(changes, dict) or set(changes) - {"action", "force", "auto", "language"} or changes.get("action") not in (None, "update"):
                         raise ValueError("expected {\"action\": \"update\"} and/or auto / language true or false")
                     return self._send(200, "application/json", json.dumps(hooks["starstrings"](changes)).encode())
+                if self.path == "/api/hangar":                      # loopback only (checked above); the only change is removing a ship from our own list
+                    if not isinstance(changes, dict) or set(changes) - {"remove"} or not isinstance(changes.get("remove"), str):
+                        raise ValueError("expected {\"remove\": \"<ship class>\"}")
+                    return self._send(200, "application/json", json.dumps(hooks["hangar"](changes)).encode())
                 if self.path == "/api/launch":                      # rule 15: loopback only (checked above); the one thing it can do is start the RSI Launcher
                     if not isinstance(changes, dict) or set(changes) - {"action"} or changes.get("action") != "launch":
                         raise ValueError("expected {\"action\": \"launch\"}")

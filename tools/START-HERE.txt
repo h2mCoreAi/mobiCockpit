@@ -29,7 +29,7 @@ The tabs
 --------
 Flight and On foot (they switch by themselves when you board or leave a ship), MFD (ship-system panels for a second screen:
 drag a panel's title to move it, right-click one to open it in its own window), Missions (contracts and the server you are on),
-Activity (what changed, and a Deaths card), Keybinds (every game action with its keys, read-only) and Debug (connection status
+Activity (what changed, and a Deaths card), Hangar (the ships you have piloted), Keybinds (every game action with its keys, read-only) and Debug (connection status
 and the raw stream). For anything else click Help in the header, or press ?.
 
 Pop-outs and the HUD

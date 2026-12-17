@@ -169,8 +169,11 @@ the server you were on, so finding out which server that was (`shards.json`, `co
   BEFORE the return to the menu. So a menu event only counts as "left" if no game-mode event follows it on the same connection.
 - The last-drop check on the Server card (same / not your drop server) only applies for 24 hours after that drop (`shards.DROP_WINDOW`);
   older drops are still listed but not compared.
-- The last ship: `<Vehicle Control Flow> CVehicleMovementBase::ClearDriver: ... releasing control token for 'AEGS_Gladius_<id>'` is the only
+- The last ship: `<Vehicle Control Flow> CVehicleMovementBase::ClearDriver: ... releasing control token for 'AEGS_Gladius_<id>'` was taken to be the
   pilot-seat line, so we record the last ship you stopped piloting (class name, entity id removed). It is not "the ship you were in when it dropped".
+  **Caution (2026-12-16):** it also fires for NPC and streamed ships (546 real logs gave 78 classes, including AI ships such as
+  `MISC_Freelancer_MIS_AI_Super_Crim`, with up to 175 releases each, against 7 ships the telemetry says the owner actually piloted), so the "last ship"
+  on the Server card may name a ship the player never flew. The Hangar tab does not use this line; it uses the telemetry's crew role.
   The area is the last jurisdiction notice of that connection. The telemetry has no location on LIVE.
 - Not stored: the server address (privacy); the shard id (`pub_euw1b_13165946_440`) identifies a server. The build number in it changes with a
   patch, so after a patch no shard can match an older one.
