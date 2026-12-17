@@ -717,7 +717,7 @@ class Hud:
 
         # clock window: directly to the left of the strip
         if cfg["clock"] and self.main.shown:
-            cimg = hud.render_clock(datetime.datetime.now(), cfg, k, self.fade, ctx, hud.accent_for(snap))
+            cimg = hud.render_clock(datetime.datetime.now(), cfg, k, self.fade, ctx, hud.accent_for(snap), hud.accent2_for(snap))
             ml, mt, mr, mb = self.main.rect()
             self.clk.click_through(True)
             self.clk.present(cimg, ml - int(hud.CLK_GAP * k) - cimg.size[0], mb - cimg.size[1])

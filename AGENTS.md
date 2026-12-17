@@ -358,7 +358,7 @@ functions. Two views share all data code:
   toggle only and is never saved, so a restart always gives you clickable windows back.
 - Pop-outs: a tab right-click calls `popout(tab)` (`POST /api/popout`). A pop-out loads `/?tab=X&bare=1&pop=1`; any
   `?tab=` page never auto-switches tabs. Word tiles (`.tl.word`) shrink with the tile and wrap to two lines.
-- Shared: manufacturer accent (`--cyan` overridden from the ship class prefix via `MFR`), vitals colours
+- Shared: manufacturer colours (`--cyan` primary and `--cyan2` secondary overridden from the ship class prefix via `MFR`, [name, primary, secondary], supplied by the owner 2026-12-16; the HUD has the same table as `MFR_COLORS`, `accent_for` and `accent2_for`). Default when on foot or the maker is unknown: primary `#58b0e0` and secondary `#98c8e8`, picked from a mobiGlass screenshot (not CIG's official values). The secondary is a structural tint: the page's card and header edges (`--edge` mixes 15% of it into the old edge colour) and the HUD panel outline (`frame_color`: the primary a third of the way toward the secondary); text, active states and the HUD corner ticks stay primary. Many secondaries are dark, so never use one as text colour. Vitals colours
   (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts
   (`computeAlerts`), Activity log (`logAdd`), pins/raw table (Debug), setup banner (`updateSetup`).
 - Rules of thumb: tiles show a value plus words that only restate it; no invented interpretation; a

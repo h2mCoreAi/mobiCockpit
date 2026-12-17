@@ -111,10 +111,11 @@ def test_formatting_helpers():
 def test_hud_takes_the_ship_manufacturers_colour():
     def ship(cls, extra=None):
         return {"connected": True, "fields": {"3.2.2": cls, **(extra or {})}}
-    assert hud.accent_for(ship("DRAK_Cutlass_Black_123456789")) == (255, 138, 42)                  # Drake orange, as on the dashboard
+    assert hud.accent_for(ship("DRAK_Cutlass_Black_123456789")) == (232, 106, 36)                  # Drake orange, as on the dashboard
     assert hud.accent_for(ship("AEGS_Gladius_967467874913")) == (143, 216, 255) and hud.accent_for(ship("rsi_polaris")) == (79, 156, 255)
-    assert hud.accent_for(ship("TMBL_Cyclone")) == hud.ACCENT and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
+    assert hud.accent_for(ship("TMBL_Cyclone")) == (168, 159, 104) and hud.accent2_for(ship("TMBL_Cyclone")) == (61, 64, 53) and hud.accent2_for(snap("foot")) == hud.ACCENT2 and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
     assert hud.accent_for(snap("foot")) == hud.ACCENT and hud.accent_for({}) == hud.ACCENT and hud.accent_for(None) == hud.ACCENT
+    assert hud.frame_color((100, 100, 100), (200, 0, 100)) == (135, 65, 100) and hud.frame_color((9, 9, 9), None) == (9, 9, 9)   # a third of the way to the secondary
     drak, aegs = ship("DRAK_Cutlass_Black_123456789"), ship("AEGS_Gladius_967467874913")
     for fn in (lambda sn: hud.render_main(sn, CFG, 1.0, 0.0, 1.0, LABELS),
                lambda sn: hud.render_drawer(sn, CFG, 1.0, 1.0, False, 1.0, 0.0)[0]):

@@ -6,7 +6,7 @@
 <title>mobiCockpit by TheRealKestryl</title>
 <style>
   :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
-          --cyan:#35d0ee; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
+          --cyan:#58b0e0; --cyan2:#98c8e8; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
   * { box-sizing:border-box; }
   body { margin:0; color:var(--text); font:14px/1.35 "Share Tech Mono", Consolas, monospace; padding:0 14px 30px;
          background:radial-gradient(1400px 600px at 50% -220px, #10283a 0%, var(--bg) 62%) var(--bg); min-height:100vh; }
@@ -76,7 +76,7 @@
 
   /* ===== cockpit view (body.tabbed is always set; the free-form Classic board was removed) ===== */
   :root { --ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --num:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
-          --card:linear-gradient(180deg,#0c1824,#091119); --edge:#16283a; }
+          --card:linear-gradient(180deg,#0c1824,#091119); --edge:color-mix(in srgb, var(--cyan2) 15%, #16283a); }
   #tabs, #bottom, #lockbtn, #autobtn, #dash, #alertfloat { display:none; }
   body.tabbed { display:flex; flex-direction:column; height:calc(100vh / var(--z,1)); min-height:0; overflow:hidden; padding:0; }
   body.tabbed > header { flex:none; padding:8px 16px; gap:14px; border-bottom:1px solid var(--edge); background:linear-gradient(180deg,#081320,#050b12); }
@@ -148,7 +148,7 @@
   .thrstep { font-size:12px; color:var(--text); line-height:1.5; } .thrstep h4 { margin:0 0 6px; color:var(--cyan); font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
   #helpdlg { width:min(600px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
   #helpdlg .hp { padding:7px 0; border-top:1px solid var(--edge); font-size:13px; line-height:1.45; } #helpdlg .hp:first-of-type { border-top:0; }
-  #helpdlg .hp b { color:var(--cyan); font-weight:600; } #helpdlg .hp.now { background:#35d0ee12; border-radius:6px; padding:8px 10px; border:1px solid var(--cyan); }
+  #helpdlg .hp b { color:var(--cyan); font-weight:600; } #helpdlg .hp.now { background:#58b0e012; border-radius:6px; padding:8px 10px; border:1px solid var(--cyan); }
   #helpdlg .hs { margin:10px 0 2px; color:var(--dim); font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
   .help { display:none; } #setdlg.showhelp .help { display:block; }
   #setdlg { width:min(560px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
@@ -260,7 +260,7 @@
   .grip { position:absolute; right:3px; bottom:3px; width:18px; height:18px; cursor:nwse-resize; opacity:.3; touch-action:none; z-index:2; border-radius:3px;
           background:linear-gradient(135deg, transparent 0 48%, var(--cyan) 48% 56%, transparent 56% 70%, var(--cyan) 70% 78%, transparent 78%); }
   .card:hover .grip, .tl:hover .grip, .grip.on { opacity:.95; }
-  .snapbox { position:absolute; z-index:5; border:2px dashed var(--cyan); background:#35d0ee14; border-radius:10px; pointer-events:none; }
+  .snapbox { position:absolute; z-index:5; border:2px dashed var(--cyan); background:#58b0e014; border-radius:10px; pointer-events:none; }
   body.locked .grip { display:none; }
   @media (max-width:899px) { .grip, .railgrip { display:none !important; } }
   .card-h { display:flex; justify-content:space-between; gap:10px; font-size:12px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; margin-bottom:12px; }
@@ -687,19 +687,20 @@ $("q").oninput = renderRows; $("dbg").ontoggle = renderRows;
 
 // ---------- manufacturer accent: tints the whole UI from the ship's class-name prefix
 // (the game's own manufacturer field is often empty). Colors are approximate brand hues.
-const DEF = "#35d0ee";   // default HUD color, used where a manufacturer has no distinct color
-const MFR = {            // colors follow the observed in-game HUD/MFD tints supplied by the owner; exact hex values are my picks
-  RSI: ["Roberts Space Industries", "#4f9cff"], AEGS: ["Aegis Dynamics", "#8fd8ff"], ANVL: ["Anvil Aerospace", "#8be07a"],
-  ORIG: ["Origin Jumpworks", "#a8d4ff"], DRAK: ["Drake Interplanetary", "#ff8a2a"], MISC: ["MISC", "#3f86ff"],
-  CRUS: ["Crusader Industries", "#5a7bff"], BANU: ["Banu", "#f2f6fa"], ESPR: ["Esperia", "#ff5c5c"],
-  ARGO: ["Argo Astronautics", "#ff9a3c"], CNOU: ["Consolidated Outland", "#f2f6fa"], KRIG: ["Kruger Intergalactic", "#6fe0ff"],
-  MRAI: ["Mirai", "#4f8cff"], TMBL: ["Tumbril Land Systems", DEF], GRIN: ["Greycat Industrial", "#ffd24a"],
-  XNAA: ["Xi'an", DEF], AOPOA: ["Aopoa", "#ff5c5c"], VNCL: ["Vanduul", "#ff5c5c"], GAMA: ["Gatac Manufacture", "#b57bff"],
+const DEF = "#58b0e0", DEF2 = "#98c8e8";   // mobiGlass default (picked from a screenshot): primary and secondary, used on foot and where a ship's maker is unknown
+const MFR = {            // [name, primary, secondary]: colours supplied by the owner 2026-12-16 (the --cyan primary and the --cyan2 secondary)
+  RSI: ["Roberts Space Industries", "#4f9cff", "#e6ecf2"], AEGS: ["Aegis Dynamics", "#8fd8ff", "#3d5a73"], ANVL: ["Anvil Aerospace", "#8be07a", "#3f5243"],
+  ORIG: ["Origin Jumpworks", "#a8d4ff", "#d8c49b"], DRAK: ["Drake Interplanetary", "#e86a24", "#3b3d38"], MISC: ["MISC", "#3b74c4", "#c5d1dd"],
+  CRUS: ["Crusader Industries", "#4e6bff", "#f0f4f8"], BANU: ["Banu", "#e6c27a", "#3b7a75"], ESPR: ["Esperia", "#d94a4a", "#2e3138"],
+  ARGO: ["Argo Astronautics", "#ff9a3c", "#2f353b"], CNOU: ["Consolidated Outland", "#f2f6fa", "#35b5e5"], KRIG: ["Kruger Intergalactic", "#6fe0ff", "#d0d7de"],
+  MRAI: ["Mirai", "#5c54ff", "#ff4d79"], GRIN: ["Greycat Industrial", "#ffd24a", "#2b2e34"], AOPOA: ["Aopoa", "#ff5c5c", "#f2b84b"],
+  VNCL: ["Vanduul", "#b82e2e", "#5c6670"], GAMA: ["Gatac Manufacture", "#b57bff", "#4fd1c5"], TMBL: ["Tumbril Land Systems", "#a89f68", "#3d4035"],
+  XNAA: ["Xi'an", "#3ccf91", "#e0b454"],
 };
 function applyManufacturer() {
   const root = document.documentElement, inShip = inShipNow();
   const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")), pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
-  if (inShip && m) root.style.setProperty("--cyan", m[1]); else root.style.removeProperty("--cyan");
+  if (inShip && m) { root.style.setProperty("--cyan", m[1]); root.style.setProperty("--cyan2", m[2]); } else { root.style.removeProperty("--cyan"); root.style.removeProperty("--cyan2"); }
 }
 
 // ---------- activity log
