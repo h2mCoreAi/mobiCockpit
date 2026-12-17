@@ -313,7 +313,7 @@ class GameTracker:
         self.server = self._new_server()                  # what the log says about the build, shard and connection
         self.conn = None                                  # the connection to a server that is open right now (see shard history)
         self.closed = []                                  # finished connections not yet handed to the shard history
-        self.last_ship = None                             # {"cls", "t"}: the last ship the player stopped piloting (ClearDriver)
+        self.last_ship = None                             # {"cls", "t"}: the last ship the player piloted, noted from the telemetry (`note_ship`)
         self.last_t = None                                # time of the newest event seen
 
     @staticmethod
@@ -364,6 +364,12 @@ class GameTracker:
         c["id"] = "%s@%d" % (c["shard"], int(c["joined_at"] or 0))
         self.closed.append(c)
 
+    def note_ship(self, cls, t):
+        """The ship the player is piloting now, or piloted last, at time `t` (epoch seconds), from the telemetry (cockpit/hangar.py). A connection
+        keeps it only if `t` is not older than the join."""
+        if cls and isinstance(t, (int, float)):
+            self.last_ship = {"cls": cls, "t": t}
+
     def drain_closed(self):
         out, self.closed = self.closed, []
         return out
@@ -404,7 +410,7 @@ class GameTracker:
             if self.conn:
                 self.conn["shard"] = ev["shard"]
         elif k == "ship_left":
-            self.last_ship = {"cls": ev["cls"], "t": t}
+            pass                                      # the ClearDriver line also fires for NPC ships: the telemetry's crew role says what the player piloted (note_ship)
         elif k == "disconnect":
             sv, up, fr = self.server, ev.get("uptime"), ev.get("frames")
             sv["disconnects"].append({"t": t, "cause": ev.get("cause"), "reason": ev.get("reason"), "gamerules": ev.get("gamerules"),
@@ -581,11 +587,12 @@ def find_game_log(explicit=None):
     return None
 
 
-def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None):
+def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
     currently in use (it can change while running, from the setup form); common install folders are the fallback.
+    pilot: optional callable returning (ship class, epoch seconds) of the ship the player is piloting or piloted last (cockpit/hangar.py).
     history: a shards.ShardHistory (finished connections are added to it; the old logs in logbackups are read once in the
     background); None keeps a memory-only one."""
     from . import shards
@@ -654,6 +661,10 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                     errors += 1
                     if errors <= 20:
                         unknown_log.write(None, "PARSER ERROR %s: %s | %s" % (type(ex).__name__, ex, e[:200]))
+            if pilot is not None:                 # the last ship comes from the telemetry, not from the log (ClearDriver also fires for NPC ships)
+                got = pilot()
+                if got and got[0]:
+                    tracker.note_ship(got[0], got[1])
             if tail.more:                         # still replaying a large file: keep going, publish at the end
                 wait = 0
             else:

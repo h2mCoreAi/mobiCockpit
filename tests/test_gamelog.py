@@ -1,4 +1,5 @@
 """Game.log reader tests (plain asserts). Run: .venv\\Scripts\\python tests\\test_gamelog.py"""
+import json
 import pathlib
 import sys
 import tempfile
@@ -377,6 +378,9 @@ SHARD = "<2026-12-03T02:39:06.160Z> [Notice] <Update Shard Id> New Shard Id: pub
 def _feed(lines, tr=None):
     tr = tr or GameTracker()
     for l in lines:
+        if isinstance(l, tuple):                      # ("ship", class, time): the telemetry says the player piloted it (the log line is not trusted)
+            tr.note_ship(l[1], l[2])
+            continue
         ev = parse_line(l)
         if ev:
             tr.handle(ev)
@@ -459,6 +463,10 @@ def _gone(cause, reason, t, rules="SC_Default"):
 
 
 def _ship(cls, t):
+    return ("ship", cls, gamelog._epoch("2026-12-03T%s" % t))
+
+
+def _cleardriver(cls, t):
     return ("<2026-12-03T%sZ> [Notice] <Vehicle Control Flow> CVehicleMovementBase::ClearDriver: Local client node [261415852690] releasing control token for '%s_967467874913' [967467874913] [Team_CGP4][Vehicle]" % (t, cls))
 
 
@@ -481,6 +489,26 @@ def test_menu_connection_is_not_a_server_connection_and_ship_must_be_from_this_c
                 _join(S440, "03:00:00.000"), _gone("30010", "Nub destroyed", "03:30:00.000")])
     (r,) = tr.drain_closed()
     assert r["kind"] == "dropped" and r["ship"] is None                                               # the ship was flown before this connection
+
+
+def test_the_clear_driver_log_line_no_longer_names_the_last_ship():
+    tr = _feed([_join(S440, "03:00:00.000"), _cleardriver("MISC_Freelancer_MIS_AI_Super_Crim", "03:10:00.000"), _gone("30016", "Remote Disconnect - Player requested disconnect", "03:20:00.000")])
+    (r,) = tr.drain_closed()
+    assert r["ship"] is None                                                                          # an NPC ship's line says nothing about the player
+    tr.note_ship(None, 5.0); tr.note_ship("X", None)
+    assert tr.last_ship is None
+
+
+def test_the_shard_history_forgets_ships_stored_by_the_old_version():
+    from cockpit import shards
+    d = pathlib.Path(tempfile.mkdtemp())
+    rec = {"id": "%s@1" % S440, "shard": S440, "joined_at": 1.0, "left_at": 2.0, "kind": "lost", "ship": "MISC_Freelancer_MIS_AI_Super_Crim", "area": "Area18"}
+    (d / "shards.json").write_text(json.dumps({"version": 1, "connections": [rec], "done": []}), encoding="utf-8")
+    h = shards.ShardHistory(d / "shards.json")
+    assert h.recs[0]["ship"] is None and h.recs[0]["area"] == "Area18"
+    assert json.loads((d / "shards.json").read_text(encoding="utf-8"))["version"] == 2
+    h.merge([dict(rec, id="%s@5" % S440, joined_at=5.0, ship="AEGS_Gladius")], [])
+    assert shards.ShardHistory(d / "shards.json").recs[-1]["ship"] == "AEGS_Gladius"                  # a version 2 file keeps its ships
 
 
 def test_connection_without_a_disconnect_line_is_lost():
@@ -537,10 +565,10 @@ def test_backfill_reads_old_logs_once_and_the_reader_publishes_shards():
     d = pathlib.Path(tempfile.mkdtemp())
     back = d / "logbackups"; back.mkdir()
     old = ["<2026-12-02T01:00:00.000Z> Log started on Wed", "<2026-12-02T01:00:01.000Z> unrelated line"] + [
-        _join(S440, "01:00:02.000").replace("2026-12-03", "2026-12-02"), _ship("AEGS_Gladius", "01:10:00.000").replace("2026-12-03", "2026-12-02")]
+        _join(S440, "01:00:02.000").replace("2026-12-03", "2026-12-02"), _cleardriver("AEGS_Gladius", "01:10:00.000").replace("2026-12-03", "2026-12-02")]
     (back / "Game Build(1) 02 Dec.log").write_text("\n".join(old) + "\n", encoding="utf-8")                # ends with the connection open
     h = shards.ShardHistory(d / "shards.json")
-    assert shards.backfill(back, h) == 1 and h.recs[0]["kind"] == "lost" and h.recs[0]["ship"] == "AEGS_Gladius"
+    assert shards.backfill(back, h) == 1 and h.recs[0]["kind"] == "lost" and h.recs[0]["ship"] is None      # ClearDriver is not trusted (NPC ships)
     assert shards.backfill(back, h) == 0 and len(h.done) == 1                                         # each file is read once
     # the live reader: a Game.log whose last connection dropped; the snapshot carries the shard view
     log = d / "Game.log"

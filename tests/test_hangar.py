@@ -62,6 +62,20 @@ def test_a_start_within_seconds_of_a_known_one_is_the_same_start():
     assert s["count"] == 3 and s["first"] == 500.0 and s["last"] == 1100.0
 
 
+def test_last_pilot_is_the_ship_flown_now_or_last_and_none_before_any():
+    h = hangar.Hangar()
+    assert h.last_pilot() == (None, None)
+    h.frame(fr("AEGS_Gladius", 2), 1000.0)                                                        # a gunner seat is not piloting
+    assert h.last_pilot() == (None, None)
+    h.frame(fr("AEGS_Gladius", 1), 2000.0)
+    cls, t = h.last_pilot()
+    assert cls == "AEGS_Gladius" and t > 1e9                                                      # still piloting: the time is now
+    h.frame({}, 3000.0)
+    assert h.last_pilot() == ("AEGS_Gladius", 3000.0)                                             # stopped: when the sitting ended
+    h.frame(fr("ORIG_m80", 1), 4000.0)
+    assert h.last_pilot()[0] == "ORIG_m80"
+
+
 def test_newest_first_and_bad_input_is_ignored():
     h = hangar.Hangar()
     h.feed(100.0, "RSI_Aurora_ES")

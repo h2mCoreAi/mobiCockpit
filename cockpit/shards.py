@@ -19,7 +19,7 @@ CAP = 300                      # connections kept (newest)
 DROP_WINDOW = 24 * 3600        # a drop older than this no longer drives the same/different check (a ship left that long ago is a guess)
 RECENT = 8                     # connections shown in the dashboard
 # lines the backfill needs; every other line of a big old log is skipped without parsing (speed)
-_MARKERS = (b"<Join PU>", b"<Update Shard Id>", b"<Channel Disconnected>", b"Log started on", b"<Vehicle Control Flow>",
+_MARKERS = (b"<Join PU>", b"<Update Shard Id>", b"<Channel Disconnected>", b"Log started on",
             b"Jurisdiction", b"Requesting game mode", b"Loading GameModeRecord", b"Channel Connection Complete")
 CHUNK = 8 * 1024 * 1024
 
@@ -46,7 +46,10 @@ class ShardHistory:
         self.recs = []
         self.done = []                 # logbackups files already read: "name:size"
         self.error = None
+        self._upgrade = False
         self._load()
+        if self._upgrade:
+            self._save()
 
     def _load(self):
         if not self.path or not self.path.exists():
@@ -54,6 +57,11 @@ class ShardHistory:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             recs = [_clean(r) for r in data.get("connections", [])] if isinstance(data, dict) else []
+            if isinstance(data, dict) and (data.get("version") or 1) < 2:            # v1 took the ship from the ClearDriver log line, which also fires for NPC ships
+                for r in recs:
+                    if r:
+                        r["ship"] = None
+                self._upgrade = True
             self.recs = sorted((r for r in recs if r), key=lambda r: r["joined_at"] or 0)[-CAP:]
             self.done = [d for d in data.get("done", []) if isinstance(d, str)][-2000:] if isinstance(data, dict) else []
         except (OSError, ValueError, AttributeError):
@@ -69,7 +77,7 @@ class ShardHistory:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"version": 1, "connections": self.recs, "done": self.done}), encoding="utf-8")
+            tmp.write_text(json.dumps({"version": 2, "connections": self.recs, "done": self.done}), encoding="utf-8")
             os.replace(tmp, self.path)
             self.error = None
         except OSError as e:
@@ -169,7 +177,7 @@ def _feed(lines, tracker):
     for raw in lines:
         if any(m in raw for m in _MARKERS):
             ev = gamelog.parse_line(raw.decode("utf-8", "replace").rstrip("\r"))
-            if ev and ev["kind"] in ("log_started", "join", "shard", "disconnect", "ship_left", "zone", "menu", "game"):
+            if ev and ev["kind"] in ("log_started", "join", "shard", "disconnect", "zone", "menu", "game"):
                 try:
                     tracker.handle(ev, hist=True)
                 except Exception:
