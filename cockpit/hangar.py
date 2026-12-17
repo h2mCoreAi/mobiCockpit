@@ -8,13 +8,19 @@ once per start from the app's own `telemetry.log` (and `.1`), which records the 
 NOT used: `Game.log`'s `ClearDriver ... releasing control token` line. It looks like a pilot-seat line but also fires for NPC and streamed ships
 (checked 2026-12-16 against 546 real logs: AI ships such as `MISC_Freelancer_MIS_AI_Super_Crim` showed up with up to 175 releases). Nothing here guesses.
 
-Stored on this PC only, in `hangar.json` next to `settings.json`: per ship class the first and last time piloted and how many times (a time you got
-into the pilot seat). The entity id in the class name is removed. The player can remove a ship; it comes back only when piloted again after the removal.
-Every piloting start is remembered by time (a start within 5 s of a known one for the same ship is the same start), so rereading the telemetry log
-never counts one twice.
+Stored on this PC only, in `hangar.json` next to `settings.json`, per ship class:
+  * `first`, `last`, `count`: first and last time piloted, and how many sittings (a time you got into the pilot seat);
+  * `secs`, `longest`: seconds spent in the pilot seat, and the longest sitting (the log gives a sitting's length; live play adds it as it goes);
+  * `vmax`, `gmax`, `since`: the top speed (m/s) and the peak G the telemetry showed while you piloted it, and when those records began. They are only
+    kept live (the log does not hold them), so they say "seen while you piloted since <date>", never a ship's real limit;
+  * `fav`, `note`: your own star and a short note (60 characters).
+The entity id in the class name is removed. The player can remove a ship; it comes back only when piloted again after the removal. Every piloting
+start is remembered by time (a start within 5 s of a known one for the same ship is the same start), so rereading the telemetry log never counts one
+twice.
 """
 import datetime
 import json
+import math
 import os
 import pathlib
 import re
@@ -28,17 +34,35 @@ CAP_SEEN = 6000                # piloting starts remembered for the double-count
 SAME = 5                       # seconds: starts this close for one ship are the same start
 RESTART = 600                  # seconds: after an app start, a ship already piloted this recently is the same sitting (the app was restarted)
 ROLE_PILOT = 1                 # 6.2.2
+SPEED, GLOAD = "3.2.8.3.1", "3.2.8.3.4.1"
+GAP = 5.0                      # seconds: a longer gap between two frames is a pause (not piloting time)
+SAVE_EVERY = 60.0              # seconds: while piloting, the totals are saved and published this often
+NOTE_MAX = 60
+VERSION = 3                    # 3: sittings carry their length; older files are rebuilt from the telemetry log
 _CLS = re.compile(r"^[A-Za-z0-9_\-]{2,80}$")
 _LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?) \| (vehicle\.state\.class_name|actor\.state\.crew_role) \| .*? -> (.*)$")
+
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
 def _clean_ship(rec):
     if not isinstance(rec, dict):
         return None
-    ok = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)            # noqa: E731
-    if not (ok(rec.get("first")) and ok(rec.get("last")) and ok(rec.get("count"))):
+    if not (_num(rec.get("first")) is not None and _num(rec.get("last")) is not None and _num(rec.get("count")) is not None):
         return None
-    return {"first": rec["first"], "last": rec["last"], "count": max(1, int(rec["count"]))}
+    out = {"first": rec["first"], "last": rec["last"], "count": max(1, int(rec["count"])),
+           "secs": max(0.0, _num(rec.get("secs")) or 0.0), "longest": max(0.0, _num(rec.get("longest")) or 0.0)}
+    for k in ("vmax", "gmax", "since"):
+        v = _num(rec.get(k))
+        if v is not None and v >= 0:
+            out[k] = v
+    if rec.get("fav") is True:
+        out["fav"] = True
+    if isinstance(rec.get("note"), str) and rec["note"].strip():
+        out["note"] = rec["note"].strip()[:NOTE_MAX]
+    return out
 
 
 class Hangar:
@@ -48,7 +72,7 @@ class Hangar:
         self.path = pathlib.Path(path) if path else None
         self.on_change = on_change
         self.lock = threading.Lock()
-        self.ships = {}                # class name -> {"first", "last", "count"}
+        self.ships = {}                # class name -> record (see the module text)
         self.removed = {}              # class name -> time of the removal
         self.seen = []                 # "time|class" of every piloting start counted (newest last)
         self._seen_set = set()
@@ -56,6 +80,9 @@ class Hangar:
         self.cur = None                # the ship being piloted right now (not saved)
         self.last_cls, self.last_t = None, None        # the last ship piloted and when the sitting ended (not saved)
         self._frames = 0
+        self._tick = None              # time of the last frame while piloting
+        self._sit = 0.0                # seconds of the sitting in progress
+        self._saved = 0.0              # when the totals were last saved while piloting
         self._load()
 
     def _load(self):
@@ -65,15 +92,17 @@ class Hangar:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
                 raise ValueError("not an object")
-            for cls, rec in (data.get("ships") or {}).items():
-                r = _clean_ship(rec)
-                if r and isinstance(cls, str) and _CLS.match(cls):
-                    self.ships[cls] = r
+            old = (data.get("version") or 1) < VERSION          # an older file has no sitting lengths: start the list again from the telemetry log
+            if not old:
+                for cls, rec in (data.get("ships") or {}).items():
+                    r = _clean_ship(rec)
+                    if r and isinstance(cls, str) and _CLS.match(cls):
+                        self.ships[cls] = r
+                self.seen = [s for s in (data.get("seen") or []) if isinstance(s, str)][-CAP_SEEN:]
+                self._seen_set = set(self.seen)
             for cls, t in (data.get("removed") or {}).items():
-                if isinstance(cls, str) and isinstance(t, (int, float)) and not isinstance(t, bool):
+                if isinstance(cls, str) and _num(t) is not None:
                     self.removed[cls] = t
-            self.seen = [s for s in (data.get("seen") or []) if isinstance(s, str)][-CAP_SEEN:]
-            self._seen_set = set(self.seen)
         except (OSError, ValueError, AttributeError, TypeError):
             try:
                 os.replace(self.path, self.path.with_suffix(".json.bad"))
@@ -87,7 +116,7 @@ class Hangar:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"version": 2, "ships": self.ships, "removed": self.removed, "seen": self.seen}), encoding="utf-8")
+            tmp.write_text(json.dumps({"version": VERSION, "ships": self.ships, "removed": self.removed, "seen": self.seen}), encoding="utf-8")
             os.replace(tmp, self.path)
             self.error = None
         except OSError as e:
@@ -95,7 +124,7 @@ class Hangar:
 
     def _add(self, t, cls):
         """Count one piloting start. Returns True when anything changed. The caller holds the lock."""
-        if not isinstance(cls, str) or not _CLS.match(cls) or not isinstance(t, (int, float)) or isinstance(t, bool):
+        if not isinstance(cls, str) or not _CLS.match(cls) or _num(t) is None:
             return False
         if any(("%d|%s" % (int(t) + d, cls)) in self._seen_set for d in range(-SAME, SAME + 1)):
             return False
@@ -112,9 +141,9 @@ class Hangar:
         rec = self.ships.get(cls)
         if rec is None:
             if len(self.ships) >= CAP_SHIPS:
-                oldest = min(self.ships, key=lambda c: self.ships[c]["last"])
-                del self.ships[oldest]
-            self.ships[cls] = {"first": t, "last": t, "count": 1}
+                victims = [c for c in self.ships if not self.ships[c].get("fav")] or list(self.ships)
+                del self.ships[min(victims, key=lambda c: self.ships[c]["last"])]
+            self.ships[cls] = {"first": t, "last": t, "count": 1, "secs": 0.0, "longest": 0.0}
         else:
             rec["first"], rec["last"], rec["count"] = min(rec["first"], t), max(rec["last"], t), rec["count"] + 1
         return True
@@ -137,31 +166,64 @@ class Hangar:
             self._notify()
         return changed
 
+    def _tickrec(self, rec, now, fields):
+        """While piloting: add the time since the last frame to the totals and keep the records. The caller holds the lock. Returns True when changed."""
+        changed = False
+        if self._tick is not None and 0 < now - self._tick <= GAP:
+            dt = now - self._tick
+            rec["secs"] += dt
+            self._sit += dt
+            if self._sit > rec["longest"]:
+                rec["longest"] = self._sit
+            changed = True
+        self._tick = now
+        v, g = _num(fields.get(SPEED)), _num(fields.get(GLOAD))
+        for key, val in (("vmax", v), ("gmax", abs(g) if g is not None else None)):
+            if val is not None and val >= 0 and val > rec.get(key, -1):
+                if "since" not in rec:
+                    rec["since"] = now
+                rec[key] = round(val, 1)
+                changed = True
+        return changed
+
     def frame(self, fields, now=None):
-        """The live telemetry (a frame's `fields`): count a sitting when the player is in the pilot seat of a ship. Returns True when the list changed."""
+        """The live telemetry (a frame's `fields`): count a sitting when the player is in the pilot seat of a ship, and add the time and records
+        while they are. Returns True when the list changed (a start or an end, or the totals when a minute has passed)."""
         now = time.time() if now is None else now
         f = fields or {}
         cls = f.get("3.2.2")
         cls = gamelog.ship_class(cls) if isinstance(cls, str) else None
         role = f.get("6.2.2")
         piloting = cls if (cls and role == ROLE_PILOT and not isinstance(role, bool)) else None
-        changed = False
+        structural, dirty = False, False
         with self.lock:
             self._frames += 1
             if piloting != self.cur:
+                structural = True                      # a start or an end: publish (the card shows "piloting now")
                 if self.cur:
-                    changed = self._end(self.cur, now) or changed
+                    rec = self.ships.get(self.cur)
+                    if rec is not None:
+                        dirty = self._tickrec(rec, now, {}) or dirty
+                        self._end(self.cur, now)
                     self.last_cls, self.last_t = self.cur, now
+                self._tick, self._sit = None, 0.0
                 if piloting:
                     rec = self.ships.get(piloting)
                     restarted = self._frames == 1 and rec is not None and now - rec["last"] < RESTART        # the app was restarted mid-sitting
-                    changed = (False if restarted else self._add(now, piloting)) or changed
+                    if not restarted:
+                        self._add(now, piloting)
                 self.cur = piloting
-            if changed:
+            if piloting:
+                rec = self.ships.get(piloting)
+                if rec is not None:
+                    dirty = self._tickrec(rec, now, f) or dirty
+            if structural or (dirty and now - self._saved >= SAVE_EVERY):
+                self._saved = now
                 self._save()
-        if changed:
+                structural = True                  # publish too
+        if structural:
             self._notify()
-        return changed
+        return structural
 
     def last_pilot(self):
         """(ship class, time) of the ship being piloted right now (the time is now), else of the last one piloted since the app started; (None, None)
@@ -180,6 +242,35 @@ class Hangar:
         self._notify()
         return True
 
+    def star(self, cls, on):
+        """Pin a ship to the top of the list, or unpin it."""
+        with self.lock:
+            rec = self.ships.get(cls)
+            if rec is None or bool(rec.get("fav")) == bool(on):
+                return False
+            if on:
+                rec["fav"] = True
+            else:
+                rec.pop("fav", None)
+            self._save()
+        self._notify()
+        return True
+
+    def note(self, cls, text):
+        """Set the player's own short note for a ship (empty clears it). Control characters are dropped, 60 characters kept."""
+        text = re.sub(r"[\x00-\x1f\x7f]", " ", text).strip()[:NOTE_MAX] if isinstance(text, str) else ""
+        with self.lock:
+            rec = self.ships.get(cls)
+            if rec is None or rec.get("note", "") == text:
+                return False
+            if text:
+                rec["note"] = text
+            else:
+                rec.pop("note", None)
+            self._save()
+        self._notify()
+        return True
+
     def _notify(self):
         if self.on_change:
             try:
@@ -190,31 +281,41 @@ class Hangar:
     def view(self):
         with self.lock:
             ships = [{"cls": c, **r} for c, r in self.ships.items()]
-            err = self.error
-        ships.sort(key=lambda s: s["last"], reverse=True)
-        return {"ships": ships, "count": len(ships), "error": err}
+            err, cur = self.error, self.cur
+        ships.sort(key=lambda s: (not s.get("fav"), -s["last"]))          # starred first, then newest
+        total = sum(s["secs"] for s in ships)
+        return {"ships": ships, "count": len(ships), "total_secs": total, "now": cur, "error": err}
 
     def act(self, want):
-        """POST /api/hangar (loopback only): `{"remove": "AEGS_Gladius"}`. Returns the view."""
-        if isinstance(want, dict) and isinstance(want.get("remove"), str):
-            self.remove(want["remove"])
+        """POST /api/hangar (loopback only): `{"remove": cls}`, `{"fav": cls, "on": bool}` or `{"note": cls, "text": str}`. Returns the view."""
+        if isinstance(want, dict):
+            if isinstance(want.get("remove"), str):
+                self.remove(want["remove"])
+            elif isinstance(want.get("fav"), str):
+                self.star(want["fav"], want.get("on") is True)
+            elif isinstance(want.get("note"), str):
+                self.note(want["note"], want.get("text"))
         return self.view()
 
     def rebuild(self, paths):
-        """Read the app's own telemetry log(s), oldest first (read-only): every time the ship class and the pilot role were both set is a start.
-        Returns the number of starts added. Safe to repeat (the double-count check)."""
+        """Read the app's own telemetry log(s), oldest first (read-only): every time the ship class and the pilot role were both set is a start, and
+        the line that ended it gives the sitting's length. Returns the number of starts added. Safe to repeat (the double-count check)."""
         added = 0
         for p in paths:
             try:
-                events = _read(p)
+                sits = _read(p)
             except OSError:
                 continue
             with self.lock:
-                for kind, t, cls in events:
-                    if kind == "start":
-                        added += 1 if self._add(t, cls) else 0
-                    else:
-                        self._end(cls, t)
+                for start, end, cls in sits:
+                    if not self._add(start, cls):
+                        continue                           # already known (an earlier read or the live path): its length is already counted
+                    added += 1
+                    rec = self.ships.get(cls)
+                    if rec is not None and end is not None and 0 < end - start < 86400:
+                        rec["secs"] += end - start
+                        rec["longest"] = max(rec["longest"], end - start)
+                        self._end(cls, end)
                 self._save()
         if added:
             self._notify()
@@ -222,13 +323,13 @@ class Hangar:
 
 
 def _read(path):
-    """[(kind, time, class)] from one telemetry log: 'start' when the pilot role and a ship class are both set, 'end' when one is lost."""
-    out, cls, role, cur = [], None, None, None
+    """[(start, end or None, class)] from one telemetry log: a sitting starts when the pilot role and a ship class are both set and ends when one is
+    lost (None when the log has no end for it: the log stopped or the game went offline)."""
+    out, cls, role, cur, open_ = [], None, None, None, None
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
-            if " | # offline" in line[:40] or "# offline" in line[:60]:
-                cls, role = None, None
-                t = None
+            if "# offline" in line[:60]:
+                cls, role, t = None, None, None
             else:
                 m = _LINE.match(line.rstrip("\r\n"))
                 if not m:
@@ -244,11 +345,14 @@ def _read(path):
                     role = val
             now_piloting = cls if (cls and role == "pilot") else None
             if now_piloting != cur:
-                if cur and t is not None:
-                    out.append(("end", t, cur))
+                if open_ is not None:
+                    out.append((open_[0], t, open_[1]))
+                    open_ = None
                 if now_piloting and t is not None:
-                    out.append(("start", t, now_piloting))
+                    open_ = (t, now_piloting)
                 cur = now_piloting
+    if open_ is not None:
+        out.append((open_[0], None, open_[1]))
     return out
 
 
