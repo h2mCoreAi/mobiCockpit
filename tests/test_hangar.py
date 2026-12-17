@@ -48,7 +48,8 @@ def test_an_app_restart_in_the_middle_of_a_sitting_is_not_a_new_one():
     h.frame({}, 1200.0)
     again = hangar.Hangar()
     again.ships = {k: dict(v) for k, v in h.ships.items()}
-    assert not again.frame(fr("AEGS_Gladius", 1), 1300.0) and again.view()["ships"][0]["count"] == 1       # first frame after the start, flown minutes ago
+    again.frame(fr("AEGS_Gladius", 1), 1300.0)
+    assert again.view()["ships"][0]["count"] == 1 and again.view()["now"] == "AEGS_Gladius"        # first frame after the start, flown minutes ago
     later = hangar.Hangar()
     later.ships = {k: dict(v) for k, v in h.ships.items()}
     assert later.frame(fr("AEGS_Gladius", 1), 99999.0) and later.view()["ships"][0]["count"] == 2
@@ -74,6 +75,57 @@ def test_last_pilot_is_the_ship_flown_now_or_last_and_none_before_any():
     assert h.last_pilot() == ("AEGS_Gladius", 3000.0)                                             # stopped: when the sitting ended
     h.frame(fr("ORIG_m80", 1), 4000.0)
     assert h.last_pilot()[0] == "ORIG_m80"
+
+
+def test_time_and_records_are_added_while_piloting_and_saved_about_every_minute():
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "hangar.json")
+        h = hangar.Hangar(p)
+        f = lambda t, v, g: dict(fr("AEGS_Gladius", 1), **{"3.2.8.3.1": v, "3.2.8.3.4.1": g})            # noqa: E731
+        h.frame(f(0, 10.0, 1.0), 1000.0)
+        for i in range(1, 11):
+            h.frame(f(0, 10.0 + i * 20, 1.0 + (i % 3)), 1000.0 + i)                                    # ten seconds, speed rising to 210, peak G 3
+        s = h.view()["ships"][0]
+        assert round(s["secs"]) == 10 and round(s["longest"]) == 10 and s["vmax"] == 210.0 and s["gmax"] == 3.0 and s["since"] == 1000.0
+        h.frame(f(0, 5.0, -4.0), 1011.0)
+        assert h.view()["ships"][0]["gmax"] == 4.0                                                       # the size of a negative G counts
+        h.frame({}, 1012.0)                                                                              # stood up: saved now
+        on_disk = json.load(open(p))["ships"]["AEGS_Gladius"]
+        assert round(on_disk["secs"]) == 12 and on_disk["vmax"] == 210.0
+        h.frame(fr("AEGS_Gladius", 1), 5000.0)                                                           # a second sitting after a long pause: the pause is not counted
+        h.frame(fr("AEGS_Gladius", 1), 5003.0)
+        h.frame(fr("AEGS_Gladius", 1), 9000.0)                                                           # a gap longer than GAP (a lost connection) adds nothing
+        s = h.view()["ships"][0]
+        assert round(s["secs"]) == 15 and round(s["longest"]) == 12 and s["count"] == 2
+        assert hangar.Hangar(p).view()["ships"][0]["vmax"] == 210.0 and h.view()["total_secs"] == s["secs"]
+
+
+def test_favourites_float_to_the_top_and_notes_are_clean_and_saved():
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "hangar.json")
+        h = hangar.Hangar(p)
+        h.feed(100.0, "AEGS_Gladius")
+        h.feed(900.0, "RSI_Polaris")
+        assert [s["cls"] for s in h.view()["ships"]] == ["RSI_Polaris", "AEGS_Gladius"]
+        assert h.star("AEGS_Gladius", True) and not h.star("AEGS_Gladius", True) and not h.star("NOPE_ship", True)
+        assert [s["cls"] for s in h.view()["ships"]] == ["AEGS_Gladius", "RSI_Polaris"]
+        assert h.note("AEGS_Gladius", "  bounty\nhunting\x07 ship " + "x" * 100) and not h.note("NOPE_ship", "a")
+        n = h.view()["ships"][0]["note"]
+        assert len(n) == 60 and "\n" not in n and "\x07" not in n and n.startswith("bounty hunting")
+        again = hangar.Hangar(p)
+        assert again.view()["ships"][0]["fav"] is True and again.view()["ships"][0]["note"] == n
+        assert h.note("AEGS_Gladius", "") and "note" not in h.view()["ships"][0] and h.star("AEGS_Gladius", False)
+        assert h.act({"fav": "RSI_Polaris", "on": True})["ships"][0]["cls"] == "RSI_Polaris" and h.act({"note": "RSI_Polaris", "text": "hi"})["ships"][0]["note"] == "hi"
+        assert h.act({"remove": "RSI_Polaris"})["count"] == 1 and h.act(None)["count"] == 1 and h.act({"fav": 5})["count"] == 1
+
+
+def test_a_file_from_the_first_version_is_rebuilt_but_keeps_what_was_removed():
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "hangar.json")
+        with open(p, "w") as f:
+            json.dump({"version": 2, "ships": {"AEGS_Gladius": {"first": 1.0, "last": 2.0, "count": 5}}, "removed": {"RSI_Polaris": 5.0}, "seen": ["1|AEGS_Gladius"]}, f)
+        h = hangar.Hangar(p)
+        assert h.view()["count"] == 0 and h.removed == {"RSI_Polaris": 5.0}                              # the list starts again from the telemetry log
 
 
 def test_newest_first_and_bad_input_is_ignored():
@@ -108,7 +160,7 @@ def test_it_is_saved_and_a_damaged_file_is_set_aside():
         bad = hangar.Hangar(p)
         assert bad.view()["count"] == 0 and os.path.exists(p + ".bad") or os.path.exists(p[:-5] + ".json.bad")
         with open(p, "w") as f:
-            json.dump({"ships": {"AEGS_Gladius": {"first": "x", "last": 1, "count": 1}, "ok_ship": {"first": 1, "last": 2, "count": 0}, "bad name": {"first": 1, "last": 2, "count": 1}}}, f)
+            json.dump({"version": 3, "ships": {"AEGS_Gladius": {"first": "x", "last": 1, "count": 1}, "ok_ship": {"first": 1, "last": 2, "count": 0}, "bad name": {"first": 1, "last": 2, "count": 1}}}, f)
         odd = hangar.Hangar(p)
         assert [s["cls"] for s in odd.view()["ships"]] == ["ok_ship"] and odd.view()["ships"][0]["count"] == 1
 
@@ -135,10 +187,12 @@ def test_history_is_rebuilt_from_the_telemetry_log_once_and_ignores_other_seats(
         assert h.rebuild([log]) == 2
         v = {s["cls"]: s for s in h.view()["ships"]}
         assert list(v) == ["AEGS_Vanguard_Sentinel"] and v["AEGS_Vanguard_Sentinel"]["count"] == 2
+        assert round(v["AEGS_Vanguard_Sentinel"]["secs"]) == 897 and round(v["AEGS_Vanguard_Sentinel"]["longest"]) == 897      # 16:36:52.6 to 16:51:49.6; the second sitting has no end line
         assert h.rebuild([log]) == 0 and h.rebuild([os.path.join(d, "missing.log")]) == 0              # repeating changes nothing; a missing file is skipped
         assert hangar.Hangar(os.path.join(d, "hangar.json")).rebuild([log]) == 0                       # and not after a restart either
-        t = h.view()["ships"][0]["first"]
-        assert not h.frame(fr("AEGS_Vanguard_Sentinel", 1), t + 2)                                      # the live thread's start of the same sitting
+        t = h.view()["ships"][0]["last"]
+        h.frame(fr("AEGS_Vanguard_Sentinel", 1), t + 2)                                                 # the live thread's start of the same sitting
+        assert h.view()["ships"][0]["count"] == 2
 
 
 def test_the_view_reaches_the_page_through_the_state_and_remove_is_loopback_only_json():
@@ -158,6 +212,13 @@ def test_the_view_reaches_the_page_through_the_state_and_remove_is_loopback_only
                 return e.code, None
         assert post(b'{"remove": 5}')[0] == 400 and post(b'{"other": "x"}')[0] == 400 and post(b'[]')[0] == 400
         assert post(b'{"remove": "AEGS_Gladius"}', "http://evil.example")[0] == 403 and h.view()["count"] == 1
+        assert post(b'{"fav": "AEGS_Gladius"}')[0] == 400 and post(b'{"fav": "AEGS_Gladius", "on": "yes"}')[0] == 400 and post(b'{"note": "AEGS_Gladius"}')[0] == 400
+        assert post(b'{"note": "AEGS_Gladius", "text": 5}')[0] == 400 and post(json.dumps({"note": "AEGS_Gladius", "text": "x" * 201}).encode())[0] == 400
+        assert post(b'{"remove": "AEGS_Gladius", "fav": "x"}')[0] == 400
+        code, view = post(b'{"fav": "AEGS_Gladius", "on": true}')
+        assert code == 200 and view["ships"][0]["fav"] is True
+        code, view = post(b'{"note": "AEGS_Gladius", "text": "mine"}')
+        assert code == 200 and view["ships"][0]["note"] == "mine"
         code, view = post(b'{"remove": "AEGS_Gladius"}')
         assert code == 200 and view["count"] == 0 and st.snapshot()["hangar"]["count"] == 0
     finally:

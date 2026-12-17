@@ -112,9 +112,16 @@
   #hg-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:2px 0 10px; } #hg-chips { display:flex; flex-wrap:wrap; gap:6px; } #hg-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #hg-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #hg-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
-  .hgc { border:1px solid var(--edge); border-top:3px solid var(--cyan); border-radius:10px; background:var(--card); padding:12px 14px; display:flex; flex-direction:column; gap:4px; min-width:0; }
-  .hgc .hg-m { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); } .hgc .hg-n { font:600 18px/1.2 var(--ui); overflow-wrap:anywhere; }
+  .hgc { border:1px solid var(--edge); border-top:3px solid var(--cyan); border-radius:10px; background:var(--card); padding:12px 14px; display:flex; flex-direction:column; gap:4px; min-width:0; position:relative; }
+  .hgc.fav { box-shadow:0 0 0 1px color-mix(in srgb, var(--cyan) 45%, transparent); }
+  .hgc .hg-top { display:flex; align-items:center; gap:10px; }
+  .hgc .hg-badge { flex:none; min-width:46px; padding:5px 7px; text-align:center; border-radius:7px; font:700 12px/1 var(--ui); letter-spacing:.08em; color:#04080d; background:var(--cyan); box-shadow:inset 0 -3px 0 var(--cyan2); }
+  .hgc .hg-m { flex:1; min-width:0; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); } .hgc .hg-n { font:600 18px/1.2 var(--ui); overflow-wrap:anywhere; }
+  .hgc .hg-star { flex:none; padding:2px 8px; font-size:16px; line-height:1.2; } .hgc .hg-star.on { color:#ffd24a; border-color:#ffd24a; }
+  .hgc .hg-now { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--green); }
   .hgc .hg-d { font-size:12px; color:var(--dim); } .hgc .hg-d b { color:var(--text); font-weight:600; } .hgc .hg-x { align-self:flex-start; margin-top:6px; }
+  .hgc .hg-bar { height:5px; border-radius:3px; background:color-mix(in srgb, var(--cyan2) 22%, #0a121a); margin:4px 0 2px; overflow:hidden; } .hgc .hg-bar i { display:block; height:100%; background:var(--cyan); }
+  .hgc .hg-note { width:100%; margin-top:4px; background:#050b12; color:var(--text); border:1px solid var(--edge); border-radius:6px; padding:5px 8px; font:12px var(--ui); } .hgc .hg-note::placeholder { color:var(--dim); }
   #hg-note { color:var(--dim); font-size:12px; margin-top:14px; }
   #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
   #kbq { flex:1 1 260px; min-width:200px; } #kb-count { color:var(--dim); font-size:13px; margin-left:auto; }
@@ -562,7 +569,7 @@
 <section id="hgv">
   <div id="hg-head"><div id="hg-chips"></div><span id="hg-count"></span></div>
   <div id="hg-list"></div>
-  <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Remove works on the PC that runs mobiCockpit.</div>
+  <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Star, notes and Remove work on the PC that runs mobiCockpit. Time and records count from when mobiCockpit first logged your flights; speed and G are only the highest the telemetry showed while you piloted.</div>
 </section>
 <section id="kbv">
   <div id="kb-head">
@@ -1985,7 +1992,7 @@ const HELP_TAB = {
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
-  hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card wears the maker's colours. Filter by maker at the top; Remove takes a ship off the list (on the PC that runs mobiCockpit) and it returns only if you pilot it again.",
+  hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
   keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only (off by default) hides actions with no key; Columns (1 by default) sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
@@ -2076,30 +2083,47 @@ function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 // ---- Hangar tab: ships the player has piloted (cockpit/hangar.py, from Game.log; no CIG art, the colours are the maker's)
 let hgMaker = "all";
-function hgRemove(cls) {
-  fetch("/api/hangar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ remove: cls }) })
+function hgPost(body) {
+  fetch("/api/hangar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     .then(r => r.ok ? r.json() : Promise.reject()).then(d => { $("hg-list").dataset.k = ""; updateHangar(d); })
-    .catch(() => { $("hg-count").textContent = "Remove only works on the PC that runs mobiCockpit"; });
+    .catch(() => { $("hg-count").textContent = "Changes only work on the PC that runs mobiCockpit"; });
 }
+const hgDur = s => s < 60 ? "under a minute" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600 >= 10 ? Math.round(s / 3600) + " h" : Math.floor(s / 3600) + " h " + String(Math.round(s % 3600 / 60)).padStart(2, "0") + " min");
 function updateHangar(h) {
-  h = h || {}; const ships = h.ships || [], list = $("hg-list"), k = JSON.stringify([ships.map(s => [s.cls, s.last, s.count]), hgMaker]);
+  h = h || {}; const ships = h.ships || [], list = $("hg-list"), focus = document.activeElement;
+  if (focus && focus.classList && focus.classList.contains("hg-note")) return;       // never rebuild the cards while a note is being typed
+  const k = JSON.stringify([ships.map(s => [s.cls, s.last, s.count, Math.floor((s.secs || 0) / 60), s.vmax, s.gmax, s.fav, s.note]), hgMaker, h.now]);
   if (list.dataset.k === k) return; list.dataset.k = k;
   const makerOf = cls => cls.split("_")[0].toUpperCase(), seen = [...new Set(ships.map(s => makerOf(s.cls)))].sort((a, b) => ((MFR[a] || [a])[0]).localeCompare((MFR[b] || [b])[0]));
   if (hgMaker !== "all" && !seen.includes(hgMaker)) hgMaker = "all";
   const chips = $("hg-chips"); chips.textContent = "";
   if (seen.length > 1) for (const m of ["all", ...seen]) { const b = el("button", "hbtn" + (m === hgMaker ? " on" : ""), m === "all" ? "All" : (MFR[m] || [m])[0]); b.onclick = () => { hgMaker = m; updateHangar(lastState && lastState.hangar); }; chips.append(b); }
-  const shown = ships.filter(s => hgMaker === "all" || makerOf(s.cls) === hgMaker);
-  $("hg-count").textContent = ships.length ? shown.length + " of " + ships.length + " ship" + (ships.length === 1 ? "" : "s") : "";
+  const shown = ships.filter(s => hgMaker === "all" || makerOf(s.cls) === hgMaker), total = h.total_secs || 0;
+  $("hg-count").textContent = ships.length ? shown.length + " of " + ships.length + " ship" + (ships.length === 1 ? "" : "s") + (total >= 60 ? " \u00B7 " + hgDur(total) + " piloted" : "") : "";
   list.textContent = "";
   if (!ships.length) list.append(el("div", "empty", "No ships yet. A ship is added when you sit in its pilot seat."));
-  const day = t => new Date(t * 1000).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+  const day = t => new Date(t * 1000).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }), top = Math.max(1, ...ships.map(s => s.secs || 0));
   for (const s of shown) {
-    const pre = makerOf(s.cls), m = MFR[pre], c = el("div", "hgc");
+    const pre = makerOf(s.cls), m = MFR[pre], c = el("div", "hgc" + (s.fav ? " fav" : ""));
     if (m) { c.style.setProperty("--cyan", m[1]); c.style.setProperty("--cyan2", m[2]); } else { c.style.setProperty("--cyan", DEF); c.style.setProperty("--cyan2", DEF2); }
     c.style.setProperty("--edge", "color-mix(in srgb, var(--cyan2) 15%, #16283a)");
-    const x = el("button", "hbtn hg-x", "Remove"); x.title = "Take this ship off the list. It comes back only if you pilot it again."; x.onclick = () => hgRemove(s.cls);
+    const star = el("button", "hbtn hg-star" + (s.fav ? " on" : ""), s.fav ? "\u2605" : "\u2606"); star.title = s.fav ? "Unpin this ship" : "Pin this ship to the top"; star.onclick = () => hgPost({ fav: s.cls, on: !s.fav });
+    const badge = el("div", "hg-badge", pre.length > 5 ? pre.slice(0, 5) : pre), top1 = el("div", "hg-top"); badge.title = m ? m[0] : pre;
+    top1.append(badge, el("div", "hg-m", m ? m[0] : pre), star);
     const d = (b, text) => { const r = el("div", "hg-d"); r.append(el("b", "", b), document.createTextNode(text)); return r; };
-    c.append(el("div", "hg-m", m ? m[0] : pre), el("div", "hg-n", shipName(s.cls).replace(/^\S+\s/, "") || shipName(s.cls)), d("Last piloted ", day(s.last)), d("Piloted ", s.count + (s.count === 1 ? " time" : " times") + (s.first < s.last - 86400 ? " since " + day(s.first) : "")), x);
+    c.append(top1, el("div", "hg-n", shipName(s.cls).replace(/^\S+\s/, "") || shipName(s.cls)));
+    if (h.now === s.cls) c.append(el("div", "hg-now", "Piloting now"));
+    c.append(d("Last piloted ", day(s.last)), d("Sittings ", s.count + (s.first < s.last - 86400 ? " since " + day(s.first) : "")));
+    if (s.secs >= 60) {
+      const bar = el("div", "hg-bar"), i = el("i"); i.style.width = Math.max(2, Math.round((s.secs / top) * 100)) + "%"; bar.append(i); bar.title = Math.round((s.secs / Math.max(total, 1)) * 100) + " % of your piloting time";
+      c.append(d("Time piloted ", hgDur(s.secs) + (total ? " (" + Math.round((s.secs / total) * 100) + " %)" : "")), bar);
+      if (s.longest >= 60) c.append(d("Longest sitting ", hgDur(s.longest)));
+    }
+    if (s.vmax || s.gmax) { const r = d("Seen while you piloted ", [s.vmax ? "top speed " + Math.round(s.vmax) + " m/s" : "", s.gmax ? "peak " + s.gmax + " G" : ""].filter(Boolean).join(", ")); r.title = "Highest readings the telemetry showed since " + day(s.since || s.last) + ". Not the ship's real limits."; c.append(r); }
+    const note = el("input", "hg-note"); note.type = "text"; note.maxLength = 60; note.placeholder = "Add a note"; note.value = s.note || ""; note.title = "Your own note for this ship (press Enter or click away to save)";
+    note.onkeydown = e => { if (e.key === "Enter") note.blur(); }; note.onchange = () => { if (note.value.trim() !== (s.note || "")) hgPost({ note: s.cls, text: note.value }); };
+    const x = el("button", "hbtn hg-x", "Remove"); x.title = "Take this ship off the list. It comes back only if you pilot it again."; x.onclick = () => hgPost({ remove: s.cls });
+    c.append(note, x);
     list.append(c);
   }
 }

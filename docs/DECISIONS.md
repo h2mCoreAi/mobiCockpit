@@ -445,3 +445,7 @@ Owner approved a Hangar tab listing ships the player has piloted (pilot seat onl
 ## 2026-12-16: the Server card's last ship comes from the telemetry
 
 Owner agreed. The Server card (and each connection record in `shards.json`) named the last ship from the `ClearDriver` log line, which also fires for NPC ships, so it could name a ship the owner never flew. Now `GameTracker.note_ship` takes the ship being piloted now, or piloted last, from the telemetry (`Hangar.last_pilot`, crew role pilot). Connections read from old logs get no ship, and the ships stored by `shards.json` version 1 were blanked once (version 2), because we cannot tell which were right: no ship beats a wrong ship. Rejected: filtering AI ships by name (a guess, rule 6). Limit: only ships flown while the app runs are known.
+
+## 2026-12-16: Hangar cards: stats, badge, favourites and notes instead of 3D models
+
+Owner dropped the 3D ship models (reading CryEngine meshes, the `Game2.dcb` assembly list and textures is large and breaks when a patch changes the formats). Chosen instead, all from our own data: time piloted, longest sitting, top speed and peak G seen while piloting (live only, labelled as not the ship's real limits), a maker badge drawn by us, a star and a short note. `hangar.json` became version 3 because sitting lengths could not be added to old records without double counting; an older file is rebuilt from the telemetry log. Rejected for now: a wiki link button, a per-ship user picture, extra sort modes (offered, not chosen).
