@@ -51,7 +51,7 @@ DEFAULTS = {
     "hotkey_mode": "poll",                            # "poll" works over games run as administrator and takes no key from the game
 }
 
-PANEL, ACCENT, WHITE, DIM = (4, 8, 13), (110, 200, 255), (228, 233, 245), (129, 148, 166)
+PANEL, ACCENT, WHITE, DIM = (4, 8, 13), (88, 176, 224), (228, 233, 245), (129, 148, 166)
 GREEN, YELLOW, AMBER, RED = (53, 232, 160), (230, 214, 74), (255, 180, 67), (255, 92, 92)
 ALERT_H, PAD = 30, 16                                 # logical px: reserved alert strip above the panel, inner padding
 
@@ -200,23 +200,53 @@ def in_ship(f):
     return "3.2.1" in f or "3.2.2" in f
 
 
-# Manufacturer colours, from the ship's class-name prefix: the same table and picks as the dashboard (`MFR` in index.html, "approximate brand hues").
-# A manufacturer with no distinct colour (the page's DEF) keeps the HUD's own accent.
+# Manufacturer colours, from the ship's class-name prefix: the same table as the dashboard (`MFR` in index.html): (primary, secondary), supplied by the owner 2026-12-16.
 MFR_COLORS = {
-    "RSI": "#4f9cff", "AEGS": "#8fd8ff", "ANVL": "#8be07a", "ORIG": "#a8d4ff", "DRAK": "#ff8a2a", "MISC": "#3f86ff", "CRUS": "#5a7bff",
-    "BANU": "#f2f6fa", "ESPR": "#ff5c5c", "ARGO": "#ff9a3c", "CNOU": "#f2f6fa", "KRIG": "#6fe0ff", "MRAI": "#4f8cff", "GRIN": "#ffd24a",
-    "AOPOA": "#ff5c5c", "VNCL": "#ff5c5c", "GAMA": "#b57bff",
+    "RSI": ("#4F9CFF", "#E6ECF2"),
+    "AEGS": ("#8FD8FF", "#3D5A73"),
+    "ANVL": ("#8BE07A", "#3F5243"),
+    "ORIG": ("#A8D4FF", "#D8C49B"),
+    "DRAK": ("#E86A24", "#3B3D38"),
+    "MISC": ("#3B74C4", "#C5D1DD"),
+    "CRUS": ("#4E6BFF", "#F0F4F8"),
+    "BANU": ("#E6C27A", "#3B7A75"),
+    "ESPR": ("#D94A4A", "#2E3138"),
+    "ARGO": ("#FF9A3C", "#2F353B"),
+    "CNOU": ("#F2F6FA", "#35B5E5"),
+    "KRIG": ("#6FE0FF", "#D0D7DE"),
+    "MRAI": ("#5C54FF", "#FF4D79"),
+    "GRIN": ("#FFD24A", "#2B2E34"),
+    "AOPOA": ("#FF5C5C", "#F2B84B"),
+    "VNCL": ("#B82E2E", "#5C6670"),
+    "GAMA": ("#B57BFF", "#4FD1C5"),
+    "TMBL": ("#A89F68", "#3D4035"),
+    "XNAA": ("#3CCF91", "#E0B454"),
 }
+ACCENT2 = (152, 200, 232)                               # the default secondary (mobiGlass, picked from a screenshot)
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _maker(snap):
+    f = (snap or {}).get("fields") or {}
+    if not in_ship(f):
+        return None
+    cls = re.sub(r"_\d{6,}$", "", str(f.get("3.2.2") or f.get("3.2.1") or ""))
+    return MFR_COLORS.get(cls.split("_")[0].upper())
 
 
 def accent_for(snap):
-    """The HUD's accent colour: the manufacturer's while you are in a ship it is known for, else the default ACCENT. Same rule as the page."""
-    f = (snap or {}).get("fields") or {}
-    if not in_ship(f):
-        return ACCENT
-    cls = re.sub(r"_\d{6,}$", "", str(f.get("3.2.2") or f.get("3.2.1") or ""))
-    h = MFR_COLORS.get(cls.split("_")[0].upper())
-    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) if h else ACCENT
+    """The HUD's primary colour: the manufacturer's while you are in a ship it is known for, else the default ACCENT. Same rule as the page."""
+    m = _maker(snap)
+    return _rgb(m[0]) if m else ACCENT
+
+
+def accent2_for(snap):
+    """The secondary colour, by the same rule (default ACCENT2)."""
+    m = _maker(snap)
+    return _rgb(m[1]) if m else ACCENT2
 
 
 def context(snap, cfg):
@@ -392,7 +422,13 @@ class Canvas:
         return out
 
 
-def _shape_layers(w, h, k, top=0, accent=None):
+def frame_color(accent, accent2):
+    """The panel outline: the primary pulled a third of the way toward the secondary, so a maker's second colour shows on every frame
+    while the corner ticks stay the primary. A dark secondary only dims the outline a little."""
+    return tuple(int(round(a + (b - a) * 0.35)) for a, b in zip(accent, accent2 or accent))
+
+
+def _shape_layers(w, h, k, top=0, accent=None, accent2=None):
     """Backdrop (rounded panel) and outline (frame + corner ticks) for a panel of w x h starting `top` px down. Drawn at 3x
     and scaled down so the edges are smooth."""
     accent = accent or ACCENT
@@ -403,7 +439,7 @@ def _shape_layers(w, h, k, top=0, accent=None):
     box = (1, top * ss + 1, w * ss - 2, h * ss - 2)
     ImageDraw.Draw(panel).rounded_rectangle(box, radius=r, fill=PANEL + (255,))
     fd = ImageDraw.Draw(frame)
-    fd.rounded_rectangle(box, radius=r, outline=accent + (150,), width=max(1, int(k * ss * 0.9)))
+    fd.rounded_rectangle(box, radius=r, outline=frame_color(accent, accent2) + (150,), width=max(1, int(k * ss * 0.9)))
     t = int(14 * k * ss)                                    # brighter corner ticks
     for (x0, y0, dx, dy) in ((box[0], box[1], 1, 1), (box[2], box[1], -1, 1), (box[0], box[3], 1, -1), (box[2], box[3], -1, -1)):
         fd.line([(x0, y0 + dy * r), (x0, y0 + dy * (r + t))], fill=accent + (255,), width=max(2, int(k * ss * 1.6)))
@@ -414,14 +450,14 @@ def _shape_layers(w, h, k, top=0, accent=None):
 _static_cache = {}
 
 
-def _static(kind, w, h, k, top, draw_labels, accent=ACCENT):
+def _static(kind, w, h, k, top, draw_labels, accent=ACCENT, accent2=ACCENT2):
     """Layers that do not change frame to frame (backdrop, outline, captions), cached per widget and size."""
-    key = (kind, w, h, round(k, 3), accent)
+    key = (kind, w, h, round(k, 3), accent, accent2)
     hit = _static_cache.get(key)
     if hit is None:
         if len(_static_cache) > 24:
             _static_cache.clear()
-        panel, frame = _shape_layers(w, h, k, top, accent)
+        panel, frame = _shape_layers(w, h, k, top, accent, accent2)
         labels = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         draw_labels(labels)
         hit = _static_cache[key] = {"panel": panel, "frame": frame, "labels": labels}
@@ -636,7 +672,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
         d = ImageDraw.Draw(img)
         for x in starts[1:]:
             d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc + (110,), width=max(1, u(1)))
-    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc)
+    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc, accent2_for(snap))
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
@@ -689,12 +725,12 @@ def clock_size(ctx, k):
     return int(CLOCK_W * k), main_size(ctx, k)[1]
 
 
-def render_clock(now, cfg, k, fade, ctx, accent=ACCENT):
+def render_clock(now, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
     """The clock window left of the strip: a clock icon, the PC's local time in white, LOCAL TIME in grey below it."""
     W, H = clock_size(ctx, k)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    st = _static("clk-" + ctx, W, H, k, top, lambda img: None, accent)
+    st = _static("clk-" + ctx, W, H, k, top, lambda img: None, accent, accent2)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
@@ -841,7 +877,7 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
         _text(ImageDraw.Draw(tag), (tl // 2, hw // 2 + u(1)), "CONTRACTS", "ui", u(11), DIM, "mm")
         rot = tag.rotate(90 if edge == "left" else -90, expand=True)
         img.paste(rot, ((W - hw) if edge == "right" else 0, u(38)), rot)
-    st = _static("drawer-" + edge, W, H, k, 0, static_labels, acc)                 # shape + caption only; the list is drawn per frame
+    st = _static("drawer-" + edge, W, H, k, 0, static_labels, acc, accent2_for(snap))                 # shape + caption only; the list is drawn per frame
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"].copy()})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd, ld = ImageDraw.Draw(cv.im["values"]), ImageDraw.Draw(cv.im["labels"])

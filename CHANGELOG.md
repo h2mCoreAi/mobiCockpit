@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Two colours per ship maker:** each manufacturer now has a primary and a secondary colour (new palette). The primary tints text and highlights as before; the secondary tints the card and panel edges on the dashboard and the HUD frames. Tumbril and Xi'an have colours of their own. On foot, and for unknown ships, both use one default blue on the dashboard and the HUD.
+
 ## [0.6.3] - 2026-12-14
 ### Changed
 
