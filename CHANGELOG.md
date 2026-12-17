@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fix: the Server card's "last ship" is now the ship you piloted:** it used a log line that also fires for NPC ships, so it could name a ship you never flew. It now uses the pilot seat from the live telemetry. Connections recorded earlier lose their stored ship name, and connections read from old logs have none.
+
 - **New Hangar tab:** the ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). Each card shows the maker's colours, when you last flew it and how often. Filter by maker; Remove takes a ship off the list (it returns if you pilot it again). History starts from when mobiCockpit first logged your flights.
 
 - **Two colours per ship maker:** each manufacturer now has a primary and a secondary colour (new palette). The primary tints text and highlights as before; the secondary tints the card and panel edges on the dashboard and the HUD frames. Tumbril and Xi'an have colours of their own. On foot, and for unknown ships, both use one default blue on the dashboard and the HUD.

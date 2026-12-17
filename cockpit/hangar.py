@@ -54,6 +54,7 @@ class Hangar:
         self._seen_set = set()
         self.error = None
         self.cur = None                # the ship being piloted right now (not saved)
+        self.last_cls, self.last_t = None, None        # the last ship piloted and when the sitting ended (not saved)
         self._frames = 0
         self._load()
 
@@ -150,6 +151,7 @@ class Hangar:
             if piloting != self.cur:
                 if self.cur:
                     changed = self._end(self.cur, now) or changed
+                    self.last_cls, self.last_t = self.cur, now
                 if piloting:
                     rec = self.ships.get(piloting)
                     restarted = self._frames == 1 and rec is not None and now - rec["last"] < RESTART        # the app was restarted mid-sitting
@@ -160,6 +162,12 @@ class Hangar:
         if changed:
             self._notify()
         return changed
+
+    def last_pilot(self):
+        """(ship class, time) of the ship being piloted right now (the time is now), else of the last one piloted since the app started; (None, None)
+        when none. The Server card uses it as the connection's last ship."""
+        with self.lock:
+            return (self.cur, time.time()) if self.cur else (self.last_cls, self.last_t)
 
     def remove(self, cls):
         """The player removes a ship from the list. Returns True when it was there."""
