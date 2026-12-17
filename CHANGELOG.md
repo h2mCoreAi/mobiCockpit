@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-16
+
 - **Fix: the Server card's "last ship" is now the ship you piloted:** it used a log line that also fires for NPC ships, so it could name a ship you never flew. It now uses the pilot seat from the live telemetry. Connections recorded earlier lose their stored ship name, and connections read from old logs have none.
 
 - **New Hangar tab:** the ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). Each card has a badge in the maker's colours, when you last flew it, your sittings, time piloted and longest sitting, the top speed and peak G seen while you piloted (counted from this version), a star to pin it to the top and a note you can type. Filter by maker; Remove takes a ship off the list (it returns if you pilot it again). History starts from when mobiCockpit first logged your flights.
