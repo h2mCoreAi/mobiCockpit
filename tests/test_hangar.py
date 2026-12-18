@@ -31,6 +31,21 @@ def test_only_the_pilot_seat_counts_and_the_class_loses_its_entity_id():
     assert v["cls"] == "AEGS_Gladius" and v["count"] == 1 and v["first"] == v["last"] == 2000.0
 
 
+def test_a_ground_vehicle_counts_from_its_seat_name_when_the_pilot_drives():
+    h = hangar.Hangar()
+    seat = lambda role, kind="Driver": {"6.2.1": 3, "6.2.2": role, "6.2.3": "TMBL_Cyclone_SCItem_Seat_%s_983224208827" % kind}      # noqa: E731
+    h.frame(seat(2, "Turret"), 1000.0)
+    assert h.view()["count"] == 0                                                                           # a gunner seat is not piloting
+    h.frame(seat(1), 2000.0)
+    for i in range(1, 4):
+        h.frame(seat(1), 2000.0 + i)
+    h.frame({}, 2004.0)
+    s = h.view()["ships"][0]
+    assert s["cls"] == "TMBL_Cyclone" and s["count"] == 1 and round(s["secs"]) == 4 and h.last_pilot()[0] == "TMBL_Cyclone"
+    h.frame(dict(fr("AEGS_Gladius", 1), **{"6.2.3": "AEGS_Gladius_SCItem_Seat_Pilot_1"}), 3000.0)           # a ship keeps its own class (3.2.2) first
+    assert {x["cls"] for x in h.view()["ships"]} == {"TMBL_Cyclone", "AEGS_Gladius"}
+
+
 def test_a_sitting_counts_once_and_ends_with_the_last_time_piloted():
     h = hangar.Hangar()
     h.frame(fr("DRAK_Cutlass_Black", 1), 1000.0)

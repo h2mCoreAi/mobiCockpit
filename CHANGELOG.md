@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Ground vehicles are recognised:** a Cyclone or Ursa sends no vehicle data, so the app did not know you were in one. It now reads the vehicle from the name of the seat you sit in, so the dashboard and HUD use the maker's colours (Tumbril for a Cyclone), the Hangar counts it when you drive, and the Server card can name it. You are still treated as on foot (no Flight tab or flight HUD), because a ground vehicle sends no speed or altitude.
+
 ## [0.6.4] - 2026-12-16
 
 - **Fix: the Server card's "last ship" is now the ship you piloted:** it used a log line that also fires for NPC ships, so it could name a ship you never flew. It now uses the pilot seat from the live telemetry. Connections recorded earlier lose their stored ship name, and connections read from old logs have none.

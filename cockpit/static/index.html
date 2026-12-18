@@ -719,9 +719,12 @@ const MFR = {            // [name, primary, secondary]: colours supplied by the 
   VNCL: ["Vanduul", "#b82e2e", "#5c6670"], GAMA: ["Gatac Manufacture", "#b57bff", "#4fd1c5"], TMBL: ["Tumbril Land Systems", "#a89f68", "#3d4035"],
   XNAA: ["Xi'an", "#3ccf91", "#e0b454"],
 };
+// a ground vehicle (Cyclone, Ursa) sends no vehicle block, so its seat name (6.2.3) is the only place its class shows: 'TMBL_Cyclone_SCItem_Seat_Driver_9832' -> TMBL_Cyclone.
+// Used only for the maker colours; "in a ship" (tabs, layout, alerts) is unchanged. Same rule as gamelog.seat_vehicle.
+const seatVehicle = () => { const s = fields["6.2.3"], m = typeof s === "string" ? s.match(/^([A-Za-z0-9]+_.+?)_SCItem_Seat/) : null; return m ? m[1] : ""; };
 function applyManufacturer() {
-  const root = document.documentElement, inShip = inShipNow();
-  const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")), pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
+  const root = document.documentElement, seatCls = seatVehicle(), inShip = inShipNow() || !!seatCls;
+  const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) || seatCls, pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
   if (inShip && m) { root.style.setProperty("--cyan", m[1]); root.style.setProperty("--cyan2", m[2]); } else { root.style.removeProperty("--cyan"); root.style.removeProperty("--cyan2"); }
 }
 

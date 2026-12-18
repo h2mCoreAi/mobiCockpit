@@ -123,6 +123,8 @@ Method: `tools/audit_log.py` over the app's `telemetry.log` (the owner flew a Co
 
 ## Ground vehicles send no vehicle data (2026-12-13, 5.0, an Ursa Rover and a Cyclone)
 
+**But the actor block names the seat (seen 2026-12-17 in a Cyclone):** `6.2.1` = 3 (seated), `6.2.2` = 1 (pilot) and `6.2.3` = `TMBL_Cyclone_SCItem_Seat_Driver_<id>`. The vehicle class is the part before `_SCItem_Seat` (`gamelog.seat_vehicle`, an inference from the seat's name, checked on one vehicle). It is used for the maker colours, the Hangar and the Server card only; `in_ship` / `inShipNow` still read 3.2.x, so a ground vehicle is still "on foot" for the tabs and the HUD layout.
+
 Read with `tools/audit_log.py` from the log. While the owner sat in the driver seat of a Cyclone (about 90 s, driven) and in two seats of an Ursa Rover, the stream carried **no `vehicle` block at all**: no type, class name, speed, altitude, heading, lights, power, annunciators or IFCS. Only these changed: `actor.state.locomotion` (on foot to seated), `actor.state.seat_name` (an internal item name such as `TMBL_Cyclone_SCItem_Seat_Driver_<id>`, so the vehicle's maker and model are readable from it), `actor.state.crew_role` (pilot, then crew in a co-pilot seat), the enter and leave seat events, `weapons.settings.*` (gimbals, staggered fire, precision lines, fading pips) and `weapons.countermeasures.type` (decoy and noise listed with no amounts). The Ursa also listed two weapons (name, powered, ready, in preset) that behaved like a ship's. So a Ground tab has no speed or state to show; the one ground-specific fact is which vehicle you sit in. Hover vehicles (GRAVLEV) and boats were not tried and may differ.
 
 ## Countermeasure burst size (2026-12-14)

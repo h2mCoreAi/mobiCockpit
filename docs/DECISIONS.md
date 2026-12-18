@@ -449,3 +449,7 @@ Owner agreed. The Server card (and each connection record in `shards.json`) name
 ## 2026-12-16: Hangar cards: stats, badge, favourites and notes instead of 3D models
 
 Owner dropped the 3D ship models (reading CryEngine meshes, the `Game2.dcb` assembly list and textures is large and breaks when a patch changes the formats). Chosen instead, all from our own data: time piloted, longest sitting, top speed and peak G seen while piloting (live only, labelled as not the ship's real limits), a maker badge drawn by us, a star and a short note. `hangar.json` became version 3 because sitting lengths could not be added to old records without double counting; an older file is rebuilt from the telemetry log. Rejected for now: a wiki link button, a per-ship user picture, extra sort modes (offered, not chosen).
+
+## 2026-12-17: ground vehicles are recognised from the seat name, but still count as on foot
+
+Owner sat in a Cyclone and the app did not know. The Cyclone sends no vehicle block (3.2.x), but the actor block names the seat (`TMBL_Cyclone_SCItem_Seat_Driver_<id>`). Chosen (owner approved the narrow version): a separate vehicle class from the seat name, used only for the maker colours, the Hangar and the Server card. Rejected: making a ground vehicle count as "in a ship" (it would switch to the Flight tab and the flight HUD, which would be full of empty values: ground vehicles send no speed, altitude or G). Limit: seen on one vehicle; a vehicle whose seats are named differently is just not recognised.
