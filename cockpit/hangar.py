@@ -192,7 +192,7 @@ class Hangar:
         now = time.time() if now is None else now
         f = fields or {}
         cls = f.get("3.2.2")
-        cls = gamelog.ship_class(cls) if isinstance(cls, str) else None
+        cls = (gamelog.ship_class(cls) if isinstance(cls, str) else None) or gamelog.seat_vehicle(f)       # a ground vehicle has no 3.2.2: its seat name gives the class
         role = f.get("6.2.2")
         piloting = cls if (cls and role == ROLE_PILOT and not isinstance(role, bool)) else None
         structural, dirty = False, False

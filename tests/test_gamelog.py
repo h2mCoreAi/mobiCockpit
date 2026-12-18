@@ -491,6 +491,14 @@ def test_menu_connection_is_not_a_server_connection_and_ship_must_be_from_this_c
     assert r["kind"] == "dropped" and r["ship"] is None                                               # the ship was flown before this connection
 
 
+def test_a_ground_vehicle_class_comes_from_the_seat_name():
+    sv = gamelog.seat_vehicle
+    assert sv({"6.2.3": "TMBL_Cyclone_SCItem_Seat_Driver_983224208827"}) == "TMBL_Cyclone"
+    assert sv({"6.2.3": "RSI_Ursa_Rover_SCItem_Seat_Pilot_1"}) == "RSI_Ursa_Rover" and sv({"6.2.3": "AEGS_Gladius_SCItem_Seat_Pilot_9"}) == "AEGS_Gladius"
+    for bad in ({}, None, {"6.2.3": ""}, {"6.2.3": 7}, {"6.2.3": "Seat_Driver"}, {"6.2.3": "_SCItem_Seat_x"}, {"6.2.3": "TMBL_Cyclone"}):
+        assert sv(bad) is None
+
+
 def test_the_clear_driver_log_line_no_longer_names_the_last_ship():
     tr = _feed([_join(S440, "03:00:00.000"), _cleardriver("MISC_Freelancer_MIS_AI_Super_Crim", "03:10:00.000"), _gone("30016", "Remote Disconnect - Player requested disconnect", "03:20:00.000")])
     (r,) = tr.drain_closed()

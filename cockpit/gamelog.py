@@ -70,6 +70,18 @@ def ship_class(name):
     return re.sub(r"_\d{6,}$", "", name or "") or None
 
 
+_SEAT = re.compile(r"^([A-Za-z0-9]+_.+?)_SCItem_Seat")
+
+
+def seat_vehicle(fields):
+    """The vehicle class named by the seat the player sits in (telemetry 6.2.3, e.g. 'TMBL_Cyclone_SCItem_Seat_Driver_983224208827' -> 'TMBL_Cyclone'), or None.
+    Ground vehicles (Cyclone, Ursa) send no vehicle block at all, so this is the only place their class shows. It is an inference from the seat's name,
+    used only for the maker colours, the Hangar and the Server card; whether the player is "in a ship" (the Flight tab, the HUD layout) is unchanged."""
+    seat = (fields or {}).get("6.2.3")
+    m = _SEAT.match(seat) if isinstance(seat, str) else None
+    return m.group(1) if m else None
+
+
 def end_kind(cause, reason=None):
     """'normal' (the player asked to leave), 'lost' (the log shows no disconnect line at all: a crash or a closed game) or 'dropped'
     (the game or server ended it: Nub destroyed, player inactive, duplicate login, server restart ...)."""

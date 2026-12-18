@@ -16,7 +16,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from . import joy
+from . import gamelog, joy
 
 LAYERS = ("panel", "frame", "labels", "values")
 LAYER_TITLES = {"panel": "Backdrop", "frame": "Outline", "labels": "Labels", "values": "Values"}
@@ -231,9 +231,12 @@ def _rgb(h):
 
 def _maker(snap):
     f = (snap or {}).get("fields") or {}
-    if not in_ship(f):
-        return None
-    cls = re.sub(r"_\d{6,}$", "", str(f.get("3.2.2") or f.get("3.2.1") or ""))
+    if in_ship(f):
+        cls = re.sub(r"_\d{6,}$", "", str(f.get("3.2.2") or f.get("3.2.1") or ""))
+    else:
+        cls = gamelog.seat_vehicle(f)                   # a ground vehicle sends no vehicle block: its seat name gives the maker (the layout stays on foot)
+        if not cls:
+            return None
     return MFR_COLORS.get(cls.split("_")[0].upper())
 
 
