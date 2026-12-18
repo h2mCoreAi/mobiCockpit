@@ -722,6 +722,8 @@ const MFR = {            // [name, primary, secondary]: colours supplied by the 
 // a ground vehicle (Cyclone, Ursa) sends no vehicle block, so its seat name (6.2.3) is the only place its class shows: 'TMBL_Cyclone_SCItem_Seat_Driver_9832' -> TMBL_Cyclone.
 // Used only for the maker colours; "in a ship" (tabs, layout, alerts) is unchanged. Same rule as gamelog.seat_vehicle.
 const seatVehicle = () => { const s = fields["6.2.3"], m = typeof s === "string" ? s.match(/^([A-Za-z0-9]+_.+?)_SCItem_Seat/) : null; return m ? m[1] : ""; };
+// what an empty vehicle panel says: in a ground vehicle the game simply sends nothing, which is not "no vehicle"
+const noVeh = () => seatVehicle() && !inShipNow() ? "No data (ground vehicle)" : "Not in a vehicle";
 function applyManufacturer() {
   const root = document.documentElement, seatCls = seatVehicle(), inShip = inShipNow() || !!seatCls;
   const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) || seatCls, pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
@@ -1655,7 +1657,7 @@ function updateFlightTab() {
     const f = v(p, z); if (!has(f)) return setTile(T, "--", { frac: 0 });
     const c = Math.max(0, Math.min(1, f)); setTile(T, String(Math.round(c * 100)), { unit: "%", frac: c, level: c < .15 ? "crit" : c < .35 ? "warn" : "", color: c < .15 ? "var(--red)" : c < .35 ? "var(--amber)" : "" });
   });
-  if (!ship) { chipSet(shipChips, [["Not in a vehicle", "off"]]); chipSet(powChips, []); chipSet(ifcsChips, []); cmBox.textContent = ""; lWpn.body.textContent = ""; lWpn.r.textContent = ""; return; }
+  if (!ship) { chipSet(shipChips, [[noVeh(), "off"]]); chipSet(powChips, []); chipSet(ifcsChips, []); cmBox.textContent = ""; lWpn.body.textContent = ""; lWpn.r.textContent = ""; return; }
   const gear = enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0), list = [[fields["3.2.8.1.1"] ? "Landed" : "In flight", fields["3.2.8.1.1"] ? "" : "on"],
     ["Gear " + gear, gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn"], [fields["3.2.5"] ? "Lights on" : "Lights off", fields["3.2.5"] ? "on" : "off"]];
   if (has(fields["3.2.8.1.3"])) list.push(["VTOL " + enumName("3.2.8.1.3", fields["3.2.8.1.3"]), "on"]);
@@ -1808,9 +1810,9 @@ for (const [id] of MFD_PANELS) if (MFD[id]) MFD[id].c.addEventListener("contextm
   m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + "px";
 });
 function mcells(box, list, empty) {            // list of [label, value, class, tooltip]; rebuilt only when it changes
-  const k = JSON.stringify(list); if (box.dataset.k === k) return; box.dataset.k = k; box.textContent = "";
+  const k = JSON.stringify(list) + (list.length ? "" : empty || noVeh()); if (box.dataset.k === k) return; box.dataset.k = k; box.textContent = "";
   for (const [l, v, c, t] of list) { const d = el("div", "mc " + (c || "")); d.append(el("span", "", l), el("b", "", v)); d.title = t || (l + ": " + v); box.append(d); }
-  if (!list.length) box.append(el("div", "empty", empty || "Not in a vehicle"));
+  if (!list.length) box.append(el("div", "empty", empty || noVeh()));
 }
 let mfdN = -1;
 function updateMfd() {
@@ -1847,8 +1849,8 @@ function updateMfdPanels(ship, v, on) {
     if (fields["3.2.6.2"]) l.push(["Door lock", title(enumName("3.2.6.2", fields["3.2.6.2"])), ""]);
     mcells(MFD.gear.cells, ship ? l : []);
   }
-  if (MFD.cm) { const b = MFD.cm.cm; if (ship) renderCm(b); else if (b.dataset.k !== "none") { b.dataset.k = "none"; b.textContent = ""; b.append(el("div", "empty", "Not in a vehicle")); } }
-  if (MFD.weapons) { const c = MFD.weapons; if (ship) renderWeapons(c); else if (c.body.dataset.k !== "none") { c.body.dataset.k = "none"; c.r.textContent = ""; c.body.textContent = ""; c.body.append(el("div", "empty", "Not in a vehicle")); } }
+  if (MFD.cm) { const b = MFD.cm.cm; if (ship) renderCm(b); else if (b.dataset.k !== "none" + noVeh()) { b.dataset.k = "none" + noVeh(); b.textContent = ""; b.append(el("div", "empty", noVeh())); } }
+  if (MFD.weapons) { const c = MFD.weapons; if (ship) renderWeapons(c); else if (c.body.dataset.k !== "none" + noVeh()) { c.body.dataset.k = "none" + noVeh(); c.r.textContent = ""; c.body.textContent = ""; c.body.append(el("div", "empty", noVeh())); } }
 }
 
 // ---- Missions tab and contracts rail (from Game.log)
