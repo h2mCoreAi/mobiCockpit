@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Ground vehicles are recognised:** a Cyclone or Ursa sends no vehicle data, so the app did not know you were in one. It now reads the vehicle from the name of the seat you sit in, so the dashboard and HUD use the maker's colours (Tumbril for a Cyclone), the Hangar counts it when you drive, and the Server card can name it. You are still treated as on foot (no Flight tab or flight HUD), because a ground vehicle sends no speed or altitude; the Flight and MFD tabs now say "Ground vehicle: Cyclone. The game sends no data for ground vehicles" instead of "Not in a vehicle".
+- **Ground vehicles are recognised:** a Cyclone or Ursa sends no vehicle data, so the app did not know you were in one. It now reads the vehicle from the name of the seat you sit in, so the dashboard and HUD use the maker's colours (Tumbril for a Cyclone), the Hangar counts it when you drive, and the Server card can name it. You are still treated as on foot (no Flight tab or flight HUD), because a ground vehicle sends no speed or altitude; the Flight and MFD tabs now say "Ground vehicle: Cyclone. The game sends no data for ground vehicles" instead of "Not in a vehicle", and the empty MFD panels and the vehicle chip say "No data (ground vehicle)".
 
 ## [0.6.4] - 2026-12-16
 
