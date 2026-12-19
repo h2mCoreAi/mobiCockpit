@@ -58,6 +58,25 @@ def test_the_bar_dividers_use_the_secondary_colour():
         hud.accent2_for = real
 
 
+def test_the_page_and_the_hud_share_one_manufacturer_table():
+    import re
+    from cockpit import makers
+    assert hud.MFR_COLORS is makers.COLORS and len(makers.MAKERS) >= 19
+    assert all(re.fullmatch(r"#[0-9A-Fa-f]{6}", c) for v in makers.MAKERS.values() for c in v[1:]) and all(v[0] for v in makers.MAKERS.values())
+    assert hud.accent_for({"fields": {"3.2.2": "TMBL_Cyclone_1234567"}}) == hud._rgb(makers.MAKERS["TMBL"][1])
+    assert hud.accent_for({"fields": {"3.2.2": "AOPOA_Nox_1234567"}}) == hud._rgb(makers.MAKERS["AOPOA"][1])          # the Aopoa key is AOPOA
+    srv = make_server("127.0.0.1", 8789, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        code, body = _req("http://127.0.0.1:8789/api/makers")
+        assert code == 200 and json.loads(body) == makers.as_json()                                                    # the page gets exactly this table
+        page = _req("http://127.0.0.1:8789/")[1].decode("utf-8")
+        assert "let MFR = {};" in page and "#e77b4a" not in page.lower()                                              # no second copy of the table in the page
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_config_is_made_safe():
     d = hud.clean_config({})
     assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"
@@ -139,8 +158,10 @@ def test_formatting_helpers():
 def test_hud_takes_the_ship_manufacturers_colour():
     def ship(cls, extra=None):
         return {"connected": True, "fields": {"3.2.2": cls, **(extra or {})}}
-    assert hud.accent_for(ship("DRAK_Cutlass_Black_123456789")) == (232, 106, 36)                  # Drake orange, as on the dashboard
-    assert hud.accent_for(ship("AEGS_Gladius_967467874913")) == (143, 216, 255) and hud.accent_for(ship("rsi_polaris")) == (79, 156, 255)
+    from cockpit import makers
+    prim = lambda code: hud._rgb(makers.MAKERS[code][1])                                              # noqa: E731  (the table is the one source: colours may change)
+    assert hud.accent_for(ship("DRAK_Cutlass_Black_123456789")) == prim("DRAK")                      # the same table as the dashboard
+    assert hud.accent_for(ship("AEGS_Gladius_967467874913")) == prim("AEGS") and hud.accent_for(ship("rsi_polaris")) == prim("RSI")
     assert hud.accent_for(ship("TMBL_Cyclone")) == (231, 123, 74) and hud.accent2_for(ship("TMBL_Cyclone")) == (124, 236, 253) and hud.accent2_for(snap("foot")) == hud.ACCENT2 and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
     assert hud.accent_for(snap("foot")) == hud.ACCENT and hud.accent_for({}) == hud.ACCENT and hud.accent_for(None) == hud.ACCENT
     cyc = {"connected": True, "fields": {"6.2.1": 3, "6.2.2": 1, "6.2.3": "TMBL_Cyclone_SCItem_Seat_Driver_983224208827"}}                # a ground vehicle: no 3.2.x
