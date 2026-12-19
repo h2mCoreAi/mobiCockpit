@@ -112,6 +112,22 @@ def test_contract_titles_show_the_reputation_and_a_blueprint_flag():
     assert ini.value("c_title_a") == "Haul Boxes"
 
 
+def test_contracts_are_tagged_flight_or_land_from_their_generator_and_template_names():
+    m = textpack.contract_mode
+    assert m("HeadHunters_Mercenary_FPS", "EliminateAll") == "land" and m("HeadHunters_Mercenary_Ship", "Bounty_NearLocation") == "flight"
+    assert m("UnitedWayfarersClub", "ShipRefueling") == "flight" and m("Shubin_ResourceGathering_GroundMining", "ItemResourceGathering_Generic") == "land"
+    assert m("Shubin_ResourceGathering_ShipMining", "ItemResourceGathering_Generic") == "flight"       # the generator decides when the template is generic
+    assert m("HeadHunters_DestroyItems", "DestroyItems") == "land" and m("HeadHunters_DestroyItems", "DestroyItems_BombingRun_ShipCombatEncounter") == "flight"
+    assert m("X", "MissingPersons_Space") == "flight" and m("X", "MissingPersons_ParentLocation_MarkerToGuide") == "land"
+    assert m("CFP_Courier", "Courier_1box") is None and m("Tutorial_Generator_Stanton1", "Tutorial_Part1") is None and m(None, None) is None
+    base = contract("t", "d", [rep("One", "ReputationScope_Hauling", 100)])
+    f, l = dict(base, mode="flight"), dict(base, mode="land")
+    assert textpack.mode_label([f]) == "Flight" and textpack.mode_label([f, l]) == "Flight/Land" and textpack.mode_label([base]) is None
+    assert textpack.contract_title_edit("T", [f], mode=True) == "T <EM4>[Flight] [100 Rep]</EM4>"
+    assert textpack.contract_title_edit("T", [f]) == "T <EM4>[100 Rep]</EM4>"                          # the tag is its own tick box
+    assert textpack.contract_title_edit("T", [dict(contract("t", "d"), mode="land")], mode=True) == "T <EM4>[Land]</EM4>"
+
+
 def test_contract_descriptions_get_reputation_cooldown_and_blueprint_blocks():
     ini = textpack.IniText(INI)
     pool = [("@item_Name_BP_ONE", "SalvageModifier"), ("@item_Name_BP_TWO", "WeaponPersonal")]

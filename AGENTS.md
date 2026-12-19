@@ -143,7 +143,7 @@ the specification of what was approved, to be followed unless the owner says oth
     player's OWN files and write it to `Data\Localization\english\global.ini` under the LIVE / PTU folder (`cockpit/textpack.py` builds, `cockpit/textapply.py`
     writes): when the player presses Apply, or after a game update when they ticked "keep it current" (at app start only). Input: the vanilla English text and the game's database
     `Data/Game2.dcb`, both read from `Data.p4k` on disk (rule 2; never the process, H1), never the possibly modified file on disk. The output is the vanilla text with the rules the
-    player ticked (component names, missile tags, contract reputation and blueprints, see `docs/DCB_SPIKE.md`). Safeguards, as for rule 13: never while StarCitizen.exe runs
+    player ticked (component names, missile tags, contract reputation, blueprints and a guessed Flight/Land tag, see `docs/DCB_SPIKE.md`). Safeguards, as for rule 13: never while StarCitizen.exe runs
     (also re-checked right before the write), the file that was there is kept once as `global.ini.mobicockpit-backup`, a temp file then a swap, `user.cfg` gets only the one
     `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote) so Restore removes or restores only a file that is ours. OFF by default; when
     on, the StarStrings updater is paused (one writer). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no StarStrings text or

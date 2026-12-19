@@ -31,6 +31,8 @@ Update this file in the same commit as any change (see "Handover protocol" in `A
 
 Contract range display (2026-12-19, uncommitted): `cockpit/contractinfo.py` + `/api/contractinfo` + a line on each Missions contract card. Measured on the owner's 603 logs: 71% of accepted contracts match exactly one title pattern, 24% match none, and for 58% of the matched titles the contracts behind them differ in reputation, so it shows ranges. `tests/test_contractinfo.py` (23 test files).
 
+Flight/Land tag (2026-12-19, uncommitted): `contract_mode` option in the text pack and a word on the Missions card line, guessed from generator/template names (`docs/DCB_SPIKE.md`, section Land or Flight). Release 0.6.6 was requested by the owner; the rebuilt dist is waiting for the owner's test, nothing is bumped, tagged or pushed for it.
+
 Text pack page fix (2026-12-19): Preview's result line was hidden by the game-running notice; now both show. Test exe rebuilt to C:\temp\b.
 
 **Follow-up research done (2026-12-19, three subagents, docs only, uncommitted):** contract money is not in the database (server-side); StarStrings' item-name rule is 335 of 335 exact with database Size/Grade plus the text's `Class:`; contract title rep amounts 856 of 859, `[BP]` 873 of 877, description rep lines 890 of 893, cooldowns 458 of 473; open: 64 title keys, `[BP]*` exceptions, description rewrites, and a reader gap (fixed-size arrays such as `missionResults`). Details in `docs/DCB_SPIKE.md`.
