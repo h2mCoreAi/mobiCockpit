@@ -1,6 +1,6 @@
 # Our own text pack instead of StarStrings: findings and options (2026-12-19)
 
-Research only; nothing is built. Today mobiCockpit downloads MrKraken's StarStrings and installs its `global.ini` (rule 13, `docs/STARSTRINGS_PLAN.md`). The owner asked what building our own, inside mobiCockpit and going further, would take. No StarStrings text is copied here (rule 9).
+**BUILT 2026-12-19 (owner: own generator, in phases):** `cockpit/textpack.py`, `cockpit/textapply.py`, Settings > Text pack, rule 13a; results and checks in `docs/DCB_SPIKE.md` and `docs/PROGRESS.md`. The text below is the research that led to it. Today mobiCockpit downloads MrKraken's StarStrings and installs its `global.ini` (rule 13, `docs/STARSTRINGS_PLAN.md`). The owner asked what building our own, inside mobiCockpit and going further, would take. No StarStrings text is copied here (rule 9).
 
 ## What StarStrings is (README, release workflow and repo tree, read 2026-12-19)
 

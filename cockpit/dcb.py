@@ -160,6 +160,10 @@ class DataCore:
         no, fo, tag, si, g, w8 = struct.unpack_from("<IIII16sI", self.d, self.o_rec + 36 * i)
         return {"name": self.str_b(no), "file": self.str_a(fo), "tag": self.str_b(tag), "struct": si, "guid": _guid(g), "inst": w8 & 0xFFFF}
 
+    def guid_index(self):
+        """{guid: record index} for every record (a reference in the data names its target by GUID)."""
+        return {_guid(self.d[self.o_rec + 36 * i + 16:self.o_rec + 36 * i + 32]): i for i in range(self.n_rec)}
+
     def record_structs(self):
         """The struct index of every record, in record order (cheap: no strings)."""
         return [struct.unpack_from("<I", self.d, self.o_rec + 36 * i + 12)[0] for i in range(self.n_rec)]

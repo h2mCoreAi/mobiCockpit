@@ -62,6 +62,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   mouse goes to the game behind them. The title bar is dark and matches the header.
 - **Settings** (header button): three short tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
   address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
+- **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs) and Restore; nothing is downloaded. Turning it on pauses the StarStrings updater below.
 - **StarStrings (automatic, can be switched off):** the community StarStrings text file for LIVE and PTU is kept current from the project's GitHub
   releases: a check a few seconds after start, about every hour, and when the window comes back into view, or press the button in Settings, General. Each download is checked, your previous file
   is backed up, and nothing is written while the game runs. Untick "Update automatically" to stop it. With the update check below, these two are the app's only network use ([PRIVACY.md](PRIVACY.md)).

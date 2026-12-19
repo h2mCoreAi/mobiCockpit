@@ -6,6 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - **The Hangar shows the game's own ship names** ("Aegis Gladius" instead of AEGS_Gladius), read from the game's text file on your PC; the class stays under the name. Where the game has no text for an exact version, the closest name is shown with a ≈.
+- **Your own text pack (Settings, Text pack; off by default):** the app can build the game's English text file on your PC from your own game files, with component names like `Civ/2/D RPEL`, missile tags like `[IR3]`, and contract titles and descriptions showing the reputation paid, blueprint rewards and cooldowns. Each part has its own tick; Preview writes nothing; Apply keeps a backup of the file that was there and refuses while Star Citizen runs; Restore puts it back. When on, the StarStrings updater is paused. Nothing is downloaded.
 - **Hangar names are exact, and cards show each ship's role and career** ("Light Fighter · Combat"): the app now reads the game's own database file on your PC once per game update (about 10 seconds in the background). If a future update changes that file's layout, names fall back to the text-file lookup.
 - **Aopoa's Nox and Khartu-al get the Xi'an colours** (their class prefix is `XIAN`, which had no entry, so they showed the default blue).
 

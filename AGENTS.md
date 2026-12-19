@@ -16,7 +16,7 @@ Last full review: 2026-12-19, after release `v0.6.5` (rule 15, the Classic remov
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-two test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -139,6 +139,15 @@ the specification of what was approved, to be followed unless the owner says oth
     (only `.ini` under Data/Localization/; no `..`, no absolute paths). The README, START-HERE and Settings say plainly that it is on by default. No other game file is ever written (rule 2 still holds
     for everything else) and nothing else goes on the network. Code: `cockpit/starstrings.py`; plan: `docs/STARSTRINGS_PLAN.md`.
 
+13a. **Our own text pack: the same narrow `global.ini` write, built on this PC, no network (owner, 2026-12-19).** mobiCockpit may build the game's English text file from the
+    player's OWN files and write it to `Data\Localization\english\global.ini` under the LIVE / PTU folder (`cockpit/textpack.py` builds, `cockpit/textapply.py`
+    writes): when the player presses Apply, or after a game update when they ticked "keep it current" (at app start only). Input: the vanilla English text and the game's database
+    `Data/Game2.dcb`, both read from `Data.p4k` on disk (rule 2; never the process, H1), never the possibly modified file on disk. The output is the vanilla text with the rules the
+    player ticked (component names, missile tags, contract reputation and blueprints, see `docs/DCB_SPIKE.md`). Safeguards, as for rule 13: never while StarCitizen.exe runs
+    (also re-checked right before the write), the file that was there is kept once as `global.ini.mobicockpit-backup`, a temp file then a swap, `user.cfg` gets only the one
+    `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote) so Restore removes or restores only a file that is ours. OFF by default; when
+    on, the StarStrings updater is paused (one writer). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no StarStrings text or
+    rule file is used (rule 9; the rules were written from the game data and checked against it). Plan: `docs/STARSTRINGS_OWN_PLAN.md`.
 14. **In-app updater: one narrow network use and one narrow write (owner, 2026-12-06).** mobiCockpit may check for a newer release of itself and, only
     when the player clicks the update banner, download and install it. Network: HTTPS only, to GitHub's API and release-download hosts, for this one repository
     (h2mCoreAi/mobiCockpit); nothing about the player or the PC is sent and no identifier is stored (what the Velopack client itself sends is checked and stated in the
@@ -200,7 +209,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twenty test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All twenty-two test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -289,9 +298,11 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-two
 .venv\Scripts\python tests\test_shipnames.py
 .venv\Scripts\python tests\test_dcb.py
+.venv\Scripts\python tests\test_textpack.py
+.venv\Scripts\python tests\test_textapply.py
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py
@@ -508,7 +519,7 @@ functions. Two views share all data code:
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
 | MFD tab plan (built; later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
 | DataCore (Game2.dcb) reader spike: format, proof, what it gives (research only) | `docs/DCB_SPIKE.md` |
-| Own text pack instead of StarStrings: findings and options (research only) | `docs/STARSTRINGS_OWN_PLAN.md` |
+| Own text pack instead of StarStrings: findings and options (BUILT 2026-12-19, rule 13a) | `docs/STARSTRINGS_OWN_PLAN.md` |
 | P4KX catalog research: structure, what matched our data, options (research only) | `docs/P4KX_PLAN.md` |
 | Claude Code entry point: short pointer plus the Director workflow (tiers, checkpoints) | `CLAUDE.md` |
 | Subagent definitions (implementer, verifier, reviewer) | `.claude/agents/implementer.md`, `.claude/agents/verifier.md`, `.claude/agents/reviewer.md` |

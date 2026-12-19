@@ -1,0 +1,470 @@
+r"""Our own text pack (owner, 2026-12-19; AGENTS.md rule 13a): builds a `global.ini` on the player's PC from the player's OWN game files.
+
+Nothing of CIG's or anyone else's text is shipped or downloaded. The input is the game's vanilla English text (read from `Data.p4k`, never from the file
+on disk, which may already be modified) and the game's own database (`Data/Game2.dcb`, read by `dcb.py`). The output is the same text with some values
+changed by rules we wrote, each switched on or off by the player. This module only builds text; `textapply.py` writes it (rule 13a: narrow, backed up,
+never while the game runs). The rules were worked out from the game data and checked against the community StarStrings pack on the owner's PC
+(`docs/DCB_SPIKE.md`); no part of that pack is used.
+
+Phase 1 (this file's `item_edits`): ship components get `Class/Size/Grade` before their name (`Civ/2/D RPEL`), missiles get `[IR3]` (signature and size)
+and lose their roman numeral, multitool attachments get a one-word name. Phase 2 (`contract_edits`): contract titles get the reputation they pay and a
+blueprint flag, descriptions get the reputation by faction, the cooldown and the blueprint list.
+"""
+import re
+
+from . import dcb
+
+OPTIONS = ("items", "missiles", "multitool", "contract_titles", "contract_desc")
+DEFAULTS = {k: True for k in OPTIONS}
+
+CLASS_ABBR = {"civilian": "Civ", "military": "Mil", "industrial": "Ind", "competition": "Cmp", "stealth": "Sth"}
+# ship components whose name gets the prefix (AttachDef.Type)
+COMPONENT_TYPES = {"PowerPlant", "Cooler", "Shield", "Radar", "QuantumDrive", "LifeSupportGenerator", "JumpDrive", "QuantumInterdictionGenerator", "Misc"}
+SIGNATURE = {"CrossSection": "CS", "Infrared": "IR", "Electromagnetic": "EM"}
+_CLASS = re.compile(r"(?:^|\\n)Class:\s*(.*?)\s*(?=\\n|$)")
+_GRADE = re.compile(r"(?:^|\\n)Grade:\s*([A-Za-z]+)\s*(?=\\n|$)")
+_ROMAN = re.compile(r"\s(?:I{1,3}|IV|VI{0,3}|IX)(?=-|\s|$)")          # I to IX; a torpedo's "X" is part of its name
+
+
+def clean_options(raw):
+    raw = raw if isinstance(raw, dict) else {}
+    return {k: raw.get(k) is not False for k in OPTIONS}
+
+
+# ------------------------------------------------------------------ the text file
+class IniText:
+    """The vanilla file as lines, with a lowercase key index. Values are replaced in place; every other byte of every line is kept."""
+
+    def __init__(self, text):
+        parts = text.split("\n")                       # only a newline ends a line (splitlines would also split on characters that can sit inside a text)
+        self.lines = [p + "\n" for p in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+        self.index = {}
+        for i, line in enumerate(self.lines):
+            k, sep, _ = line.partition("=")
+            if sep:
+                self.index[k.strip().lstrip("\ufeff").lower().removesuffix(",p")] = i
+
+    @staticmethod
+    def key(ref):
+        """`@item_Name_X` (a text key as the database writes it) -> `item_name_x`; None when it is not a key."""
+        return ref[1:].lower() if isinstance(ref, str) and ref.startswith("@") and len(ref) > 1 else None
+
+    def find(self, ref):
+        """The lowercase ini key a database text key refers to, trying the spellings the game uses (`_scitem` present or not)."""
+        k = self.key(ref)
+        if k is None:
+            return None
+        alts = [k]
+        alts.append(k[:-7] if k.endswith("_scitem") else k + "_scitem")
+        if k.startswith("item_desc_"):
+            alts.append("item_desc" + k[10:])
+        elif k.startswith("item_name_"):
+            alts.append("item_name" + k[10:])
+        return next((a for a in alts if a in self.index), None)
+
+    def value(self, key):
+        i = self.index.get(key)
+        if i is None:
+            return None
+        line = self.lines[i]
+        body = line.rstrip("\r\n")
+        return body.partition("=")[2]
+
+    def set(self, key, value):
+        i = self.index[key]
+        line = self.lines[i]
+        eol = line[len(line.rstrip("\r\n")):]
+        self.lines[i] = line.partition("=")[0] + "=" + value + eol
+
+    def text(self):
+        return "".join(self.lines)
+
+
+# ------------------------------------------------------------------ reading the database
+def read_items(core):
+    """{class: {name, short, desc, type, size, grade, sig}} for every entity with an AttachDef (text keys are the database's own, `@item_Name_X`)."""
+    ecd = core.struct_index("EntityClassDefinition")
+    if ecd is None:
+        raise dcb.DcbError("DataCore has no EntityClassDefinition")
+    out = {}
+    for i, si in enumerate(core.record_structs()):
+        if si != ecd:
+            continue
+        rec = core.record(i)
+        root = core.read(ecd, core.inst_off(ecd, rec["inst"]))
+        ad, sig = None, None
+        for c in root.get("Components", ()):
+            got = core.follow(c)
+            if got is None:
+                continue
+            if got[0] == "SAttachableComponentParams":
+                ad = got[1].get("AttachDef")
+            elif got[0] == "SCItemMissileParams":
+                sig = ((got[1].get("targetingParams") or {}).get("trackingSignalType"))
+        if not isinstance(ad, dict):
+            continue
+        loc = ad.get("Localization") or {}
+        typ = ad.get("Type")
+        out[rec["name"].split(".", 1)[-1]] = {
+            "name": loc.get("Name"), "short": loc.get("ShortName"), "desc": loc.get("Description"),
+            "type": typ[5:] if isinstance(typ, str) and typ.startswith("enum:") else typ,
+            "size": ad.get("Size"), "grade": ad.get("Grade"),
+            "sig": sig[5:] if isinstance(sig, str) and sig.startswith("enum:") else None}
+    return out
+
+
+# ------------------------------------------------------------------ phase 1: items
+def class_of(ini, desc_ref):
+    """The item class abbreviation from the `Class:` line of the item's vanilla description, or None."""
+    key = ini.find(desc_ref)
+    m = _CLASS.search(ini.value(key) or "") if key else None
+    return CLASS_ABBR.get(m.group(1).strip().lower()) if m else None
+
+
+def _grade_letter(grade):
+    return chr(64 + grade) if isinstance(grade, int) and 1 <= grade <= 26 else None
+
+
+def _missile_name(text, tag):
+    return "[%s] %s" % (tag, _ROMAN.sub("", text, count=1))
+
+
+def item_edits(ini, items, options, report):
+    """{ini key: new value} for the item rules; counts go to `report`."""
+    edits = {}
+    chosen = {}                                         # a few name keys are shared by several classes: take the class the key is named after
+    for cls, it in items.items():
+        nk = ini.find(it.get("name"))
+        if nk is None or not nk.startswith("item_name"):
+            continue
+        own = nk[9:].lstrip("_") in (cls.lower(), cls.lower().removesuffix("_scitem"))
+        if nk not in chosen or (own and not chosen[nk][2]):
+            chosen[nk] = (cls, it, own)
+    for nk, (cls, it, _) in chosen.items():
+        typ, size = it.get("type"), it.get("size")
+        if options.get("missiles") and typ == "Missile" and it.get("sig") in SIGNATURE and isinstance(size, int) and size >= 1:
+            tag = SIGNATURE[it["sig"]] + str(size)
+            edits[nk] = _missile_name(ini.value(nk), tag)
+            sk = ini.find(it.get("short"))
+            if sk and ini.value(sk):
+                edits[sk] = _missile_name(ini.value(sk), tag)
+            report["missiles"] = report.get("missiles", 0) + 1
+        elif options.get("multitool") and typ == "WeaponAttachment" and "multitool" in cls.lower() and "attachment" in (ini.value(nk) or "").lower():
+            word = nk.rsplit("_", 1)[-1].capitalize()
+            if word.isalpha():
+                edits[nk] = word
+                report["multitool"] = report.get("multitool", 0) + 1
+        elif options.get("items") and typ in COMPONENT_TYPES:
+            abbr = class_of(ini, it.get("desc"))
+            gl = _grade_letter(it.get("grade"))
+            dk = ini.find(it.get("desc"))
+            text_grade = _GRADE.search(ini.value(dk) or "") if dk else None
+            if abbr and gl and isinstance(size, int) and text_grade and len(text_grade.group(1)) == 1:        # "Bespoke" items are left as they are
+                edits[nk] = "%s/%d/%s %s" % (abbr, size, gl, ini.value(nk))
+                report["items"] = report.get("items", 0) + 1
+    return edits
+
+
+# ------------------------------------------------------------------ phase 2: contracts (reading the database)
+CONTRACT_LISTS = ("contracts", "legacyContracts", "serviceBeaconContracts", "PVPBountyContract")
+SKIP_SCOPES = ("ReputationScope_Guild", "ReputationScope_Affinity")
+
+
+class Refs:
+    """Resolves the database's by-GUID references to the record they name, once each."""
+
+    def __init__(self, core):
+        self.core, self.guid, self.cache = core, core.guid_index(), {}
+
+    def get(self, ref):
+        """(record, properties) of a ('ref', n, guid), or (None, None)."""
+        if not (isinstance(ref, tuple) and len(ref) == 3 and ref[0] == "ref"):
+            return None, None
+        hit = self.cache.get(ref[2])
+        if hit is None:
+            i = self.guid.get(ref[2])
+            if i is None:
+                hit = (None, None)
+            else:
+                rec = self.core.record(i)
+                hit = (rec, self.core.read(rec["struct"], self.core.inst_off(rec["struct"], rec["inst"])))
+            self.cache[ref[2]] = hit
+        return hit
+
+
+def _strings(params):
+    """{param: text key} from a list of ContractStringParam pointers (the core is needed to follow them, so this takes already-read dicts)."""
+    return {p["param"][5:] if str(p.get("param")).startswith("enum:") else p.get("param"): p.get("value") for p in params if isinstance(p, dict)}
+
+
+def _follow_all(core, ptrs):
+    out = []
+    for p in ptrs or ():
+        got = core.follow(p)
+        if got:
+            out.append(got)
+    return out
+
+
+def _int_params(core, ptrs):
+    out = {}
+    for _, d in _follow_all(core, ptrs):
+        k = d.get("param")
+        if isinstance(k, str):
+            out[k.replace("enum:", "")] = d.get("value")
+    return out
+
+
+def _blueprint_names(refs, items, pool_ref):
+    """[(item name key, item type)] of a blueprint pool: pool -> BlueprintReward -> CraftingBlueprintRecord -> blueprint -> processSpecificData -> entity."""
+    core = refs.core
+    rec, pool = refs.get(pool_ref)
+    if not pool:
+        return None, []
+    names = []
+    for _, br in _follow_all(core, pool.get("blueprintRewards")):
+        _, bp = refs.get(br.get("blueprintRecord"))
+        got = core.follow(bp.get("blueprint")) if bp else None
+        psd = core.follow(got[1].get("processSpecificData")) if got else None
+        ent_rec, _ = refs.get(psd[1].get("entityClass")) if psd else (None, None)
+        it = items.get(ent_rec["name"].split(".", 1)[-1]) if ent_rec else None
+        if it and it.get("name"):
+            names.append((it["name"], it.get("type")))
+    return rec["name"] if rec else None, names
+
+
+def read_contracts(core, items):
+    """[contract facts] for every generator contract: text keys, reputation amounts, blueprint pools, cooldown, rank needed, debug name."""
+    refs = Refs(core)
+    gi = core.struct_index("ContractGenerator")
+    if gi is None:
+        raise dcb.DcbError("DataCore has no ContractGenerator")
+    out = []
+    for i, si in enumerate(core.record_structs()):
+        if si != gi:
+            continue
+        rec = core.record(i)
+        root = core.read(gi, core.inst_off(gi, rec["inst"]))
+        for _, h in _follow_all(core, root.get("generators")):
+            hp = h.get("contractParams") or {}
+            hstr = _strings([d for _, d in _follow_all(core, hp.get("stringParamOverrides"))])
+            hint = _int_params(core, hp.get("intParamOverrides"))
+            avail = h.get("defaultAvailability") or {}
+            for prop in CONTRACT_LISTS:
+                val = h.get(prop)
+                for _, c in _follow_all(core, val if isinstance(val, list) else [val]):
+                    po = c.get("paramOverrides") or {}
+                    strs = dict(hstr, **_strings([d for _, d in _follow_all(core, po.get("stringParamOverrides"))]))
+                    ints = dict(hint, **_int_params(core, po.get("intParamOverrides")))
+                    cd = None
+                    if "PersonalCooldownTime" in ints:
+                        cd = ints["PersonalCooldownTime"]
+                    elif avail.get("hasPersonalCooldown"):
+                        cd = avail.get("personalCooldownTime")
+                    rep, pools, rank = [], [], None
+                    for kind, r in _follow_all(core, (c.get("contractResults") or {}).get("contractResults")):
+                        if kind == "ContractResult_LegacyReputation":
+                            a = r.get("contractResultReputationAmounts") or {}
+                            frec, fprops = refs.get(a.get("factionReputation"))
+                            srec, sprops = refs.get(a.get("scope"))
+                            if srec is None:
+                                srec, sprops = refs.get(a.get("reputationScope"))
+                            _, amt = refs.get(a.get("reward"))
+                            if frec and srec and amt:
+                                rep.append({"faction": frec["name"], "faction_text": fprops.get("displayName"), "scope": srec["name"],
+                                            "scope_text": sprops.get("displayName"), "amount": amt.get("reputationAmount")})
+                        elif kind == "BlueprintRewards":
+                            pools.append(_blueprint_names(refs, items, r.get("blueprintPool")))
+                    for kind, pre in _follow_all(core, list(c.get("additionalPrerequisites") or ()) + list(avail.get("prerequisites") or ())):
+                        if kind == "ContractPrerequisite_Reputation" and rank is None:
+                            _, st = refs.get(pre.get("minStanding"))
+                            if st and (st.get("minReputation") or 0) > 0:          # the lowest standing is not a requirement
+                                rank = st.get("displayName")
+                    out.append({"title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
+                                "rep": rep, "pools": pools, "cooldown": cd, "rank": rank})
+    return out
+
+
+# ------------------------------------------------------------------ phase 2: contracts (the rules)
+BLUEPRINT_LABEL = {"DockingCollar": "Fuel Nozzle", "PowerPlant": "Powerplant", "Shield": "Shield", "Cooler": "Cooler", "QuantumDrive": "Quantum Drive",
+                   "Radar": "Radar", "WeaponMining": "Mining Laser", "SalvageModifier": "Salvage Mod"}
+NL = "\\n"                                   # the text file holds a literal backslash and n between lines
+
+
+def _short(rec_name):
+    return rec_name.split(".", 1)[-1]
+
+
+def _rep_by_faction(contract, scopes):
+    """{(faction, scope): summed positive amount} (all amounts when none is positive) of one contract, for the scopes `scopes` (None = all)."""
+    acc = {}
+    for r in contract["rep"]:
+        if scopes is not None and _short(r["scope"]) not in scopes:
+            continue
+        acc.setdefault((r["faction"], r["scope"], r["faction_text"], r["scope_text"]), []).append(r["amount"] or 0)
+    return {k: (sum(a for a in v if a > 0) if any(a > 0 for a in v) else sum(v)) for k, v in acc.items()}
+
+
+def title_amounts(group):
+    """The sorted distinct reputation amounts printed in a title: per contract, per faction, the summed positive amounts of its results outside the guild
+    and affinity scopes; a contract that has nothing else falls back to its affinity amounts, but only when no contract of the title has anything else."""
+    prim, aff = set(), set()
+    for c in group:
+        got = _rep_by_faction({"rep": [r for r in c["rep"] if _short(r["scope"]) not in SKIP_SCOPES]}, None)
+        prim.update(got.values())
+        aff.update(_rep_by_faction({"rep": [r for r in c["rep"] if _short(r["scope"]) == "ReputationScope_Affinity"]}, None).values())
+    return sorted(prim or aff)
+
+
+def _num(n):
+    return str(int(n)) if float(n).is_integer() else str(n)
+
+
+def _commas(n):
+    return "{:,}".format(int(n)) if float(n).is_integer() else str(n)
+
+
+def _cooldown_text(minutes):
+    m = int(minutes)
+    if m < 60:
+        return "%dmins" % m
+    h, r = divmod(m, 60)
+    return "%dhr%s" % (h, "" if h == 1 else "s") + (" %dmins" % r if r else "")
+
+
+def contract_title_edit(vanilla, group):
+    amts = title_amounts(group)
+    n_bp = sum(1 for c in group if c["pools"])
+    bp = "" if not n_bp else (" [BP]" if n_bp == len(group) else " [BP]*")
+    if not amts and not bp:
+        return None
+    body = ("[%s Rep]" % "/".join(_num(a) for a in amts)) if amts else ""
+    return "%s <EM4>%s%s</EM4>" % (vanilla, body, bp.strip() if not amts else bp)
+
+
+def _faction_label(ini, faction_text, scope_text, scope):
+    label = (ini.value(ini.find(faction_text) or "") or "").strip()
+    sc = (ini.value(ini.find(scope_text) or "") or "").strip()
+    if not label:
+        return None
+    if _short(scope) == "ReputationScope_Affinity":
+        return label + " Affinity"
+    if sc and not label.lower().endswith(sc.lower()) and _short(scope) not in ("ReputationScope_Wikelo",) and "standing" not in sc.lower():
+        label += " " + sc
+    return label
+
+
+def contract_desc_block(ini, group, options):
+    """The text added after a contract description: reputation by faction, cooldown, blueprints (and debug names when asked)."""
+    blocks = []
+    lines, order, multi, rank_of = {}, [], False, {}
+    for c in group:
+        for key, amt in _rep_by_faction(c, None).items():
+            label = _faction_label(ini, key[2], key[3], key[1])
+            if label:
+                if label not in lines:
+                    lines[label] = set(); order.append(label)
+                    sc = _short(key[1])
+                    rank_of[label] = 2 if sc == "ReputationScope_Affinity" else (1 if sc == "ReputationScope_Guild" else 0)
+                lines[label].add(amt)
+    order.sort(key=lambda lb: rank_of[lb])                  # the faction itself first, then its guild, then affinity (a stable sort keeps the rest)
+    if lines:
+        multi = any(len(v) > 1 for v in lines.values())
+        rows = ["<EM4>Reputation Awarded%s</EM4>" % (" (by difficulty)" if multi else "")]
+        rows += ["<EM4>%s:</EM4> %s" % (lb, " / ".join(_commas(a) for a in sorted(lines[lb]))) for lb in order]
+        blocks.append(NL.join(rows))
+    cds = sorted({c["cooldown"] for c in group if c["cooldown"]})
+    if cds:
+        blocks.append("<EM4>Cooldown:</EM4> " + " / ".join(_cooldown_text(m) for m in cds))
+    pools = []
+    for c in group:
+        for name, names in c["pools"]:
+            lst = []
+            for key, typ in names:
+                txt = (ini.value(ini.find(key) or "") or "").strip()
+                if txt:
+                    lst.append("- %s%s" % (txt, " (%s)" % BLUEPRINT_LABEL[typ] if typ in BLUEPRINT_LABEL else ""))
+            if lst and lst not in pools:
+                pools.append(lst)
+    if pools:
+        rank = next((c["rank"] for c in group if c["pools"] and c["rank"]), None)
+        rank = (ini.value(ini.find(rank) or "") or "").strip() if rank else ""
+        suffix = " (%s only)" % rank if rank else ""
+        if len(pools) == 1:
+            blocks.append("<EM4>Potential Blueprints%s</EM4>%s%s" % (suffix, NL, NL.join(pools[0])))
+        else:
+            parts = ["<EM4>Multiple Blueprint Pools%s</EM4>" % suffix]
+            for n, lst in enumerate(pools, 1):
+                parts.append("<EM4>Pool %d</EM4>%s%s" % (n, NL, NL.join(lst)))
+            blocks.append(NL.join(parts))
+    if options.get("contract_debug"):
+        names = []
+        for c in group:
+            if c["debug"] and c["debug"] not in names:
+                names.append(c["debug"])
+        if names:
+            blocks.append("<EM4>Debug Name(s):</EM4> " + ", ".join(names))
+    return (NL + NL).join(blocks)
+
+
+def contract_edits(ini, contracts, options, report):
+    """{ini key: new value} for the contract rules (titles: reputation and blueprint flag; descriptions: reputation, cooldown, blueprints)."""
+    by_title, by_desc = {}, {}
+    for c in contracts:
+        tk, dk = ini.find(c.get("title")), ini.find(c.get("desc"))
+        if tk and "desc" not in tk and not tk.startswith("loc_"):  # a few contracts name the wrong kind of text key (or none): left alone
+            by_title.setdefault(tk, []).append(c)
+        if dk and "desc" in dk and "title" not in dk:
+            by_desc.setdefault(dk, []).append(c)
+    edits = {}
+    if options.get("contract_titles"):
+        for k, group in by_title.items():
+            new = contract_title_edit(ini.value(k), group)
+            if new:
+                edits[k] = new
+        report["contract_titles"] = len(edits)
+    if options.get("contract_desc"):
+        n = 0
+        for k, group in by_desc.items():
+            block = contract_desc_block(ini, group, options)
+            if block:
+                edits[k] = ini.value(k) + NL + NL + block
+                n += 1
+        report["contract_desc"] = n
+    return edits
+
+
+# ------------------------------------------------------------------ the whole build
+def generate(text, items, contracts, options):
+    """(new text, report): the vanilla text with every enabled rule applied. All rules read the vanilla values (nothing reads another rule's output)."""
+    options = dict(DEFAULTS, **{k: v for k, v in (options or {}).items() if k in OPTIONS + ("contract_debug",)})
+    ini = IniText(text)
+    report = {}
+    edits = {}
+    if options["items"] or options["missiles"] or options["multitool"]:
+        edits.update(item_edits(ini, items, options, report))
+    if options["contract_titles"] or options["contract_desc"]:
+        edits.update(contract_edits(ini, contracts, options, report))
+    for k, v in edits.items():
+        ini.set(k, v)
+    report["changed"] = len(edits)
+    return ini.text(), report
+
+
+def build(archive, options, ini_member="Data/Localization/english/global.ini", dcb_member="Data/Game2.dcb"):
+    """(new text, report) from a game folder's Data.p4k: the vanilla English text and the database are both read from the archive, never from disk."""
+    from . import p4k
+    entries = p4k.find_entries(archive, [ini_member, dcb_member])
+    if ini_member not in entries:
+        raise p4k.P4kError("the game's English text file was not found")
+    text = p4k.read_entry(archive, entries[ini_member], limit=64 * 1024 * 1024).decode("utf-8", "replace")          # the byte order mark stays: the file is written back the way the game ships it
+    items, contracts = {}, []
+    wants_db = any(options.get(k, True) for k in ("items", "missiles", "multitool", "contract_titles", "contract_desc"))
+    if wants_db:
+        if dcb_member not in entries:
+            raise p4k.P4kError("the game's database was not found")
+        core = dcb.DataCore(p4k.read_entry(archive, entries[dcb_member], limit=dcb.MAX_FILE))
+        items = read_items(core)
+        if options.get("contract_titles", True) or options.get("contract_desc", True):
+            contracts = read_contracts(core, items)
+    return generate(text, items, contracts, options)
