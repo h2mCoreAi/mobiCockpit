@@ -261,7 +261,7 @@ def read_contracts(core, items):
                         cd = ints["PersonalCooldownTime"]
                     elif avail.get("hasPersonalCooldown"):
                         cd = avail.get("personalCooldownTime")
-                    rep, pools, rank = [], [], None
+                    rep, pools, rank, rewards, calc = [], [], None, [], False
                     for kind, r in _follow_all(core, (c.get("contractResults") or {}).get("contractResults")):
                         if kind == "ContractResult_LegacyReputation":
                             a = r.get("contractResultReputationAmounts") or {}
@@ -273,6 +273,13 @@ def read_contracts(core, items):
                             if frec and srec and amt:
                                 rep.append({"faction": frec["name"], "faction_text": fprops.get("displayName"), "scope": srec["name"],
                                             "scope_text": sprops.get("displayName"), "amount": amt.get("reputationAmount")})
+                        elif kind == "ContractResult_CalculatedReward":
+                            calc = True                                  # the money is worked out by the server, not stored in the game files
+                        elif kind == "ContractResult_Item":
+                            erec, _ = refs.get(r.get("entityClass"))
+                            it = items.get(erec["name"].split(".", 1)[-1]) if erec else None
+                            if it and it.get("name"):
+                                rewards.append((it["name"], r.get("amount")))
                         elif kind == "BlueprintRewards":
                             pools.append(_blueprint_names(refs, items, r.get("blueprintPool")))
                     for kind, pre in _follow_all(core, list(c.get("additionalPrerequisites") or ()) + list(avail.get("prerequisites") or ())):
@@ -281,7 +288,7 @@ def read_contracts(core, items):
                             if st and (st.get("minReputation") or 0) > 0:          # the lowest standing is not a requirement
                                 rank = st.get("displayName")
                     out.append({"title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
-                                "rep": rep, "pools": pools, "cooldown": cd, "rank": rank})
+                                "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc})
     return out
 
 
