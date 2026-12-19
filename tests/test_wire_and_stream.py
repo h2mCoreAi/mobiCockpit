@@ -236,6 +236,11 @@ def test_a_newly_typed_passphrase_is_tried_at_once():
         server.stop(0)
 
 
+def test_the_ground_scene_has_a_seat_and_weapons_but_no_vehicle_block():
+    f = flatten(mock.frame(30.0, "ground"))
+    assert f["6.2.3"].startswith("TMBL_Nova_SCItem_Seat") and f["4.4.1"].startswith("HRST_Nova") and not any(k.startswith("3.") for k in f)
+
+
 def test_the_tracked_contract_is_kept_between_frames():
     st = State()
     actor = {"6.1.1.1": 100.0}

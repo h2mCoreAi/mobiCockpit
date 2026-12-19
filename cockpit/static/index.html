@@ -722,13 +722,15 @@ const MFR = {            // [name, primary, secondary]: colours supplied by the 
   CRUS: ["Crusader Industries", "#4e6bff", "#f0f4f8"], BANU: ["Banu", "#e6c27a", "#3b7a75"], ESPR: ["Esperia", "#d94a4a", "#2e3138"],
   ARGO: ["Argo Astronautics", "#ff9a3c", "#2f353b"], CNOU: ["Consolidated Outland", "#f2f6fa", "#35b5e5"], KRIG: ["Kruger Intergalactic", "#6fe0ff", "#d0d7de"],
   MRAI: ["Mirai", "#5c54ff", "#ff4d79"], GRIN: ["Greycat Industrial", "#ffd24a", "#2b2e34"], AOPOA: ["Aopoa", "#ff5c5c", "#f2b84b"],
-  VNCL: ["Vanduul", "#b82e2e", "#5c6670"], GAMA: ["Gatac Manufacture", "#b57bff", "#4fd1c5"], TMBL: ["Tumbril Land Systems", "#a89f68", "#3d4035"],
+  VNCL: ["Vanduul", "#b82e2e", "#5c6670"], GAMA: ["Gatac Manufacture", "#b57bff", "#4fd1c5"], TMBL: ["Tumbril Land Systems", "#e77b4a", "#7cecfd"],
   XNAA: ["Xi'an", "#3ccf91", "#e0b454"],
 };
 // a ground vehicle (Cyclone, Ursa) sends no vehicle block, so its seat name (6.2.3) is the only place its class shows: 'TMBL_Cyclone_SCItem_Seat_Driver_9832' -> TMBL_Cyclone.
 // Used only for the maker colours; "in a ship" (tabs, layout, alerts) is unchanged. Same rule as gamelog.seat_vehicle.
 const seatVehicle = () => { const s = fields["6.2.3"], m = typeof s === "string" ? s.match(/^([A-Za-z0-9]+_.+?)_SCItem_Seat/) : null; return m ? m[1] : ""; };
 // what an empty vehicle panel says: in a ground vehicle the game simply sends nothing, which is not "no vehicle"
+// a ground vehicle still sends its weapons (4.4: name, powered, ready) even though it sends no vehicle block
+const groundGuns = () => !!seatVehicle() && listAt("4.4").length > 0;
 const noVeh = () => seatVehicle() && !inShipNow() ? "No data (ground vehicle)" : "Not in a vehicle";
 // where the player is: the game's own location (5.0, actor.state.location: hierarchy 6.2.6.1[i].2, jurisdiction 6.2.6.2.2, armistice 6.2.6.3) when it sends one,
 // else what the Game.log HUD notices said. Monitored space is only in the log.
@@ -748,7 +750,7 @@ function applyManufacturer() {
   const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) || seatCls, pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
   if (inShip && m) { root.style.setProperty("--cyan", m[1]); root.style.setProperty("--cyan2", m[2]); } else { root.style.removeProperty("--cyan"); root.style.removeProperty("--cyan2"); }
   // the Flight and MFD tabs say why they are empty: a ground vehicle is not "no vehicle", the game just sends nothing for it
-  const note = seatCls && !inShipNow() ? "Ground vehicle: " + shipName(seatCls).replace(/^\S+\s/, "") + ". The game sends no data for ground vehicles, so there is nothing to show here." : "Not in a vehicle";
+  const note = seatCls && !inShipNow() ? "Ground vehicle: " + shipName(seatCls).replace(/^\S+\s/, "") + ". The game sends no flight data for ground vehicles, only its weapons, which show on the MFD tab." : "Not in a vehicle";
   for (const n of document.querySelectorAll(".vnote")) if (n.textContent !== note) n.textContent = note;
 }
 
@@ -1569,7 +1571,11 @@ function updateRail(g) {
       ["Gear " + gear, gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn"], zoneNow(g).place ? [zoneNow(g).place, ""] : null].filter(Boolean));
   } else {
     const loco = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "";
-    $("r-kicker").textContent = "On foot"; $("r-sn").className = "r-ship none"; $("r-sn").textContent = "No vehicle"; $("r-mf").textContent = "";
+    const gv = seatVehicle();                                       // a ground vehicle (Cyclone, Nova, Ursa): the game sends no vehicle block, only the seat name and its weapons
+    if (gv) {
+      const m = MFR[gv.split("_")[0].toUpperCase()], role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
+      $("r-kicker").textContent = role || "Aboard"; $("r-sn").className = "r-ship"; $("r-sn").textContent = shipName(gv).replace(/^\S+\s/, ""); $("r-mf").textContent = m ? m[0] : "";
+    } else { $("r-kicker").textContent = "On foot"; $("r-sn").className = "r-ship none"; $("r-sn").textContent = "No vehicle"; $("r-mf").textContent = ""; }
     const z = zoneNow(g);
     chipSet($("r-chips"), [loco ? [loco, ""] : null, z.place ? [z.place, ""] : null, z.armistice ? ["Armistice", "ok"] : null].filter(Boolean));
   }
@@ -1888,7 +1894,7 @@ function updateMfdPanels(ship, v, on) {
     mcells(MFD.gear.cells, ship ? l : []);
   }
   if (MFD.cm) { const b = MFD.cm.cm; if (ship) renderCm(b); else if (b.dataset.k !== "none" + noVeh()) { b.dataset.k = "none" + noVeh(); b.textContent = ""; b.append(el("div", "empty", noVeh())); } }
-  if (MFD.weapons) { const c = MFD.weapons; if (ship) renderWeapons(c); else if (c.body.dataset.k !== "none" + noVeh()) { c.body.dataset.k = "none" + noVeh(); c.r.textContent = ""; c.body.textContent = ""; c.body.append(el("div", "empty", noVeh())); } }
+  if (MFD.weapons) { const c = MFD.weapons; if (ship || groundGuns()) renderWeapons(c); else if (c.body.dataset.k !== "none" + noVeh()) { c.body.dataset.k = "none" + noVeh(); c.r.textContent = ""; c.body.textContent = ""; c.body.append(el("div", "empty", noVeh())); } }
 }
 
 // ---- Missions tab and contracts rail (from Game.log)
