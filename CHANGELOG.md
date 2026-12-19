@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Shows where you are, and where it happened:** the place name from the game (for example "New Babbage, microTech") is a chip in the page header and footer and a Location line in the contracts drawer of the HUD; the star entry that only repeated the system is dropped. Each death and each dropped server connection now records the place you were in.
 - **Uses the game's own location, server and contract data (Star Citizen 5.0):** the Zone card shows where you are (system, planet, moon, place), your jurisdiction and armistice from the game, not only the HUD notices. The Server card on the Debug tab shows the game's shard name plus ping, packet loss and server fps (when Game Telemetry Debug Info is on). The Missions tab shows the contract you track (title, giver, objective, progress, time left), and the Status card shows your seat mode (flight, gunnery, mining, scanning and so on). Game.log stays as the fallback.
 
 - **Faster, calmer connection:** the app tries the game's documented port (2942) first, so it connects sooner after the game starts. It counts a resent frame once, tells you when the game's frames stop for 8 seconds (paused, loading or frozen) instead of staying "connected", and retries gently (1 s, doubling to 10 s) instead of every 2 s. A passphrase you just typed is tried immediately.

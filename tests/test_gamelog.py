@@ -507,6 +507,23 @@ def test_the_clear_driver_log_line_no_longer_names_the_last_ship():
     assert tr.last_ship is None
 
 
+def test_a_dropped_connection_remembers_where_the_telemetry_last_put_the_player():
+    tr = _feed([_join(S440, "03:00:00.000")])
+    joined = tr.conn["joined_at"]
+    tr.note_place("", joined + 5)                                                                     # a menu frame has no place: nothing noted
+    assert tr.last_place is None
+    tr.note_place("Stanton System \u203a microTech \u203a New Babbage", joined + 10)
+    tr.note_place("", joined + 20)                                                                    # a frame without a location keeps the last one
+    for l in [_gone("30016", "Remote Disconnect - Player requested disconnect", "03:20:00.000")]:
+        tr.handle(parse_line(l))
+    (r,) = tr.drain_closed()
+    assert r["place"] == "Stanton System \u203a microTech \u203a New Babbage"
+    tr2 = _feed([_join(S440, "03:00:00.000")])
+    tr2.note_place("Old place", tr2.conn["joined_at"] - 100)                                           # noted before this join: it belongs to the earlier server
+    tr2.handle(parse_line(_gone("30016", "Remote Disconnect - Player requested disconnect", "03:20:00.000")))
+    assert tr2.drain_closed()[0]["place"] is None
+
+
 def test_the_shard_history_forgets_ships_stored_by_the_old_version():
     from cockpit import shards
     d = pathlib.Path(tempfile.mkdtemp())

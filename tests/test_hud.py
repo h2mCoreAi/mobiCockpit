@@ -30,6 +30,14 @@ MISSIONS = {"missions": [
     {"status": "active", "title": "Courier", "objectives": [{"text": "Deliver", "state": "inprogress"}]}]}
 
 
+def test_the_drawer_shows_the_place_the_game_reports():
+    s = {"fields": {"6.2.6.1[0].2": "Stanton System", "6.2.6.1[1].2": "microTech", "6.2.6.1[2].2": "New Babbage", "6.2.6.1[0].1": "A", "6.2.6.1[1].1": "B", "6.2.6.1[2].1": "C"}, "game": {}}
+    assert hud.place_line(s) == "New Babbage, microTech" and hud.place_line({"fields": {}}) == ""
+    a, _ = hud.render_drawer({"fields": {}, "game": {}}, hud.merge(hud.DEFAULTS, {}) if hasattr(hud, "merge") else {}, 1.0, 1.0)
+    b, _ = hud.render_drawer(s, hud.merge(hud.DEFAULTS, {}) if hasattr(hud, "merge") else {}, 1.0, 1.0)
+    assert b.size[1] >= a.size[1] and b.tobytes() != a.tobytes()                                    # the location line is drawn
+
+
 def test_config_is_made_safe():
     d = hud.clean_config({})
     assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"

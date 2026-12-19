@@ -733,14 +733,15 @@ const noVeh = () => seatVehicle() && !inShipNow() ? "No data (ground vehicle)" :
 // where the player is: the game's own location (5.0, actor.state.location: hierarchy 6.2.6.1[i].2, jurisdiction 6.2.6.2.2, armistice 6.2.6.3) when it sends one,
 // else what the Game.log HUD notices said. Monitored space is only in the log.
 function zoneNow(g) {
-  const z = (g && g.zone) || {}, names = []; let official = false;
+  const z = (g && g.zone) || {}, ids = [], names = []; let official = false;
   for (const k in fields) {
     if (!k.startsWith("6.2.6.")) continue;
     official = true;
-    const m = k.match(/^6\.2\.6\.1(?:\[(\d+)\])?\.2$/); if (m) names[+(m[1] || 0)] = String(fields[k]);
+    const m = k.match(/^6\.2\.6\.1(?:\[(\d+)\])?\.(1|2)$/); if (m) (m[2] === "1" ? ids : names)[+(m[1] || 0)] = String(fields[k]);
   }
+  for (let i = 0; i < Math.max(ids.length, names.length); i++) if ((ids[i] || "").endsWith("Star")) names[i] = "";       // the star only repeats the system
   const jur = fields["6.2.6.2.2"];
-  return { jurisdiction: jur || z.jurisdiction || "", armistice: official ? !!fields["6.2.6.3"] : z.armistice, monitored: z.monitored, where: names.filter(Boolean), official };
+  return { jurisdiction: jur || z.jurisdiction || "", armistice: official ? !!fields["6.2.6.3"] : z.armistice, monitored: z.monitored, where: names.filter(Boolean), official, place: (() => { const w = names.filter(Boolean); return w.length > 1 ? w[w.length - 1] + ", " + w[w.length - 2] : w[0] || ""; })() };
 }
 function applyManufacturer() {
   const root = document.documentElement, seatCls = seatVehicle(), inShip = inShipNow() || !!seatCls;
@@ -1565,12 +1566,12 @@ function updateRail(g) {
     $("r-sn").className = "r-ship"; $("r-sn").textContent = sn || "Vehicle"; $("r-mf").textContent = mf;
     const gear = enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0);
     chipSet($("r-chips"), [[fields["3.2.8.1.1"] ? "Landed" : "In flight", fields["3.2.8.1.1"] ? "" : "on"],
-      ["Gear " + gear, gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn"]]);
+      ["Gear " + gear, gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn"], zoneNow(g).place ? [zoneNow(g).place, ""] : null].filter(Boolean));
   } else {
     const loco = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "";
     $("r-kicker").textContent = "On foot"; $("r-sn").className = "r-ship none"; $("r-sn").textContent = "No vehicle"; $("r-mf").textContent = "";
     const z = zoneNow(g);
-    chipSet($("r-chips"), [loco ? [loco, ""] : null, z.armistice ? ["Armistice", "ok"] : null].filter(Boolean));
+    chipSet($("r-chips"), [loco ? [loco, ""] : null, z.place ? [z.place, ""] : null, z.armistice ? ["Armistice", "ok"] : null].filter(Boolean));
   }
   const hp = frac("6.1.1.1", "6.1.1.2");
   if (hp === null) { $("r-hp").textContent = "--"; $("r-arc").style.strokeDashoffset = RING_C; }
@@ -1615,7 +1616,7 @@ function updateDeaths(d) {                 // the death log (cockpit/deaths.py):
     const b = r.before || {}, row = el("div", "dth " + (r.kind === "health zero" ? "" : r.kind));
     const when = new Date(r.t * 1000), head = el("div", "");
     head.append(el("b", "", r.kind === "died" ? "Died" : r.kind === "downed" ? "Downed" : "Health reached zero"), document.createTextNode("  " + when.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " (" + ago(r.t) + ")"));
-    const where = [b.ship ? "In " + shipName(b.ship) : (LOCO[b.loco] || ""), b.area || "", b.armistice ? "Armistice zone" : ""].filter(Boolean).join(" \u00B7 ");
+    const where = [b.ship ? "In " + shipName(b.ship) : (LOCO[b.loco] || ""), b.place || b.area || "", b.armistice ? "Armistice zone" : ""].filter(Boolean).join(" \u00B7 ");
     const back = r.back_at ? (r.respawned ? "Respawned" : "Back on your feet") + " after " + fmtDur(r.back_at - r.t) : (Date.now() / 1000 - r.t < 1800 ? "Still down" : "No sign of coming back");
     const rd = [];
     if (b.speed !== undefined) rd.push("speed " + Math.round(b.speed) + " m/s"); if (b.g !== undefined) rd.push("G " + b.g);
@@ -1948,7 +1949,7 @@ function updateShards(sh) {
     setT(srvVerdict, sh.match === "same" ? "You are on the same server as your last drop (" + where + ")."
       : sh.match === "different" ? "Different server from your last drop (" + where + "). A ship left on that server may not show up here."
       : "Your last drop was on " + where + ". You are not on a server right now.");
-    setT(srvKV.drop, where + ", " + ago(ld.left_at || ld.joined_at) + ", " + endText(ld) + (ship ? ", last ship " + ship : "") + (ld.area ? ", " + ld.area : ""));
+    setT(srvKV.drop, where + ", " + ago(ld.left_at || ld.joined_at) + ", " + endText(ld) + (ship ? ", last ship " + ship : "") + (ld.place || ld.area ? ", " + (ld.place || ld.area) : ""));
   }
   // community advice (unofficial, from player guides and the community wiki, not from the game): shown for 30 minutes after a drop
   const since = ld ? (Date.now() / 1000 - (ld.left_at || ld.joined_at)) / 60 : 1e9;
@@ -2027,6 +2028,7 @@ function updateBottom(s) {
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
   $("ctx").textContent = inShip ? [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join(" · ") : (has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "");
   const g = s.game || {}, z = zoneNow(g), zc = [];
+  if (z.place) zc.push(z.place);
   if (z.jurisdiction) zc.push(z.jurisdiction);
   if (z.armistice) zc.push("Armistice");
   if (z.monitored) zc.push("Monitored");
