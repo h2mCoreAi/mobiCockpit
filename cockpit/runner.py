@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import client, deaths, gamelog, hangar, logger, mock, shards, winfx
+from . import client, deaths, gamelog, hangar, logger, mock, passphrase, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -231,6 +231,8 @@ def start(a, hooks=None):
     ships = hangar.Hangar((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "hangar.json", lambda: state.set_hangar(ships.view()))
     state.set_hangar(ships.view())
     hooks = hooks if hooks is not None else {}
+    pw = passphrase.Passphrase(pathlib.Path(a.settings_dir) / "telemetry.json" if a.settings_dir else default_dir() / "telemetry.json", lambda: setup.game_dir)
+    hooks["passphrase"] = pw.act                                       # POST /api/passphrase (loopback only): the player types the game's telemetry passphrase
     hooks["hangar"] = ships.act                                       # POST /api/hangar (loopback only): remove a ship from the list
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
@@ -240,7 +242,7 @@ def start(a, hooks=None):
     found = gamelog.find_game_log(a.game_log)
     game_dir = a.game_dir or settings.get().get("game_dir") or (found.parent if found else None)
     setup.start(game_dir)
-    threads = [threading.Thread(target=client.run, args=(target, state, stop, types), daemon=True)]
+    threads = [threading.Thread(target=client.run, args=(target, state, stop, types), kwargs={"passphrase": pw}, daemon=True)]
     log_path = None
     if not a.no_log:
         log_path = pathlib.Path(a.log_dir) / "telemetry.log"

@@ -48,6 +48,9 @@
   #setup { margin:8px 16px; padding:8px 12px; border:1px solid var(--amber); border-radius:8px; color:var(--amber); background:#ffb54a12; font-size:13px; }
   #setup input { background:#060c12; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:3px 8px; font:inherit; margin:0 6px; }
   #setup.err { border-color:var(--red); color:var(--red); background:#ff5c5c18; }
+  #authbar { margin:8px 16px; padding:8px 12px; border:1px solid var(--amber); border-radius:8px; color:var(--amber); background:#ffb54a12; font-size:13px; }
+  #authbar input { background:#060c12; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:3px 8px; font:inherit; margin:0 6px; }
+  #authbar.err { border-color:var(--red); color:var(--red); background:#ff5c5c18; }
 
 
   .row { display:flex; align-items:center; gap:9px; padding:4px 2px; border-bottom:1px solid #12202c; }
@@ -82,7 +85,7 @@
   body.tabbed > header { flex:none; padding:8px 16px; gap:14px; border-bottom:1px solid var(--edge); background:linear-gradient(180deg,#081320,#050b12); }
   body.tabbed #tabs { display:flex; gap:6px; flex-wrap:wrap; }
   body.tabbed #lockbtn, body.tabbed #autobtn { display:inline-block; }
-  body.tabbed #banner, body.tabbed #setup { flex:none; margin:8px 14px 0; }
+  body.tabbed #banner, body.tabbed #setup, body.tabbed #authbar { flex:none; margin:8px 14px 0; }
   /* one row, always; #hsp is the flexible gap that pushes the buttons to the right */
   body.tabbed > header { flex-wrap:nowrap; }
   body.tabbed > header > * { flex:none; }
@@ -504,6 +507,9 @@
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
   <span id="setupnote" style="color:var(--dim)"></span></div>
+<div id="authbar" style="display:none"><span id="authmsg"></span>
+  <span id="authform"><input id="authpw" type="password" size="30" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Telemetry passphrase"> <button id="authgo" class="hbtn">Use this passphrase</button></span>
+  <span id="authnote" style="color:var(--dim)"></span></div>
 
 <div id="dash">
   <aside id="rail">
@@ -857,6 +863,18 @@ function checkAlerts() {
 }
 
 let setupWas = null;
+// the game (5.0.205 and later) refuses the telemetry stream without the player's passphrase: ask for it here (only on the PC itself; the answer never comes back to the page)
+function updateAuth(a, connected) {
+  const box = $("authbar"), st = !connected && a && a.state || "";
+  box.style.display = st ? "block" : "none"; box.classList.toggle("err", st === "refused");
+  if (!st) return;
+  const local = !appInfo || appInfo.local !== false;
+  $("authmsg").textContent = st === "refused"
+    ? "The game refused the telemetry passphrase" + (a.source === "user.cfg" ? " that is set in user.cfg. Change that line, or remove it and copy the game's own passphrase here." : ". Copy it again from the game (a new passphrase replaces the old one).")
+    : "The game needs its telemetry passphrase. Copy it from Options, Comms, FOIP, VR & Head Tracking (Game Telemetry Passphrase).";
+  $("authform").style.display = local && a.source !== "user.cfg" ? "" : "none";
+  if (!local) $("authnote").textContent = "Enter it on the PC that runs mobiCockpit.";
+}
 function updateSetup(su) {
   const box = $("setup"); su = su || {};
   const st = su.state || "ok", bad = st === "missing" || st === "error";
@@ -1405,6 +1423,12 @@ $("setdirgo").onclick = async () => {
     if (r.ok) note("setnote", "Found the game. Reading its field names (a few seconds)...", "ok"); else note("setnote", await r.text(), "err");
   } catch (e) { note("setnote", "The dashboard is not answering. Is mobiCockpit still running?", "err"); }
 };
+$("authgo").onclick = async () => {
+  $("authnote").textContent = "";
+  const r = await fetch("/api/passphrase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passphrase: $("authpw").value }) });
+  if (r.ok) $("authpw").value = ""; else $("authnote").textContent = await r.text();
+};
+$("authpw").onkeydown = e => { if (e.key === "Enter") $("authgo").click(); };
 $("setupgo").onclick = async () => {
   $("setupnote").textContent = "";
   const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setupdir").value }) });
@@ -1437,7 +1461,7 @@ let lastState = null, lastSeq = null;
 function onState(s) {
   const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s;      // the server repeats a frame as a keep-alive
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
-  window.lastSetup = s.setup; updateSetup(s.setup);
+  window.lastSetup = s.setup; updateSetup(s.setup); updateAuth(s.auth, s.connected);
   fields = s.fields; listMemo = {};
   const vis = !document.hidden;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
@@ -1856,14 +1880,14 @@ function updateMfdPanels(ship, v, on) {
 // ---- Missions tab and contracts rail (from Game.log)
 const VM = $("v-missions");
 const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mDone = mkCard(VM, "done", "Finished");
-// ---- server card (Debug tab) and status-strip chip: everything comes from Game.log; the game does not send server fps, population or ping
+// ---- server card (Debug tab) and status-strip chip: everything comes from Game.log. The 5.0 stream also has ping, packet loss, server fps and the shard (game.debug, only with Game Telemetry Debug Info on); not shown here yet. Player counts are never sent.
 const mSrv = mkCard($("dbg-srv"), "server", "Server", "c-server");       // lives in the left half of the Debug tab
 const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
 const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; mSrv.body.append(srvHint);
 const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"]]
   .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
 const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
-const srvNote = el("div", "empty", "The game does not report server fps, player counts or ping. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
+const srvNote = el("div", "empty", "The game never reports player counts. With Game Telemetry Debug Info on, its stream also carries ping, packet loss and server fps, which this card does not show yet. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
 let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
 srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };

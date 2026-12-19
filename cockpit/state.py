@@ -29,12 +29,20 @@ class State:
         self.throttle = {}                    # throttle axis picture (cockpit/joy.py), empty until the feature runs
         self.deaths = {}                      # death log view (cockpit/deaths.py)
         self.hangar = {}                      # ships piloted (cockpit/hangar.py)
+        self.auth = {"state": "", "source": ""}   # the telemetry passphrase: state '' (fine), 'needed' or 'refused'; source 'user.cfg', 'typed' or ''. Never the passphrase itself
 
     def set_setup(self, setup):
         with self.cond:
             self.setup = setup
             self.seq += 1
             self.cond.notify_all()
+
+    def set_auth(self, state, source=""):
+        with self.cond:
+            if self.auth != {"state": state, "source": source}:
+                self.auth = {"state": state, "source": source}
+                self.seq += 1
+                self.cond.notify_all()
 
     def set_hangar(self, hangar):
         with self.cond:
@@ -89,7 +97,7 @@ class State:
             return {"seq": self.seq, "connected": self.connected,
                     "status": self.status, "fps": round(self.fps, 1),
                     "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup,
-                    "throttle": self.throttle, "deaths": self.deaths, "hangar": self.hangar}
+                    "throttle": self.throttle, "deaths": self.deaths, "hangar": self.hangar, "auth": dict(self.auth)}
 
     def wait(self, last_seq, timeout=15):
         with self.cond:

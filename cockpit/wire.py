@@ -116,6 +116,16 @@ def flatten(buf, prefix="", depth=0, out=None, types=None):
                 s = _text(raw) if t == "string" else None
                 out[path] = s if s is not None else raw.hex() if raw else ""
                 continue
+            size = 4 if t == "float" else 8 if t == "double" else 0
+            if size and raw and len(raw) % size == 0:     # a packed repeated float or double (proto3 packs them: e.g. 3.2.10.2, the shield faces): one value per item, like the unpacked form
+                dec = _typed_f32 if size == 4 else _typed_f64
+                vals = [dec(raw[i:i + size]) for i in range(0, len(raw), size)]
+                if len(vals) == 1:
+                    out[path] = vals[0]
+                else:
+                    for k, x in enumerate(vals):
+                        out["%s[%d]" % (path, k)] = x
+                continue
             sub = None
             if raw and depth < 8:
                 try:
