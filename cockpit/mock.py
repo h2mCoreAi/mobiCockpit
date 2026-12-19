@@ -17,7 +17,7 @@ import grpc
 
 from .wire import encode
 
-SCENES = ("demo", "foot", "flight", "alerts")
+SCENES = ("demo", "foot", "flight", "alerts", "ground")
 SHIP = "AEGS_Gladius_1234567890123"
 
 
@@ -95,11 +95,15 @@ def frame(t, scene="demo"):
     if scene not in SCENES:
         scene = "demo"
     alerts = scene == "alerts"
-    seated = scene == "flight" or (alerts and t % 40 < 25) or (scene == "demo" and t % 60 >= 20)
+    ground = scene == "ground"                            # a Nova, Cyclone or Ursa: the seat name and weapons, no vehicle block
+    seated = scene == "flight" or ground or (alerts and t % 40 < 25) or (scene == "demo" and t % 60 >= 20)
     msg = {6: _actor(t, seated, alerts), 9: _game(t)}
     if alerts and not seated:
         msg[6][2][1] = 2                                  # EVA: "no breathable air" only alerts out of a seat
-    if seated:
+    if ground:
+        msg[6][2][3] = "TMBL_Nova_SCItem_Seat_Driver_991000700486"
+        msg[4] = {1: {3: True}, 4: [{1: "HRST_Nova_BallisticCannon_S5_991000700444", 2: True, 3: True}], 5: [{1: 1, 2: 96}]}
+    elif seated:
         msg[3] = _ship(t, alerts)
         msg[4] = _weapons()
     if scene == "demo" and (t % 60 < 0.1 or 20 <= t % 60 < 20.1):      # leave / enter the seat

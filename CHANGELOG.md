@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Tumbril colours match the game's own MFD:** orange primary and cyan secondary, sampled from a screenshot of the Tumbril display.
+- **Ground vehicles show up in the side panel and the MFD:** in a Nova, Cyclone or Ursa the left panel names the vehicle and its maker instead of "No vehicle", and the MFD Weapons panel lists its weapons (the game does send those, though nothing else).
 - **Shows where you are, and where it happened:** the place name from the game (for example "New Babbage, microTech") is a chip in the page header and footer and a Location line in the contracts drawer of the HUD; the star entry that only repeated the system is dropped. Each death and each dropped server connection now records the place you were in.
 - **Uses the game's own location, server and contract data (Star Citizen 5.0):** the Zone card shows where you are (system, planet, moon, place), your jurisdiction and armistice from the game, not only the HUD notices. The Server card on the Debug tab shows the game's shard name plus ping, packet loss and server fps (when Game Telemetry Debug Info is on). The Missions tab shows the contract you track (title, giver, objective, progress, time left), and the Status card shows your seat mode (flight, gunnery, mining, scanning and so on). Game.log stays as the fallback.
 
