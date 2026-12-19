@@ -4,6 +4,7 @@ import time
 from collections import deque
 
 _EVENT = re.compile(r"5\.1(?:\[\d+\])?\.1$")
+_CONTRACT = "6.2.7"                      # actor.state.tracked_contract: revision (.1) and details (.2.x)
 
 
 class State:
@@ -29,6 +30,8 @@ class State:
         self.throttle = {}                    # throttle axis picture (cockpit/joy.py), empty until the feature runs
         self.deaths = {}                      # death log view (cockpit/deaths.py)
         self.hangar = {}                      # ships piloted (cockpit/hangar.py)
+        self._cdetails, self._crev = {}, None  # the tracked contract's details, kept between frames (the game sends them once per revision)
+        self.contract = {}                    # what the page shows of it; {} when no contract is tracked
         self.auth = {"state": "", "source": ""}   # the telemetry passphrase: state '' (fine), 'needed' or 'refused'; source 'user.cfg', 'typed' or ''. Never the passphrase itself
 
     def set_setup(self, setup):
@@ -77,12 +80,32 @@ class State:
                     self._ev_t = max(time.time(), self._ev_t + 0.001)
                     self.events.append({"t": self._ev_t, "type": t})
             self._prev_events = cur
+            self._track_contract(frame)
             self.frame = frame
             self.seq += 1
             self._times = [t for t in self._times if now - t < 3] + [now]
             if len(self._times) > 1:
                 self.fps = (len(self._times) - 1) / (now - self._times[0])
             self.cond.notify_all()
+
+    def _track_contract(self, f):
+        """CIG: details are sent in full once for each revision, in the first frame of it or shortly after; keep the last ones until the revision changes.
+        A frame with an actor but no tracked_contract means none is tracked now. A frame without an actor (menus, loading) says nothing, so it clears nothing."""
+        mine = {k: v for k, v in f.items() if k == _CONTRACT or k.startswith(_CONTRACT + ".")}
+        if not mine:
+            if any(k.startswith("6.") for k in f):
+                self._cdetails, self._crev, self.contract = {}, None, {}
+            return
+        rev = mine.get(_CONTRACT + ".1", 0)
+        if rev != self._crev:
+            self._crev, self._cdetails = rev, {}
+        det = {k: v for k, v in mine.items() if k.startswith(_CONTRACT + ".2")}
+        if det:
+            self._cdetails = det
+        d = self._cdetails
+        g = lambda n, dflt="": d.get("%s.2.%s" % (_CONTRACT, n), dflt)        # noqa: E731
+        self.contract = {"revision": rev, "id": g(1), "title": g(2), "giver": g(3), "objective": g("4.1"), "done": g(5, 0), "total": g(6, 0),
+                         "ends_ms": g(7, None), "details": bool(d)}
 
     def set_status(self, connected, status):
         with self.cond:
@@ -97,7 +120,7 @@ class State:
             return {"seq": self.seq, "connected": self.connected,
                     "status": self.status, "fps": round(self.fps, 1),
                     "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup,
-                    "throttle": self.throttle, "deaths": self.deaths, "hangar": self.hangar, "auth": dict(self.auth)}
+                    "throttle": self.throttle, "deaths": self.deaths, "hangar": self.hangar, "auth": dict(self.auth), "contract": dict(self.contract)}
 
     def wait(self, last_seq, timeout=15):
         with self.cond:

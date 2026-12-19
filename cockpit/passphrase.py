@@ -40,6 +40,7 @@ class Passphrase:
     def __init__(self, path, game_dir=lambda: None):
         self.path, self.game_dir, self.lock = pathlib.Path(path), game_dir, threading.Lock()
         self.saved = ""
+        self.changed = threading.Event()                # set when the player types a new one: the client retries at once
         try:
             d = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(d, dict) and valid(d.get("passphrase", "")):
@@ -65,6 +66,7 @@ class Passphrase:
             tmp.write_text(json.dumps({"passphrase": text}), encoding="utf-8")
             os.replace(tmp, self.path)
             self.saved = text
+            self.changed.set()
 
     def act(self, changes):
         """POST /api/passphrase {"passphrase": text}: the answer never contains the passphrase."""

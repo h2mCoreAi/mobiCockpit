@@ -5,6 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Uses the game's own location, server and contract data (Star Citizen 5.0):** the Zone card shows where you are (system, planet, moon, place), your jurisdiction and armistice from the game, not only the HUD notices. The Server card on the Debug tab shows the game's shard name plus ping, packet loss and server fps (when Game Telemetry Debug Info is on). The Missions tab shows the contract you track (title, giver, objective, progress, time left), and the Status card shows your seat mode (flight, gunnery, mining, scanning and so on). Game.log stays as the fallback.
+
+- **Faster, calmer connection:** the app tries the game's documented port (2942) first, so it connects sooner after the game starts. It counts a resent frame once, tells you when the game's frames stop for 8 seconds (paused, loading or frozen) instead of staying "connected", and retries gently (1 s, doubling to 10 s) instead of every 2 s. A passphrase you just typed is tried immediately.
+
 - **Debug tab server note corrected:** the game does report ping, packet loss and server fps in its stream when Game Telemetry Debug Info is on (not shown here yet); only player counts are never sent. The decoder also reads packed lists of numbers (the shield faces) one value per item, ready for a shield display.
 
 - **Works with the game's new telemetry passphrase:** Star Citizen 5.0.205 (the 2026-12-18 patch) refuses the telemetry stream unless the app sends the passphrase the game shows in Options, Comms, FOIP, VR & Head Tracking. Without it the app showed offline. It now asks for the passphrase in a banner (type it once, it is remembered), reads it from `user.cfg` when you set `server.game.telemetry.passphrase` there, and asks again if the game makes a new one. The passphrase is stored on your PC only and is never shown on the page or sent anywhere but the game.

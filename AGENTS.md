@@ -33,7 +33,7 @@ Last full review: 2026-12-16, after release `v0.6.4` (rule 15, the Classic remov
 ## 1. What this is, in 60 seconds
 
 A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
-already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:50051` on 4.10, `2942` before) and `Game.log`.
+already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:2942` on 5.0, CIG's documented port; `50051` on 4.10) and `Game.log`.
 It decodes them, and serves a web page (ship/on-foot cockpit, missions, loadout, zone, alerts,
 log) to a native window, any browser on the PC, or a tablet on the home network.
 
@@ -259,7 +259,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
 One data path; new sources feed `State`; the browser only renders `/events`/`/api/state`:
 
 ```
-game gRPC :50051 (or 2942) --client.py--> wire.py (schema-less decode) --> State --+--> web.py (SSE /events, /api/state) --> index.html
+game gRPC :2942 (or 50051 on 4.10) --client.py--> wire.py (schema-less decode) --> State --+--> web.py (SSE /events, /api/state) --> index.html
 Game.log --gamelog.py (LogTail -> parse_line -> GameTracker) ----------+--> logger.py --> logs/telemetry.log
 StarCitizen.exe (disk, read-only) --schema.py--> labels.json (user data) -> shared dicts used by client/logger/web
 ```
@@ -276,7 +276,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 | Logs | Packaged exe: `%APPDATA%\mobiCockpit\logs\`; source runs: `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`); `--log-dir` overrides (`runner.default_log_dir`) |
 | Game (owner) | `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\` (`Bin64\StarCitizen.exe`, `Game.log`, `build_manifest.id`) |
 | Per-device UI state | browser `localStorage` keys `dash-tab`, `dash-ropen`, `dash-auto`, `dash-lock`, `dash-cclosed`, `dash-gsizes` (card sizes), `dash-mfd-*` (MFD size, columns, order per window), `dash-kbshut`, `dash-kbbound2`, `dash-kbcols2` (Keybinds folds, Bound only, columns; the `2` keys restarted the defaults on 2026-12-14) (not the shared settings, so tablet and monitor differ) |
-| Ports | 8750 app (owner's), 8751 agent tests, 50051 game telemetry on 4.10 (the app tries 50051 then 2942; `--target` takes a comma list), 2943 mock |
+| Ports | 8750 app (owner's), 8751 agent tests, 2942 game telemetry on 5.0, 50051 on 4.10 (the app tries 2942 then 50051; `--target` takes a comma list), 2943 mock |
 
 ## 7. Commands (PowerShell, from the project folder)
 
@@ -363,6 +363,7 @@ functions. Two views share all data code:
   toggle only and is never saved, so a restart always gives you clickable windows back.
 - Pop-outs: a tab right-click calls `popout(tab)` (`POST /api/popout`). A pop-out loads `/?tab=X&bare=1&pop=1`; any
   `?tab=` page never auto-switches tabs. Word tiles (`.tl.word`) shrink with the tile and wrap to two lines.
+- **Official data on the page (owner, 2026-12-18, game 5.0; CIG's field names in `docs/SDK_AUDIT.md`):** the Zone tile, the footer zone chips and the On foot chips use `zoneNow(g)`: the game's own `actor.state.location` (hierarchy 6.2.6.1[i].2, jurisdiction 6.2.6.2.2, armistice 6.2.6.3) when it sends one, else the Game.log HUD notices (`g.zone`; monitored space is only in the log). The Server card (Debug tab) shows the shard name and id (`game.debug` 9.5.11, 9.5.10) first, then ping 9.5.7.1, packet loss 9.5.7.2 and server fps 9.5.8.1 with hitches 9.5.8.4, all only while the game's Debug Info is on (`updateLive`, `shardLabel`); the rest stays from Game.log. The Missions tab shows the tracked contract (`trackedCard`, from `snapshot()["contract"]`: title, giver, objective text, objectives done and total, end time) at the top of Active contracts, above the Game.log list. The Status card has a Seat mode row (6.2.5).
 - Ground vehicles (owner, 2026-12-17): `gamelog.seat_vehicle(fields)` and the page's `seatVehicle()` give the class from the seat name (6.2.3) when there is no 3.2.x, used ONLY for the maker colours (`applyManufacturer`, `hud._maker`), the Hangar and the Server card. `in_ship` / `inShipNow` are deliberately unchanged (the Flight tab and the flight HUD would show empty values), so a Cyclone is still "on foot" for tabs and layout.
 - Shared: manufacturer colours (`--cyan` primary and `--cyan2` secondary overridden from the ship class prefix via `MFR`, [name, primary, secondary], supplied by the owner 2026-12-16; the HUD has the same table as `MFR_COLORS`, `accent_for` and `accent2_for`). Default when on foot or the maker is unknown: primary `#58b0e0` and secondary `#98c8e8`, picked from a mobiGlass screenshot (not CIG's official values). The secondary is a structural tint: the page's card and header edges (`--edge` mixes 15% of it into the old edge colour) and the HUD panel outline (`frame_color`: the primary a third of the way toward the secondary); text, active states and the HUD corner ticks stay primary. Many secondaries are dark, so never use one as text colour. Vitals colours
   (`vlevel`), alarms (`checkVitals`, `alarm`; critical < 15% repeats, click to silence), alerts
