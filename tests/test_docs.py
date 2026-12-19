@@ -17,7 +17,7 @@ BOTH = AGENTS + "\n" + ARCH
 OPTIONAL = {
     "cockpit/static/labels.json", "schema_dump.json", "labels.json", "labels.meta.json", "settings.json", "shards.json", "deaths.json", "hangar.json", "shipnames.json", "telemetry.json", "window.json",
     "local/audit.json", "logs/telemetry.log", "logs/missions.log", "logs/unknown_events.log", "dist/mobiCockpit", "docs/DECISIONS.md",
-    "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "tray.log", "updater.log", "StarCitizen.exe", "build_manifest.id",   # game files / generated logs
+    "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "tray.log", "updater.log", "StarCitizen.exe", "build_manifest.id", "Data/Game2.dcb",   # game files / generated logs
 }
 
 

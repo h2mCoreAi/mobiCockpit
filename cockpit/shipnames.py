@@ -8,7 +8,9 @@ shorter prefixes of it, and says which it did:
   * `approx` False: the whole class had a text of its own (checked against a full export of the game's data: right 249 of 252 times);
   * `approx` True: only a shorter class matched, so the name is the base ship's ("Aegis Sabre Firebird" for a Wikelo version of it), or the
     class has exactly one longer text (`ANVL_C8R_Pisces` -> the one `..._Pisces_Rescue` text); more than one longer text is not guessed.
-Nothing matched -> no name, and the page keeps showing the class. The result is cached as `shipnames.json` next to `settings.json` (our own file,
+When the game's database (`Data/Game2.dcb`, read by `dcb.py`) can be read, it gives each ship's real text keys, so the name is exact (`approx`
+False), the Pisces gets its Rescue name, and the ship's role and career come with it. When it cannot (another game version, a damaged file) the
+lookups above still work. Nothing matched -> no name, and the page keeps showing the class. The result is cached as `shipnames.json` next to `settings.json` (our own file,
 never shipped, never uploaded: the game's texts must not leave the player's PC) and rebuilt when `Data.p4k` or the on-disk `global.ini` changes.
 Nothing is ever written to the game folder.
 """
@@ -19,11 +21,13 @@ import re
 import threading
 import time
 
-from . import keydefaults, p4k
+from . import dcb, keydefaults, p4k
 
 CACHE_NAME = "shipnames.json"
-VERSION = 1                                   # bump when the cached shape changes
+VERSION = 2                                   # bump when the cached shape changes
 PREFIX = "vehicle_name"
+DCB_ENTRY = "Data/Game2.dcb"
+EXTRA = ("vehicle_class_", "vehicle_focus_")      # role and career texts
 MAX_INI = 64 * 1024 * 1024                    # the real file is about 12 MB
 _CLS = re.compile(r"^[A-Za-z0-9_]{3,80}$")
 _TAGS = re.compile(r"<[^>]*>")
@@ -68,7 +72,7 @@ def build(game_dir, archive=None):
     text = _ini_text(game_dir, archive)
     if not text:
         raise p4k.P4kError("the game's English text file was not found")
-    names = {}
+    names, extra = {}, {}
     for line in text.splitlines():
         k, sep, v = line.partition("=")
         if not sep:
@@ -76,19 +80,58 @@ def build(game_dir, archive=None):
         k = k.strip().lower()
         if k.endswith(",p"):
             k = k[:-2]
-        if not k.startswith(PREFIX):
+        is_extra = k.startswith(EXTRA)
+        if not (k.startswith(PREFIX) or is_extra):
             continue
         v = _TAGS.sub("", v.replace("\\n", " ")).strip()
-        if v and len(k) > len(PREFIX):
+        if v and is_extra:
+            extra[k] = v
+        elif v and len(k) > len(PREFIX):
             names[k[len(PREFIX):]] = v
-    return {"names": names}
+    out = {"names": names, "ships": {}}
+    try:
+        out["ships"] = _exact(archive, names, extra)
+    except dcb.DcbError:                                             # a database this reader does not know: the text lookups still work (cached, it will not change until the next update)
+        pass
+    except Exception:                                                # a failed read (memory, a locked file): same fallback now, but not cached, so it is tried again
+        out["retry"] = True
+    return out
 
 
-def resolve(names, cls):
-    """{"name": text, "approx": bool} for a ship class, or None. Tries the whole class, then shorter prefixes down to maker + one word,
+def _key(ref):
+    """`@vehicle_NameAEGS_Gladius` -> `vehicle_nameaegs_gladius` (how the text file spells it)."""
+    return ref[1:].lower() if isinstance(ref, str) and ref.startswith("@") else None
+
+
+def _exact(archive, names, extra):
+    """{class: {"name", "role"?, "career"?}} from the database's text keys and the English texts, for the ships whose name text exists."""
+    entries = p4k.find_entries(archive, [DCB_ENTRY])
+    if DCB_ENTRY not in entries:
+        return {}
+    core = dcb.DataCore(p4k.read_entry(archive, entries[DCB_ENTRY], limit=dcb.MAX_FILE))
+    out = {}
+    for cls, f in dcb.ship_facts(core).items():
+        k = _key(f.get("name"))
+        name = names.get(k[len(PREFIX):]) if k and k.startswith(PREFIX) else None
+        if not name:
+            continue
+        r = {"name": name}
+        for field in ("role", "career"):
+            t = extra.get(_key(f.get(field)) or "")
+            if t:
+                r[field] = t
+        out[cls] = r
+    return out
+
+
+def resolve(names, cls, ships=None):
+    """{"name": text, "approx": bool} for a ship class, or None. The database's own answer first (`ships`), else tries the whole class, then shorter prefixes down to maker + one word,
     then the single longer text that starts with the class (never a choice between several)."""
     if not isinstance(cls, str) or not _CLS.match(cls):
         return None
+    exact = (ships or {}).get(cls)
+    if exact:
+        return dict(exact, approx=False)
     parts = cls.split("_")
     for n in range(len(parts), 1, -1):
         hit = names.get("_".join(parts[:n]).lower())
@@ -133,9 +176,12 @@ class ShipNames:
     def _run(self, game_dir, archive, fp):
         try:
             data = self.builder(game_dir, archive)
-            self._save_cache(fp, data)
+            retry = bool(data.pop("retry", False))
+            if not retry:
+                self._save_cache(fp, data)
             with self._lock:
                 self._data, self._fp, self._state, self._msg = data, fp, "ready", ""
+                self._err_t = time.monotonic() if retry else 0.0
         except Exception as e:                                       # a damaged archive can raise zlib.error or struct.error: never leave the state on "building"
             with self._lock:
                 self._data, self._fp, self._state, self._msg = None, fp, "error", str(e) or e.__class__.__name__
@@ -151,7 +197,8 @@ class ShipNames:
         except OSError:
             return None, {"state": "missing", "message": "Data.p4k could not be read."}
         with self._lock:
-            if self._fp == fp and (self._state == "ready" or (self._state == "error" and time.monotonic() - self._err_t < RETRY_SECS)):
+            stale = self._state == "ready" and self._err_t and time.monotonic() - self._err_t > RETRY_SECS        # ready without the database after a failed read
+            if self._fp == fp and not stale and (self._state == "ready" or (self._state == "error" and time.monotonic() - self._err_t < RETRY_SECS)):
                 return self._data, {"state": self._state, "message": self._msg}
             if self._state == "building" and self._fp == fp:
                 return None, {"state": "building", "message": "Reading the ship names (once per game update)."}
@@ -170,7 +217,7 @@ class ShipNames:
         out = {}
         if data:
             for c in list(classes or [])[:MAX_ASK]:
-                r = resolve(data["names"], c)
+                r = resolve(data["names"], c, data.get("ships"))
                 if r:
                     out[c] = r
         return {"state": st["state"], "message": st["message"], "names": out}
