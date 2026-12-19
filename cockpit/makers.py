@@ -5,7 +5,7 @@ Keyed by the ship's class-name prefix (`AEGS_Gladius` -> `AEGS`): (name, primary
 owner (2026-12-16) and, for the nine makers the owner has screenshots of (RSI, Aegis, Anvil, Drake, MISC, Crusader, Argo, Consolidated Outland, Mirai) plus Tumbril, from measurements of the game's own MFD screens (2026-12-19; the brighter half of each colour's pixels). The other makers keep the owner's 2026-12-16 values; see `docs/PROGRESS.md`."""
 
 MAKERS = {
-    "RSI": ("Roberts Space Industries", "#f6f9fe", "#feab48"),
+    "RSI": ("Roberts Space Industries", "#f7fbfe", "#8585a4"),
     "AEGS": ("Aegis Dynamics", "#9de1ed", "#c2384d"),
     "ANVL": ("Anvil Aerospace", "#8fe9dc", "#3f9a9a"),
     "ORIG": ("Origin Jumpworks", "#a8d4ff", "#d8c49b"),
