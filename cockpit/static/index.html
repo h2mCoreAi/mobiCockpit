@@ -716,15 +716,8 @@ $("q").oninput = renderRows; $("dbg").ontoggle = renderRows;
 // ---------- manufacturer accent: tints the whole UI from the ship's class-name prefix
 // (the game's own manufacturer field is often empty). Colors are approximate brand hues.
 const DEF = "#58b0e0", DEF2 = "#98c8e8";   // mobiGlass default (picked from a screenshot): primary and secondary, used on foot and where a ship's maker is unknown
-const MFR = {            // [name, primary, secondary]: colours supplied by the owner 2026-12-16 (the --cyan primary and the --cyan2 secondary)
-  RSI: ["Roberts Space Industries", "#4f9cff", "#e6ecf2"], AEGS: ["Aegis Dynamics", "#8fd8ff", "#3d5a73"], ANVL: ["Anvil Aerospace", "#8be07a", "#3f5243"],
-  ORIG: ["Origin Jumpworks", "#a8d4ff", "#d8c49b"], DRAK: ["Drake Interplanetary", "#e86a24", "#3b3d38"], MISC: ["MISC", "#3b74c4", "#c5d1dd"],
-  CRUS: ["Crusader Industries", "#4e6bff", "#f0f4f8"], BANU: ["Banu", "#e6c27a", "#3b7a75"], ESPR: ["Esperia", "#d94a4a", "#2e3138"],
-  ARGO: ["Argo Astronautics", "#ff9a3c", "#2f353b"], CNOU: ["Consolidated Outland", "#f2f6fa", "#35b5e5"], KRIG: ["Kruger Intergalactic", "#6fe0ff", "#d0d7de"],
-  MRAI: ["Mirai", "#5c54ff", "#ff4d79"], GRIN: ["Greycat Industrial", "#ffd24a", "#2b2e34"], AAOPOA: ["Aopoa", "#ff5c5c", "#f2b84b"],
-  VNCL: ["Vanduul", "#b82e2e", "#5c6670"], GAMA: ["Gatac Manufacture", "#b57bff", "#4fd1c5"], TMBL: ["Tumbril Land Systems", "#e77b4a", "#7cecfd"],
-  XNAA: ["Xi'an", "#3ccf91", "#e0b454"],
-};
+let MFR = {};            // code -> [name, primary, secondary]: the one shared table (cockpit/makers.py), fetched once; the HUD reads the same one
+fetch("/api/makers").then(r => r.ok ? r.json() : {}).then(j => { MFR = j; if (typeof applyManufacturer === "function") applyManufacturer(); }).catch(() => {});
 // a ground vehicle (Cyclone, Ursa) sends no vehicle block, so its seat name (6.2.3) is the only place its class shows: 'TMBL_Cyclone_SCItem_Seat_Driver_9832' -> TMBL_Cyclone.
 // Used only for the maker colours; "in a ship" (tabs, layout, alerts) is unchanged. Same rule as gamelog.seat_vehicle.
 const seatVehicle = () => { const s = fields["6.2.3"], m = typeof s === "string" ? s.match(/^([A-Za-z0-9]+_.+?)_SCItem_Seat/) : null; return m ? m[1] : ""; };

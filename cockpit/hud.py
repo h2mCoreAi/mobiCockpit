@@ -16,7 +16,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from . import gamelog, joy
+from . import gamelog, joy, makers
 
 LAYERS = ("panel", "frame", "labels", "values")
 LAYER_TITLES = {"panel": "Backdrop", "frame": "Outline", "labels": "Labels", "values": "Values"}
@@ -200,28 +200,8 @@ def in_ship(f):
     return "3.2.1" in f or "3.2.2" in f
 
 
-# Manufacturer colours, from the ship's class-name prefix: the same table as the dashboard (`MFR` in index.html): (primary, secondary), supplied by the owner 2026-12-16.
-MFR_COLORS = {
-    "RSI": ("#4F9CFF", "#E6ECF2"),
-    "AEGS": ("#8FD8FF", "#3D5A73"),
-    "ANVL": ("#8BE07A", "#3F5243"),
-    "ORIG": ("#A8D4FF", "#D8C49B"),
-    "DRAK": ("#E86A24", "#3B3D38"),
-    "MISC": ("#3B74C4", "#C5D1DD"),
-    "CRUS": ("#4E6BFF", "#F0F4F8"),
-    "BANU": ("#E6C27A", "#3B7A75"),
-    "ESPR": ("#D94A4A", "#2E3138"),
-    "ARGO": ("#FF9A3C", "#2F353B"),
-    "CNOU": ("#F2F6FA", "#35B5E5"),
-    "KRIG": ("#6FE0FF", "#D0D7DE"),
-    "MRAI": ("#5C54FF", "#FF4D79"),
-    "GRIN": ("#FFD24A", "#2B2E34"),
-    "AOPOA": ("#FF5C5C", "#F2B84B"),
-    "VNCL": ("#B82E2E", "#5C6670"),
-    "GAMA": ("#B57BFF", "#4FD1C5"),
-    "TMBL": ("#E77B4A", "#7CECFD"),
-    "XNAA": ("#3CCF91", "#E0B454"),
-}
+# Manufacturer colours, from the ship's class-name prefix: the one shared table (`cockpit/makers.py`, which the dashboard page also reads): (primary, secondary).
+MFR_COLORS = makers.COLORS
 ACCENT2 = (152, 200, 232)                               # the default secondary (mobiGlass, picked from a screenshot)
 
 

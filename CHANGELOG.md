@@ -6,6 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - **The contracts drawer shows ping, server fps and client fps** under the server line (the game's own figures, only while Game Telemetry Debug Info is on).
+- **One shared manufacturer colour table** for the page and the HUD (`cockpit/makers.py`), so a colour is changed in one place.
 - **The HUD clock icon is the maker's secondary colour,** and the thin outline is a little thicker (about 1 px, still thinner than the corner ticks).
 - **The HUD outline is the maker's full secondary colour** (it was the primary blended a third of the way toward it), brighter than before; the corner ticks stay the primary.
 - **The HUD bar's divider lines use the maker's secondary colour**, solid and 2 pixels wide (before, they were the primary, faint and 1 pixel; the secondary only tinted the frame outline).

@@ -6,7 +6,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, keybinds
+from . import __version__, keybinds, makers
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -271,6 +271,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     return self._send(200, "application/json", json.dumps(dict(setup.labels)).encode())   # a copy: a schema refresh may be updating it
                 f = STATIC / "labels.json"
                 self._send(200, "application/json", f.read_bytes() if f.exists() else b"{}")
+            elif self.path == "/api/makers":                    # the shared manufacturer colour table (cockpit/makers.py), which the HUD reads too
+                self._send(200, "application/json", json.dumps(makers.as_json()).encode())
             elif self.path == "/api/state":
                 self._send(200, "application/json", blob(state.snapshot()))
             elif self.path == "/events":
