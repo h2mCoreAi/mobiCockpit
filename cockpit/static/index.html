@@ -1325,7 +1325,7 @@ function paintTextPack() {
   box.querySelector("[data-tp=chan]").textContent = chan.join("   |   ");
   const msg = box.querySelector("[data-tp=msg]"), r = s.report;
   msg.className = s.state === "error" || s.state === "refused" ? "note err" : "hudhint";
-  msg.textContent = blocked && !run ? "Star Citizen is running: close it to apply or restore." : (s.message || "") + (r && s.state === "done" ? " " + r.changed + " texts changed." : "");
+  msg.textContent = (s.message || "") + (r && s.state === "done" ? " " + r.changed + " texts would change." : "") + (blocked && !run ? (s.message ? " " : "") + "Star Citizen is running: close it to apply or restore." : "");
 }
 function buildTextPack() {
   const box = $("settp"); box.textContent = ""; tpState = null;
