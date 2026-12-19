@@ -119,6 +119,10 @@ def test_contracts_are_tagged_flight_or_land_from_their_generator_and_template_n
     assert m("Shubin_ResourceGathering_ShipMining", "ItemResourceGathering_Generic") == "flight"       # the generator decides when the template is generic
     assert m("HeadHunters_DestroyItems", "DestroyItems") == "land" and m("HeadHunters_DestroyItems", "DestroyItems_BombingRun_ShipCombatEncounter") == "flight"
     assert m("X", "MissingPersons_Space") == "flight" and m("X", "MissingPersons_ParentLocation_MarkerToGuide") == "land"
+    for t in ("DefendDestructibleEntities", "Phase3-MainMission", "Chain_Locate-Eliminate_Single", "Courier_StealRetrieve_1H", "AttackDestructibleEntities_ServerRacks_Locked_01", "ItemResourceGathering_Generic_NyxPlanet"):
+        assert m("X", t) == "land", t
+    assert m("X", "DestroySatellite_Lawful") == "flight" and m("X", "DestroyItems_KillShip") == "flight"
+    assert m("X", "SecurityPatrol") is None and m("X", "Courier_3boxes") is None
     assert m("CFP_Courier", "Courier_1box") is None and m("Tutorial_Generator_Stanton1", "Tutorial_Part1") is None and m(None, None) is None
     base = contract("t", "d", [rep("One", "ReputationScope_Hauling", 100)])
     f, l = dict(base, mode="flight"), dict(base, mode="land")
