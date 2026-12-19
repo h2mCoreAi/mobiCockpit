@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-19
+
 - **The contracts drawer shows ping, server fps and client fps** under the server line (the game's own figures, only while Game Telemetry Debug Info is on).
 - **The HUD's flight bar is less crowded:** the fuel, quantum and boost cells are wider, so "BOOST 100%" no longer runs into its neighbour (the bar is about 60 px wider).
 - **RSI colours revised:** white and a blue-grey lavender (the screen's panels), not orange, which only accents the real display.
@@ -288,6 +290,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.5
 [0.2.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.0
