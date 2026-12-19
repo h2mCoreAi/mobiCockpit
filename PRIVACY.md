@@ -39,7 +39,13 @@ Nothing else is contacted. The app does not phone home, and a copy that is not i
   `%APPDATA%\mobiCockpit` are **not** removed; delete that folder yourself if you want them gone.
 - **StarStrings update** (if you leave it on): writes the StarStrings `.ini` file(s) into the game's `Data\Localization` folder and adds one
   `g_language = english` line to `user.cfg` if it is missing. It backs up the previous file, never writes while the game runs, and writes
-  nothing else in the game folder. It is the only thing the app ever writes outside its own folders.
+  nothing else in the game folder.
+- **Own text pack** (off until you press Apply in Settings, Text pack): builds the game's English text on your PC from your own `Data.p4k` and writes it to
+  `Data\Localization\english\global.ini` in the LIVE and PTU folders, next to a backup (`global.ini.mobicockpit-backup`) and a small note
+  (`global.ini.mobicockpit-pack.json`); it adds the same `g_language = english` line to `user.cfg` if missing. It never writes while the game runs, and
+  Restore puts the backup back. Nothing is downloaded or sent: the text comes from your own game files. The app also keeps two caches in
+  `%APPDATA%\mobiCockpit` (`contractinfo.json` for the Missions range line, `shipnames.json` for Hangar names), rebuilt after a game update.
+  The StarStrings update and the own text pack are the only things the app ever writes outside its own folders.
 
 ## Release builds
 
