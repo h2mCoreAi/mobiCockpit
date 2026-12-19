@@ -9,3 +9,11 @@ build/
 *.spec
 local/
 releases/
+# game-data exports (P4KX catalogs are CIG data, about 11 GB): never commit, never package
+p4kx-*
+*.markers.json
+*catalog*.json
+*catalog*.json.zst
+*.json.zst
+*.p4k
+*.dcb

@@ -24,6 +24,7 @@ MAKERS = {
     "GAMA": ("Gatac Manufacture", "#b57bff", "#4fd1c5"),
     "TMBL": ("Tumbril Land Systems", "#e77b4a", "#7cecfd"),
     "XNAA": ("Xi'an", "#3ccf91", "#e0b454"),
+    "XIAN": ("Xi'an", "#3ccf91", "#e0b454"),   # Nox and Khartu-al use this prefix (found in the P4KX catalog, 2026-12-19); same colours as XNAA
 }
 
 # (primary, secondary) by code, for the HUD

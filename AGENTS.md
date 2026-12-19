@@ -504,5 +504,6 @@ functions. Two views share all data code:
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
 | MFD tab plan (built; later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
+| P4KX catalog research: structure, what matched our data, options (research only) | `docs/P4KX_PLAN.md` |
 | Claude Code entry point: short pointer plus the Director workflow (tiers, checkpoints) | `CLAUDE.md` |
 | Subagent definitions (implementer, verifier, reviewer) | `.claude/agents/implementer.md`, `.claude/agents/verifier.md`, `.claude/agents/reviewer.md` |
