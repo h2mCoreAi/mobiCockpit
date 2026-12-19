@@ -50,6 +50,35 @@ Contracts are `ContractGenerator` records (131). Each has `generators`, a list o
 - **Reading cost:** a full pass over the generators was a few seconds; reference lookups need a GUID -> record index built once (122,846 records, fast).
 - **Consequence:** the contract edits StarStrings makes (rep amounts and the `[BP]` flag in contract titles) can be generated from the player's own database and text, with no shipped table.
 
+## Follow-up research (2026-12-19; three read-only subagents, each report checked by the Director)
+
+Everything below was measured on the owner's StarStrings-modified `global.ini` against the vanilla copy in `Data.p4k` and against `Game2.dcb`. No game text is stored in the repo.
+
+**Contract money (not in the database).** `ContractResult_CalculatedReward` has no amount and nothing in the database feeds it (the difficulty profiles hold only 4 weights; `partialRewardPayout` is percent thresholds). Only 8 fixed `ContractResult_Reward` exist (matching the catalog's 8 `fixedRewards`); the catalog also has no calculated amount. The payout is most likely decided by the game server, so the app should never show a calculated payout. `hasCalculatedRewardOnSuccess` matched the database 2,946 of 2,949.
+
+**What StarStrings changes** (2,551 of 94,907 values; same keys): 460 item names, 941 contract titles, 1,083 contract descriptions, 1 ship (`[CS10] Vanduul Cleaver`), the rest mining and similar. **It changes no `item_Desc_` string.**
+
+**Item names, rule (verified against the database).**
+- Armor and components (335): `{Abbr}/{AttachDef.Size}/{letter of AttachDef.Grade} {vanilla name}`; Abbr from the vanilla description's `Class:` line (Civilian=Civ, Military=Mil, Industrial=Ind, Competition=Cmp, **Stealth=Sth**). **335 of 335 exact** using the database's Size and Grade. The description text's own `Size:`/`Grade:` lines are wrong for 8 items; the database is right, so Size and Grade must come from `AttachDef`, only the class from the text. Description keys are spelled inconsistently (`item_Desc_` with or without `_SCItem`), so match through `AttachDef.Localization.Description` and not by name.
+- Missiles and torpedoes (120 = 60 names + 60 `_short`): `[{CS|IR|EM}{AttachDef.Size}] {name}`; size matched 60 of 60; signature from the missile component `SCItemMissileParams.targetingParams.trackingSignalType` (CrossSection, Infrared, Electromagnetic), 78 of 79 (the one difference, the Thunderbolt, follows the database, not the key). The name itself is edited (roman numerals dropped, `-G` tightened, long names abbreviated): exact rules not checked.
+- 5 multitool attachments are reduced to one word (`Cutter`, `Healing`, `Mining`, `Salvage`, `Tractorbeam`). No Bespoke grades among the changed names.
+
+**Contract count.** 3,380 distinct contracts (not 3,400 by walking only `contracts`): handlers `contracts` (Career 2,522, List 409), `legacyContracts` (419), `serviceBeaconContracts` (5), `PVPBountyContract` (4), plus 19 stray `Contract` instances outside any handler.
+
+**Contract titles: `<vanilla title> <EM4>[<amounts> Rep] [BP][*]</EM4>`** (941 changed keys; 877 found in the database; 859 carry a rep marker).
+- Amounts: per contract, take its `ContractResult_LegacyReputation` results, drop scopes `ReputationScope_Guild` and `ReputationScope_Affinity`, group by faction and take the sum of positive amounts (all amounts if a faction has no positive one; a contract with nothing left falls back to its Affinity amounts, only when no contract under the key has a primary result); then the union over every contract sharing the title key, sorted ascending, joined with `/`. **856 of 859 reproduce.**
+- `[BP]` when the contract has a `BlueprintRewards` result; one title key covers difficulty variants, so `[BP]` = all variants have one, `[BP]*` = only some. 873 of 877 match; 4 exceptions unexplained (2 `notForRelease` cases, 2 Covalex titles).
+
+**Contract descriptions** (vanilla text kept as a prefix, blocks appended; about 110 also have part of the vanilla text rewritten, not studied):
+- `Reputation Awarded` (or `(by difficulty)`) then `<EM4>Faction:</EM4> N` lines: **890 of 893** (label = faction display text plus the scope's display text, with a few exceptions; Affinity scope gives `<faction> Affinity`; thousands commas; same positive-sum rule).
+- `Cooldown`: **458 of 473**; minutes, from the contract's `PersonalCooldownTime` int override, else the handler's, else `defaultAvailability.personalCooldownTime`; formats `Nmins`, `Nhr`, `Nhrs`, `1hr 30mins`.
+- `Potential Blueprints`: appears exactly when a contract under the key has a `BlueprintRewards` result (384 of 384). Names: pool -> `BlueprintReward` -> `CraftingBlueprintRecord` -> `blueprint` -> `processSpecificData` -> `entityClass` -> item `AttachDef.Localization.Name` text, plus a fixed suffix by item type (Fuel Nozzle, Powerplant, Shield, Cooler, Quantum Drive, Radar, Mining Laser, Salvage Mod; weapons and armor none; a table we would author). Single-pool 295 of 299 as sets; `Multiple Blueprint Pools` / `Pool N` 42 of 60 exact, the rest differ by a duplicate; the pool numbering order is not determined.
+- `Debug Name(s)`: equals the contract debug names, 1,005 of 1,020. `Ships to Expect` and `Variant N`: not checked.
+
+**Not reproducible from the database yet:** 64 title keys not found on any generator contract (50 only in `MissionStringVariant` inside `MissionItem`/`MissionOrganization`, a dozen in `MissionBrokerEntry` and similar), the Vaughn and Redwind intro cases, the `[BP]*` exceptions, the description rewrites, and StarStrings' own occasional omissions of variants.
+
+**Reader gap found:** `ContractResultBase.missionResults` is a fixed-size array (conversion type 3, 5 entries over `EMissionResult`: Completed, InProgress, Failed, Abandoned, Withdrawn). `dcb.py` sizes it (8 bytes, the sums still balance) but reads it as a counted array, so its values are wrong (it would tell which outcome a reward applies to). Unused so far; fix before relying on any enum or fixed array.
+
 ## Recommended next steps
 
 1. Turn the spike into `cockpit/dcb.py` with a per-build cache (small extracted tables only, never shipped; game text and data stay on the player's PC) and tests on a synthetic file.
