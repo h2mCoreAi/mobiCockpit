@@ -43,7 +43,7 @@ def _actor(t, seated, alerts):
             3: {1: 62.0, 2: 100.0}, 4: {1: 41.0 if not alerts else 71.0, 2: 100.0}, 5: {1: 36.6 + 0.3 * math.sin(t / 9)},
             7: 72.0 + 10 * math.sin(t / 3), 8: 1.0, 9: 1.0},
         2: {1: 3 if seated else 1, 2: 1 if seated else 0, 4: 148250 + int(t) * 3, 5: 2 if seated else 0,
-            6: {1: [{1: "Stanton", 2: "Stanton"}, {1: "Crusader", 2: "Crusader"}, {1: "Seraphim", 2: "Seraphim Station"}],
+            6: {1: [{1: "StantonSolarSystem", 2: "Stanton System"}, {1: "StantonStar", 2: "Stanton"}, {1: "Stanton2", 2: "Crusader"}, {1: "Stanton2_Seraphim", 2: "Seraphim Station"}],
                 2: {1: "UEE", 2: "UEE Jurisdiction"}, 3: int(t // 45) % 2 == 0},
             7: _contract(t)},
         3: {1: 21.0 if not alerts else -180.0, 2: 0.0, 3: not alerts},

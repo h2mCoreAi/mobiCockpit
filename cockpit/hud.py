@@ -354,6 +354,12 @@ def server_lines(snap, now=None):
     return where + ("  -  shard %s" % num if num else ""), ("connected " + fmt_dur(up)) if up is not None else "connected"
 
 
+def place_line(snap):
+    """The place the game reports (cockpit/place.py), e.g. 'New Babbage, microTech', or '' when the frame carries none."""
+    from . import place
+    return place.short(place.chain(snap.get("fields")))
+
+
 def drop_line(snap):
     """One line for the drawer about the server of the last dropped connection (from the shard history): (text, 'ok'|'warn'), or None
     when there is none or you are not on a server. 'warn' = you are on a different server than where the last drop happened."""
@@ -870,7 +876,8 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     hw, cw_full = u(HANDLE_W), int(DRAWER_W * k)
     srv = server_lines(snap, now)
     drop = drop_line(snap) if srv else None
-    chw, ch = drawer_content_size(items, k, (46 + (15 if drop else 0)) if srv else 0)
+    loc = place_line(snap)
+    chw, ch = drawer_content_size(items, k, ((46 + (15 if drop else 0)) if srv else 0) + (32 if loc else 0))
     H = max(u(HANDLE_H), ch)
     W = hw + chw
 
@@ -915,6 +922,11 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
         if len(items) > 6:
             _text(ld, (cx + u(PAD), y + u(4)), "+%d more in the dashboard" % (len(items) - 6), "ui", u(10), DIM)
             y += u(16)
+        if loc:
+            y += u(10)
+            _text(ld, (cx + u(PAD), y + u(4)), "LOCATION", "ui", u(10), DIM)
+            _text(vd, (cx + u(PAD), y + u(20)), loc, "ui", u(12), WHITE)
+            y += u(22)
         if srv:
             y += u(10)
             _text(ld, (cx + u(PAD), y + u(4)), "SERVER", "ui", u(10), DIM)

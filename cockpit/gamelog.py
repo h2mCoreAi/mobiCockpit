@@ -11,6 +11,7 @@ import os
 import pathlib
 import re
 import threading
+import time
 from collections import deque
 from datetime import datetime, timezone
 
@@ -325,6 +326,7 @@ class GameTracker:
         self.server = self._new_server()                  # what the log says about the build, shard and connection
         self.conn = None                                  # the connection to a server that is open right now (see shard history)
         self.closed = []                                  # finished connections not yet handed to the shard history
+        self.last_place = None                            # {"text", "t"}: the last place the telemetry reported (`note_place`)
         self.last_ship = None                             # {"cls", "t"}: the last ship the player piloted, noted from the telemetry (`note_ship`)
         self.last_t = None                                # time of the newest event seen
 
@@ -371,8 +373,9 @@ class GameTracker:
         left = menu_at if lost and menu_at is not None else t if t is not None else self.last_t
         ship = self.last_ship["cls"] if self.last_ship and (self.last_ship["t"] or 0) >= (c["joined_at"] or 0) else None
         area = c.pop("area", None) if "area" in c else self.zone.get("jurisdiction")
+        place = self.last_place["text"] if self.last_place and (self.last_place["t"] or 0) >= (c["joined_at"] or 0) else None
         c.update(left_at=left, cause=cause, reason=reason, kind=end_kind(cause, reason), uptime=uptime, avg_fps=avg_fps,
-                 ship=ship, area=area, menu=bool(lost and menu_at is not None))
+                 ship=ship, area=area, place=place, menu=bool(lost and menu_at is not None))
         c["id"] = "%s@%d" % (c["shard"], int(c["joined_at"] or 0))
         self.closed.append(c)
 
@@ -381,6 +384,11 @@ class GameTracker:
         keeps it only if `t` is not older than the join."""
         if cls and isinstance(t, (int, float)):
             self.last_ship = {"cls": cls, "t": t}
+
+    def note_place(self, text, t):
+        """The place the telemetry reports now (cockpit/place.py), at time `t`. Empty text keeps the last one: a menu or loading screen sends no location."""
+        if text and isinstance(t, (int, float)):
+            self.last_place = {"text": text, "t": t}
 
     def drain_closed(self):
         out, self.closed = self.closed, []
@@ -400,6 +408,7 @@ class GameTracker:
         if k == "log_started" or k == "log_reset":
             self._close_conn(None)                    # a connection still open when a new log begins was cut short: the log has no end line
             self.last_ship = None
+            self.last_place = None
             if k == "log_reset":
                 self.last_t = None
             self._clear_active(t)
@@ -599,7 +608,7 @@ def find_game_log(explicit=None):
     return None
 
 
-def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None):
+def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None, where=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
@@ -677,6 +686,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 got = pilot()
                 if got and got[0]:
                     tracker.note_ship(got[0], got[1])
+            if where is not None:                 # where the player is now, from the telemetry (shown on the connection record if it drops)
+                tracker.note_place(where(), time.time())
             if tail.more:                         # still replaying a large file: keep going, publish at the end
                 wait = 0
             else:

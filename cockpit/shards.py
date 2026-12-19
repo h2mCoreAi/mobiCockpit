@@ -34,7 +34,7 @@ def _clean(rec):
             "left_at": num(rec.get("left_at")), "uptime": num(rec.get("uptime")), "avg_fps": num(rec.get("avg_fps")),
             "cause": txt(str(rec["cause"]) if rec.get("cause") is not None else None, 12), "reason": txt(rec.get("reason")),
             "kind": rec.get("kind") if rec.get("kind") in ("normal", "dropped", "lost") else "dropped",
-            "ship": txt(rec.get("ship"), 80), "area": txt(rec.get("area"), 60), "menu": rec.get("menu") is True}
+            "ship": txt(rec.get("ship"), 80), "area": txt(rec.get("area"), 60), "place": txt(rec.get("place"), 120), "menu": rec.get("menu") is True}
 
 
 class ShardHistory:

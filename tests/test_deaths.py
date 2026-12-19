@@ -105,6 +105,19 @@ def test_saved_file_round_trip_cap_and_damage():
     assert log.view()["count"] == deaths.CAP
 
 
+def test_a_death_keeps_the_games_own_place_with_the_star_left_out():
+    log = deaths.DeathLog()
+    where = {"6.2.6.1[0].1": "StantonSolarSystem", "6.2.6.1[0].2": "Stanton System", "6.2.6.1[1].1": "StantonStar", "6.2.6.1[1].2": "Stanton",
+             "6.2.6.1[2].1": "Stanton4", "6.2.6.1[2].2": "microTech", "6.2.6.1[3].1": "Stanton4_NewBabbage", "6.2.6.1[3].2": "New Babbage"}
+    log.feed(snap(100, **where), now=100)
+    log.feed(snap(0, [ev(101, 2)], **where), now=101)
+    assert log.view()["recent"][0]["before"]["place"] == "Stanton System \u203a microTech \u203a New Babbage"
+    from cockpit import place
+    assert place.now(where)[0] == "New Babbage, microTech" and place.now({}) == ("", "")
+    assert place.short(["Stanton System"]) == "Stanton System"
+    assert place.chain({"6.2.6.1.2": "Only one"}) == ["Only one"]                                      # a single entry has no [0]
+
+
 def test_the_view_reaches_the_state_snapshot():
     st = State()
     st.set_deaths({"recent": [], "count": 0})

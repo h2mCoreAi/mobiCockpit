@@ -14,6 +14,8 @@ import pathlib
 import threading
 import time
 
+from . import place
+
 CAP = 200
 EV_DEAD, EV_RESPAWN, EV_DOWNED = 2, 5, 6
 STALE = 1800.0                 # a death with no sign of coming back for this long is closed without a time
@@ -45,6 +47,9 @@ def readings(snap):
         out["oxygen"] = round(ox / mx, 2)
     if "6.3.3" in f:
         out["breathable"] = bool(f["6.3.3"])
+    where = place.full(place.chain(f))
+    if where:
+        out["place"] = where[:120]                              # the game's own location, e.g. "Stanton System › microTech › New Babbage"
     g = snap.get("game") or {}
     zone = g.get("zone") or {}
     if zone.get("armistice") is not None:
@@ -63,8 +68,8 @@ def _clean(rec):
     before = rec.get("before") if isinstance(rec.get("before"), dict) else {}
     keep = {}
     for k, v in before.items():
-        if k in ("ship", "area", "shard") and isinstance(v, str):
-            keep[k] = v[:80]
+        if k in ("ship", "area", "shard", "place") and isinstance(v, str):
+            keep[k] = v[:120] if k == "place" else v[:80]
         elif k in ("armistice", "breathable") and isinstance(v, bool):
             keep[k] = v
         elif k in ("loco", "oxygen", *FIELDS) and isinstance(v, (int, float)) and not isinstance(v, bool):
