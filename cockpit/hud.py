@@ -692,7 +692,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     def static_dividers(img):                                              # the secondary colour: the one place it shows as itself on the bar
         d = ImageDraw.Draw(img)
         for x in starts[1:]:
-            d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc2 + (140,), width=max(1, u(1)))
+            d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc2 + (255,), width=max(2, u(2)))
     st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc, acc2)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))

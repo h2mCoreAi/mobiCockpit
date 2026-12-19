@@ -6,7 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - **The contracts drawer shows ping, server fps and client fps** under the server line (the game's own figures, only while Game Telemetry Debug Info is on).
-- **The HUD bar's divider lines use the maker's secondary colour** (before, the secondary only tinted the frame outline).
+- **The HUD bar's divider lines use the maker's secondary colour**, solid and 2 pixels wide (before, they were the primary, faint and 1 pixel; the secondary only tinted the frame outline).
 - **Tumbril colours match the game's own MFD:** orange primary and cyan secondary, sampled from a screenshot of the Tumbril display, on the page and on the in-game HUD. Aopoa ships get their colours on the page now too (the table had the wrong key).
 - **Ground vehicles show up in the side panel and the MFD:** in a Nova, Cyclone or Ursa the left panel names the vehicle and its maker instead of "No vehicle", and the MFD Weapons panel lists its weapons (the game does send those, though nothing else).
 - **Shows where you are, and where it happened:** the place name from the game (for example "New Babbage, microTech") is a chip in the page header and footer and a Location line in the contracts drawer of the HUD; the star entry that only repeated the system is dropped. Each death and each dropped server connection now records the place you were in.
