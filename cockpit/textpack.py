@@ -238,9 +238,9 @@ def _blueprint_names(refs, items, pool_ref):
 _LAND_GEN = re.compile(r"FPS|GroundMining|Investigation|KillAnimals|Mercenary_FPS", re.I)
 _FLIGHT_GEN = re.compile(r"Ship|Space|Pilot|Hauling|RecoverCargo", re.I)
 _LAND_TPL = re.compile(r"^(?:Eliminate|ChainEliminate|MissingPerson(?!s?_Space)|KillAnimals|Handyman|Locate-Eliminate|PowerOn|RepairO2|FindAndDeliverIntel|UploadData"
-                       r"|Salvage_FPS|InteractionOrStateMachineCheck|DestroyItems(?!_BombingRun|_KillShip))", re.I)
+                       r"|Salvage_FPS|InteractionOrStateMachineCheck|DestroyItems(?!_BombingRun|_KillShip)|DefendDestructibleEntities|AttackDestructibleEntities|Phase\d-|Chain_Locate|Locate(?:Multi)?-Eliminate|MultiLocate-Eliminate|MultiEliminateAllAndBoss|Courier_(?:Steal|Retrieve|ItemPort|Recover_)|RCD_|RecoverEncryptedData|ItemResourceGathering_Generic_NyxPlanet)", re.I)
 _FLIGHT_TPL = re.compile(r"Bounty|ShipWave|ShipAmbush|SupportAttackedShip|DefendShip|ShipRefuel|DefendLocationSpace|EscortShip|MultiKillShip|ShipHeist|TimeTrial|BombingRun"
-                         r"|AssistShipInCombat|_Space|HaulCargo|DeliveryPilot|RecoverCargo|Salvage_(?:Lawful|Unlawful|ResourceGathering)|ShipCombatEncounter|SurveyLocations", re.I)
+                         r"|AssistShipInCombat|_Space|HaulCargo|DeliveryPilot|RecoverCargo|Salvage_(?:Lawful|Unlawful|ResourceGathering)|ShipCombatEncounter|SurveyLocations|DestroySatellite|DestroyItems_KillShip", re.I)
 
 
 def contract_mode(generator, template):
