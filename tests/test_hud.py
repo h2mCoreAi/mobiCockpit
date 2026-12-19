@@ -181,7 +181,7 @@ def test_layers_fade_independently():
     full = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": 1.0, "frame": 1.0, "labels": 1.0, "values": 1.0}}), 1.0, 0.0, 1.0, LABELS)
     assert full.mode == "RGBA" and full.size == hud.main_size("flight", 1.0)
     top = hud.ALERT_H
-    px, py = 200, top + 3                                                    # inside the panel, away from text
+    px, py = 200, top + 6                                                    # inside the panel, away from text and the outline
     assert _alpha(full, px, py) in (255, 254)                                # solid backdrop
     half = hud.render_main(s, hud.merge_config(CFG, {"layers": {"panel": .5}}), 1.0, 0.0, 1.0, LABELS)
     assert abs(_alpha(half, px, py) - 127) <= 3

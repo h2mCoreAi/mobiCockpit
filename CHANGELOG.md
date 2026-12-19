@@ -6,6 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - **The contracts drawer shows ping, server fps and client fps** under the server line (the game's own figures, only while Game Telemetry Debug Info is on).
+- **The HUD clock icon is the maker's secondary colour,** and the thin outline is a little thicker (about 1 px, still thinner than the corner ticks).
 - **The HUD outline is the maker's full secondary colour** (it was the primary blended a third of the way toward it), brighter than before; the corner ticks stay the primary.
 - **The HUD bar's divider lines use the maker's secondary colour**, solid and 2 pixels wide (before, they were the primary, faint and 1 pixel; the secondary only tinted the frame outline).
 - **Tumbril colours match the game's own MFD:** orange primary and cyan secondary, sampled from a screenshot of the Tumbril display, on the page and on the in-game HUD. Aopoa ships get their colours on the page now too (the table had the wrong key).
