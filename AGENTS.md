@@ -16,7 +16,7 @@ Last full review: 2026-12-19, after release `v0.6.5` (rule 15, the Classic remov
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-two test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-three test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -209,7 +209,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twenty-two test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All twenty-three test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -298,11 +298,12 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-two
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-three
 .venv\Scripts\python tests\test_shipnames.py
 .venv\Scripts\python tests\test_dcb.py
 .venv\Scripts\python tests\test_textpack.py
 .venv\Scripts\python tests\test_textapply.py
+.venv\Scripts\python tests\test_contractinfo.py
 .venv\Scripts\python tests\test_gamelog.py
 .venv\Scripts\python tests\test_settings.py
 .venv\Scripts\python tests\test_schema.py

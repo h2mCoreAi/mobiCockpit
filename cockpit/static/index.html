@@ -357,6 +357,7 @@
   .ct-k { font-size:11px; letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; }
   .ct-k .bp { color:var(--dim); cursor:help; }
   .ct-t { font:600 17px/1.25 var(--ui); color:#fff; margin:5px 0 8px; overflow-wrap:anywhere; }
+  .ct-r { font:400 12.5px/1.35 var(--ui); color:var(--cyan); padding:1px 0 4px; }
   .ct-o { display:flex; gap:9px; font:400 14px/1.35 var(--ui); color:var(--text); padding:3px 0; }
   .ct-o::before { content:""; flex:none; width:10px; height:10px; margin-top:4px; border:1.5px solid var(--cyan); border-radius:50%; }
   .ct-o.done { color:var(--dim); text-decoration:line-through; } .ct-o.done::before { background:var(--dim); border-color:var(--dim); }
@@ -2013,10 +2014,41 @@ function updateShards(sh) {
   }
 }
 const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s >= 172800 ? Math.floor(s / 86400) + " days ago" : hm(s) + " ago"; };
+// what an accepted contract can pay, from the game's own files (/api/contractinfo, read-only). The log names a contract only by its title and one title
+// covers several contracts, so this is a range over that set, never one contract's number.
+const ctInfo = new Map(), ctAsked = new Set();
+let ctTimer = 0, ctRedraw = null;
+function ctWant(titles) {
+  const want = [...new Set(titles.filter(t => t && !ctAsked.has(t)))].slice(0, 20); if (!want.length || ctTimer) return;
+  ctTimer = setTimeout(async () => {
+    ctTimer = 0;
+    try {
+      const r = await fetch("/api/contractinfo?" + want.map(t => "t=" + encodeURIComponent(t)).join("&")); if (!r.ok) return;
+      const d = await r.json();
+      if (d.state !== "ready") { ctTimer = setTimeout(() => { ctTimer = 0; ctWant(want); }, d.state === "building" ? 5000 : 60000); return; }   // reading after a game update, or a read that failed: ask again later
+      for (const t of want) { ctAsked.add(t); ctInfo.set(t, (d.info || {})[t] || null); }
+      if (ctRedraw) { dashMKey = ""; ctRedraw(); }
+    } catch (e) {}
+  }, 200);
+}
+const ctMin = m => m < 60 ? m + " min" : m < 2880 ? (Math.round(m / 6) / 10) + " h" : Math.round(m / 144) / 10 + " days";
+const ctRange = (a, b, f) => a === b ? f(a) : f(a) + "\u2013" + f(b);
+function ctInfoLine(s) {
+  const p = [];
+  if (s.rep) p.push("Pays " + ctRange(s.rep[0], s.rep[1], v => v.toLocaleString()) + " rep");
+  for (const [n, lo, hi] of s.items || []) p.push("Reward " + ctRange(lo, hi, v => v.toLocaleString()) + " " + n);
+  if (!s.rep && !s.bp && !(s.items || []).length && s.calc) p.push("no reputation or blueprint reward in the game data; the payout is set by the server");
+  if (s.cool) p.push("cooldown " + ctRange(s.cool[0], s.cool[1], ctMin));
+  if (s.bp) p.push(s.bp === s.n ? "blueprints" : "blueprints on " + s.bp + " of " + s.n);
+  if (s.rank && s.rank.length) p.push("rank " + s.rank.join(" / ") + "+");
+  return p.join("  \u00B7  ");
+}
 function contractCard(m, i, full) {
   const c = el("div", "ct"), k = el("div", "ct-k", String(i + 1).padStart(2, "0") + (m.rep ? "  ·  " + m.rep : ""));
   if ((m.flags || []).includes("BP")) { const bp = el("span", "bp", "  BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; k.append(bp); }
   c.append(k, el("div", "ct-t", m.title || "(title unknown)"));
+  const inf = m.title ? ctInfo.get(m.title) : null, line = inf ? ctInfoLine(inf) : "";
+  if (line) { const r = el("div", "ct-r", line); r.title = (inf.n > 1 ? "A range over the " + inf.n + " contracts that share this title" + (inf.reps > 1 ? " (" + inf.reps + " different reward levels)" : "") + ": the game log does not say which one you were given. " : "The only contract with this title. ") + (inf.factions && inf.factions.length ? "Pays: " + inf.factions.join(", ") + ". " : "") + "From your own game files."; c.append(r); }
   const byText = new Map();                       // the game can list the same objective twice; show it once, open if any copy is open
   for (const o of (m.objectives || []).filter(o => o.text && !o.hidden)) { const p = byText.get(o.text); if (!p || (p.state === "completed" && o.state !== "completed")) byText.set(o.text, o); }
   const obs = [...byText.values()], done = obs.filter(o => o.state === "completed").length;
@@ -2042,6 +2074,7 @@ function updateContracts(g, trk) {
   const ms = g.missions || [], key = JSON.stringify([ms, g.summary, g.status, trk]) + "|" + Math.floor(Date.now() / 30000);
   if (key === dashMKey) return; dashMKey = key;
   const act = ms.filter(m => m.status === "active"), fin = ms.filter(m => m.status !== "active").slice(0, 15);
+  ctRedraw = () => updateContracts(g, trk); ctWant(act.map(m => m.title));
   $("c-count").textContent = act.length;
   const L = $("c-list"); L.textContent = "";
   const none = g.status && !/^reading/.test(g.status) ? g.status : "No active contracts";
