@@ -493,7 +493,7 @@ def _wrap(s, font, width, max_lines):
 
 
 # ------------------------------------------------------------------ main panel
-SMALL_SIZE = {"flight": (822, 46), "foot": (438, 34)}      # the one-line HUD (the alert strip is added on top)
+SMALL_SIZE = {"flight": (882, 46), "foot": (438, 34)}      # the one-line HUD (the alert strip is added on top)
 CLOCK_W = 150                                             # the clock window's width (logical px)
 CLK_GAP = 6                                               # logical px between the strip and the clock window
 
@@ -651,7 +651,7 @@ def small_chips(snap, labels=None, accent=ACCENT):
             ("coupled" if coupled else "decoupled", "COUPLED" if coupled else "DECOUPLED", accent if coupled else AMBER)]
 
 
-SMALL_CELL_W = {"foot": (70, 70, 70, 70, 54, 80), "flight": (66, 80, 66, 66, 88, 78, 100)}   # logical px per cell
+SMALL_CELL_W = {"foot": (70, 70, 70, 70, 54, 80), "flight": (72, 86, 66, 66, 96, 96, 122)}   # logical px per cell; a cell is 27 + its widest text + 14 (the 2 px dividers made the old widths look crowded)
 SMALL_CHIP_W = (86, 64, 100)                                                       # flight pills: LANDED/IN FLIGHT, GEAR, (DE)COUPLED
 SMALL_PAD = 12
 
