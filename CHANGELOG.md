@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **The Hangar shows the game's own ship names** ("Aegis Gladius" instead of AEGS_Gladius), read from the game's text file on your PC; the class stays under the name. Where the game has no text for an exact version, the closest name is shown with a ≈.
 - **Aopoa's Nox and Khartu-al get the Xi'an colours** (their class prefix is `XIAN`, which had no entry, so they showed the default blue).
 
 ## [0.6.5] - 2026-12-19

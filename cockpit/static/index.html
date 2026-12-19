@@ -119,7 +119,7 @@
   .hgc.fav { box-shadow:0 0 0 1px color-mix(in srgb, var(--cyan) 45%, transparent); }
   .hgc .hg-top { display:flex; align-items:center; gap:10px; }
   .hgc .hg-badge { flex:none; min-width:46px; padding:5px 7px; text-align:center; border-radius:7px; font:700 12px/1 var(--ui); letter-spacing:.08em; color:#04080d; background:var(--cyan); box-shadow:inset 0 -3px 0 var(--cyan2); }
-  .hgc .hg-m { flex:1; min-width:0; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); } .hgc .hg-n { font:600 18px/1.2 var(--ui); overflow-wrap:anywhere; }
+  .hgc .hg-m { flex:1; min-width:0; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); } .hgc .hg-n { font:600 18px/1.2 var(--ui); overflow-wrap:anywhere; } .hgc .hg-cls { font-size:11px; color:var(--dim); letter-spacing:.04em; overflow-wrap:anywhere; margin-top:-4px; }
   .hgc .hg-star { flex:none; padding:2px 8px; font-size:16px; line-height:1.2; } .hgc .hg-star.on { color:#ffd24a; border-color:#ffd24a; }
   .hgc .hg-now { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--green); }
   .hgc .hg-d { font-size:12px; color:var(--dim); } .hgc .hg-d b { color:var(--text); font-weight:600; } .hgc .hg-x { align-self:flex-start; margin-top:6px; }
@@ -2064,7 +2064,7 @@ const HELP_TAB = {
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
-  hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
+  hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card is titled with the game's own name for the ship (\u2248 means the closest name the game has; the class stays below it) and wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
   keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only (off by default) hides actions with no key; Columns (1 by default) sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
@@ -2161,11 +2161,23 @@ function hgPost(body) {
     .catch(() => { $("hg-count").textContent = "Changes only work on the PC that runs mobiCockpit"; });
 }
 const hgDur = s => s < 60 ? "under a minute" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600 >= 10 ? Math.round(s / 3600) + " h" : Math.floor(s / 3600) + " h " + String(Math.round(s % 3600 / 60)).padStart(2, "0") + " min");
+let hgNames = {}, hgAsked = {}, hgNamesTimer = null;     // ship names from the game's own text file on this PC (/api/shipnames, cockpit/shipnames.py); the class stays as the fallback
+function hgLoadNames(classes) {
+  const need = classes.filter(c => !(c in hgAsked));
+  if (!need.length) return;
+  need.forEach(c => { hgAsked[c] = 1; });
+  const undo = () => need.forEach(c => { delete hgAsked[c]; });
+  fetch("/api/shipnames?c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+    if (d.state === "building") { undo(); clearTimeout(hgNamesTimer); hgNamesTimer = setTimeout(() => updateHangar(lastState && lastState.hangar), 2500); return; }     // the server is still reading the file (once per game update)
+    Object.assign(hgNames, d.names || {}); $("hg-list").dataset.k = ""; updateHangar(lastState && lastState.hangar);
+  }).catch(undo);
+}
 function updateHangar(h) {
   h = h || {}; const ships = h.ships || [], list = $("hg-list"), focus = document.activeElement;
   if (focus && focus.classList && focus.classList.contains("hg-note")) return;       // never rebuild the cards while a note is being typed
   const k = JSON.stringify([ships.map(s => [s.cls, s.last, s.count, Math.floor((s.secs || 0) / 60), s.vmax, s.gmax, s.fav, s.note]), hgMaker, h.now]);
   if (list.dataset.k === k) return; list.dataset.k = k;
+  hgLoadNames(ships.map(s => s.cls));
   const makerOf = cls => cls.split("_")[0].toUpperCase(), seen = [...new Set(ships.map(s => makerOf(s.cls)))].sort((a, b) => ((MFR[a] || [a])[0]).localeCompare((MFR[b] || [b])[0]));
   if (hgMaker !== "all" && !seen.includes(hgMaker)) hgMaker = "all";
   const chips = $("hg-chips"); chips.textContent = "";
@@ -2183,7 +2195,10 @@ function updateHangar(h) {
     const badge = el("div", "hg-badge", pre.length > 5 ? pre.slice(0, 5) : pre), top1 = el("div", "hg-top"); badge.title = m ? m[0] : pre;
     top1.append(badge, el("div", "hg-m", m ? m[0] : pre), star);
     const d = (b, text) => { const r = el("div", "hg-d"); r.append(el("b", "", b), document.createTextNode(text)); return r; };
-    c.append(top1, el("div", "hg-n", shipName(s.cls).replace(/^\S+\s/, "") || shipName(s.cls)));
+    const gn = hgNames[s.cls], title = el("div", "hg-n", gn ? gn.name : (shipName(s.cls).replace(/^\S+\s/, "") || shipName(s.cls)));
+    if (gn) title.title = gn.approx ? "The closest name the game's text has for this class (the base ship, or the one longer name); the class is shown below." : "The game's own name for this ship";
+    c.append(top1, title);
+    if (gn) c.append(el("div", "hg-cls", (gn.approx ? "\u2248 " : "") + s.cls));
     if (h.now === s.cls) c.append(el("div", "hg-now", "Piloting now"));
     c.append(d("Last piloted ", day(s.last)), d("Sittings ", s.count + (s.first < s.last - 86400 ? " since " + day(s.first) : "")));
     if (s.secs >= 60) {
