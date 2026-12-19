@@ -1,0 +1,183 @@
+"""Our own text pack (cockpit/textpack.py, rule 13a): the text file wrapper, the item rules, the contract rules and the whole build, on small synthetic
+facts and a synthetic Data.p4k. No game file is touched and nothing of CIG's is in the repo."""
+import os
+import pathlib
+import sys
+import tempfile
+import zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from cockpit import p4k, textpack  # noqa: E402
+
+INI = (
+    "\ufeffitem_Name_SHLD_TEST_S02_RPEL=RPEL\r\n"
+    "item_Desc_SHLD_TEST_S02_RPEL=Item Type: Shield\\nSize: 2\\nGrade: D\\nClass: Civilian\\n\\nA shield.\r\n"
+    "item_Name_COOL_TEST_S01_BESP=Bespoke Cooler\r\n"
+    "item_Desc_COOL_TEST_S01_BESP=Item Type: Cooler\\nGrade: Bespoke\\nClass: Industrial\r\n"
+    "item_Name_WPN_TEST_S1_RIFLE=Rifle\r\n"
+    "item_Desc_WPN_TEST_S1_RIFLE=Item Type: Gun\\nClass: Military\r\n"
+    "item_NameGMISL_S02_IR_TEST_FOX=Fox II-G Missile\r\n"
+    "item_NameGMISL_S02_IR_TEST_FOX_short=Fox II-G\r\n"
+    "item_NameMISL_S10_EM_TEST_BIG=Big X-EM Torpedo\r\n"
+    "item_NameGRIN_MULTITOOL_01_CUTTER=OxyTorch Cutter Attachment [BROKEN]\r\n"
+    "item_NameGRIN_MULTITOOL_01_CUTTER_MAG=OxyTorch Canister\r\n"
+    "item_Name_STH_TEST_S03_STEALTH=Ghost,P\r\n"
+    "item_Desc_STH_TEST_S03_STEALTH=Class: Stealth\\nGrade: B\r\n"
+    "Faction_One=Covalex Hauling\r\n"
+    "Faction_Guild=Interstellar Transport Guild\r\n"
+    "Scope_Hauling=Hauling\r\n"
+    "Scope_Standing=Standing\r\n"
+    "Rank_Jr=Jr. Contractor\r\n"
+    "item_Name_BP_ONE=Trawler Scraper Module\r\n"
+    "item_Name_BP_TWO=Gallant Rifle\r\n"
+    "c_title_a=Haul Boxes\r\n"
+    "c_title_b=Haul Crates\r\n"
+    "c_desc_a=Move boxes.\r\n"
+    "c_desc_b=Move crates.\r\n"
+    "unrelated=left alone\r\n"
+)
+
+
+def item(name, typ, size=1, grade=1, sig=None, desc=None, short=None):
+    return {"name": "@" + name, "short": ("@" + short) if short else "@LOC_EMPTY", "desc": ("@" + desc) if desc else None, "type": typ, "size": size, "grade": grade, "sig": sig}
+
+
+ITEMS = {
+    "SHLD_TEST_S02_RPEL": item("item_Name_SHLD_TEST_S02_RPEL", "Shield", 2, 4, desc="item_Desc_SHLD_TEST_S02_RPEL"),
+    "COOL_TEST_S01_BESP": item("item_Name_COOL_TEST_S01_BESP", "Cooler", 1, 1, desc="item_Desc_COOL_TEST_S01_BESP"),
+    "WPN_TEST_S1_RIFLE": item("item_Name_WPN_TEST_S1_RIFLE", "WeaponPersonal", 1, 1, desc="item_Desc_WPN_TEST_S1_RIFLE"),
+    "GMISL_S02_IR_TEST_FOX": item("item_Name_GMISL_S02_IR_TEST_FOX".replace("Name_", "Name"), "Missile", 2, 1, "Infrared", short="item_NameGMISL_S02_IR_TEST_FOX_short"),
+    "MISL_S10_EM_TEST_BIG": item("item_NameMISL_S10_EM_TEST_BIG", "Missile", 10, 1, "Electromagnetic"),
+    "GRIN_MULTITOOL_01_CUTTER": item("item_NameGRIN_MULTITOOL_01_CUTTER", "WeaponAttachment", 1, 1),
+    "GRIN_MULTITOOL_01_CUTTER_MAG": item("item_NameGRIN_MULTITOOL_01_CUTTER_MAG", "WeaponAttachment", 1, 1),
+    "STH_TEST_S03_STEALTH": item("item_Name_STH_TEST_S03_STEALTH", "Misc", 3, 2, desc="item_Desc_STH_TEST_S03_STEALTH"),
+}
+
+
+def rep(faction, scope, amount):
+    return {"faction": "FactionReputation." + faction, "faction_text": "@Faction_" + faction.split("_")[-1], "scope": "SReputationScopeParams." + scope,
+            "scope_text": "@Scope_Standing" if "Guild" in scope else "@Scope_Hauling", "amount": amount}
+
+
+def contract(title, desc, reps=(), pools=(), cooldown=None, rank=None, debug="D"):
+    return {"title": ("@" + title) if title else None, "desc": ("@" + desc) if desc else None, "debug": debug, "nfr": False, "rep": list(reps), "pools": list(pools), "cooldown": cooldown, "rank": rank}
+
+
+def ini_with_item_edits():
+    return textpack.IniText(INI)
+
+
+def test_ini_wrapper_keeps_every_other_byte_and_finds_keys_by_their_spellings():
+    ini = textpack.IniText(INI)
+    assert ini.value("item_name_shld_test_s02_rpel") == "RPEL" and ini.value("item_name_sth_test_s03_stealth") == "Ghost,P"
+    assert ini.find("@item_Name_STH_TEST_S03_STEALTH") == "item_name_sth_test_s03_stealth"          # ",P" on a key does not matter
+    assert ini.find("@item_Desc_SHLD_TEST_S02_RPEL_SCItem") == "item_desc_shld_test_s02_rpel"           # `_scitem` present or not
+    assert ini.find("@LOC_EMPTY") is None and ini.find(None) is None and ini.find("plain") is None
+    ini.set("unrelated", "changed")
+    out = ini.text()
+    assert out.replace("unrelated=changed", "unrelated=left alone") == INI                                 # line endings and the BOM survive
+    assert "unrelated=changed\r\n" in out
+
+
+def test_item_rules_prefix_components_tag_missiles_and_shorten_multitools():
+    ini = textpack.IniText(INI)
+    rep_ = {}
+    ed = textpack.item_edits(ini, ITEMS, textpack.DEFAULTS, rep_)
+    assert ed["item_name_shld_test_s02_rpel"] == "Civ/2/D RPEL"                                              # class from the text, size and grade from the database
+    assert "item_name_cool_test_s01_besp" not in ed                                                         # a Bespoke grade is left alone
+    assert "item_name_wpn_test_s1_rifle" not in ed                                                          # not a ship component
+    assert ed["item_namegmisl_s02_ir_test_fox"] == "[IR2] Fox-G Missile" and ed["item_namegmisl_s02_ir_test_fox_short"] == "[IR2] Fox-G"
+    assert ed["item_namemisl_s10_em_test_big"] == "[EM10] Big X-EM Torpedo"                                # a torpedo's X is part of its name
+    assert ed["item_namegrin_multitool_01_cutter"] == "Cutter"
+    assert "item_namegrin_multitool_01_cutter_mag" not in ed                                                # only the attachments themselves
+    assert ed["item_name_sth_test_s03_stealth"] == "Sth/3/B Ghost,P"
+    assert rep_ == {"items": 2, "missiles": 2, "multitool": 1}
+    off = textpack.item_edits(ini, ITEMS, {"items": False, "missiles": False, "multitool": False}, {})
+    assert off == {}                                                                                         # each rule has its own switch
+
+
+def test_contract_titles_show_the_reputation_and_a_blueprint_flag():
+    a = contract("c_title_a", "c_desc_a", [rep("One", "ReputationScope_Hauling", 100), rep("Guild", "ReputationScope_Guild", 50)], pools=[("P", [("@item_Name_BP_ONE", "SalvageModifier")])])
+    b = contract("c_title_a", "c_desc_a", [rep("One", "ReputationScope_Hauling", 200), rep("One", "ReputationScope_Hauling", 60), rep("One", "ReputationScope_Hauling", -500)])
+    ini = textpack.IniText(INI)
+    assert textpack.title_amounts([a, b]) == [100, 260]                                                     # positive amounts of one faction add up; the guild's are not in the title
+    assert textpack.contract_title_edit("Haul Boxes", [a, b]) == "Haul Boxes <EM4>[100/260 Rep] [BP]*</EM4>"       # only some variants carry a blueprint
+    assert textpack.contract_title_edit("T", [a]) == "T <EM4>[100 Rep] [BP]</EM4>"
+    assert textpack.contract_title_edit("T", [contract("x", "y")]) is None                                  # nothing to say: no edit
+    aff = contract("t", "d", [rep("One", "ReputationScope_Affinity", 40)])
+    assert textpack.contract_title_edit("T", [aff]) == "T <EM4>[40 Rep]</EM4>"                              # the affinity amount only when nothing else is paid
+    neg = contract("t", "d", [rep("One", "FactionReputationScope", -190500)])
+    assert textpack.contract_title_edit("T", [neg]) == "T <EM4>[-190500 Rep]</EM4>"
+    assert textpack.contract_title_edit("T", [contract("t", "d", pools=[("P", [])])]) == "T <EM4>[BP]</EM4>"
+    assert ini.value("c_title_a") == "Haul Boxes"
+
+
+def test_contract_descriptions_get_reputation_cooldown_and_blueprint_blocks():
+    ini = textpack.IniText(INI)
+    pool = [("@item_Name_BP_ONE", "SalvageModifier"), ("@item_Name_BP_TWO", "WeaponPersonal")]
+    a = contract("c_title_a", "c_desc_a", [rep("Guild", "ReputationScope_Guild", 50), rep("One", "ReputationScope_Hauling", 100)], pools=[("P1", pool)], cooldown=90, rank="@Rank_Jr", debug="Alpha")
+    b = contract("c_title_a", "c_desc_a", [rep("One", "ReputationScope_Hauling", 1500)], cooldown=0, debug="Beta")
+    got = textpack.contract_desc_block(ini, [a, b], {"contract_debug": True})
+    lines = got.split("\\n")
+    assert lines[0] == "<EM4>Reputation Awarded (by difficulty)</EM4>"
+    assert lines[1] == "<EM4>Covalex Hauling:</EM4> 100 / 1,500"                                          # the scope's word is not added when the name already ends with it
+    assert "<EM4>Interstellar Transport Guild:</EM4> 50" in got and got.index("Covalex") < got.index("Interstellar")      # the faction before its guild
+    assert "<EM4>Cooldown:</EM4> 1hr 30mins" in got                                                          # minutes become hours; a cooldown of 0 is not printed
+    assert "<EM4>Potential Blueprints (Jr. Contractor only)</EM4>\\n- Trawler Scraper Module (Salvage Mod)\\n- Gallant Rifle" in got
+    assert got.endswith("<EM4>Debug Name(s):</EM4> Alpha, Beta")
+    assert "Debug Name" not in textpack.contract_desc_block(ini, [a], {})                                     # debug names are off unless asked
+    two = textpack.contract_desc_block(ini, [contract("t", "d", pools=[("P1", pool[:1])]), contract("t", "d", pools=[("P2", pool[1:])])], {})
+    assert two.startswith("<EM4>Multiple Blueprint Pools</EM4>\\n<EM4>Pool 1</EM4>\\n- Trawler") and "\\n<EM4>Pool 2</EM4>\\n- Gallant Rifle" in two
+    assert textpack.contract_desc_block(ini, [contract("t", "d")], {}) == ""
+
+
+def test_contract_edits_only_touch_title_and_description_keys():
+    ini = textpack.IniText(INI)
+    a = contract("c_title_a", "c_desc_a", [rep("One", "ReputationScope_Hauling", 100)])
+    wrong = contract("c_title_b", "c_title_b", [rep("One", "ReputationScope_Hauling", 7)])                 # a contract that names a title as its description
+    ed = textpack.contract_edits(ini, [a, wrong, contract(None, None)], textpack.DEFAULTS, {})
+    assert ed["c_title_a"] == "Haul Boxes <EM4>[100 Rep]</EM4>" and ed["c_desc_a"].startswith("Move boxes.\\n\\n<EM4>Reputation Awarded</EM4>")
+    assert ed["c_title_b"] == "Haul Crates <EM4>[7 Rep]</EM4>" and "c_desc_b" not in ed
+    only_titles = textpack.contract_edits(ini, [a], {"contract_titles": True, "contract_desc": False}, {})
+    assert list(only_titles) == ["c_title_a"]
+
+
+def test_generate_applies_all_rules_from_the_vanilla_values_and_reports_counts():
+    a = contract("c_title_a", "c_desc_a", [rep("One", "ReputationScope_Hauling", 100)])
+    text, report = textpack.generate(INI, ITEMS, [a], textpack.DEFAULTS)
+    assert "item_Name_SHLD_TEST_S02_RPEL=Civ/2/D RPEL\r\n" in text and "c_title_a=Haul Boxes <EM4>[100 Rep]</EM4>\r\n" in text
+    assert "unrelated=left alone\r\n" in text and text.startswith("\ufeff")
+    assert report["items"] == 2 and report["missiles"] == 2 and report["multitool"] == 1 and report["contract_titles"] == 1 and report["contract_desc"] == 1
+    assert report["changed"] == 8                                                                           # 2 components, 3 missile texts (two missiles and one short name), 1 tool, 1 title, 1 description
+    plain, rep2 = textpack.generate(INI, ITEMS, [a], {k: False for k in textpack.OPTIONS})
+    assert plain == INI and rep2["changed"] == 0                                                            # everything off: the vanilla file, unchanged
+    assert textpack.clean_options({"items": False, "x": 1}) == dict(textpack.DEFAULTS, items=False)
+
+
+def test_build_reads_the_vanilla_text_from_the_archive_and_needs_the_database_only_for_enabled_rules():
+    root = pathlib.Path(tempfile.mkdtemp())
+    with zipfile.ZipFile(root / "Data.p4k", "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("Data/Localization/english/global.ini", INI.encode("utf-8"))
+    off = {k: False for k in textpack.OPTIONS}
+    text, report = textpack.build(str(root / "Data.p4k"), off)
+    assert text == INI                                                                                      # nothing enabled: the vanilla file, byte for byte (the BOM too)
+    try:
+        textpack.build(str(root / "Data.p4k"), {})
+        raise AssertionError("built without a database")
+    except p4k.P4kError:
+        pass
+    empty = pathlib.Path(tempfile.mkdtemp()) / "Data.p4k"
+    with zipfile.ZipFile(empty, "w") as z:
+        z.writestr("x", b"x")
+    try:
+        textpack.build(str(empty), off)
+        raise AssertionError("built without a text file")
+    except p4k.P4kError:
+        pass
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

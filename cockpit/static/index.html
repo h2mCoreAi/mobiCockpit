@@ -491,6 +491,7 @@
     <div class="note help">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
     <div class="row" id="setpops"></div></section>
   <section id="setsssec" data-tab="general" hidden><div class="sl">StarStrings (game text)</div><div id="setss"></div></section>
+  <section id="settpsec" data-tab="general" hidden><div class="sl">Text pack (your own game text)</div><div id="settp"></div></section>
   <section id="setupdsec" data-tab="general" hidden><div class="sl">Updates</div><div id="setupd"></div></section>
   <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
   <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
@@ -1306,6 +1307,48 @@ setInterval(async () => {
   if (!$("setdlg").open || $("setsssec").hidden || $("setsssec").classList.contains("tabhide")) return;
   await ssCall(); paintStarStrings();
 }, 1500);
+// ---- text pack (rule 13a): our own game text, built on this PC from the game's own files; nothing is downloaded
+let tpState = null;
+const TP_RULES = [["items", "Component names: class / size / grade (Civ/2/D RPEL)"], ["missiles", "Missiles: signature and size ([IR3]), no roman numeral"], ["multitool", "Multitool attachments: one-word names"],
+  ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
+async function tpCall(body) {
+  try { const r = await fetch("/api/textpack", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+    if (r.ok) tpState = await r.json(); } catch (e) {}
+  return tpState;
+}
+function tpOptions(box) { const o = {}; for (const [k] of TP_RULES) { const c = box.querySelector("[data-tp=" + k + "]"); if (c) o[k] = c.checked; } return o; }
+function paintTextPack() {
+  const box = $("settp"), s = tpState; if (!s) return;
+  const run = s.state === "running", blocked = s.game_running;
+  for (const b of box.querySelectorAll("button[data-tp]")) b.disabled = run || (blocked && b.dataset.tp !== "preview");
+  const chan = Object.entries(s.channels || {}).map(([n, c]) => n + ": " + (c.file === "ours" ? "our pack is installed" + (c.stale ? " (the game was updated: Apply again)" : "") + (c.report ? " (" + c.report.changed + " texts)" : "") : c.file === "other" ? "another text file is installed" : "no text file"));
+  box.querySelector("[data-tp=chan]").textContent = chan.join("   |   ");
+  const msg = box.querySelector("[data-tp=msg]"), r = s.report;
+  msg.className = s.state === "error" || s.state === "refused" ? "note err" : "hudhint";
+  msg.textContent = blocked && !run ? "Star Citizen is running: close it to apply or restore." : (s.message || "") + (r && s.state === "done" ? " " + r.changed + " texts changed." : "");
+}
+function buildTextPack() {
+  const box = $("settp"); box.textContent = ""; tpState = null;
+  const mk = (key, label, group) => { const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.tp = key; l.append(c, label); row.append(l); (group || box).append(row); return c; };
+  const en = mk("enabled", "Use my own text pack instead of StarStrings (stops the StarStrings updates)");
+  en.onchange = () => tpCall({ enabled: en.checked });
+  const lang = mk("language", "Add g_language = english to user.cfg if missing"); lang.onchange = () => tpCall({ language: lang.checked });
+  const keep = mk("keep", "Rebuild it after a game update (at start, when the game is closed)"); keep.onchange = () => tpCall({ keep: keep.checked });
+  const rules = el("div", "hudhint", "What it changes:"); box.append(rules);
+  for (const [k, label] of TP_RULES) { const c = mk(k, label); c.onchange = () => tpCall({ options: tpOptions(box) }); }
+  const r = el("div", "row");
+  for (const [k, label] of [["preview", "Preview"], ["apply", "Apply"], ["restore", "Restore the game's text"]]) {
+    const b = el("button", "hbtn", label); b.dataset.tp = k; b.onclick = async () => { await tpCall({ action: k, options: tpOptions(box) }); paintTextPack(); }; r.append(b);
+  }
+  const chanEl = el("div", "hudhint", ""), msgEl = el("div", "hudhint", ""); chanEl.dataset.tp = "chan"; msgEl.dataset.tp = "msg";
+  box.append(r, chanEl, msgEl);
+  box.append(el("div", "hudhint help", "Builds the game's text file on this PC from your own game files (the game's English text and its database, read from Data.p4k); nothing is downloaded and none of the game's text is stored by the app. Apply writes only Data\\Localization\\english\\global.ini in your game folder (the file that was there is kept once as global.ini.mobicockpit-backup) and adds g_language = english to user.cfg if missing; it refuses while Star Citizen runs. Restore puts the original back, or removes our file, and only if the file is still ours. Preview builds it and writes nothing. Takes about half a minute. It is off by default; with it on, the StarStrings updater above is paused so the two never fight over the file."));
+  tpCall().then(() => { if (tpState) { for (const k of ["enabled", "keep", "language"]) box.querySelector("[data-tp=" + k + "]").checked = !!tpState[k]; for (const [k] of TP_RULES) box.querySelector("[data-tp=" + k + "]").checked = !!(tpState.options || {})[k]; } paintTextPack(); });
+}
+setInterval(async () => {
+  if (!$("setdlg").open || $("settpsec").hidden || $("settpsec").classList.contains("tabhide")) return;
+  await tpCall(); paintTextPack();
+}, 1500);
 // ---- updates (rule 14): a banner when a newer version exists. Only the player's click installs it; the app does the work (/api/update, this PC only).
 let upState = null, upDismissed = "", upErrSeen = null;
 async function upCall(body) {
@@ -1409,6 +1452,7 @@ $("setbtn").onclick = async () => {
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   $("setsssec").hidden = !(appInfo.starstrings && appInfo.local); if (!$("setsssec").hidden) buildStarStrings();
+  $("settpsec").hidden = !(appInfo.textpack && appInfo.local); if (!$("settpsec").hidden) buildTextPack();
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
   $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
@@ -2075,7 +2119,7 @@ const HELP_SECTIONS = [
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
-    ["Settings", "game folder, window opacity and Pin, HUD, Throttle bar, StarStrings and update options."]]],
+    ["Settings", "game folder, window opacity and Pin, HUD, Throttle bar, StarStrings, your own text pack and update options."]]],
   ["Windows and tablet", [
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
     ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust."]]],

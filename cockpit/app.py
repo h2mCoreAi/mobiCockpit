@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, launcher, runner, starstrings, updater, winfx  # noqa: E402
+from . import BRAND, __version__, brand, chirp, hud, hudwin, joy, launcher, runner, starstrings, textapply, updater, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -163,6 +163,7 @@ def main():
     st["mfd"] = runner.clean_mfd(raw)                                  # which panels each MFD window (mfd1..mfd4) shows
     st["hud"] = hud.clean_config(raw.get("hud"))                       # the HUD (hud.py): layers, drawer, position
     st["starstrings"] = starstrings.clean_store(raw.get("starstrings"))   # StarStrings updater: version stamps and its two options
+    st["textpack"] = textapply.clean_store(raw.get("textpack"))             # our own text pack (rule 13a): off unless the player turns it on
     st["update"] = updater.clean_store(raw.get("update"))                  # in-app updater (rule 14): the auto-check tick and a skipped version
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
@@ -475,6 +476,29 @@ def main():
     hooks["restart_admin"] = restart_elevated
 
     ss_up = starstrings.Updater(lambda: rsetup.game_dir, st["starstrings"], lambda: remember(starstrings=st["starstrings"]))
+    tp_pack = textapply.TextPack(lambda: rsetup.game_dir, st["textpack"], lambda: remember(textpack=st["textpack"]),
+                                 other_busy=lambda: ss_up.snapshot().get("state") == "running")
+
+    def textpack_hook(want):
+        """GET/POST /api/textpack (rule 13a): our own text pack. `action` preview / apply / restore runs on a background thread; `options`, `enabled`
+        (the pack replaces the StarStrings updater), `keep` (rebuild after a game update) and `language` are saved settings."""
+        if want:
+            for k in ("enabled", "keep", "language"):
+                if k in want:
+                    st["textpack"][k] = want[k] is True
+            if any(k in want for k in ("enabled", "keep", "language")):
+                remember(textpack=st["textpack"])
+            if want.get("action"):
+                if want["action"] == "apply" and not st["textpack"]["enabled"]:
+                    st["textpack"]["enabled"] = True               # applying our pack makes it the text source: the StarStrings updater pauses
+                    remember(textpack=st["textpack"])
+                tp_pack.start(want["action"], want.get("options"))
+            elif "options" in want:
+                st["textpack"]["options"] = dict(textapply.textpack.clean_options(want["options"]), contract_debug=want["options"].get("contract_debug") is True)
+                remember(textpack=st["textpack"])
+        return tp_pack.snapshot()
+
+    hooks["textpack"] = textpack_hook
 
     def starstrings_hook(want):
         """GET/POST /api/starstrings (rule 13): the updater's status; `action: update` starts it (background), `auto`/`language` are its options."""
@@ -486,7 +510,10 @@ def main():
             if "auto" in want or "language" in want:
                 remember(starstrings=st["starstrings"])
             if want.get("action") == "update":
-                ss_up.start(force=want.get("force") is True)
+                if st["textpack"]["enabled"]:                      # one writer of global.ini at a time: our own pack is the text source
+                    ss_up._set(state="refused", message="Your own text pack is switched on (Settings, Text pack). Switch it off to use StarStrings again.", channels={})
+                else:
+                    ss_up.start(force=want.get("force") is True)
         return ss_up.snapshot()
 
     hooks["starstrings"] = starstrings_hook
@@ -495,7 +522,7 @@ def main():
         while the game runs, so a check that lands during play simply waits for the next one."""
         if state["quitting"]:
             return
-        if st["starstrings"]["auto"]:
+        if st["starstrings"]["auto"] and not st["textpack"]["enabled"]:
             ss_up.start()
         t = threading.Timer(6 * 3600.0, ss_auto)
         t.daemon = True
@@ -505,6 +532,9 @@ def main():
         t0 = threading.Timer(20.0, ss_auto)
         t0.daemon = True
         t0.start()
+        t1 = threading.Timer(30.0, tp_pack.refresh_if_stale)          # our own pack: rebuilt after a game update when "keep it current" is ticked (never while the game runs)
+        t1.daemon = True
+        t1.start()
 
     iroot = updater.installed_root()
     app_up = updater.Updater(st["update"], lambda: remember(update=st["update"]), quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"), restart_args=sys.argv[1:], running=starstrings.game_running,

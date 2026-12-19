@@ -124,6 +124,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/starstrings" and "starstrings" in hooks:
                 pass
+            elif self.path == "/api/textpack" and "textpack" in hooks:
+                pass
             elif self.path == "/api/update" and "update" in hooks:
                 pass
             elif self.path == "/api/launch" and "launch" in hooks:
@@ -154,6 +156,14 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if not isinstance(changes, dict):
                         raise ValueError("expected a JSON object of HUD settings")
                     return self._send(200, "application/json", json.dumps(hooks["hud"](changes)).encode())
+                if self.path == "/api/textpack":                    # loopback only (checked above); our own text pack: build, apply or restore, and its options
+                    opts = changes.get("options") if isinstance(changes, dict) else None
+                    if (not isinstance(changes, dict) or set(changes) - {"action", "options", "enabled", "keep", "language"}
+                            or changes.get("action") not in (None, "preview", "apply", "restore")
+                            or not (opts is None or (isinstance(opts, dict) and len(opts) <= 16 and all(isinstance(k, str) and isinstance(v, bool) for k, v in opts.items())))
+                            or any(k in changes and not isinstance(changes[k], bool) for k in ("enabled", "keep", "language"))):
+                        raise ValueError("expected {\"action\": preview, apply or restore} and/or options (true or false each), enabled, keep, language")
+                    return self._send(200, "application/json", json.dumps(hooks["textpack"](changes)).encode())
                 if self.path == "/api/starstrings":
                     if not isinstance(changes, dict) or set(changes) - {"action", "force", "auto", "language"} or changes.get("action") not in (None, "update"):
                         raise ValueError("expected {\"action\": \"update\"} and/or auto / language true or false")
@@ -239,6 +249,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["hud"](None)).encode())
             elif self.path == "/api/starstrings" and "starstrings" in hooks and is_loopback(self.client_address[0]):
                 self._send(200, "application/json", json.dumps(hooks["starstrings"](None)).encode())
+            elif self.path == "/api/textpack" and "textpack" in hooks and is_loopback(self.client_address[0]):
+                self._send(200, "application/json", json.dumps(hooks["textpack"](None)).encode())
             elif self.path == "/api/update" and "update" in hooks and is_loopback(self.client_address[0]):
                 self._send(200, "application/json", json.dumps(hooks["update"](None)).encode())
             elif self.path == "/api/launch" and "launch" in hooks and is_loopback(self.client_address[0]):
@@ -255,7 +267,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             elif self.path == "/api/app":                    # what this page may offer (Settings dialog, pop-outs)
                 local = is_loopback(self.client_address[0])
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": local and "hud" in hooks,
-                        "starstrings": local and "starstrings" in hooks, "update": local and "update" in hooks,
+                        "starstrings": local and "starstrings" in hooks, "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
                         "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks,
                         "lan": None, "lan_urls": []}
                 try:
