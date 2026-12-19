@@ -127,6 +127,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/launch" and "launch" in hooks:
                 pass
+            elif self.path == "/api/passphrase" and "passphrase" in hooks:
+                pass
             elif self.path == "/api/hangar" and "hangar" in hooks:
                 pass
             else:
@@ -155,6 +157,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if not isinstance(changes, dict) or set(changes) - {"action", "force", "auto", "language"} or changes.get("action") not in (None, "update"):
                         raise ValueError("expected {\"action\": \"update\"} and/or auto / language true or false")
                     return self._send(200, "application/json", json.dumps(hooks["starstrings"](changes)).encode())
+                if self.path == "/api/passphrase":                  # loopback only (checked above); sets what the app sends to the game, the answer never holds it
+                    if not (isinstance(changes, dict) and set(changes) == {"passphrase"} and isinstance(changes["passphrase"], str) and len(changes["passphrase"]) <= 128):
+                        raise ValueError("expected {\"passphrase\": text of up to 128 characters}")
+                    return self._send(200, "application/json", json.dumps(hooks["passphrase"](changes)).encode())
                 if self.path == "/api/hangar":                      # loopback only (checked above); the only change is removing a ship from our own list
                     ok = isinstance(changes, dict) and (
                         (set(changes) == {"remove"} and isinstance(changes["remove"], str))

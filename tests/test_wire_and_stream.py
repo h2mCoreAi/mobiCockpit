@@ -101,6 +101,33 @@ def test_offline_status():
     assert not s["connected"] and "no telemetry server" in s["status"], s
 
 
+def test_packed_repeated_floats_are_decoded_one_per_item():
+    import struct
+
+    def v(n):
+        out = b""
+        while True:
+            b = n & 0x7F
+            n >>= 7
+            out += bytes([b | (0x80 if n else 0)])
+            if not n:
+                return out
+
+    def ld(f, payload):
+        return v((f << 3) | 2) + v(len(payload)) + payload
+    types = {"3.2.10.2": "float", "3.2.10.1": "float"}
+    packed = lambda xs: ld(3, ld(2, ld(10, ld(2, struct.pack("<%df" % len(xs), *xs)))))                    # noqa: E731
+    f = flatten(packed([1.0, 0.5, 0.25, 0.0]), types=types)                                                # the shield faces: front, back, left, right
+    assert f == {"3.2.10.2[0]": 1.0, "3.2.10.2[1]": 0.5, "3.2.10.2[2]": 0.25, "3.2.10.2[3]": 0.0}, f
+    assert flatten(packed([0.5]), types=types) == {"3.2.10.2": 0.5}                                        # one face: same key as the unpacked form
+    assert flatten(packed([1.0, 2.0]), types=types) == {"3.2.10.2[0]": 1.0, "3.2.10.2[1]": 2.0}
+    nan = float("nan")
+    assert flatten(packed([nan, 1.0]), types=types) == {"3.2.10.2[0]": None, "3.2.10.2[1]": 1.0}           # "no value" stays None
+    assert flatten(packed([1.0, 0.5]), types=None)["3.2.10.2"] == struct.pack("<2f", 1.0, 0.5).hex()        # without the schema it is still the old hex string
+    unpacked = ld(3, ld(2, ld(10, b"".join(v((2 << 3) | 5) + struct.pack("<f", x) for x in (1.0, 0.5)))))
+    assert flatten(unpacked, types=types) == {"3.2.10.2[0]": 1.0, "3.2.10.2[1]": 0.5}                      # the unpacked form agrees
+
+
 def test_mock_scenes_are_shaped_like_the_game():
     f = flatten(mock.frame(5.0, "foot"))
     assert f["6.2.1"] == 1 and "3.2.2" not in f and f["6.3.3"] == 1                 # on foot, breathable

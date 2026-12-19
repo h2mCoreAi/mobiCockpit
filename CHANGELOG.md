@@ -5,6 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Debug tab server note corrected:** the game does report ping, packet loss and server fps in its stream when Game Telemetry Debug Info is on (not shown here yet); only player counts are never sent. The decoder also reads packed lists of numbers (the shield faces) one value per item, ready for a shield display.
+
+- **Works with the game's new telemetry passphrase:** Star Citizen 5.0.205 (the 2026-12-18 patch) refuses the telemetry stream unless the app sends the passphrase the game shows in Options, Comms, FOIP, VR & Head Tracking. Without it the app showed offline. It now asks for the passphrase in a banner (type it once, it is remembered), reads it from `user.cfg` when you set `server.game.telemetry.passphrase` there, and asks again if the game makes a new one. The passphrase is stored on your PC only and is never shown on the page or sent anywhere but the game.
+
 - **Ground vehicles are recognised:** a Cyclone or Ursa sends no vehicle data, so the app did not know you were in one. It now reads the vehicle from the name of the seat you sit in, so the dashboard and HUD use the maker's colours (Tumbril for a Cyclone), the Hangar counts it when you drive, and the Server card can name it. You are still treated as on foot (no Flight tab or flight HUD), because a ground vehicle sends no speed or altitude; the Flight and MFD tabs now say "Ground vehicle: Cyclone. The game sends no data for ground vehicles" instead of "Not in a vehicle", and the empty MFD panels and the vehicle chip say "No data (ground vehicle)".
 
 ## [0.6.4] - 2026-12-16

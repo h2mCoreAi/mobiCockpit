@@ -88,8 +88,11 @@ def frame(t, scene="demo"):
     return encode(_drop_zero(msg))
 
 
-def serve(address="127.0.0.1:2943", scene="demo"):
+def serve(address="127.0.0.1:2943", scene="demo", passphrase=None):
+    """`passphrase`: when set, behave like game 5.0: refuse a call without `authorization: Bearer <passphrase>` (UNAUTHENTICATED)."""
     def stream(_req, ctx):
+        if passphrase is not None and dict(ctx.invocation_metadata()).get("authorization") != "Bearer " + passphrase:
+            ctx.abort(grpc.StatusCode.UNAUTHENTICATED, "passphrase missing or wrong")
         t0 = time.time()
         while ctx.is_active():
             yield frame(time.time() - t0, scene)

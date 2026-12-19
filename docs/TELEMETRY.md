@@ -6,6 +6,23 @@ Constellation Mk5 Centaurus, an Aegis Sabre and a Drake Cutlass Red. The API is
 **unannounced by CIG and undocumented**; I found no official documentation. It may
 change or vanish in any patch. Mark anything not verified live as a guess.
 
+## Official documentation (CIG, read 2026-12-18; supersedes "unannounced and undocumented" above)
+
+CIG published the Star Citizen SDK for game release 5.0.0 (SDK **5.0.4**, the only release so far): https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/
+Pages: Overview, Telemetry API (`/telemetry/`), Downloads (`/download/`), API reference (`/api/`, package `sc.game.telemetry.v1`). The SDK zip holds the Telemetry Viewer (open source, a reference implementation), the proto files and docs; CIG's repositories are at https://github.com/cig-oss. **Local reference copy (downloaded 2026-12-18 with the owner's OK, 4 MB):** `local/sdk/5.0.4/starcitizen-sdk-sc-5.0.4.zip`, extracted beside it in `local/sdk/5.0.4/extracted/` (the `local/` folder is untracked and git-ignored, so it never ships and needs no re-download). SHA-256 of the zip `691f7e2c90d028431185fb01b2addba3d6f8c2f1b532f5392441d4b4dbefdfbc`, from https://github.com/cig-oss/starcitizen-sdk/releases/download/sc-5.0.4/starcitizen-sdk-sc-5.0.4.zip . The protos are `crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/api.proto` and `types.proto` (Perforce changes 13359035 and 13267051); the Viewer and client are Rust crates; `docs/` holds `telemetry-service.md` and `telemetry-viewer.md`. Read it for reference only: nothing from it is copied into this repo or the package. It is licensed under the "Star Citizen Developer Terms and Licence" (its `LICENSE`): free, non-commercial, Star Citizen only, include the licence and notices with any copy.
+
+**The licence's developer terms (sections 4 and 5, for tools that connect to the game; the text, not legal advice):** accept before integrating (18+); use only interfaces CIG designates; "the player controls each action" and only documented commands the player deliberately initiates may be sent, and a display update from telemetry must never trigger a gameplay action; do not automate gameplay, "change game files or game state directly", intercept communications or access hidden or other players' data; before installation explain what the tool does, its limits and how it uses data, with a support and privacy contact; keep telemetry on the player's device and local peripherals; no fees, advertising or paywalls, voluntary donations only under conditions; say the project is independent and not endorsed by RSI or CIG.
+
+What it says that matters here (the page, not our observation):
+- **Port and passphrase:** the game hosts gRPC on `127.0.0.1:2942` once the service is on. **Every call must send the passphrase** in the gRPC metadata entry `authorization: Bearer <passphrase>` (Bearer is case-sensitive). Wrong or missing: `UNAUTHENTICATED`; a burst of wrong ones: `RESOURCE_EXHAUSTED` for up to a second; no passphrase made yet: `UNAVAILABLE`. A new passphrase (Options, Comms, FOIP, VR & Head Tracking, "New Game Telemetry Passphrase") closes open streams with `UNAUTHENTICATED`; the app must then ask for the new one, a retry with the old one fails. The connection is not encrypted (warning for LAN use).
+- **Switches (user.cfg or Options):** `server.game.telemetry.enabled` (the service, off by default), `.passphrase` (up to 128 printable ASCII characters; empty means the game makes one and saves it in the player's profile), `.stream.interval.ms` (default 50 ms = 20 frames/s), `.debug.displayinfo` (adds `game.debug`, refreshed once a second), `.trigger.actions.enabled` ("Game Telemetry Actions", off by default). "Local Services Access: Local Only" restricts to this computer.
+- **Methods:** `TelemetryStream`, `ListTriggerableActions`, `TriggerGameAction` (by name, with optional `hold_ms` up to 10 s for holdable actions; heavily rate limited; works only while the player has Game Telemetry Actions on; the list excludes combat actions). This is the official mechanism AGENTS.md rule 1 waits for; we still never call it (owner decides).
+- **Frame parts:** header (sequence number, game time), game (always, also in menus), actor (a local player exists), vehicle ("seated at a vehicle's controls"; the API page says "present when controlling a vehicle"), weapons, turret, events, force_feedback ("not filled yet"). A frame without actor means no player yet, not a lost connection; if the header sequence stops rising the stream is frozen. The tracked contract is sent in full once per revision: keep the last details until the revision changes. What is filled depends on locomotion (on foot, EVA, seated).
+- **Compatibility:** "subject to change; no guarantee of backward compatibility between game releases". Use the protos of the players' game release; regenerate and check the API reference on each release.
+- **Acceptable use:** hardware integration and companion apps and devices; not to automate gameplay, gain an unfair advantage, abuse the game or players, or hack it. Matches our read-only default.
+
+Differences from what this file observed on 4.10 (below): plaintext and no auth, port 50051, about 17 frames/s. On **5.0.205.33738 (built 2026-12-18) the stream answers `UNAUTHENTICATED`** to the app, which sends no passphrase (seen the same day: status "stream ended: UNAUTHENTICATED").
+
 ## Connection
 
 - gRPC, plaintext (no TLS, no auth). **Port: `127.0.0.1:50051` on LIVE 4.10 (found 2026-12-02 from the game's listening ports); earlier
@@ -92,7 +109,9 @@ power pip counts. Don't build features that need them.
 - Whether the manufacturer field (`3.2.3`) is ever filled (it was empty on all ships seen).
 - Quantum fuel/hull/shield levels may appear on later patches or the PTU.
 
-## What the telemetry does not contain (checked 2026-12-03)
+## What the telemetry does not contain (checked 2026-12-03 on 4.10; OUT OF DATE for 5.0, see `docs/SDK_AUDIT.md`)
+
+**Superseded on 5.0:** CIG's protos (243 fields) add `game` (session state, pause menu, game mode, and with debug info on: fps, frame times, VRAM, ping, packet loss, server fps, shard id and name, universe time), `actor.state.location` (system, planet, moon, place, jurisdiction, armistice zone), the tracked contract, `crime_stat`, `player_name`, `operator_mode`, vehicle shields, health, master mode and quantum travel. The paragraph below was true of 4.10 only.
 
 No server name, shard, region, server or client fps, ping, packet loss or population. The schema (176 fields in
 `sc.game.telemetry.v1`) has only `vehicle`, `weapons`, `events`, `actor`, `force_feedback` and `turret`, and one RPC
