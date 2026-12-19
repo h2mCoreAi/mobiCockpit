@@ -38,6 +38,12 @@ def test_the_drawer_shows_the_place_the_game_reports():
     assert b.size[1] >= a.size[1] and b.tobytes() != a.tobytes()                                    # the location line is drawn
 
 
+def test_the_drawer_shows_the_games_own_ping_and_fps():
+    f = {"9.5.7.1": 30.7496, "9.5.8.1": 14.47, "9.5.1": 98.02}
+    assert hud.live_line({"fields": f}) == "Ping 31 ms  -  server 14 fps  -  you 98 fps"
+    assert hud.live_line({"fields": {"9.5.8.1": 14.47}}) == "server 14 fps" and hud.live_line({"fields": {}}) == ""     # only what the game sends (Debug Info off: nothing)
+
+
 def test_config_is_made_safe():
     d = hud.clean_config({})
     assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"
@@ -121,10 +127,10 @@ def test_hud_takes_the_ship_manufacturers_colour():
         return {"connected": True, "fields": {"3.2.2": cls, **(extra or {})}}
     assert hud.accent_for(ship("DRAK_Cutlass_Black_123456789")) == (232, 106, 36)                  # Drake orange, as on the dashboard
     assert hud.accent_for(ship("AEGS_Gladius_967467874913")) == (143, 216, 255) and hud.accent_for(ship("rsi_polaris")) == (79, 156, 255)
-    assert hud.accent_for(ship("TMBL_Cyclone")) == (168, 159, 104) and hud.accent2_for(ship("TMBL_Cyclone")) == (61, 64, 53) and hud.accent2_for(snap("foot")) == hud.ACCENT2 and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
+    assert hud.accent_for(ship("TMBL_Cyclone")) == (231, 123, 74) and hud.accent2_for(ship("TMBL_Cyclone")) == (124, 236, 253) and hud.accent2_for(snap("foot")) == hud.ACCENT2 and hud.accent_for(ship("ZZZZ_Unknown")) == hud.ACCENT   # no distinct colour: the default
     assert hud.accent_for(snap("foot")) == hud.ACCENT and hud.accent_for({}) == hud.ACCENT and hud.accent_for(None) == hud.ACCENT
     cyc = {"connected": True, "fields": {"6.2.1": 3, "6.2.2": 1, "6.2.3": "TMBL_Cyclone_SCItem_Seat_Driver_983224208827"}}                # a ground vehicle: no 3.2.x
-    assert hud.accent_for(cyc) == (168, 159, 104) and hud.accent2_for(cyc) == (61, 64, 53)                 # the seat name gives the maker colours
+    assert hud.accent_for(cyc) == (231, 123, 74) and hud.accent2_for(cyc) == (124, 236, 253)                 # the seat name gives the maker colours
     assert not hud.in_ship(cyc["fields"]) and hud.context(cyc, {}) == "foot"                                 # but it is still not "in a ship": the layout stays on foot
     assert hud.accent_for({"fields": {"6.2.3": "no seat marker"}}) == hud.ACCENT and hud.accent_for({"fields": {"6.2.3": 5}}) == hud.ACCENT
     assert hud.frame_color((100, 100, 100), (200, 0, 100)) == (135, 65, 100) and hud.frame_color((9, 9, 9), None) == (9, 9, 9)   # a third of the way to the secondary
