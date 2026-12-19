@@ -4,6 +4,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import threading
 import time
 import zipfile
 
@@ -117,8 +118,7 @@ def test_preview_writes_nothing_and_everything_is_refused_while_the_game_runs():
 
 def test_a_game_that_starts_during_the_build_stops_the_write_and_errors_are_reported():
     root = game(b"orig")
-    flips = iter([False, False, True, True, True])
-    tp = textapply.TextPack(lambda: str(root), textapply.clean_store({}), lambda: None, running=lambda: next(flips, True), builder=lambda a, o: ("x=1\r\n", {}))
+    tp = textapply.TextPack(lambda: str(root), textapply.clean_store({}), lambda: None, running=lambda: threading.current_thread().name == "textpack", builder=lambda a, o: ("x=1\r\n", {}))
     tp.start("apply")
     st = wait(tp)
     assert st["state"] == "error" and "started" in st["message"] and textapply.ini_path(root).read_bytes() == b"orig"
