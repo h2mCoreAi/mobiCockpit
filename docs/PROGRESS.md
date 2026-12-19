@@ -66,7 +66,7 @@ Only rules H1 to H4 are hard; everything else is a guideline (`AGENTS.md` sectio
 
 Verification debt (do alongside): Launch game with the real RSI Launcher (only fakes tried) (the StarStrings update has run for real: the game's `global.ini` was written 2026-12-03 with our backup beside it; later automatic runs not checked), touch on a real tablet, the empty cells a resized card can leave. Code signing is decided: unsigned for now.
 
-Acceptance: every test passes (seventeen files); docs current per the Handover protocol (README, `tools/START-HERE.txt` and the in-app Help text change together, a test checks the tabs); verified live where the change is visible.
+Acceptance: every test passes (twenty-three files); docs current per the Handover protocol (README, `tools/START-HERE.txt` and the in-app Help text change together, a test checks the tabs); verified live where the change is visible.
 
 ## Docs review (2026-12-13, in v0.5.3)
 
@@ -142,7 +142,7 @@ A local-time window left of the HUD strip (`clock`, `clock24` settings; `hud.ren
 - **Date / HEAD:** 2026-12-19, `main` is the `v0.6.6` release plus a test fix and a docs handover commit; tag `v0.6.6` was moved to the test-fix commit `364e8bb` after the first CI run failed (`origin/main` equals HEAD). Older: `v0.6.4` 2026-12-16, `v0.6.3` to `v0.6.0` 2026-12-14, `v0.5.3`, `v0.4.0` 2026-12-09. Older releases: `v0.3.7` `d3077a2`, `v0.2.2` 2026-12-03, `v0.2.0` `c0036ae`, `v0.1.1` `3922ecf`. All twenty-three test files pass (2026-12-19); per-file counts are in the test files themselves.
 - **Working tree:** 2026-12-16: clean after the release commit. `local/` (untracked, in `.gitignore`) holds owner-only tools such as `probe_reflection.py`. Remote `origin` = https://github.com/h2mCoreAi/mobiCockpit
   (public, MIT).
-- **Tests (all must pass):** the seventeen files in `tests/` (listed in AGENTS.md section 6); run each with `.venv\Scripts\python tests\<file>.py`.
+- **Tests (all must pass):** the twenty-three files in `tests/` (listed in AGENTS.md section 7); run each with `.venv\Scripts\python tests\<file>.py`.
 - **Running next to a live game:** yes, verified on LIVE 4.10.201.48085 (stream, `Game.log`, contracts, loadout; the HUD
   and drawer hotkey were used by the owner over the game).
 - **Build:** `dist\mobiCockpit` (54 MB) is rebuilt on demand with `tools\build.ps1`; releases are built by CI from the tag (`verify_release.py` proves delivery).
@@ -365,7 +365,7 @@ Details worth keeping (what was verified and what was not):
 Measured: packaged exe page-ready 1.8-2.4 s (about 3.7 s with the splash and the self-test); first-run extraction on the
 real exe 0.2 s (176 fields, identical to the dev `labels.json`); the Flight tab fits a 1920x1080 monitor without scrolling.
 
-## Verified vs not verified
+## Verified vs not verified (as of v0.1.x, kept as history; newer items are under Next action)
 
 **Verified live:** stream decode and vitals; ship instruments; gear/power/quantum changes; speed in m/s; missions
 (complete, abandon, fail, logout-clear); loadout swap, store and respawn; zone notices; window position restore on the
@@ -386,7 +386,7 @@ extraction in the packaged exe with an empty data folder; packaged exe with Pyth
 - Export/Import round trip with the opacity values (code path unchanged).
 - The real UAC restart ("Restart as administrator").
 
-## Open work (priority order)
+## Older open work (2026-12-03 list, kept as history; the current list is under Next action)
 
 1. Done and closed 2026-12-03: tray menu (accepted as is), the F10 hotkey in the game, release `v0.1.1`. Looking for Group was
    looked at and skipped by the owner's decision (`docs/DECISIONS.md`).
