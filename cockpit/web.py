@@ -6,7 +6,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, keybinds, makers
+from . import __version__, keybinds, makers, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -70,6 +70,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
     hooks = hooks or {}
     if setup is not None:                              # the player's own keybinds, read-only (rule 2); same in window and browser mode
         hooks.setdefault("keybinds", keybinds.Keybinds(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).snapshot)
+        hooks.setdefault("shipnames", shipnames.ShipNames(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # ship names from the game's own text file, read-only
     cache = [(None, b"")]                             # one JSON encoding per state change, shared by every client
 
     def blob(snap):
@@ -244,6 +245,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["launch"](None)).encode())
             elif self.path == "/api/keybinds" and "keybinds" in hooks:      # the player's own binds, read-only (rule 2); any allowed client may read, nothing can be written
                 self._send(200, "application/json", json.dumps(hooks["keybinds"]()).encode())
+            elif self.path == "/api/shipnames" and "shipnames" in hooks:     # read-only: names for the classes asked about (?c=A,B), from the game's text file on this PC
+                asked = [c for c in parse_qs(urlparse(raw_path).query).get("c", [""])[0].split(",") if c]
+                self._send(200, "application/json", json.dumps(hooks["shipnames"](asked)).encode())
             elif self.path == "/api/window" and "window" in hooks and is_loopback(self.client_address[0]):
                 wid = parse_qs(urlparse(raw_path).query).get("win", [""])[0]
                 got = hooks["window"](wid, None) if wid in WINDOW_IDS else None
