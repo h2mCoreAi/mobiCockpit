@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Aopoa's Nox and Khartu-al get the Xi'an colours** (their class prefix is `XIAN`, which had no entry, so they showed the default blue).
+
 ## [0.6.5] - 2026-12-19
 
 - **The contracts drawer shows ping, server fps and client fps** under the server line (the game's own figures, only while Game Telemetry Debug Info is on).

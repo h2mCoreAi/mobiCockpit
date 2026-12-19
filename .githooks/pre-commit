@@ -2,10 +2,21 @@
 # mobiCockpit docs gate: code changes must come with updated docs (see "Handover protocol" in AGENTS.md).
 # Enable once per clone:  git config core.hooksPath .githooks
 # Bypass for a genuinely doc-free commit (say so in the message):  SKIP_DOCS_CHECK=1 git commit ...
-[ -n "$SKIP_DOCS_CHECK" ] && exit 0
 
 staged=$(git diff --cached --name-only)
 added=$(git diff --cached --name-only --diff-filter=A)
+
+# game-data exports and big files must never be committed (the repo is public; P4KX catalogs are CIG data, about 11 GB). Not bypassed by SKIP_DOCS_CHECK.
+badfiles=$(printf '%s\n' "$added" | grep -Ei '(^|/)p4kx-|catalog.*\.json|\.markers\.json$|\.p4k$|\.dcb$|\.zst$')
+big=$(git diff --cached --name-only --diff-filter=AM | while IFS= read -r f; do [ -f "$f" ] && [ "$(wc -c < "$f")" -gt 5000000 ] && echo "$f"; done)
+if [ -n "$badfiles$big" ]; then
+  echo "BLOCKED: game-data export or file over 5 MB staged:"
+  printf '%s\n%s\n' "$badfiles" "$big" | sed '/^$/d' | sort -u | sed 's/^/  /'
+  echo "  Add it to .gitignore and unstage it (git restore --staged <file>). Never commit CIG data."
+  exit 1
+fi
+
+[ -n "$SKIP_DOCS_CHECK" ] && exit 0
 
 code=$(printf '%s\n' "$staged" | grep -E '^(cockpit/|tools/|tests/|mobicockpit_window\.py|requirements)')
 [ -z "$code" ] && exit 0

@@ -55,7 +55,9 @@ Copy-Item (Join-Path $PSScriptRoot "START-HERE.txt") (Join-Path $out "START-HERE
 
 # Safety check: nothing derived from the game, no logs, no user data may ever be packaged.
 $bad = Get-ChildItem $out -Recurse -File | Where-Object {
-    $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "Game.log") -or $_.Extension -eq ".log"
+    $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "Game.log") -or $_.Extension -eq ".log" `
+        -or $_.Name -like "p4kx-*" -or $_.Name -like "*catalog*.json*" -or $_.Name -like "*.markers.json" -or $_.Extension -in @(".p4k", ".dcb", ".zst") `
+        -or $_.Length -gt 150MB   # game-data exports (P4KX catalogs are about 11 GB) and anything oversized (the whole package is about 51 MB)
 }
 if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "package contains files that must not ship" }
 
