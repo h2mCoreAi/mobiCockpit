@@ -442,9 +442,9 @@ class Canvas:
 
 
 def frame_color(accent, accent2):
-    """The panel outline: the primary pulled a third of the way toward the secondary, so a maker's second colour shows on every frame
-    while the corner ticks stay the primary. A dark secondary only dims the outline a little."""
-    return tuple(int(round(a + (b - a) * 0.35)) for a, b in zip(accent, accent2 or accent))
+    """The panel outline: the full secondary colour (owner, 2026-12-19), while the corner ticks stay the primary. Falls back to the primary when
+    there is no secondary."""
+    return tuple(accent2 or accent)
 
 
 def _shape_layers(w, h, k, top=0, accent=None, accent2=None):
@@ -458,7 +458,7 @@ def _shape_layers(w, h, k, top=0, accent=None, accent2=None):
     box = (1, top * ss + 1, w * ss - 2, h * ss - 2)
     ImageDraw.Draw(panel).rounded_rectangle(box, radius=r, fill=PANEL + (255,))
     fd = ImageDraw.Draw(frame)
-    fd.rounded_rectangle(box, radius=r, outline=frame_color(accent, accent2) + (150,), width=max(1, int(k * ss * 0.9)))
+    fd.rounded_rectangle(box, radius=r, outline=frame_color(accent, accent2) + (200,), width=max(1, int(k * ss * 0.9)))
     t = int(14 * k * ss)                                    # brighter corner ticks
     for (x0, y0, dx, dy) in ((box[0], box[1], 1, 1), (box[2], box[1], -1, 1), (box[0], box[3], 1, -1), (box[2], box[3], -1, -1)):
         fd.line([(x0, y0 + dy * r), (x0, y0 + dy * (r + t))], fill=accent + (255,), width=max(2, int(k * ss * 1.6)))

@@ -147,7 +147,7 @@ def test_hud_takes_the_ship_manufacturers_colour():
     assert hud.accent_for(cyc) == (231, 123, 74) and hud.accent2_for(cyc) == (124, 236, 253)                 # the seat name gives the maker colours
     assert not hud.in_ship(cyc["fields"]) and hud.context(cyc, {}) == "foot"                                 # but it is still not "in a ship": the layout stays on foot
     assert hud.accent_for({"fields": {"6.2.3": "no seat marker"}}) == hud.ACCENT and hud.accent_for({"fields": {"6.2.3": 5}}) == hud.ACCENT
-    assert hud.frame_color((100, 100, 100), (200, 0, 100)) == (135, 65, 100) and hud.frame_color((9, 9, 9), None) == (9, 9, 9)   # a third of the way to the secondary
+    assert hud.frame_color((100, 100, 100), (200, 0, 100)) == (200, 0, 100) and hud.frame_color((9, 9, 9), None) == (9, 9, 9)   # the full secondary
     drak, aegs = ship("DRAK_Cutlass_Black_123456789"), ship("AEGS_Gladius_967467874913")
     for fn in (lambda sn: hud.render_main(sn, CFG, 1.0, 0.0, 1.0, LABELS),
                lambda sn: hud.render_drawer(sn, CFG, 1.0, 1.0, False, 1.0, 0.0)[0]):
