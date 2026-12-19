@@ -84,3 +84,7 @@ Everything below was measured on the owner's StarStrings-modified `global.ini` a
 1. Turn the spike into `cockpit/dcb.py` with a per-build cache (small extracted tables only, never shipped; game text and data stay on the player's PC) and tests on a synthetic file.
 2. First use: exact ship names in the Hangar (replace the lookup guess), plus ship role, career and crew facts.
 3. Then the text-pack work (`docs/STARSTRINGS_OWN_PLAN.md`): find the item class field, read contracts and rewards.
+
+## Land or Flight (2026-12-19)
+
+The database has no field for whether a contract is flown or done on foot. `textpack.contract_mode(generator, template)` guesses it from the names of the contract's generator record (`HeadHunters_Mercenary_FPS`, `Shubin_ResourceGathering_ShipMining`) and its template (`EliminateAll`, `ShipRefueling`, `HaulCargo_*`, `Bounty`): the template decides, the generator breaks a tie, and anything else stays untagged (courier boxes, career boards, tutorials, generic gathering). Over the 3,380 generator contracts: 1,853 flight, 643 land, 884 untagged; per title key 450 Flight, 313 Land, 3 mixed, 345 none. Not checked against play. UEX's API has no such field (its `/contracts` lists mission givers); SCMDB shows mission types and a ship count but no land/flight filter.

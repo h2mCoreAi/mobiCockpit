@@ -20,7 +20,7 @@ import time
 from . import dcb, keydefaults, p4k, textpack
 
 CACHE_NAME = "contractinfo.json"
-VERSION = 2
+VERSION = 3
 DCB_ENTRY = "Data/Game2.dcb"
 MAX_ASK = 20
 MAX_TITLE = 120                                # longer than any real contract title; keeps pattern matching cheap
@@ -63,7 +63,7 @@ def summarise(group, ini):
             if k and ini.value(k) and isinstance(amount, (int, float)):
                 lo, hi = items.get(_TAGS.sub("", ini.value(k)).strip(), (amount, amount))
                 items[_TAGS.sub("", ini.value(k)).strip()] = (min(lo, amount), max(hi, amount))
-    return {"items": sorted([n, lo, hi] for n, (lo, hi) in items.items())[:3], "calc": sum(1 for c in group if c.get("calc")), "n": len(group), "rep": [rep[0], rep[-1]] if rep else None, "reps": len(rep), "cool": [cools[0], cools[-1]] if cools else None,
+    return {"mode": textpack.mode_label(group), "items": sorted([n, lo, hi] for n, (lo, hi) in items.items())[:3], "calc": sum(1 for c in group if c.get("calc")), "n": len(group), "rep": [rep[0], rep[-1]] if rep else None, "reps": len(rep), "cool": [cools[0], cools[-1]] if cools else None,
             "bp": sum(1 for c in group if c["pools"]), "rank": sorted(ranks), "factions": sorted(factions)[:4]}
 
 

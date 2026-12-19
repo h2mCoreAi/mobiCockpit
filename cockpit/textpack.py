@@ -14,7 +14,7 @@ import re
 
 from . import dcb
 
-OPTIONS = ("items", "missiles", "multitool", "contract_titles", "contract_desc")
+OPTIONS = ("items", "missiles", "multitool", "contract_titles", "contract_desc", "contract_mode")
 DEFAULTS = {k: True for k in OPTIONS}
 
 CLASS_ABBR = {"civilian": "Civ", "military": "Mil", "industrial": "Ind", "competition": "Cmp", "stealth": "Sth"}
@@ -233,6 +233,29 @@ def _blueprint_names(refs, items, pool_ref):
     return rec["name"] if rec else None, names
 
 
+# Land or Flight: the game has no such field, so it is read from the names of the contract's generator and template (checked by hand against the
+# game's own list of them). A contract whose names say neither (courier boxes, career boards, resource gathering without a hint) gets no label.
+_LAND_GEN = re.compile(r"FPS|GroundMining|Investigation|KillAnimals|Mercenary_FPS", re.I)
+_FLIGHT_GEN = re.compile(r"Ship|Space|Pilot|Hauling|RecoverCargo", re.I)
+_LAND_TPL = re.compile(r"^(?:Eliminate|ChainEliminate|MissingPerson(?!s?_Space)|KillAnimals|Handyman|Locate-Eliminate|PowerOn|RepairO2|FindAndDeliverIntel|UploadData"
+                       r"|Salvage_FPS|InteractionOrStateMachineCheck|DestroyItems(?!_BombingRun|_KillShip))", re.I)
+_FLIGHT_TPL = re.compile(r"Bounty|ShipWave|ShipAmbush|SupportAttackedShip|DefendShip|ShipRefuel|DefendLocationSpace|EscortShip|MultiKillShip|ShipHeist|TimeTrial|BombingRun"
+                         r"|AssistShipInCombat|_Space|HaulCargo|DeliveryPilot|RecoverCargo|Salvage_(?:Lawful|Unlawful|ResourceGathering)|ShipCombatEncounter|SurveyLocations", re.I)
+
+
+def contract_mode(generator, template):
+    """'land', 'flight' or None from the generator and template names. The template says most; the generator breaks a tie."""
+    gen, tpl = generator or "", template or ""
+    land, flight = bool(_LAND_TPL.search(tpl)), bool(_FLIGHT_TPL.search(tpl))
+    if land != flight:
+        return "land" if land else "flight"
+    if _LAND_GEN.search(gen) and not re.search(r"Ship", gen, re.I):
+        return "land"
+    if _FLIGHT_GEN.search(gen) and not _LAND_GEN.search(gen):
+        return "flight"
+    return None
+
+
 def read_contracts(core, items):
     """[contract facts] for every generator contract: text keys, reputation amounts, blueprint pools, cooldown, rank needed, debug name."""
     refs = Refs(core)
@@ -287,7 +310,9 @@ def read_contracts(core, items):
                             _, st = refs.get(pre.get("minStanding"))
                             if st and (st.get("minReputation") or 0) > 0:          # the lowest standing is not a requirement
                                 rank = st.get("displayName")
-                    out.append({"title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
+                    trec, _ = refs.get(c.get("template"))
+                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None)
+                    out.append({"mode": mode, "title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
                                 "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc})
     return out
 
@@ -339,14 +364,21 @@ def _cooldown_text(minutes):
     return "%dhr%s" % (h, "" if h == 1 else "s") + (" %dmins" % r if r else "")
 
 
-def contract_title_edit(vanilla, group):
+MODE_LABEL = {frozenset(["flight"]): "Flight", frozenset(["land"]): "Land", frozenset(["flight", "land"]): "Flight/Land"}
+
+
+def mode_label(group):
+    """'Flight', 'Land' or 'Flight/Land' over the contracts of a title that have a mode; None when none has."""
+    return MODE_LABEL.get(frozenset(c.get("mode") for c in group if c.get("mode")))
+
+
+def contract_title_edit(vanilla, group, mode=False):
     amts = title_amounts(group)
     n_bp = sum(1 for c in group if c["pools"])
     bp = "" if not n_bp else (" [BP]" if n_bp == len(group) else " [BP]*")
-    if not amts and not bp:
-        return None
-    body = ("[%s Rep]" % "/".join(_num(a) for a in amts)) if amts else ""
-    return "%s <EM4>%s%s</EM4>" % (vanilla, body, bp.strip() if not amts else bp)
+    ml = mode_label(group) if mode else None
+    parts = [p for p in ("[%s]" % ml if ml else "", ("[%s Rep]" % "/".join(_num(a) for a in amts)) if amts else "", bp.strip()) if p]
+    return "%s <EM4>%s</EM4>" % (vanilla, " ".join(parts)) if parts else None
 
 
 def _faction_label(ini, faction_text, scope_text, scope):
@@ -426,7 +458,7 @@ def contract_edits(ini, contracts, options, report):
     edits = {}
     if options.get("contract_titles"):
         for k, group in by_title.items():
-            new = contract_title_edit(ini.value(k), group)
+            new = contract_title_edit(ini.value(k), group, options.get("contract_mode"))
             if new:
                 edits[k] = new
         report["contract_titles"] = len(edits)

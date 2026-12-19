@@ -1311,7 +1311,7 @@ setInterval(async () => {
 // ---- text pack (rule 13a): our own game text, built on this PC from the game's own files; nothing is downloaded
 let tpState = null;
 const TP_RULES = [["items", "Component names: class / size / grade (Civ/2/D RPEL)"], ["missiles", "Missiles: signature and size ([IR3]), no roman numeral"], ["multitool", "Multitool attachments: one-word names"],
-  ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
+  ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_mode", "Contract titles: [Flight] or [Land] tag (a guess from the contract's type)"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
 async function tpCall(body) {
   try { const r = await fetch("/api/textpack", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
     if (r.ok) tpState = await r.json(); } catch (e) {}
@@ -2035,6 +2035,7 @@ const ctMin = m => m < 60 ? m + " min" : m < 2880 ? (Math.round(m / 6) / 10) + "
 const ctRange = (a, b, f) => a === b ? f(a) : f(a) + "\u2013" + f(b);
 function ctInfoLine(s) {
   const p = [];
+  if (s.mode) p.push(s.mode);
   if (s.rep) p.push("Pays " + ctRange(s.rep[0], s.rep[1], v => v.toLocaleString()) + " rep");
   for (const [n, lo, hi] of s.items || []) p.push("Reward " + ctRange(lo, hi, v => v.toLocaleString()) + " " + n);
   if (!s.rep && !s.bp && !(s.items || []).length && s.calc) p.push("no reputation or blueprint reward in the game data; the payout is set by the server");
