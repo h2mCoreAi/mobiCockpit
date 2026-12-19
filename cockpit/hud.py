@@ -361,13 +361,13 @@ def place_line(snap):
 
 
 def live_line(snap):
-    """'Ping 31 ms  -  server 14 fps  -  you 98 fps': the game's own figures (game.debug 9.5.7.1, 9.5.8.1, 9.5.1), only the ones it sends,
+    """'Ping: 31 ms | Server: 14 fps | Client: 98 fps': the game's own figures (game.debug 9.5.7.1, 9.5.8.1, 9.5.1), only the ones it sends,
     which needs Game Telemetry Debug Info on. '' when none."""
     f = snap.get("fields") or {}
     num = lambda k: f[k] if isinstance(f.get(k), (int, float)) and not isinstance(f.get(k), bool) else None      # noqa: E731
     ping, sfps, cfps = num("9.5.7.1"), num("9.5.8.1"), num("9.5.1")
-    return "  -  ".join(p for p in ("Ping %d ms" % round(ping) if ping is not None else "", "server %d fps" % round(sfps) if sfps is not None else "",
-                                    "you %d fps" % round(cfps) if cfps is not None else "") if p)
+    return " | ".join(p for p in ("Ping: %d ms" % round(ping) if ping is not None else "", "Server: %d fps" % round(sfps) if sfps is not None else "",
+                                  "Client: %d fps" % round(cfps) if cfps is not None else "") if p)
 
 
 def drop_line(snap):
@@ -687,11 +687,13 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     starts = [SMALL_PAD + sum(widths[:i]) for i in range(len(cells))]
     mid = top + (H - top) // 2
 
-    def static_dividers(img):
+    acc2 = accent2_for(snap)
+
+    def static_dividers(img):                                              # the secondary colour: the one place it shows as itself on the bar
         d = ImageDraw.Draw(img)
         for x in starts[1:]:
-            d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc + (110,), width=max(1, u(1)))
-    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc, accent2_for(snap))
+            d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc2 + (140,), width=max(1, u(1)))
+    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc, acc2)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])

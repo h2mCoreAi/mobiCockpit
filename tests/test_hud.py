@@ -40,8 +40,22 @@ def test_the_drawer_shows_the_place_the_game_reports():
 
 def test_the_drawer_shows_the_games_own_ping_and_fps():
     f = {"9.5.7.1": 30.7496, "9.5.8.1": 14.47, "9.5.1": 98.02}
-    assert hud.live_line({"fields": f}) == "Ping 31 ms  -  server 14 fps  -  you 98 fps"
-    assert hud.live_line({"fields": {"9.5.8.1": 14.47}}) == "server 14 fps" and hud.live_line({"fields": {}}) == ""     # only what the game sends (Debug Info off: nothing)
+    assert hud.live_line({"fields": f}) == "Ping: 31 ms | Server: 14 fps | Client: 98 fps"
+    assert hud.live_line({"fields": {"9.5.8.1": 14.47}}) == "Server: 14 fps" and hud.live_line({"fields": {}}) == ""     # only what the game sends (Debug Info off: nothing)
+
+
+def test_the_bar_dividers_use_the_secondary_colour():
+    s = snap("flight")
+    def magenta():
+        im = hud.render_main(s, CFG, 1.0, 0.0, 1.0, LABELS)
+        return sum(1 for r, g, b, a in im.getdata() if a > 80 and r > 100 and b > 100 and g < 80)    # solid enough to be a line, not a frame blend
+    base = magenta()
+    real = hud.accent2_for
+    try:
+        hud.accent2_for = lambda sn: (255, 0, 255)                                                    # a secondary nothing else on the bar uses
+        assert magenta() > base + 50                                                                  # the divider lines are drawn in it
+    finally:
+        hud.accent2_for = real
 
 
 def test_config_is_made_safe():
