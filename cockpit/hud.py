@@ -219,7 +219,7 @@ MFR_COLORS = {
     "AOPOA": ("#FF5C5C", "#F2B84B"),
     "VNCL": ("#B82E2E", "#5C6670"),
     "GAMA": ("#B57BFF", "#4FD1C5"),
-    "TMBL": ("#A89F68", "#3D4035"),
+    "TMBL": ("#E77B4A", "#7CECFD"),
     "XNAA": ("#3CCF91", "#E0B454"),
 }
 ACCENT2 = (152, 200, 232)                               # the default secondary (mobiGlass, picked from a screenshot)
@@ -358,6 +358,16 @@ def place_line(snap):
     """The place the game reports (cockpit/place.py), e.g. 'New Babbage, microTech', or '' when the frame carries none."""
     from . import place
     return place.short(place.chain(snap.get("fields")))
+
+
+def live_line(snap):
+    """'Ping 31 ms  -  server 14 fps  -  you 98 fps': the game's own figures (game.debug 9.5.7.1, 9.5.8.1, 9.5.1), only the ones it sends,
+    which needs Game Telemetry Debug Info on. '' when none."""
+    f = snap.get("fields") or {}
+    num = lambda k: f[k] if isinstance(f.get(k), (int, float)) and not isinstance(f.get(k), bool) else None      # noqa: E731
+    ping, sfps, cfps = num("9.5.7.1"), num("9.5.8.1"), num("9.5.1")
+    return "  -  ".join(p for p in ("Ping %d ms" % round(ping) if ping is not None else "", "server %d fps" % round(sfps) if sfps is not None else "",
+                                    "you %d fps" % round(cfps) if cfps is not None else "") if p)
 
 
 def drop_line(snap):
@@ -876,8 +886,8 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     hw, cw_full = u(HANDLE_W), int(DRAWER_W * k)
     srv = server_lines(snap, now)
     drop = drop_line(snap) if srv else None
-    loc = place_line(snap)
-    chw, ch = drawer_content_size(items, k, ((46 + (15 if drop else 0)) if srv else 0) + (32 if loc else 0))
+    loc, live = place_line(snap), (live_line(snap) if srv else "")
+    chw, ch = drawer_content_size(items, k, ((46 + (15 if live else 0) + (15 if drop else 0)) if srv else 0) + (32 if loc else 0))
     H = max(u(HANDLE_H), ch)
     W = hw + chw
 
@@ -932,8 +942,10 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
             _text(ld, (cx + u(PAD), y + u(4)), "SERVER", "ui", u(10), DIM)
             _text(vd, (cx + u(PAD), y + u(20)), srv[0], "ui", u(12), WHITE)
             _text(ld, (cx + u(PAD), y + u(35)), srv[1], "ui", u(11), DIM)
+            if live:
+                _text(vd, (cx + u(PAD), y + u(50)), live, "ui", u(11), WHITE)
             if drop:                                                     # amber = a different server than where you last dropped
-                _text(vd, (cx + u(PAD), y + u(50)), drop[0], "ui", u(11), AMBER if drop[1] == "warn" else GREEN)
+                _text(vd, (cx + u(PAD), y + u(50 + (15 if live else 0))), drop[0], "ui", u(11), AMBER if drop[1] == "warn" else GREEN)
     full = cv.compose(cfg.get("layers", {}), 1.0 if hover else fade)
     cur_w = hw + int((W - hw) * max(0.0, min(1.0, openness)))
     box = (W - cur_w, 0, W, H) if edge == "right" else (0, 0, cur_w, H)
