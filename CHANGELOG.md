@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-19
+
 - **The Hangar shows the game's own ship names** ("Aegis Gladius" instead of AEGS_Gladius), read from the game's text file on your PC; the class stays under the name. Where the game has no text for an exact version, the closest name is shown with a ≈.
 - **Contract titles can carry a [Flight] or [Land] tag** (Settings, Text pack, its own tick box): a guess from the contract's type, so you can tell before accepting whether it is in a ship or on foot. About two thirds of contracts get a tag; career boards, courier boxes and some gathering contracts are left untagged. The Missions tab shows the same word.
 - **Missions tab shows what an active contract can pay:** a line under each contract with its reputation range, item rewards (like Merc Scrip), cooldown, blueprint chance and rank, read from your own game files. The game log names a contract only by its title and one title covers several contracts, so it is a range, never one contract's exact number; contracts it cannot match show nothing.
@@ -297,6 +299,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.6
 [0.6.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.5
 [0.2.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.1
