@@ -19,7 +19,7 @@ The official protos and the schema in the game's exe are **identical**: 243 of 2
 4. **Ground vehicles:** the schema has `VEHICLE_TYPE_GROUND` and the docs say the vehicle block is present "when controlling a vehicle", yet a Cyclone and an Ursa (5.0.205) send none. Either ground vehicles are not wired yet or it is a game bug; our seat-name inference stays.
 5. **Doc frame rate:** the official default is 20 frames/s (50 ms), configurable (`stream.interval.ms`); our notes say about 17 (4.10).
 
-## Official data the app does not use (opportunities, none built)
+## Official data the app does not use (items 1 to 4 below were built on 2026-12-18, owner "do 4-7": location in the Zone tile and chips, game.debug figures and shard name on the Server card, the tracked contract at the top of Active contracts, seat mode in the Status card; the rest is still open)
 - `actor.state.location`: hierarchy (system, planet, moon, place), jurisdiction, armistice zone. The Zone card now relies on HUD notices in `Game.log`.
 - `actor.state.tracked_contract` (title, giver, current objective text, objectives done and total, end time) and `crime_stat`, `player_name`, `operator_mode` (inactive, flight, combat, turret, missile, scanning, mining, quantum navigation, refuel, salvage).
 - `vehicle.state.shields` (level, per-face), `health` (hull ratio), `master_mode` (NAV, SCM, stealth, spooled), `quantum_travel` (state, spool, calibration, destination, ETA, distance left), `type`.

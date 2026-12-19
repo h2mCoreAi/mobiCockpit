@@ -128,6 +128,136 @@ def test_packed_repeated_floats_are_decoded_one_per_item():
     assert flatten(unpacked, types=types) == {"3.2.10.2[0]": 1.0, "3.2.10.2[1]": 0.5}                      # the unpacked form agrees
 
 
+def _stream_state():
+    import time
+
+    class Counting(State):
+        def __init__(self):
+            super().__init__()
+            self.seen = []
+
+        def update(self, frame):
+            self.seen.append(frame.get("1.1"))
+            super().update(frame)
+    return Counting(), time
+
+
+def test_a_resent_frame_counts_once():
+    st, time = _stream_state()
+    server, _ = mock.serve("127.0.0.1:2964", header=True, repeat=3)
+    stop = threading.Event()
+    threading.Thread(target=client.run, args=("127.0.0.1:2964", st, stop), daemon=True).start()
+    try:
+        time.sleep(2.0)
+    finally:
+        stop.set()
+        server.stop(0)
+    assert len(st.seen) >= 5 and len(set(st.seen)) == len(st.seen), st.seen          # each frame number once, though every frame arrived three times
+    assert st.seen == sorted(st.seen)
+
+
+def test_frames_without_a_number_are_all_taken():                                       # game 4.10 had no header: nothing to compare, nothing skipped
+    st, time = _stream_state()
+    server, _ = mock.serve("127.0.0.1:2965")
+    stop = threading.Event()
+    threading.Thread(target=client.run, args=("127.0.0.1:2965", st, stop), daemon=True).start()
+    try:
+        time.sleep(1.5)
+    finally:
+        stop.set()
+        server.stop(0)
+    assert len(st.seen) >= 5 and set(st.seen) == {None}
+
+
+def test_a_stream_that_stops_counting_is_reported_frozen_and_recovers_by_itself():
+    st, time = _stream_state()
+    old = client.FREEZE_SECS
+    client.FREEZE_SECS = 1.5
+    server, _ = mock.serve("127.0.0.1:2966", header=True, stall_after=5)
+    stop = threading.Event()
+    threading.Thread(target=client.run, args=("127.0.0.1:2966", st, stop), daemon=True).start()
+    try:
+        end = time.time() + 10
+        while time.time() < end and "no new frames" not in st.snapshot()["status"]:
+            time.sleep(0.1)
+        s = st.snapshot()
+        assert "no new frames" in s["status"] and not s["connected"], s["status"]       # open, but the numbers stopped rising
+        assert len(st.seen) == 5                                                        # the resent last frame was not counted again
+    finally:
+        client.FREEZE_SECS = old
+        stop.set()
+        server.stop(0)
+    # a stream that keeps counting is never called frozen, and a frozen one that moves again is connected again
+    st2, time = _stream_state()
+    server, _ = mock.serve("127.0.0.1:2967", header=True)
+    stop = threading.Event()
+    client.FREEZE_SECS = 1.5
+    threading.Thread(target=client.run, args=("127.0.0.1:2967", st2, stop), daemon=True).start()
+    try:
+        time.sleep(3.5)
+        s = st2.snapshot()
+        assert s["connected"] and "no new frames" not in s["status"]
+    finally:
+        client.FREEZE_SECS = old
+        stop.set()
+        server.stop(0)
+
+
+def test_retry_delay_doubles_to_ten_seconds_with_a_little_jitter():
+    for attempt, base in [(0, 1), (1, 2), (2, 4), (3, 8), (4, 10), (9, 10), (50, 10)]:
+        for _ in range(50):
+            d = client.backoff(attempt)
+            assert base * 0.8 - 1e-9 <= d <= base * 1.2 + 1e-9, (attempt, d)
+    assert len({round(client.backoff(2), 6) for _ in range(20)}) > 1                    # not always the same
+
+
+def test_a_newly_typed_passphrase_is_tried_at_once():
+    import os
+    import tempfile
+    import time
+    from cockpit import passphrase
+    p = passphrase.Passphrase(os.path.join(tempfile.mkdtemp(), "t.json"), lambda: None)
+    st = State()
+    server, _ = mock.serve("127.0.0.1:2968", passphrase="open-sesame")
+    stop = threading.Event()
+    threading.Thread(target=client.run, args=("127.0.0.1:2968", st, stop), kwargs={"passphrase": p}, daemon=True).start()
+    try:
+        end = time.time() + 10
+        while time.time() < end and st.snapshot()["auth"]["state"] != "needed":
+            time.sleep(0.05)
+        time.sleep(0.5)                                                                 # now the client is pausing before its next try
+        t0 = time.time()
+        p.set("open-sesame")
+        while time.time() < t0 + 2.4 and not st.snapshot()["connected"]:
+            time.sleep(0.05)
+        assert st.snapshot()["connected"], "still waiting after %.1f s" % (time.time() - t0)   # not after the full 3 s pause
+    finally:
+        stop.set()
+        server.stop(0)
+
+
+def test_the_tracked_contract_is_kept_between_frames():
+    st = State()
+    actor = {"6.1.1.1": 100.0}
+    st.update({**actor, "6.2.7.1": 1, "6.2.7.2.1": "c-1", "6.2.7.2.2": "Cargo run", "6.2.7.2.3": "Covalex", "6.2.7.2.4.1": "Deliver 1/5", "6.2.7.2.5": 1, "6.2.7.2.6": 5, "6.2.7.2.7": 1800000000000})
+    c = st.snapshot()["contract"]
+    assert c["title"] == "Cargo run" and c["giver"] == "Covalex" and c["objective"] == "Deliver 1/5" and c["done"] == 1 and c["total"] == 5 and c["revision"] == 1 and c["details"]
+    st.update({**actor, "6.2.7.1": 1})                                                  # later frames of the same revision carry no details: keep them
+    assert st.snapshot()["contract"]["title"] == "Cargo run"
+    st.update({"9.1": 3})                                                               # no actor (menu, loading): says nothing, clears nothing
+    assert st.snapshot()["contract"]["title"] == "Cargo run"
+    st.update({**actor, "6.2.7.1": 2})                                                  # a new revision: the old details are stale until the new ones come
+    c = st.snapshot()["contract"]
+    assert c["revision"] == 2 and c["title"] == "" and not c["details"]
+    st.update({**actor, "6.2.7.1": 2, "6.2.7.2.2": "Cargo run", "6.2.7.2.5": 2, "6.2.7.2.6": 5})
+    c = st.snapshot()["contract"]
+    assert c["title"] == "Cargo run" and c["done"] == 2 and c["giver"] == "" and c["ends_ms"] is None      # fields the game left out are empty
+    st.update({**actor})                                                                # an actor and no tracked contract: none is tracked
+    assert st.snapshot()["contract"] == {}
+    st.update({**actor, "6.2.7.2.2": "Details before the revision"})                    # revision 0 is not sent (proto3), the details are
+    assert st.snapshot()["contract"]["title"] == "Details before the revision"
+
+
 def test_mock_scenes_are_shaped_like_the_game():
     f = flatten(mock.frame(5.0, "foot"))
     assert f["6.2.1"] == 1 and "3.2.2" not in f and f["6.3.3"] == 1                 # on foot, breathable

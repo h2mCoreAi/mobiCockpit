@@ -42,9 +42,28 @@ def _actor(t, seated, alerts):
         1: {1: {1: 100.0 - 15 * (math.sin(t / 30) ** 2), 2: 100.0}, 2: {1: o2, 2: 100.0},
             3: {1: 62.0, 2: 100.0}, 4: {1: 41.0 if not alerts else 71.0, 2: 100.0}, 5: {1: 36.6 + 0.3 * math.sin(t / 9)},
             7: 72.0 + 10 * math.sin(t / 3), 8: 1.0, 9: 1.0},
-        2: {1: 3 if seated else 1, 2: 1 if seated else 0, 4: 148250 + int(t) * 3},
+        2: {1: 3 if seated else 1, 2: 1 if seated else 0, 4: 148250 + int(t) * 3, 5: 2 if seated else 0,
+            6: {1: [{1: "Stanton", 2: "Stanton"}, {1: "Crusader", 2: "Crusader"}, {1: "Seraphim", 2: "Seraphim Station"}],
+                2: {1: "UEE", 2: "UEE Jurisdiction"}, 3: int(t // 45) % 2 == 0},
+            7: _contract(t)},
         3: {1: 21.0 if not alerts else -180.0, 2: 0.0, 3: not alerts},
     }
+
+
+def _contract(t):
+    """A tracked contract as the game sends it: the revision every frame, the details only at the start of each revision (here: the first second of every 90)."""
+    rev = int(t // 90) + 1
+    c = {1: rev}
+    if t % 90 < 1:
+        c[2] = {1: "contract-demo-%d" % rev, 2: "Cargo run to Area18", 3: "Covalex Shipping", 4: {1: "Deliver %d/5 boxes to Area18" % (rev % 5)},
+                5: rev % 5, 6: 5, 7: int((time.time() + 1800) * 1000)}
+    return c
+
+
+def _game(t):
+    return {1: 3, 3: "SC_Default", 5: {1: 59.0, 2: 16.9, 3: 6.2, 4: 7.4, 5: 9.1, 6: {1: 5800, 2: 8192},
+                                          7: {1: 34.0 + 6 * math.sin(t / 5), 2: 0.4, 3: 480000, 4: 92000},
+                                          8: {1: 27.5, 2: 33.0, 3: 41.0, 4: 2}, 10: "demo-shard-0001", 11: "pub-euw1b-9470"}}
 
 
 def _ship(t, alerts):
@@ -77,7 +96,7 @@ def frame(t, scene="demo"):
         scene = "demo"
     alerts = scene == "alerts"
     seated = scene == "flight" or (alerts and t % 40 < 25) or (scene == "demo" and t % 60 >= 20)
-    msg = {6: _actor(t, seated, alerts)}
+    msg = {6: _actor(t, seated, alerts), 9: _game(t)}
     if alerts and not seated:
         msg[6][2][1] = 2                                  # EVA: "no breathable air" only alerts out of a seat
     if seated:
@@ -88,14 +107,34 @@ def frame(t, scene="demo"):
     return encode(_drop_zero(msg))
 
 
-def serve(address="127.0.0.1:2943", scene="demo", passphrase=None):
+def _header(seq):
+    """FrameHeader (field 1) with only the sequence number (its field 1, a varint)."""
+    v, out = seq, b""
+    while True:
+        b, v = v & 0x7F, v >> 7
+        out += bytes([b | (0x80 if v else 0)])
+        if not v:
+            break
+    body = b"\x08" + out
+    return b"\x0a" + bytes([len(body)]) + body
+
+
+def serve(address="127.0.0.1:2943", scene="demo", passphrase=None, header=False, repeat=1, stall_after=None):
     """`passphrase`: when set, behave like game 5.0: refuse a call without `authorization: Bearer <passphrase>` (UNAUTHENTICATED)."""
     def stream(_req, ctx):
+        """header: put a frame number (header.sequence, 1.1) in each frame as game 5.0 does. repeat: send each frame this many times (a resent frame
+        has the same number). stall_after: after this many frames keep the stream open but send the last one again and again (a frozen game)."""
         if passphrase is not None and dict(ctx.invocation_metadata()).get("authorization") != "Bearer " + passphrase:
             ctx.abort(grpc.StatusCode.UNAUTHENTICATED, "passphrase missing or wrong")
         t0 = time.time()
+        seq, sent, raw = 0, 0, None
         while ctx.is_active():
-            yield frame(time.time() - t0, scene)
+            if raw is None or stall_after is None or sent < stall_after:
+                seq += 1
+                sent += 1
+                raw = (_header(seq) if header else b"") + frame(time.time() - t0, scene)
+            for _ in range(max(1, repeat)):
+                yield raw
             time.sleep(1 / 17)
 
     handler = grpc.method_handlers_generic_handler(

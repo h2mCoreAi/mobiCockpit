@@ -730,6 +730,18 @@ const MFR = {            // [name, primary, secondary]: colours supplied by the 
 const seatVehicle = () => { const s = fields["6.2.3"], m = typeof s === "string" ? s.match(/^([A-Za-z0-9]+_.+?)_SCItem_Seat/) : null; return m ? m[1] : ""; };
 // what an empty vehicle panel says: in a ground vehicle the game simply sends nothing, which is not "no vehicle"
 const noVeh = () => seatVehicle() && !inShipNow() ? "No data (ground vehicle)" : "Not in a vehicle";
+// where the player is: the game's own location (5.0, actor.state.location: hierarchy 6.2.6.1[i].2, jurisdiction 6.2.6.2.2, armistice 6.2.6.3) when it sends one,
+// else what the Game.log HUD notices said. Monitored space is only in the log.
+function zoneNow(g) {
+  const z = (g && g.zone) || {}, names = []; let official = false;
+  for (const k in fields) {
+    if (!k.startsWith("6.2.6.")) continue;
+    official = true;
+    const m = k.match(/^6\.2\.6\.1(?:\[(\d+)\])?\.2$/); if (m) names[+(m[1] || 0)] = String(fields[k]);
+  }
+  const jur = fields["6.2.6.2.2"];
+  return { jurisdiction: jur || z.jurisdiction || "", armistice: official ? !!fields["6.2.6.3"] : z.armistice, monitored: z.monitored, where: names.filter(Boolean), official };
+}
 function applyManufacturer() {
   const root = document.documentElement, seatCls = seatVehicle(), inShip = inShipNow() || !!seatCls;
   const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) || seatCls, pre = cls.split("_")[0].toUpperCase(), m = MFR[pre];
@@ -1557,7 +1569,7 @@ function updateRail(g) {
   } else {
     const loco = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "";
     $("r-kicker").textContent = "On foot"; $("r-sn").className = "r-ship none"; $("r-sn").textContent = "No vehicle"; $("r-mf").textContent = "";
-    const z = (g && g.zone) || {};
+    const z = zoneNow(g);
     chipSet($("r-chips"), [loco ? [loco, ""] : null, z.armistice ? ["Armistice", "ok"] : null].filter(Boolean));
   }
   const hp = frac("6.1.1.1", "6.1.1.2");
@@ -1619,7 +1631,7 @@ function updateDeaths(d) {                 // the death log (cockpit/deaths.py):
   lDeaths.body.append(el("div", "dthnote", "The game does not say why you died. These are the last readings it sent before."));
 }
 [[fO2, "Oxygen"], [fFood, "Hunger"], [fWater, "Thirst"]].forEach(([T, key]) => { (vitalEls[key] = vitalEls[key] || []).push(T.t); T.t.onclick = () => muteVital(key); });
-const kvState = mkKV(fStatus.body, "State"), kvRole = mkKV(fStatus.body, "Crew role"), kvTox = mkKV(fStatus.body, "Intoxication"), kvUec = mkKV(fStatus.body, "aUEC"), kvUecD = mkKV(fStatus.body, "Since page load");
+const kvState = mkKV(fStatus.body, "State"), kvRole = mkKV(fStatus.body, "Crew role"), kvMode = mkKV(fStatus.body, "Seat mode"), kvTox = mkKV(fStatus.body, "Intoxication"), kvUec = mkKV(fStatus.body, "aUEC"), kvUecD = mkKV(fStatus.body, "Since page load");
 function updateFootTab(g) {
   [[fO2, 1], [fFood, 2], [fWater, 3]].forEach(([T, i]) => {
     const [, c, m] = VIT[i], f = frac(c, m);
@@ -1633,12 +1645,13 @@ function updateFootTab(g) {
   setTile(fPr, fx(fields["6.1.9"], 2));
   setTile(fGr, fx(fields["6.1.8"], 2), { unit: "g" });
   setTile(fRad, fx(zf("6.3.2"), 3));
-  const z = (g && g.zone) || {};
-  // only what the HUD notices said: a flag the game has not reported yet stays unmentioned
-  const zs = [z.armistice === true ? "Armistice" : z.armistice === false ? "Left armistice" : "", z.monitored === true ? "Monitored" : z.monitored === false ? "Left monitored space" : ""];
-  setTile(fZone, z.jurisdiction || "--", { sub: zs.filter(Boolean).join(" · ") || "From HUD notices", level: z.armistice ? "ok" : "" });
+  const z = zoneNow(g);
+  // the game's own location when it sends one; else only what the HUD notices said (a flag the game has not reported yet stays unmentioned)
+  const zs = [z.armistice === true ? "Armistice" : z.armistice === false && !z.official ? "Left armistice" : "", z.monitored === true ? "Monitored" : z.monitored === false ? "Left monitored space" : ""];
+  setTile(fZone, z.jurisdiction || (z.where.length ? z.where[0] : "--"), { sub: [z.where.join(" \u203A "), ...zs].filter(Boolean).join(" \u00B7 ") || "From HUD notices", level: z.armistice ? "ok" : "" });
   kvState.textContent = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "--";
   kvRole.textContent = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "--";
+  kvMode.textContent = has(fields["6.2.5"]) ? title(enumName("6.2.5", fields["6.2.5"])) : "--";
   kvTox.textContent = has(zf("6.1.10")) ? String(zf("6.1.10")) : "--";
   const bal = fields["6.2.4"]; kvUec.textContent = has(bal) ? Number(bal).toLocaleString() : "--";
   const d = has(bal) && walBase !== null ? bal - walBase : null;
@@ -1880,14 +1893,14 @@ function updateMfdPanels(ship, v, on) {
 // ---- Missions tab and contracts rail (from Game.log)
 const VM = $("v-missions");
 const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mDone = mkCard(VM, "done", "Finished");
-// ---- server card (Debug tab) and status-strip chip: everything comes from Game.log. The 5.0 stream also has ping, packet loss, server fps and the shard (game.debug, only with Game Telemetry Debug Info on); not shown here yet. Player counts are never sent.
+// ---- server card (Debug tab) and status-strip chip: everything comes from Game.log. The 5.0 stream also has ping, packet loss, server fps and the shard (game.debug, only with Game Telemetry Debug Info on) and is shown here when present. Player counts are never sent.
 const mSrv = mkCard($("dbg-srv"), "server", "Server", "c-server");       // lives in the left half of the Debug tab
 const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
 const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; mSrv.body.append(srvHint);
-const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"]]
+const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"], ["ping", "Ping now"], ["loss", "Packet loss"], ["sfps", "Server fps now"]]
   .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
 const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
-const srvNote = el("div", "empty", "The game never reports player counts. With Game Telemetry Debug Info on, its stream also carries ping, packet loss and server fps, which this card does not show yet. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
+const srvNote = el("div", "empty", "The game never reports player counts. Ping, packet loss, server fps and the shard name come from the game itself, and only while Game Telemetry Debug Info is on; the rest comes from Game.log. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
 let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
 srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
@@ -1896,10 +1909,23 @@ const hm = s => { const m = Math.round(s / 60); return m < 60 ? m + " min" : Mat
 const fmtDur = s => s < 90 ? "under 2 min" : hm(s);
 const setT = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 function srvShort(sv) { return sv && sv.region_code ? (sv.region_code + (sv.zone || "")).toUpperCase() + " " + sv.number : ""; }
+// the game's own shard name and id (game.debug, 9.5.11 and 9.5.10) when it sends them, else the Game.log shard
+function shardLabel(sv) {
+  const n = fields["9.5.11"], id = fields["9.5.10"];
+  return n ? String(n) + (id ? "  (" + id + ")" : "") : sv && sv.shard ? sv.shard + (sv.number ? "  (#" + sv.number + ")" : "") : "--";
+}
+// live connection figures from the stream (game.debug): shown only while the game sends them
+function updateLive() {
+  const net = Object.keys(fields).some(k => k.startsWith("9.5.7.")), srv = Object.keys(fields).some(k => k.startsWith("9.5.8."));
+  setT(srvKV.ping, net ? Math.round(fields["9.5.7.1"] ?? 0) + " ms" : "--");
+  setT(srvKV.loss, net ? Number(fields["9.5.7.2"] ?? 0).toFixed(1) + " %" : "--");
+  setT(srvKV.sfps, srv ? Math.round(fields["9.5.8.1"] ?? 0) + (fields["9.5.8.4"] ? "  (" + fields["9.5.8.4"] + " hitches)" : "") : "--");
+  if (fields["9.5.11"]) setT(srvKV.shard, shardLabel(lastGame && lastGame.server));
+}
 function updateServer(g) {
   lastGame = g; const sv = (g && g.server) || {};
   setT(srvKV.region, sv.region_code ? (sv.region_name ? sv.region_name + " (" : "(") + (sv.region_code + (sv.zone || "")).toUpperCase() + ")" : "--");
-  setT(srvKV.shard, sv.shard ? sv.shard + (sv.number ? "  (#" + sv.number + ")" : "") : "--");
+  setT(srvKV.shard, shardLabel(sv));
   setT(srvKV.build, sv.build ? sv.build + (sv.environment ? "  " + sv.environment : "") : "--");
   setT(srvKV.up, sv.connected && sv.joined_at ? fmtDur(Date.now() / 1000 - sv.joined_at) : sv.shard ? "Not connected" : "--");
   setT(srvKV.addr, sv.address ? (showIp ? sv.address + ":" + sv.port : "hidden (click to show)") : "--");
@@ -1954,10 +1980,22 @@ function contractCard(m, i, full) {
   const f = el("div", "ct-f"); f.append(el("span", "", obs.length ? done + " of " + obs.length + " done" : ""), el("span", "", m.accepted_at ? "Accepted " + ago(m.accepted_at) : ""));
   c.append(f); return c;
 }
+// the contract the player tracks, as the game itself reports it (actor.state.tracked_contract; the page gets it from the server, which keeps the details between frames)
+function trackedCard(c) {
+  if (!c || !c.revision && !c.title) return null;
+  const k = el("div", "ct-k", "TRACKED  \u00B7  from the game"), d = el("div", "ct");
+  d.append(k, el("div", "ct-t", c.title || (c.details ? "(no title)" : "Waiting for the game to send the details\u2026")));
+  if (c.giver) d.append(el("div", "ct-o", "From " + c.giver));
+  if (c.objective) d.append(el("div", "ct-o", c.objective));
+  const left = c.ends_ms ? Math.round((c.ends_ms - Date.now()) / 60000) : null;
+  const f = el("div", "ct-f"); d.append(f);
+  f.append(el("span", "", c.total ? (c.done || 0) + " of " + c.total + " objectives" : ""), el("span", "", left === null ? "" : left > 0 ? "Ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "Time is up"));
+  return d;
+}
 let dashMKey = "";
-function updateContracts(g) {
+function updateContracts(g, trk) {
   g = g || {};
-  const ms = g.missions || [], key = JSON.stringify([ms, g.summary, g.status]) + "|" + Math.floor(Date.now() / 30000);
+  const ms = g.missions || [], key = JSON.stringify([ms, g.summary, g.status, trk]) + "|" + Math.floor(Date.now() / 30000);
   if (key === dashMKey) return; dashMKey = key;
   const act = ms.filter(m => m.status === "active"), fin = ms.filter(m => m.status !== "active").slice(0, 15);
   $("c-count").textContent = act.length;
@@ -1966,7 +2004,8 @@ function updateContracts(g) {
   if (!act.length) L.append(el("div", "empty", none));
   act.forEach((m, i) => L.append(contractCard(m, i, false)));
   mActive.body.textContent = ""; mActive.r.textContent = act.length ? act.length + " active" : "";
-  if (!act.length) mActive.body.append(el("div", "empty", none));
+  const tc = trackedCard(trk); if (tc) mActive.body.append(tc);
+  if (!act.length && !tc) mActive.body.append(el("div", "empty", none));
   act.forEach((m, i) => mActive.body.append(contractCard(m, i, true)));
   const sm = g.summary || {}; mDone.r.textContent = ["completed", "failed", "abandoned"].filter(k => sm[k]).map(k => sm[k] + " " + k).join(" · ");
   mDone.body.textContent = "";
@@ -1987,7 +2026,7 @@ function updateBottom(s) {
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
   $("ctx").textContent = inShip ? [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join(" · ") : (has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "");
-  const g = s.game || {}, z = g.zone || {}, zc = [];
+  const g = s.game || {}, z = zoneNow(g), zc = [];
   if (z.jurisdiction) zc.push(z.jurisdiction);
   if (z.armistice) zc.push("Armistice");
   if (z.monitored) zc.push("Monitored");
@@ -1998,7 +2037,7 @@ function updateBottom(s) {
   setT($("srvchip"), chip); $("srvchip").style.display = chip ? "" : "none"; $("srvchip").classList.toggle("warn", diff);
 }
 function updateDash(s) {
-  updateRail(s.game); updateContracts(s.game); updateServer(s.game);
+  updateRail(s.game); updateContracts(s.game, s.contract); updateServer(s.game); updateLive();
   if (curTab === "foot") updateFootTab(s.game);
   if (curTab === "flight") updateFlightTab();
   if (curTab === "mfd") updateMfd();
