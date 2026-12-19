@@ -30,6 +30,8 @@ Last full review: 2026-12-19, after release `v0.6.5` (rule 15, the Classic remov
    the owner for the go-ahead to commit. After the commit, **rewrite the Next action** so the following
    session starts at the right place.
 
+**Director workflow (Claude Code, owner 2026-12-19; decision entry in `docs/DECISIONS.md`).** In Claude Code the main session is the Director. `CLAUDE.md` holds its rules: open with a `Tier: Quick|Standard|Full` line (the owner can force one with a `quick:`, `standard:` or `full:` prefix), work autonomously, and stop to ask the owner only when the choice is theirs, a guideline would be exceeded, the change is hard to undo, or review leaves something unsettled. The subagents are in `.claude/agents/`: `implementer`, `verifier` (tests, and the page against `--mock` on port 8751), `reviewer` (read-only, checks H1 to H4 and the gotchas). They never commit, push, tag, build into `dist\` or touch port 8750. Everything else in this file, including the Handover protocol, applies to every tier.
+
 ## 1. What this is, in 60 seconds
 
 A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
@@ -502,4 +504,5 @@ functions. Two views share all data code:
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
 | MFD tab plan (built; later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
-| Short pointer for Claude Code sessions | `CLAUDE.md` |
+| Claude Code entry point: short pointer plus the Director workflow (tiers, checkpoints) | `CLAUDE.md` |
+| Subagent definitions (implementer, verifier, reviewer) | `.claude/agents/implementer.md`, `.claude/agents/verifier.md`, `.claude/agents/reviewer.md` |
