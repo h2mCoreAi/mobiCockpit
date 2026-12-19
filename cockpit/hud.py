@@ -458,7 +458,7 @@ def _shape_layers(w, h, k, top=0, accent=None, accent2=None):
     box = (1, top * ss + 1, w * ss - 2, h * ss - 2)
     ImageDraw.Draw(panel).rounded_rectangle(box, radius=r, fill=PANEL + (255,))
     fd = ImageDraw.Draw(frame)
-    fd.rounded_rectangle(box, radius=r, outline=frame_color(accent, accent2) + (200,), width=max(1, int(k * ss * 0.9)))
+    fd.rounded_rectangle(box, radius=r, outline=frame_color(accent, accent2) + (200,), width=max(1, int(k * ss * 1.1)))      # thin, but thinner than the corner ticks below
     t = int(14 * k * ss)                                    # brighter corner ticks
     for (x0, y0, dx, dy) in ((box[0], box[1], 1, 1), (box[2], box[1], -1, 1), (box[0], box[3], 1, -1), (box[2], box[3], -1, -1)):
         fd.line([(x0, y0 + dy * r), (x0, y0 + dy * (r + t))], fill=accent + (255,), width=max(2, int(k * ss * 1.6)))
@@ -756,7 +756,7 @@ def render_clock(now, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
     mid = top + (H - top) // 2
-    _icon(vd, "clock", u(24), mid, u(15), accent)
+    _icon(vd, "clock", u(24), mid, u(15), accent2)                       # the secondary colour (owner, 2026-12-19)
     _text(vd, (u(42), mid - u(7)), clock_text(now, cfg.get("clock24", True)), "num", u(12), WHITE, "lm")
     _text(vd, (u(42), mid + u(9)), "LOCAL TIME", "ui", u(9), DIM, "lm")
     return cv.compose(cfg.get("layers", {}), fade)
