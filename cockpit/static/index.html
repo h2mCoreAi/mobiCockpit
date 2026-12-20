@@ -625,12 +625,18 @@
   .vz-hr { align-self:stretch; display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 14px; align-items:end; }
   .vz-hr .k { grid-column:1 / -1; font-size:11px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; } .vz-hr .n { font:600 34px/1 var(--num); font-variant-numeric:tabular-nums; } .vz-hr .n small { font:500 12px var(--ui); color:var(--dim); margin-left:5px; }
   .vz-hr canvas { width:100%; height:36px; display:block; }
-  .vz-tox { align-self:stretch; text-align:center; font-size:12px; padding:5px 10px; } .vz-tox[hidden] { display:none; }
-  .vz-tox.od { font-size:15px; font-weight:700; letter-spacing:.2em; animation:pulse .7s infinite; }
+  .vz-dr { align-self:stretch; border:1px solid var(--edge); border-radius:10px; background:#05101a99; padding:7px 12px 9px; }
+  .vz-dr h4 { margin:0 0 6px; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; cursor:help; } .vz-dr h4 small { color:var(--dim); font-weight:400; letter-spacing:.08em; text-transform:none; margin-left:6px; }
+  .dseg { display:flex; gap:4px; margin-bottom:6px; } .dseg i { flex:1; height:8px; border-radius:2px; background:#0e1c28; } .dseg i.on { background:var(--amber); } .vz-dr.s3 .dseg i.on { background:var(--red); }
+  .vz-dr .dw { display:block; font-size:15px; letter-spacing:.06em; } .vz-dr.s1 .dw, .vz-dr.s2 .dw { color:var(--amber); } .vz-dr.s3 .dw { color:var(--red); }
+  .vz-dr .da { font-size:11px; color:var(--dim); margin:2px 0 5px; } .vz-dr .da:empty { display:none; }
+  .vz-dr.od { animation:pulse .7s infinite; border-color:var(--red); }
+  .vz-dr .dlog { margin-top:5px; font-size:11px; color:var(--dim); } .vz-dr .dlog:empty { display:none; } .vz-dr .dlog .t { margin-right:8px; }
   .vz-dmg { align-self:stretch; border:1px solid var(--edge); border-radius:10px; background:#05101a99; padding:7px 12px 9px; }
   .vz-dmg h4 { margin:0 0 5px; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; cursor:help; } .vz-dmg h4 small { color:var(--dim); font-weight:400; letter-spacing:.08em; text-transform:none; margin-left:6px; }
   .vz-dmg .kv[hidden] { display:none; }
   .vz-dmg .kv { padding:2px 0; border:0; font-size:12px; } .vz-dmg .kv b { font-size:14px; } .vz-dmg .kv b.crit { color:var(--red); } .vz-dmg .kv b.ok { color:var(--green); }
+  .vz-dr .kv { padding:2px 0; border:0; font-size:12px; } .vz-dr .kv b { font-size:14px; } .vz-dr .kv b.crit { color:var(--red); } .vz-dr .kv b.warn { color:var(--amber); }
   /* bottom: the activity feed, the combat kit, the money */
   .vz-mt { flex:none; align-self:center; width:min(100%,520px); display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-mt .vz-ct { width:100%; align-self:stretch; }
   .vz-feed { display:flex; flex-direction:column; justify-content:flex-start; gap:3px; min-width:0; max-height:7.6em; padding:0 6px; font-size:12px; text-align:left; overflow:hidden; } .vz-feed:empty { display:none; }
@@ -662,7 +668,7 @@
   body.tabbed.bare[data-tab="foot"] #dash { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr); padding:8px; }
   @media (prefers-reduced-motion: reduce) {                       /* no pulsing: a steady tint instead */
     .visor.low .vz-low { animation:none; opacity:.5; } .vz-hit { transition:none; }
-    .vz-st.crit, .vg.flashing, .vz-hp.flashing, .vz-tox.od { animation:none; } .vg.flashing, .vz-hp.flashing { outline:2px dashed var(--red); }
+    .vz-st.crit, .vg.flashing, .vz-hp.flashing, .vz-dr.od { animation:none; } .vg.flashing, .vz-hp.flashing { outline:2px dashed var(--red); }
   }
 
 </style>
@@ -1738,7 +1744,7 @@ function onState(s) {
   paintTelemetry(s);
   if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
-  updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); traceSample(s); }
+  updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); drugTrack(s); traceSample(s); }
   if (vis) updateTiles();
   trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); autoTab();
   if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); if (curTab === "hangar") updateHangar(s.hangar); }
@@ -1871,8 +1877,8 @@ VF.append(vzIn, vzHit, vzLow, ...["ctl", "ctr", "cbl", "cbr"].map(c => el("span"
 const vTop = vz(vzIn, "div", "vz-top"), vR1 = vz(vTop, "div", "vz-r1");
 const vcLoco = vz(vR1, "span", "chip"), vcArm = vz(vR1, "span", "chip"), vcMon = vz(vR1, "span", "chip"), vcCrime = vz(vR1, "span", "chip");
 const vLoc = vz(vR1, "div", "vz-loc"), vPlace = vz(vLoc, "b", "", "--"), vJur = vz(vLoc, "small");       // the breadcrumb: system > planet > moon > place, with the jurisdiction under it
-const vcMode = vz(vR1, "span", "chip"), vcLag = vz(vR1, "span", "chip");
-for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode, vcLag]) c.style.display = "none";
+const vcMode = vz(vR1, "span", "chip"), vLink = vz(vR1, "div", "fv-link"), vLc = [0, 1, 2].map(() => vz(vLink, "span"));      // the same link readout as the Flight tab
+for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode]) c.style.display = "none"; vLink.style.display = "none";
 vcCrime.title = "CrimeStat rating in the jurisdiction you are in, as the game's HUD shows it";
 const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
 vcPilot.title = "Open the pilot panel (health ring, heart rate, loadout)"; vcPilot.onclick = () => $("r-toggle").click();
@@ -1903,7 +1909,11 @@ const vHpArc = vHp.querySelector(".hp-fill"), vHpN = vHp.querySelector("b"), vHp
 vHp.title = "Click while health is critical to silence the alarm"; (vitalEls.Health = vitalEls.Health || []).push(vHp); vHp.onclick = () => muteVital("Health");
 const vHr = vz(vHlt, "div", "vz-hr"); vz(vHr, "div", "k", "Heart rate");
 const vHrN = vz(vHr, "div", "n"), vHrV = vz(vHrN, "span", "", "--"); vz(vHrN, "small", "", "bpm"); const vHrCv = vz(vHr, "canvas");
-const vTox = vz(vHlt, "div", "chip vz-tox"); vTox.hidden = true;
+const vDr = vz(vHlt, "div", "vz-dr"), vDrH = vz(vDr, "h4", "", "Drug level"); vz(vDrH, "small", "", "from the game; times worked out");
+vDrH.title = "The game sends one number, 0 to 3 (sober, mildly intoxicated, intoxicated, overdosed). It sends no drug names, doses or timers: the times here are counted by this page from when it saw the level change.";
+const vDrSeg = vz(vDr, "div", "dseg"), vDrI = [0, 1, 2].map(() => vz(vDrSeg, "i")), vDrW = vz(vDr, "b", "dw", "--"), vDrA = vz(vDr, "div", "da");
+const drRow = l => { const r = vz(vDr, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
+const vDrFor = drRow("At this level"), vDrPk = drRow("Highest seen"); const vDrLog = vz(vDr, "div", "dlog");
 const vDmg = vz(vHlt, "div", "vz-dmg"), vDh = vz(vDmg, "h4", "", "Damage"); vz(vDh, "small", "", "worked out: last 5 hits");
 vDh.title = "Worked out here from how the health gauge moves. The game does not send damage, who hit you or from where.";
 const dmRow = l => { const r = vz(vDmg, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
@@ -1930,6 +1940,18 @@ vDeath.title = "Deaths and downings since you joined this server (or since this 
 
 // damage taken, worked out from the health gauge (the game sends no damage events). Called from onState for every frame, shown or not, like cmTrack.
 // A drop is health lost; drops within 600 ms of each other are one hit. A rise never counts: a refill, a respawn or the first frame after a gap is a fresh start, not a hit.
+// drug level, the way Spooner Systems does it: the one telemetry field (6.1.10, 0 to 3) as a three-step meter with plain advice, and every change noted. Called for every frame, shown or not.
+// The game sends no drug names or timers, so how long a level has lasted is counted here, from when this page saw it change.
+const DRUG = ["Sober", "Mildly intoxicated", "Intoxicated", "Overdosed"], DRUG_TIP = ["", "Over the safe level: go easy on med pens", "Stop healing with med pens until it drops", "Maxed out: stop healing and wait for it to clear"];
+const dr = { lvl: null, since: 0, peak: 0, log: [], clearAt: 0 };
+function drugTrack(s) {
+  if (!s.connected || !has(fields["6.1.1.2"])) { dr.lvl = null; return; }                // no player data (menu, loading, lost link): nothing to compare with
+  const t = Math.min(3, Math.max(0, Math.round(fields["6.1.10"] ?? 0))), now = Date.now();
+  if (dr.lvl === null) { dr.lvl = t; dr.since = now; dr.peak = Math.max(dr.peak, t); return; }
+  if (t === dr.lvl) return;
+  dr.log.push({ t: now, from: dr.lvl, to: t }); while (dr.log.length > 20) dr.log.shift();
+  if (t === 0) dr.clearAt = now; dr.lvl = t; dr.since = now; dr.peak = Math.max(dr.peak, t);
+}
 const ht = { prev: null, log: [], rises: [], seq: 0, lastAt: 0, pulse: 0 };
 function hitTrack(s) {
   const mx = fields["6.1.1.2"], f = s.connected && mx > 0 ? Math.max(0, Math.min(1, (fields["6.1.1.1"] ?? 0) / mx)) : null, now = Date.now();
@@ -2037,7 +2059,7 @@ function flashHit(size) {                         // a red edge flash on a hit; 
 }
 function updateFootTab(g, s) {
   g = g || {}; s = s || {};
-  const now = Date.now(), live = has(fields["6.1.1.2"]), loco = fields["6.2.1"], zv = p => live ? (fields[p] ?? 0) : undefined, z = zoneNow(g);
+  const now = Date.now(), live = has(fields["6.1.1.2"]), loco = fields["6.2.1"], zv = p => live ? (fields[p] ?? 0) : undefined, z = zoneNow(g), tx = Math.min(3, Math.max(0, Math.round(zv("6.1.10") || 0)));
   // ---- top bar
   setT(vPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported")); setT(vJur, z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "");     // not twice: "microTech" in the breadcrumb and again under it        // the game's hierarchy, else what the HUD notices said
   setChip(vcArm, z.armistice === true ? "Armistice" : "", "ok"); setChip(vcMon, z.monitored === true ? "Monitored space" : "", "warn");
@@ -2045,10 +2067,14 @@ function updateFootTab(g, s) {
   const role = loco === 3 && has(fields["6.2.2"]) ? " \u00B7 " + title(enumName("6.2.2", fields["6.2.2"])) : "";
   setChip(vcLoco, LOCO[loco] ? LOCO[loco] + role : "", "on");
   const gm = fields["9.3"]; setChip(vcMode, gm ? String(gm).replace(/_/g, " ") : "", "dim"); vcMode.title = "Game mode, as the game reports it";
-  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0);
-  setChip(vcLag, net || srv ? [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(fields["9.5.8.1"]) + " fps" : ""].filter(Boolean).join(" \u00B7 ") : "",
-    net && (ping > 250 || loss > 5) ? "crit" : net && (ping > 120 || loss > 1) ? "warn" : "dim");
-  vcLag.title = "Ping, packet loss and server fps from the game's Debug Info (the game sends them only while that is switched on)";
+  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
+  const lnk = [[net, "Ping", Math.round(ping) + " ms", ping > 250 ? "crit" : ping > 120 ? "warn" : "ok"], [net, "Loss", loss.toFixed(1) + " %", loss > 5 ? "crit" : loss > 1 ? "warn" : "ok"],
+    [srv, "Server", Math.round(sfps) + " fps", sfps < 10 ? "crit" : sfps < 20 ? "warn" : "ok"]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
+  if (vzS.lk !== lk) {                                                      // the same rules as the Flight tab: ping over 250 ms or 5 % loss or server under 10 fps is red
+    vzS.lk = lk; vLink.style.display = net || srv ? "" : "none";
+    lnk.forEach(([on, n, t, c], i) => { vLc[i].style.display = on ? "" : "none"; vLc[i].className = c; vLc[i].innerHTML = n + "<b>" + t + "</b>"; });
+    vLink.title = "Ping, packet loss and server fps from the game's Debug Info (the game sends them only while that is switched on)" + (fields["9.5.8.4"] ? ". Server hitches: " + fields["9.5.8.4"] : "");
+  }
   setT(vClock, hhmmss(new Date()));
   const c = s.contract, ck = c && (c.revision || c.title) ? c : null;
   if (ck) {
@@ -2081,8 +2107,15 @@ function updateFootTab(g, s) {
   }
   const hr = fields["6.1.7"]; setT(vHrV, has(hr) ? String(Math.round(hr)) : "--");
   if (now - (vzS.spAt || 0) > 250) { vzS.spAt = now; spark(vHrCv, hist["6.1.7"] || []); }
-  const tx = Math.min(3, Math.max(0, Math.round(zv("6.1.10") || 0)));
-  if (vzS.tx !== tx) { vzS.tx = tx; vTox.hidden = !tx; vTox.textContent = ["", "Mildly intoxicated", "Intoxicated", "OVERDOSED"][tx]; vTox.className = "chip vz-tox " + (tx >= 3 ? "crit od" : "warn"); }
+  const dk = live ? tx + "|" + dr.peak + "|" + Math.floor((now - dr.since) / 1000) + "|" + dr.log.length : "-";
+  if (vzS.dk !== dk) {
+    vzS.dk = dk; const c = tx >= 3 ? "crit" : tx >= 1 ? "warn" : "ok", cls = "vz-dr" + (live ? " s" + tx : "") + (tx >= 3 ? " od" : ""); if (vDr.className !== cls) vDr.className = cls;
+    vDrI.forEach((e, i) => { const k = i < tx ? "on" : ""; if (e.className !== k) e.className = k; });
+    setT(vDrW, live ? DRUG[tx] : "--"); setT(vDrA, live ? DRUG_TIP[tx] : "");
+    setT(vDrFor, live ? (tx ? mmss((now - dr.since) / 1000) : dr.clearAt ? "clear for " + mmss((now - dr.clearAt) / 1000) : "clear") : "--"); setC(vDrFor, c === "ok" ? "" : c);
+    setT(vDrPk, live ? (dr.peak ? DRUG[dr.peak] : "none seen") : "--"); setC(vDrPk, dr.peak >= 3 ? "crit" : dr.peak ? "warn" : "");
+    vDrLog.textContent = ""; for (const k of dr.log.slice(-3).reverse()) { const r = el("div", "", ""); r.append(el("span", "t", hhmmss(new Date(k.t))), document.createTextNode(DRUG[k.from] + " \u2192 " + DRUG[k.to])); vDrLog.append(r); }
+  }
   const log = ht.log, win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
   const recent = log.filter(h => now - h.t1 < 600000);        // only the last ten minutes: an old hit never shows
   dmHits.forEach((d, i) => { const h = recent[recent.length - 1 - i]; d.r.hidden = !h && i > 0; setT(d.l, h ? agoMs(now - h.t1) : "Hits"); setT(d.v, h ? "\u2212" + pct1(h.size) : "none seen"); setC(d.v, h && now - h.t1 < 4000 ? "crit" : ""); });
@@ -2101,6 +2134,9 @@ function updateFootTab(g, s) {
   if (!down && hp !== null && hp < 0.15) conds.push(["CRITICAL HEALTH", "crit", "Health " + Math.round(hp * 100) + "%", "Critical health"]);
   if (o2 !== null && o2 < 0.35) conds.push(["LOW OXYGEN", o2 < 0.15 ? "crit" : "warn", "Oxygen " + Math.round(o2 * 100) + "%", "Low oxygen " + Math.round(o2 * 100) + "%"]);
   if (live && (loco === 1 || loco === 2) && !air) conds.push(["NO AIR", "warn", "No breathable air out here: a helmet is required", "No air"]);
+  if (tx >= 3) conds.push(["OVERDOSED", "crit", "Drug level maxed out: stop healing and wait for it to clear", "Overdosed"]);
+  else if (tx === 2) conds.push(["INTOXICATED", "warn", "Stop healing with med pens until the drug level drops", "Intoxicated"]);
+  if ((net && (ping > 250 || loss > 5)) || (srv && sfps < 10)) conds.push(["LINK UNSTABLE", "warn", [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(sfps) + " fps" : ""].filter(Boolean).join(" \u00B7 "), "Link unstable"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
   if (vzS.st !== sk) { vzS.st = sk; vSt.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
