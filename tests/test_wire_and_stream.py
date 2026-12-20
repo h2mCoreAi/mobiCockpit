@@ -275,6 +275,15 @@ def test_mock_scenes_are_shaped_like_the_game():
     assert f["6.2.1"] == 2 and "3.2.2" not in f and "6.3.3" not in f              # EVA without air: the banner case
     assert "3.2.2" not in flatten(mock.frame(5.0, "demo")) and "3.2.2" in flatten(mock.frame(30.0, "demo"))
     assert all(v not in (0, False, "") for v in flatten(mock.frame(30.0, "demo")).values())   # zero values are not sent
+    f = flatten(mock.frame(5.0, "fight"))                                         # the On foot visor's scene: on foot and healthy at first
+    assert f["6.2.1"] == 1 and f["6.1.1.1"] == 100 and "3.2.2" not in f and "6.2.8" not in f
+    f = flatten(mock.frame(13.0, "fight"))
+    assert 40 < f["6.1.1.1"] < 50 and f["6.2.8"] == 2 and "5.1.1" not in f        # after a burst of hits, wanted, no event yet
+    f = flatten(mock.frame(40.1, "fight"))
+    assert "6.1.1.1" not in f and f["6.1.1.2"] == 100 and f["5.1.1"] == 6         # health at zero is left out (proto3) while the max stays; ACTOR_DOWNED
+    assert flatten(mock.frame(54.1, "fight"))["5.1.1"] == 5 and flatten(mock.frame(54.1, "fight"))["6.1.1.1"] == 100     # ACTOR_RESPAWN, full health
+    assert "6.3.3" not in flatten(mock.frame(62.0, "fight")) and "6.3.3" in flatten(mock.frame(5.0, "fight"))        # the air turns bad for a few seconds
+    assert flatten(mock.frame(76.0, "fight"))["9.2"] == 1 and flatten(mock.frame(68.0, "fight"))["6.1.10"] == 3      # menu open, overdosed
 
 
 def test_events_in_one_frame_get_distinct_times():

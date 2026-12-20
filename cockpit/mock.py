@@ -4,6 +4,8 @@ Frames are shaped like the game's (same field numbers as `docs/TELEMETRY.md`) wi
   demo    on foot for 20 s, then flying for 40 s, repeating (the default)
   foot    on foot, healthy
   flight  seated as pilot, flying
+  fight   on foot in an 80 s loop: two bursts of hits, health dropping and regenerating, the crime stat, oxygen leaking, a downed event (ACTOR_DOWNED)
+          and a respawn, the pause menu, breathable air off for a few seconds and the intoxication steps: everything the On foot visor reacts to
   alerts  25 s flying with a missile warning, a hit warning and critical oxygen, then 15 s on EVA with no breathable
           air (that alert only applies out of a seat), repeating: everything that should flash, sound or show a
           banner, for checking alerts without having to get shot at
@@ -18,7 +20,7 @@ import grpc
 from . import actions
 from .wire import encode
 
-SCENES = ("demo", "foot", "flight", "alerts", "ground")
+SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight")
 SHIP = "AEGS_Gladius_1234567890123"
 
 
@@ -49,6 +51,53 @@ def _actor(t, seated, alerts):
             7: _contract(t)},
         3: {1: 21.0 if not alerts else -180.0, 2: 0.0, 3: not alerts},
     }
+
+
+FIGHT_PERIOD = 80.0
+FIGHT_HITS = ((8.0, 18.0), (10.0, 20.0), (10.5, 16.0), (28.0, 30.0), (29.0, 25.0), (29.4, 22.0), (40.0, 60.0))      # (second, damage): the last one downs the player
+FIGHT_DOWNED, FIGHT_RESPAWN = 40.0, 54.0
+
+
+def _fight_health(tp):
+    """Health at second tp of the loop: hits knock it down, it regenerates 3 per second starting 4 s after the last hit, 0 while downed, full again at the respawn."""
+    if tp >= FIGHT_RESPAWN:
+        return 100.0
+    h, last = 100.0, -99.0
+    for ts, dmg in FIGHT_HITS:
+        if ts > tp:
+            break
+        if ts > last + 4:
+            h = min(100.0, h + (ts - last - 4) * 3.0) if last > -90 else h
+        h, last = max(0.0, h - dmg), ts
+    if h > 0 and tp > last + 4:
+        h = min(100.0, h + (tp - last - 4) * 3.0)
+    return h
+
+
+def _fight(t, msg):
+    """The On foot visor's test scene: shapes `msg` (an on-foot frame) into a fight."""
+    tp = t % FIGHT_PERIOD
+    hp = _fight_health(tp)
+    last_hit = max([ts for ts, _ in FIGHT_HITS if ts <= tp] or [-99.0])
+    o2 = 100.0                                            # oxygen leaks from second 5 until the respawn refills it, then leaks again from second 56
+    if 5 <= tp < FIGHT_RESPAWN:
+        o2 = max(4.0, 100.0 - 2.4 * (tp - 5))
+    elif tp >= 56:
+        o2 = max(4.0, 100.0 - 4.0 * (tp - 56))
+    v = msg[6][1]
+    v[1] = {1: hp, 2: 100.0}
+    v[2] = {1: o2, 2: 100.0}
+    v[7] = 74.0 + 6 * math.sin(t / 3) + (46.0 if 0 <= tp - last_hit < 10 else 0.0)
+    v[10] = 1 if 20 <= tp < 32 else 2 if 32 <= tp < 40 else 3 if 66 <= tp < 72 else 0
+    st, env = msg[6][2], msg[6][3]
+    st[6][3] = False                                      # not in an armistice zone
+    st[8] = 2 if tp >= 12 else 0                          # CrimeStat
+    env[3] = not (60 <= tp < 66)                          # the air turns bad for a few seconds
+    msg[9][2] = 74 <= tp < 78                             # the pause menu opens
+    if FIGHT_DOWNED <= tp < FIGHT_DOWNED + 0.25:
+        msg[5] = {1: {1: 6}}                              # ACTOR_DOWNED
+    elif FIGHT_RESPAWN <= tp < FIGHT_RESPAWN + 0.25:
+        msg[5] = {1: {1: 5}}                              # ACTOR_RESPAWN
 
 
 def _contract(t):
@@ -104,6 +153,8 @@ def frame(t, scene="demo"):
     msg = {6: _actor(t, seated, alerts), 9: _game(t)}
     if alerts and not seated:
         msg[6][2][1] = 2                                  # EVA: "no breathable air" only alerts out of a seat
+    if scene == "fight":
+        _fight(t, msg)
     if ground:
         msg[6][2][3] = "TMBL_Nova_SCItem_Seat_Driver_991000700486"
         msg[4] = {1: {3: True}, 4: [{1: "HRST_Nova_BallisticCannon_S5_991000700444", 2: True, 3: True}], 5: [{1: 1, 2: 96}]}

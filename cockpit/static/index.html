@@ -100,9 +100,6 @@
   body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:var(--railw,300px) minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
   body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]):not([data-tab="mfd"]) #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
   body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash { grid-template-columns:300px minmax(0,1fr); }
-  /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
-     so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
-  body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
   body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
@@ -217,11 +214,6 @@
 
   /* left rail: who and what you are right now */
   body.tabbed #dash { position:relative; }
-  .railgrip { display:none; position:absolute; top:12px; bottom:12px; width:14px; margin-left:-7px; cursor:ew-resize; touch-action:none; z-index:4; border-radius:6px; opacity:.25;
-              background:linear-gradient(90deg, transparent 0 40%, var(--cyan) 40% 60%, transparent 60%); }
-  .railgrip:hover, .railgrip.on { opacity:.95; }
-  body.tabbed[data-tab="flight"] .railgrip, body.tabbed[data-tab="foot"] .railgrip { display:block; }
-  body.locked .railgrip { display:none; }
   #rail { display:flex; flex-direction:column; gap:16px; padding:16px; overflow:auto; min-height:0; }
   .r-kicker { font-size:12px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
   .r-ship { font:600 24px/1.15 var(--ui); color:#fff; margin-top:4px; overflow-wrap:anywhere; }
@@ -275,14 +267,14 @@
   .tl.flashing { cursor:pointer; animation:pulse .9s infinite; }
   .tl.silenced .tl-l::after, .mv.silenced span::after { content:" · silenced"; color:var(--dim); }
   .card { padding:14px 16px; min-width:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
-  /* resizable cards (Flight, On foot): a corner grip, a snap preview, and dense packing so a smaller card never leaves a hole */
-  #v-flight, #v-foot { position:relative; grid-auto-flow:row dense; }
+  /* resizable cards (Flight): a corner grip and a snap preview */
+  #v-flight { position:relative; grid-auto-flow:row dense; }
   .grip { position:absolute; right:3px; bottom:3px; width:18px; height:18px; cursor:nwse-resize; opacity:.3; touch-action:none; z-index:2; border-radius:3px;
           background:linear-gradient(135deg, transparent 0 48%, var(--cyan) 48% 56%, transparent 56% 70%, var(--cyan) 70% 78%, transparent 78%); }
   .card:hover .grip, .tl:hover .grip, .grip.on { opacity:.95; }
   .snapbox { position:absolute; z-index:5; border:2px dashed var(--cyan); background:#58b0e014; border-radius:10px; pointer-events:none; }
   body.locked .grip { display:none; }
-  @media (max-width:899px) { .grip, .railgrip { display:none !important; } }
+  @media (max-width:899px) { .grip { display:none !important; } }
   .card-h { display:flex; justify-content:space-between; gap:10px; font-size:12px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; margin-bottom:12px; }
   .card-r { color:var(--text); letter-spacing:.1em; }
   .card-b { overflow:auto; min-height:0; flex:1; }
@@ -332,7 +324,7 @@
   .lcol { grid-area:lm; } .rcol { grid-area:rm; } .pcol { grid-area:pfd; }
   .pcol > .pn.dfn { flex:1 1 auto; }
   .pfd .tl-s { margin-top:4px; font-size:11px; } .pfd .tl-bar { height:5px; } .pfd .tape { height:30px; }
-  body.tabbed[data-tab="flight"] .railgrip { display:none; } .pn.dfn { gap:0; } .pn.dfn .def { gap:8px; } .pn.dfn .pn-b { overflow:auto; display:flex; align-items:center; } .pn.dfn .def { width:100%; } .pn .shd { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,26px); gap:3px; min-height:0; } .pn .sf b { font-size:15px; }
+  .pn.dfn { gap:0; } .pn.dfn .def { gap:8px; } .pn.dfn .pn-b { overflow:auto; display:flex; align-items:center; } .pn.dfn .def { width:100%; } .pn .shd { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,26px); gap:3px; min-height:0; } .pn .sf b { font-size:15px; }
   .pn .cmx { grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:8px; } .pn .cmx div { padding:6px; } .pn .cmx b { font-size:26px; }
   .pn .cmkey { margin-top:6px; font-size:12px; }
   .pn.wpn .pn-b > div:first-child { max-height:132px; overflow:auto; }
@@ -405,11 +397,9 @@
   .tape-i em { position:absolute; top:16px; transform:translateX(-50%); font-style:normal; font:600 13px var(--num); color:#9fb6c6; } .tape-i em.c { color:var(--cyan); }
   .tape::after { content:""; position:absolute; left:50%; top:0; width:3px; height:16px; margin-left:-1px; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
 
-  /* Flight and On foot sit on a fine grid (twice the columns the layout used to have, rows of 79 px so two make a tile): resizing snaps to it.
-     Default sizes are spans of that grid; a size the user set is an inline span that wins over these. */
-  .g-foot, .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(79px,auto); }
-  .g-foot > .tl, .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
-  .g-foot .c-status { grid-column:1 / -1; grid-row:span 3; min-height:220px; }
+  /* the old Flight tile grid (kept for the .g-flight rules below; the Flight tab itself is the free .cockpit grid) */
+  .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(79px,auto); }
+  .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
   .g-log { grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
   .g-log .c-deaths { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-deaths .card-b { flex:1; min-height:0; overflow:auto; }
   .dth { padding:8px 0; border-bottom:1px solid var(--line); } .dth:last-child { border-bottom:0; }
@@ -421,10 +411,8 @@
   .g-flight > .card { grid-row:span 2; } .g-flight #c-power, .g-flight #c-ifcs, .g-flight #c-weapons { grid-row:span 3; }
   .g-missions { grid-template-columns:minmax(0,1fr); }
   .g-missions .card { min-height:240px; }
-  @container (min-width:560px) { .g-foot { grid-template-columns:repeat(6,minmax(0,1fr)); } }
   @container (min-width:620px) { .g-flight { grid-template-columns:repeat(8,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 4; } .g-flight .c-weapons { grid-column:1 / -1; } }
   @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr); } }
-  @container (min-width:900px) { .g-foot { grid-template-columns:repeat(10,minmax(0,1fr)); } }
   .g-flight #c-def { grid-column:1 / -1; grid-row:span 2; } .g-flight #c-cm, .g-flight #c-ctl { grid-row:span 2; }
   @container (min-width:1000px) { .g-flight #c-def { grid-column:span 6; } .g-flight #c-cm, .g-flight #c-ctl { grid-column:span 3; } }
   @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(12,minmax(0,1fr)); } .g-flight .c-weapons { grid-column:span 4; } }
@@ -439,15 +427,15 @@
   body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:none; }
   body.c-closed #c-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; }
   body.c-closed #c-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.c-closed #c-toggle .sp { display:none; }
-  /* left rail: only Flight and On foot need it; on Missions and Activity it folds to a strip on the left (click to open) */
+  /* left rail: a drawer on Flight and On foot; on Missions and Activity it folds to a strip on the left (click to open) */
   #r-toggle { display:none; align-items:center; gap:10px; width:100%; flex:none; padding:0 0 12px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
   #r-toggle .sp { flex:1; }
-  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle, body.tabbed[data-tab="mfd"] #r-toggle, body.tabbed[data-tab="flight"] #r-toggle { display:flex; }
+  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle, body.tabbed[data-tab="mfd"] #r-toggle, body.tabbed[data-tab="flight"] #r-toggle, body.tabbed[data-tab="foot"] #r-toggle { display:flex; }
   body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="mfd"] #dash { grid-template-columns:46px minmax(0,1fr); }
   @media (min-width:900px) {
-  body.tabbed.r-closed[data-tab="flight"] #dash { grid-template-columns:46px minmax(0,1fr) 330px; }                        /* the pilot is a drawer on Flight: folded to the left unless opened */
-  body.tabbed.r-closed.c-closed[data-tab="flight"]:not([data-a]):not([data-b]):not([data-c]) #dash { grid-template-columns:46px minmax(0,1fr) 46px; }
+  body.tabbed.r-closed:is([data-tab="flight"],[data-tab="foot"]) #dash { grid-template-columns:46px minmax(0,1fr) 330px; }          /* the pilot is a drawer on Flight and On foot: folded to the left unless opened */
+  body.tabbed.r-closed.c-closed:is([data-tab="flight"],[data-tab="foot"]):not([data-a]):not([data-b]):not([data-c]) #dash { grid-template-columns:46px minmax(0,1fr) 46px; }
   }
   body.r-closed #rail { padding:0; gap:0; }
   body.r-closed #rail > :not(#r-toggle) { display:none; }
@@ -560,6 +548,112 @@
   @container (max-width:240px) { .mcells { grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; } .mc { padding:6px 8px; } .mc b { font-size:14px; } .mcells.big .mc b { font-size:19px; } .mc span { font-size:10px; letter-spacing:.06em; } }
   @container (min-width:440px) { .mcells { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } .mc b { font-size:21px; } .mcells.big .mc b { font-size:34px; } .mc span { font-size:12px; } }
 
+  /* ===== On foot: the view through a soldier's helmet visor (owner, 2026-12-19). One fixed layout that scales with the window (fit()); nothing to drag or resize.
+     Vitals on the left edge, health and damage on the right, the loadout along the bottom, the top bar for where you are; the centre stays empty unless something matters.
+     The glass effects are CSS only (gradients), nothing is drawn per frame. ===== */
+  body.tabbed[data-tab="foot"] .view[data-view="foot"] { height:100%; min-height:0; }
+  .visor { position:relative; flex:1 1 0; min-height:0; display:flex; flex-direction:column; overflow:hidden; isolation:isolate;
+    border-radius:110px 110px 150px 150px / 64px 64px 90px 90px; border:1px solid var(--edge);
+    background:radial-gradient(120% 95% at 50% 42%, #0b1a27 0%, #060e15 58%, #03070b 100%);
+    box-shadow:inset 0 0 0 3px #04080d, inset 0 0 80px 8px #000d, 0 0 0 1px #0a1520; }
+  .visor::before { content:""; position:absolute; inset:0; z-index:7; pointer-events:none;           /* glass: an edge vignette and two faint diagonal reflections */
+    background:radial-gradient(135% 125% at 50% 50%, transparent 52%, #000b 100%),
+      linear-gradient(112deg, rgba(150,215,255,.055) 0 13%, transparent 13.3% 100%),
+      linear-gradient(112deg, transparent 0 21%, rgba(150,215,255,.03) 21% 23.5%, transparent 23.8% 100%); }
+  .visor::after { content:""; position:absolute; inset:0; z-index:7; pointer-events:none; opacity:.4;   /* faint scanlines */
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); }
+  .vz-br { position:absolute; z-index:4; width:28px; height:28px; pointer-events:none; border:0 solid color-mix(in srgb, var(--cyan) 62%, transparent); }
+  .vz-br.ctl { left:24px; top:18px; border-width:2px 0 0 2px; border-top-left-radius:12px; } .vz-br.ctr { right:24px; top:18px; border-width:2px 2px 0 0; border-top-right-radius:12px; }
+  .vz-br.cbl { left:24px; bottom:20px; border-width:0 0 2px 2px; border-bottom-left-radius:12px; } .vz-br.cbr { right:24px; bottom:20px; border-width:0 2px 2px 0; border-bottom-right-radius:12px; }
+  .vz-hit, .vz-low { position:absolute; inset:0; z-index:6; pointer-events:none; opacity:0; }          /* damage: an edge flash on each hit, a slow heartbeat under 25 % health */
+  .vz-hit { box-shadow:inset 0 0 100px 26px rgba(255,48,48,.95); transition:opacity .9s ease-out; }
+  .vz-hit.on { opacity:var(--hs,.8); transition:none; }
+  .vz-low { box-shadow:inset 0 0 130px 22px rgba(255,36,36,.7); }
+  .visor.low .vz-low { animation:vzbeat 1.35s ease-in-out infinite; }
+  @keyframes vzbeat { 0%,60%,100% { opacity:0; } 10% { opacity:.95; } 22% { opacity:.25; } 34% { opacity:.8; } }
+  .visor.vz-down { filter:saturate(.45) brightness(.85); }
+  .vz-in { position:relative; z-index:3; flex:1 1 auto; min-height:0; display:grid; gap:10px 24px; padding:34px 66px 40px; overflow:auto; scrollbar-width:none; align-content:start;
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"top" "mid" "hlt" "vit" "kit" "log" "eco"; }
+  .vz-in::-webkit-scrollbar { display:none; }
+  @container (min-width:620px) { .vz-in { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"top top" "mid mid" "vit hlt" "kit kit" "log eco"; } }
+  @container (min-width:900px) { .vz-in { grid-template-columns:minmax(230px,.9fr) minmax(0,1.6fr) minmax(250px,.9fr); grid-template-rows:auto minmax(0,1fr) auto; align-content:stretch;
+    grid-template-areas:"top top top" "vit mid hlt" "log kit eco"; } }
+  @container (max-width:899px) { body.tabbed[data-tab="foot"] .view[data-view="foot"] { height:auto; } .visor { flex:none; overflow:visible; border-radius:60px 60px 80px 80px / 40px 40px 56px 56px; } .vz-in { flex:none; overflow:visible; padding:26px 30px 30px; } }
+  @container (max-width:560px) { .visor { border-radius:36px / 28px; } .vz-in { padding:20px 16px 22px; } .vz-br { display:none; } }
+  /* top bar */
+  .vz-top { grid-area:top; display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .vz-r1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; } .vz-r1 .sp { flex:1; }
+  .vz-loc { display:flex; flex-direction:column; margin-right:10px; min-width:0; } .vz-loc b { font:600 20px/1.1 var(--ui); letter-spacing:.04em; color:#fff; overflow-wrap:anywhere; }
+  .vz-loc small { font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; }
+  .vz-top .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .vz-top .chip.dim { color:var(--dim); }
+  button.chip.vz-pilot { cursor:pointer; color:var(--cyan); } body.bare .vz-pilot { display:none; }
+  .vz-clock { font:600 16px var(--num); color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
+  .vz-ct { font-size:12px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:2px solid color-mix(in srgb, var(--cyan) 60%, transparent); padding-left:10px; } .vz-ct.none { color:var(--dim); }
+  .vz-ct b { font-weight:600; letter-spacing:.14em; color:var(--cyan); font-size:11px; margin-right:8px; text-transform:uppercase; }
+  /* centre: only a word, and only when it matters */
+  .vz-mid { grid-area:mid; display:flex; align-items:center; justify-content:center; text-align:center; min-width:0; min-height:0; }
+  .vz-mid[hidden] { display:none; }
+  .vz-st { font:700 46px/1.05 Orbitron, var(--ui); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
+  .vz-st small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.08em; text-transform:none; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
+  .vz-st.crit { color:var(--red); animation:pulse 1s infinite; } .vz-st.warn { color:var(--amber); } .vz-st.info { color:var(--cyan); }
+  @container (max-width:899px) { .vz-st { font-size:34px; } .vz-mid { padding:6px 0; } }
+  /* left edge: suit vitals */
+  .vz-vit { grid-area:vit; display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; }
+  .vz-gs { display:flex; gap:10px; flex:1 1 auto; min-height:150px; }
+  .vg { flex:1 1 0; min-width:50px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:4px 2px; border-radius:10px; -webkit-tap-highlight-color:transparent; }
+  .vg-n { font:600 22px/1 var(--num); color:var(--accent,var(--text)); font-variant-numeric:tabular-nums; }
+  .vg-bar { position:relative; flex:1 1 auto; min-height:90px; width:26px; border:1px solid var(--edge); border-radius:7px; background:#04090e; overflow:hidden; }
+  .vg-bar i { position:absolute; left:0; right:0; bottom:0; height:var(--f,0%); background:var(--accent,var(--cyan)); box-shadow:0 0 14px var(--accent,var(--cyan)); transition:height .3s, background .3s; }
+  .vg-bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg, transparent 0 9px, #04090e 9px 11px); }
+  .vg-l { font-size:11px; letter-spacing:.16em; color:var(--dim); text-transform:uppercase; text-align:center; }
+  .vg.flashing { cursor:pointer; animation:pulse .9s infinite; } .vg.silenced .vg-l::after { content:" \00B7  off"; }
+  .vz-sk { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 14px; padding-top:10px; border-top:1px solid var(--edge); }
+  .vz-sk span { font-size:11px; letter-spacing:.16em; color:var(--dim); text-transform:uppercase; align-self:center; }
+  .vz-sk b { font:600 15px var(--num); text-align:right; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+  .vz-sk b.ok { color:var(--green); } .vz-sk b.warn { color:var(--amber); } .vz-sk b.crit { color:var(--red); }
+  /* right edge: health, heart, damage */
+  .vz-hlt { grid-area:hlt; display:flex; flex-direction:column; align-items:flex-end; gap:10px; min-width:0; min-height:0; }
+  .vz-hp { position:relative; width:min(100%,200px); aspect-ratio:1; flex:none; border-radius:50%; -webkit-tap-highlight-color:transparent; }
+  .vz-hp svg { width:100%; height:100%; display:block; } .vz-hp path { fill:none; stroke-width:13; }
+  .hp-track { stroke:#0e1c28; } .hp-fill { stroke:var(--green); transition:stroke-dasharray .3s, stroke .3s; } .vz-hp path.hp-tick { stroke:#050a10; stroke-width:15; stroke-dasharray:.9 4.1; }
+  .hp-c { position:absolute; inset:0; display:grid; place-content:center; text-align:center; padding-bottom:6px; }
+  .hp-c b { font:600 54px/1 var(--num); color:var(--text); font-variant-numeric:tabular-nums; } .hp-c span { font-size:11px; letter-spacing:.22em; color:var(--dim); text-transform:uppercase; margin-top:4px; } .hp-c small { font-size:11px; color:var(--dim); margin-top:2px; }
+  .vz-hp.flashing { cursor:pointer; animation:pulse .9s infinite; } .vz-hp.silenced .hp-c span::after { content:" \00B7  off"; }
+  .vz-hr { align-self:stretch; display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 14px; align-items:end; }
+  .vz-hr .k { grid-column:1 / -1; font-size:11px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; } .vz-hr .n { font:600 34px/1 var(--num); font-variant-numeric:tabular-nums; } .vz-hr .n small { font:500 12px var(--ui); color:var(--dim); margin-left:5px; }
+  .vz-hr canvas { width:100%; height:36px; display:block; }
+  .vz-tox { align-self:stretch; text-align:center; font-size:12px; padding:5px 10px; } .vz-tox[hidden] { display:none; }
+  .vz-tox.od { font-size:15px; font-weight:700; letter-spacing:.2em; animation:pulse .7s infinite; }
+  .vz-dmg { align-self:stretch; border:1px solid var(--edge); border-radius:10px; background:#05101a99; padding:7px 12px 9px; }
+  .vz-dmg h4 { margin:0 0 5px; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; cursor:help; } .vz-dmg h4 small { color:var(--dim); font-weight:400; letter-spacing:.08em; text-transform:none; margin-left:6px; }
+  .vz-dmg .kv { padding:2px 0; border:0; font-size:12px; } .vz-dmg .kv b { font-size:14px; } .vz-dmg .kv b.crit { color:var(--red); } .vz-dmg .kv b.ok { color:var(--green); }
+  /* bottom: the activity feed, the combat kit, the money */
+  .vz-feed { grid-area:log; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; min-width:0; min-height:5.2em; font-size:12px; overflow:hidden; }
+  .vz-feed div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); transition:opacity .6s; } .vz-feed .t { color:var(--dim); margin-right:8px; }
+  .vz-feed .a0 { opacity:1; } .vz-feed .a1 { opacity:.6; } .vz-feed .a2 { opacity:.3; } .vz-feed .l1 { color:var(--amber); } .vz-feed .l2 { color:var(--red); } .vz-feed .ev { color:var(--cyan); }
+  .vz-kit { grid-area:kit; position:relative; display:flex; flex-direction:column; gap:8px; align-self:end; min-width:0; padding:8px 36px 10px 14px; border:1px solid var(--edge); border-radius:12px; background:#05101a99; }
+  .vz-kitrows { display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-kr { display:flex; flex-wrap:wrap; gap:6px 20px; align-items:flex-end; justify-content:center; min-width:0; }
+  .kt { display:flex; flex-direction:column; gap:2px; min-width:0; max-width:100%; } .kt small { font-size:10px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
+  .kt b { font:600 14px var(--ui); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kt b.none { color:#2f4556; font-weight:400; }
+  .kt.cnt { align-items:center; } .kt.cnt b { font:600 30px/1 var(--num); color:var(--cyan); } .kt.cnt b.none { color:#2f4556; }
+  .kt .pips { display:flex; gap:3px; min-height:7px; } .kt .pips i { width:9px; height:7px; border-radius:2px; background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
+  .armr { display:flex; gap:4px; } .armr i { display:block; width:30px; padding:4px 0; text-align:center; font:600 10px var(--num); font-style:normal; border-radius:5px; border:1px solid var(--edge); color:#2f4556; }
+  .armr i.on { color:var(--cyan); border-color:color-mix(in srgb, var(--cyan) 55%, transparent); background:color-mix(in srgb, var(--cyan) 10%, transparent); }
+  .vz-kit .empty { text-align:center; } .vz-q { position:absolute; right:8px; top:8px; width:22px; height:22px; padding:0; border-radius:50%; border:1px solid var(--edge); background:none; color:var(--dim); font:600 12px var(--ui); cursor:pointer; }
+  .vz-q:hover { color:var(--cyan); border-color:var(--cyan); } .vz-note { font-size:11px; color:var(--dim); text-align:center; padding:2px 24px 0; } .vz-note[hidden] { display:none; }
+  .vz-eco { grid-area:eco; align-self:end; text-align:right; display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .vz-eco .k { font-size:11px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; } .vz-eco .n { font:600 20px var(--num); font-variant-numeric:tabular-nums; } .vz-eco .n small { font:500 12px var(--ui); margin-left:6px; }
+  .vz-eco .d { font-size:12px; color:var(--dim); }
+  body.locked .vg, body.locked .vz-hp { pointer-events:none; }
+  @container (max-width:899px) { .vz-feed { min-height:4em; } .vz-hlt { align-items:stretch; } .vz-hp { align-self:flex-end; } }
+  /* a detached On foot window is only the visor */
+  body.tabbed.bare[data-tab="foot"] #rail, body.tabbed.bare[data-tab="foot"] #contracts, body.tabbed.bare[data-tab="foot"] #bottom { display:none; }
+  body.tabbed.bare[data-tab="foot"] #dash { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr); padding:8px; }
+  @media (prefers-reduced-motion: reduce) {                       /* no pulsing: a steady tint instead */
+    .visor.low .vz-low { animation:none; opacity:.5; } .vz-hit { transition:none; }
+    .vz-st.crit, .vg.flashing, .vz-hp.flashing, .vz-tox.od { animation:none; } .vg.flashing, .vz-hp.flashing { outline:2px dashed var(--red); }
+  }
+
 </style>
 </head>
 <body class="tabbed">
@@ -593,7 +687,7 @@
     <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
   <section data-tab="general"><div class="sl">Cards</div>
-    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag a Flight card by its title to move it and its corner grip to resize it (both snap to a grid); on On foot drag the corner grip to resize, or the bar on the pilot card's right edge to widen it; both snap to a grid. Double-click a grip to reset it.</span></div></section>
+    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag a Flight card by its title to move it and its corner grip to resize it (both snap to a grid). Double-click a grip to put that card back. On foot is a fixed visor and has nothing to move.</span></div></section>
   <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
@@ -646,7 +740,7 @@
   </aside>
   <main id="center">
     <section class="view" data-view="flight"><div class="vnote">Not in a vehicle</div><div class="grid cockpit" id="v-flight"></div></section>
-    <section class="view" data-view="foot"><div class="grid g-foot" id="v-foot"></div></section>
+    <section class="view" data-view="foot"><div class="visor" id="v-foot"></div></section>
     <section class="view" data-view="mfd"><div class="vnote">Not in a vehicle</div><div class="mfdbar" id="mfdbar"></div><div class="grid g-mfd" id="v-mfd"></div></section>
     <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
     <section class="view" data-view="log"><div class="grid g-log" id="v-log"></div></section>
@@ -1633,7 +1727,7 @@ function onState(s) {
   paintTelemetry(s);
   if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
-  updateShip(); applyManufacturer(); if (fresh) cmTrack();
+  updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); }
   if (vis) updateTiles();
   trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); autoTab();
   if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); if (curTab === "hangar") updateHangar(s.hangar); }
@@ -1655,7 +1749,7 @@ const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); retu
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
 let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
-let rOpen = lget("ropen", false), rOpenF = lget("ropen-flight", false);                         // left rail on Missions/Activity: folded unless the player opened it
+let rOpen = lget("ropen", false), rOpenF = lget("ropen-flight", false), rOpenFoot = lget("ropen-foot", false);     // left rail on Missions/Activity (and the Flight and On foot drawers, each remembered on its own): folded unless the player opened it
 let cClosed = lget("cclosed", true);                     // the contracts rail starts folded away; one click opens it and the choice is remembered
 if (qp.get("bare") === "1") document.body.classList.add("bare");
 document.body.classList.toggle("c-closed", cClosed);
@@ -1755,11 +1849,73 @@ function updateRail(g) {
   }
 }
 
-// ---- On foot tab
-const VF = $("v-foot");
-const fO2 = mkTile(VF, "o2", "Oxygen"), fFood = mkTile(VF, "food", "Food"), fWater = mkTile(VF, "water", "Water"), fBt = mkTile(VF, "btemp", "Body temp"), fAir = mkTile(VF, "air", "Atmosphere", "word");
-const fOt = mkTile(VF, "otemp", "Outside temp"), fPr = mkTile(VF, "press", "Pressure"), fGr = mkTile(VF, "grav", "Gravity"), fRad = mkTile(VF, "rad", "Radiation"), fZone = mkTile(VF, "zone", "Zone", "word");
-const fStatus = mkCard(VF, "status", "Status", "c-status");
+// ---- On foot tab: the view through a soldier's helmet visor (owner, 2026-12-19). One fixed layout that scales with the window, no cards to move.
+// Everything shown is what the game sends or what Game.log says. The damage readout is worked out here from the health gauge and says so (hitTrack).
+// The game sends no ammo, magazine, weapon in hand, weapon heat, stamina, armour values, compass heading, hit source or cause of death on foot: none of that is shown or guessed.
+const VF = $("v-foot"), PAGE_T = Date.now() / 1000;
+const vz = (parent, tag, cls, text) => { const e = el(tag, cls, text); parent.append(e); return e; };
+const vzIn = el("div", "vz-in"), vzHit = el("div", "vz-hit"), vzLow = el("div", "vz-low");
+VF.append(vzIn, vzHit, vzLow, ...["ctl", "ctr", "cbl", "cbr"].map(c => el("span", "vz-br " + c)));
+// top bar: where you are, what the law says, how you are moving, the connection, the tracked contract
+const vTop = vz(vzIn, "div", "vz-top"), vR1 = vz(vTop, "div", "vz-r1"), vLoc = vz(vR1, "div", "vz-loc"), vPlace = vz(vLoc, "b", "", "--"), vJur = vz(vLoc, "small");
+const vcArm = vz(vR1, "span", "chip"), vcMon = vz(vR1, "span", "chip"), vcCrime = vz(vR1, "span", "chip"), vcLoco = vz(vR1, "span", "chip"), vcMode = vz(vR1, "span", "chip"), vcLag = vz(vR1, "span", "chip");
+for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode, vcLag]) c.style.display = "none";
+vcCrime.title = "CrimeStat rating in the jurisdiction you are in, as the game's HUD shows it";
+vz(vR1, "span", "sp"); const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
+vcPilot.title = "Open the pilot panel (health ring, heart rate, loadout)"; vcPilot.onclick = () => $("r-toggle").click();
+const vCt = vz(vTop, "div", "vz-ct none"), vCtK = vz(vCt, "b", "", "Tracked"), vCtT = vz(vCt, "span", "", "No tracked contract");
+// centre: a word, only when something matters
+const vMid = vz(vzIn, "div", "vz-mid"), vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vMid.hidden = true;
+// left edge: suit vitals (a tap on a critical one silences its alarm, as before), then the air and the suit's surroundings
+const vVit = vz(vzIn, "div", "vz-vit"), vGs = vz(vVit, "div", "vz-gs");
+const VG = [["Oxygen", "Oxygen", 1], ["Water", "Thirst", 3], ["Food", "Hunger", 2]].map(([lab, key, i]) => {
+  const d = vz(vGs, "div", "vg"), n = vz(d, "b", "vg-n", "--"), bar = vz(d, "div", "vg-bar"), f = vz(bar, "i"); vz(d, "span", "vg-l", lab);
+  d.title = lab + ": click while it is critical to silence its alarm"; (vitalEls[key] = vitalEls[key] || []).push(d); d.onclick = () => muteVital(key);
+  return { d, n, f, i, k: "" };
+});
+const vSk = vz(vVit, "div", "vz-sk"), skRow = l => { vz(vSk, "span", "", l); return vz(vSk, "b", "", "--"); };
+const skAir = skRow("Air"), skPr = skRow("Pressure"), skOt = skRow("Outside"), skRad = skRow("Radiation"), skGr = skRow("Gravity"), skBt = skRow("Body temp");
+// right edge: health as a segmented arc, heart rate, intoxication, and the worked-out damage readout
+const ARC = "M43.43 156.57 A80 80 0 1 1 156.57 156.57";
+const vHlt = vz(vzIn, "div", "vz-hlt"), vHp = vz(vHlt, "div", "vz-hp");
+vHp.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true"><path class="hp-track" pathLength="100" d="' + ARC + '"/><path class="hp-fill" pathLength="100" stroke-dasharray="0 100" d="' + ARC + '"/>' +
+  '<path class="hp-tick" pathLength="100" d="' + ARC + '"/></svg><div class="hp-c"><b>--</b><span>Health</span><small></small></div>';
+const vHpArc = vHp.querySelector(".hp-fill"), vHpN = vHp.querySelector("b"), vHpS = vHp.querySelector("small");
+vHp.title = "Click while health is critical to silence the alarm"; (vitalEls.Health = vitalEls.Health || []).push(vHp); vHp.onclick = () => muteVital("Health");
+const vHr = vz(vHlt, "div", "vz-hr"); vz(vHr, "div", "k", "Heart rate");
+const vHrN = vz(vHr, "div", "n"), vHrV = vz(vHrN, "span", "", "--"); vz(vHrN, "small", "", "bpm"); const vHrCv = vz(vHr, "canvas");
+const vTox = vz(vHlt, "div", "chip vz-tox"); vTox.hidden = true;
+const vDmg = vz(vHlt, "div", "vz-dmg"), vDh = vz(vDmg, "h4", "", "Damage"); vz(vDh, "small", "", "worked out");
+vDh.title = "Worked out here from how the health gauge moves. The game does not send damage, who hit you or from where.";
+const dmRow = l => { const r = vz(vDmg, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
+const dmLast = dmRow("Last hit"), dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
+// bottom: the activity feed, the combat kit from Game.log, the money and the deaths
+const vFeed = vz(vzIn, "div", "vz-feed");
+const vKit = vz(vzIn, "div", "vz-kit"), vKitBody = vz(vKit, "div", "vz-kitrows"), vQ = vz(vKit, "button", "vz-q", "?");
+const vNote = vz(vKit, "div", "vz-note", "Your loadout comes from Game.log. The pen and grenade counts are what you carried at spawn (the log does not say when you use one), not live counts. The game sends no ammo, magazine, weapon in hand, heat, stamina or armour values on foot, so none are shown."); vNote.hidden = true;
+vQ.title = "What this row can and cannot show"; vQ.onclick = () => { vNote.hidden = !vNote.hidden; };
+const vEco = vz(vzIn, "div", "vz-eco"); vz(vEco, "div", "k", "aUEC"); const vEcoN = vz(vEco, "div", "n", "--"), vEcoD = vz(vEco, "div", "d"), vDeath = vz(vEco, "div", "d");
+vDeath.title = "Deaths and downings since you joined this server (or since this page opened), from the death log";
+
+// damage taken, worked out from the health gauge (the game sends no damage events). Called from onState for every frame, shown or not, like cmTrack.
+// A drop is health lost; drops within 600 ms of each other are one hit. A rise never counts: a refill, a respawn or the first frame after a gap is a fresh start, not a hit.
+const ht = { prev: null, log: [], rises: [], seq: 0, lastAt: 0, pulse: 0 };
+function hitTrack(s) {
+  const mx = fields["6.1.1.2"], f = s.connected && mx > 0 ? Math.max(0, Math.min(1, (fields["6.1.1.1"] ?? 0) / mx)) : null, now = Date.now();
+  const p = ht.prev; ht.prev = f;
+  if (f === null || p === null) { if (f === null) ht.rises = []; return; }               // no gauge (menu, loading, lost connection) or the first reading: nothing to compare with
+  const d = f - p;
+  if (d < -0.002) {
+    let h = ht.log[ht.log.length - 1];
+    if (!h || now - h.t1 > 600 || now - h.t0 > 1500) { h = { t0: now, t1: now, size: 0, pulsed: false }; ht.log.push(h); }
+    h.size += -d; h.t1 = now; ht.rises = [];
+    if (h.size >= 0.02 && !h.pulsed) { h.pulsed = true; ht.seq++; ht.lastAt = now; ht.pulse = h.size; }      // one edge flash per hit, once it is big enough to matter
+    while (ht.log.length && now - ht.log[0].t1 > 60000) ht.log.shift();
+  } else if (d > 0.0005) {
+    if (d > 0.15) ht.rises = [];                                                          // a refill or a respawn, not regeneration
+    else { ht.rises.push([now, d]); while (ht.rises.length && now - ht.rises[0][0] > 3000) ht.rises.shift(); }
+  }
+}
 const VLOG = $("v-log"), lLog = mkCard(VLOG, "log", "Activity", "c-log");      // the Activity tab: one big card, so a long log never pushes other cards down
 lLog.body.classList.add("logsink");
 const lDeaths = mkCard(VLOG, "deaths", "Deaths", "c-deaths");
@@ -1787,32 +1943,117 @@ function updateDeaths(d) {                 // the death log (cockpit/deaths.py):
   }
   lDeaths.body.append(el("div", "dthnote", "The game does not say why you died. These are the last readings it sent before."));
 }
-[[fO2, "Oxygen"], [fFood, "Hunger"], [fWater, "Thirst"]].forEach(([T, key]) => { (vitalEls[key] = vitalEls[key] || []).push(T.t); T.t.onclick = () => muteVital(key); });
-const kvState = mkKV(fStatus.body, "State"), kvRole = mkKV(fStatus.body, "Crew role"), kvMode = mkKV(fStatus.body, "Seat mode"), kvTox = mkKV(fStatus.body, "Intoxication"), kvUec = mkKV(fStatus.body, "aUEC"), kvUecD = mkKV(fStatus.body, "Since page load");
-function updateFootTab(g) {
-  [[fO2, 1], [fFood, 2], [fWater, 3]].forEach(([T, i]) => {
-    const [, c, m] = VIT[i], f = frac(c, m);
-    if (f === null) return setTile(T, "--", { frac: 0 });
-    const [lv, col] = vlevel(f); setTile(T, String(Math.round(f * 100)), { unit: "%", frac: f, level: lvlClass[lv], color: col, sub: lv === "crit" ? "Critical" : lv === "low" ? "Low" : "" });
-  });
-  setTile(fBt, fx(fields["6.1.5.1"], 1), { unit: "°C" });
-  const air = !!fields["6.3.3"], live = has(fields["6.1.1.1"]);
-  setTile(fAir, live ? (air ? "Breathable" : "No air") : "--", { level: live ? (air ? "ok" : "crit") : "" });
-  setTile(fOt, fx(fields["6.3.1"], 0), { unit: "°C" });
-  setTile(fPr, fx(fields["6.1.9"], 2));
-  setTile(fGr, fx(fields["6.1.8"], 2), { unit: "g" });
-  setTile(fRad, fx(zf("6.3.2"), 3));
-  const z = zoneNow(g);
-  // the game's own location when it sends one; else only what the HUD notices said (a flag the game has not reported yet stays unmentioned)
-  const zs = [z.armistice === true ? "Armistice" : z.armistice === false && !z.official ? "Left armistice" : "", z.monitored === true ? "Monitored" : z.monitored === false ? "Left monitored space" : ""];
-  setTile(fZone, z.jurisdiction || (z.where.length ? z.where[0] : "--"), { sub: [z.where.join(" \u203A "), ...zs].filter(Boolean).join(" \u00B7 ") || "From HUD notices", level: z.armistice ? "ok" : "" });
-  kvState.textContent = has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "--";
-  kvRole.textContent = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "--";
-  kvMode.textContent = has(fields["6.2.5"]) ? title(enumName("6.2.5", fields["6.2.5"])) : "--";
-  kvTox.textContent = has(zf("6.1.10")) ? String(zf("6.1.10")) : "--";
-  const bal = fields["6.2.4"]; kvUec.textContent = has(bal) ? Number(bal).toLocaleString() : "--";
-  const d = has(bal) && walBase !== null ? bal - walBase : null;
-  kvUecD.textContent = d === null ? "--" : (d > 0 ? "+" : "") + d.toLocaleString(); kvUecD.className = d > 0 ? "up" : d < 0 ? "down" : "";
+const vfrac = (c, m) => { const mx = fields[m]; return mx > 0 ? Math.max(0, Math.min(1, (fields[c] ?? 0) / mx)) : null; };      // a missing current with a known maximum is 0 (proto3 leaves zero out)
+const setChip = (e, t, c) => { if (e.textContent !== t) e.textContent = t; const k = "chip " + (c || ""), d = t ? "" : "none"; if (e.className !== k) e.className = k; if (e.style.display !== d) e.style.display = d; };
+const setC = (e, c) => { if (e.className !== c) e.className = c; };
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const pct1 = x => (x < 0.095 ? (x * 100).toFixed(1) : String(Math.round(x * 100))) + "%";
+const agoMs = ms => { const s = Math.max(0, ms / 1000); return s < 90 ? Math.round(s) + " s ago" : hm(s) + " ago"; };
+const KIT_ARM = [["Armor_Helmet", "HLM", "Helmet"], ["Armor_Torso", "TRS", "Torso"], ["Armor_Arms", "ARM", "Arms"], ["Armor_Legs", "LEG", "Legs"], ["Armor_Undersuit", "SUT", "Undersuit"], ["backpack", "BAG", "Backpack"]];
+const gearName = c => cleanId(String(c)).replace(/_/g, " ");
+const vzS = {};                                   // what the visor last drew (so the page is only touched where something changed)
+function renderKit(lo) {
+  const k = JSON.stringify(lo.map(r => r.port + "=" + r.cls)); if (vzS.kit === k) return; vzS.kit = k; vKitBody.textContent = "";
+  if (!lo.length) { vKitBody.append(el("div", "empty", "No loadout read yet")); return; }
+  const by = {}, of = re => lo.filter(r => re.test(r.port));
+  for (const r of lo) if (!(r.port in by)) by[r.port] = r.cls;
+  const r1 = el("div", "vz-kr"), r2 = el("div", "vz-kr"); vKitBody.append(r1, r2);
+  const gear = (label, c) => { const t = el("div", "kt"), b = el("b", c ? "" : "none", c ? gearName(c) : "none"); if (c) b.title = c; t.append(el("small", "", label), b); r1.append(t); };
+  gear("Sidearm", by.wep_sidearm);
+  const wp = of(/^wep_stocked_\d+$/); if (!wp.length) gear("Weapon", ""); else wp.forEach((r, i) => gear(wp.length > 1 ? "Weapon " + (i + 1) : "Weapon", r.cls));
+  for (const [label, re] of [["Med pens", /^medPen_attach/], ["Oxy pens", /^oxyPen_attach/], ["Grenades", /^grenade_attach/]]) {
+    const n = of(re).length, t = el("div", "kt cnt"), pips = el("div", "pips");
+    for (let i = 0; i < Math.min(n, 8); i++) pips.append(el("i"));
+    t.append(el("small", "", label), el("b", n ? "" : "none", String(n)), pips); t.title = "Carried at spawn, from Game.log. The log does not say when you use one, so this is not a live count."; r2.append(t);
+  }
+  const ut = of(/^utility_attach/); if (ut.length) gear("Utility", ut.map(r => gearName(r.cls)).join(", "));
+  const t = el("div", "kt"), row = el("div", "armr"); t.append(el("small", "", "Armour"), row);
+  for (const [port, ab, full] of KIT_ARM) { const i = el("i", by[port] ? "on" : "", ab); i.title = full + ": " + (by[port] ? gearName(by[port]) : "none"); row.append(i); }
+  r2.append(t);
+}
+function renderFeed(now) {                        // the last few things the activity log noted, fading out after a minute
+  const items = logItems.slice(0, 4).filter(it => now - it.d.getTime() < 60000), age = it => { const a = now - it.d.getTime(); return a < 12000 ? 0 : a < 30000 ? 1 : 2; };
+  const k = items.map(it => it.d.getTime() + "|" + it.text + "|" + age(it)).join("\n"); if (vzS.feed === k) return; vzS.feed = k; vFeed.textContent = "";
+  for (const it of items.slice().reverse()) { const r = el("div", "a" + age(it) + " " + (it.cls || "")); r.append(el("span", "t", hhmmss(it.d)), document.createTextNode(it.text)); vFeed.append(r); }
+}
+function flashHit(size) {                         // a red edge flash on a hit; with reduced motion it is a steady tint held for a moment
+  vzHit.style.setProperty("--hs", Math.min(0.95, 0.4 + size * 2.2));
+  vzHit.classList.add("on"); clearTimeout(vzS.hitT); vzS.hitT = setTimeout(() => vzHit.classList.remove("on"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 90);
+}
+function updateFootTab(g, s) {
+  g = g || {}; s = s || {};
+  const now = Date.now(), live = has(fields["6.1.1.2"]), loco = fields["6.2.1"], zv = p => live ? (fields[p] ?? 0) : undefined, z = zoneNow(g);
+  // ---- top bar
+  setT(vPlace, z.place || (z.where.length ? z.where[0] : "") || "Location not reported"); setT(vJur, z.jurisdiction || "");
+  setChip(vcArm, z.armistice === true ? "Armistice" : "", "ok"); setChip(vcMon, z.monitored === true ? "Monitored space" : "", "warn");
+  const crime = zv("6.2.8"); setChip(vcCrime, crime > 0 ? "CrimeStat " + crime : "", "warn");
+  const role = loco === 3 && has(fields["6.2.2"]) ? " \u00B7 " + title(enumName("6.2.2", fields["6.2.2"])) : "";
+  setChip(vcLoco, LOCO[loco] ? LOCO[loco] + role : "", "on");
+  const gm = fields["9.3"]; setChip(vcMode, gm ? String(gm).replace(/_/g, " ") : "", "dim"); vcMode.title = "Game mode, as the game reports it";
+  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0);
+  setChip(vcLag, net || srv ? [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(fields["9.5.8.1"]) + " fps" : ""].filter(Boolean).join(" \u00B7 ") : "",
+    net && (ping > 250 || loss > 5) ? "crit" : net && (ping > 120 || loss > 1) ? "warn" : "dim");
+  vcLag.title = "Ping, packet loss and server fps from the game's Debug Info (the game sends them only while that is switched on)";
+  setT(vClock, hhmmss(new Date()));
+  const c = s.contract, ck = c && (c.revision || c.title) ? c : null;
+  if (ck) {
+    const left = ck.ends_ms ? Math.round((ck.ends_ms - now) / 60000) : null;
+    const t = [ck.title || (ck.details ? "(no title)" : "Waiting for the game to send the details\u2026"), ck.objective, ck.total ? (ck.done || 0) + "/" + ck.total + " objectives" : "",
+      left === null ? "" : left > 0 ? "ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "time is up"].filter(Boolean).join("  \u00B7  ");
+    setT(vCtT, t); vCt.title = t; if (vCt.className !== "vz-ct") vCt.className = "vz-ct"; vCtK.hidden = false;
+  } else { setT(vCtT, "No tracked contract"); vCt.title = ""; if (vCt.className !== "vz-ct none") vCt.className = "vz-ct none"; vCtK.hidden = true; }
+  // ---- left edge
+  for (const v of VG) {
+    const f = vfrac(VIT[v.i][1], VIT[v.i][2]), k = f === null ? "-" : String(Math.round(f * 1000)); if (v.k === k) continue; v.k = k;
+    if (f === null) { v.n.textContent = "--"; v.f.style.setProperty("--f", "0%"); v.d.style.removeProperty("--accent"); }
+    else { v.n.textContent = Math.round(f * 100) + "%"; v.f.style.setProperty("--f", f * 100 + "%"); v.d.style.setProperty("--accent", vlevel(f)[1]); }
+  }
+  const air = !!fields["6.3.3"], pr = zv("6.1.9"), ot = zv("6.3.1"), rad = zv("6.3.2"), gr = zv("6.1.8"), zero = live && Math.abs(gr) < 0.05;
+  setT(skAir, live ? (air ? "Breathable" : "Helmet required") : "--"); setC(skAir, live ? (air ? "ok" : "warn") : "");
+  setT(skPr, has(pr) ? fx(pr, 2) + " atm" : "--"); setT(skOt, has(ot) ? fx(ot, 0) + " \u00B0C" : "--");
+  setT(skRad, has(rad) ? fx(rad, 3) : "--"); setC(skRad, rad > 0 ? "warn" : "");
+  setT(skGr, has(gr) ? fx(gr, 2) + " g" + (zero ? " \u00B7 zero-g" : "") + (loco === 2 ? " \u00B7 EVA" : "") : "--"); setC(skGr, zero || loco === 2 ? "warn" : "");
+  setT(skBt, has(fields["6.1.5.1"]) ? fx(fields["6.1.5.1"], 1) + " \u00B0C" : "--");
+  // ---- right edge
+  const hp = vfrac("6.1.1.1", "6.1.1.2"), hk = hp === null ? "-" : Math.round(hp * 1000) + "|" + Math.round(fields["6.1.1.1"] ?? 0) + "|" + fields["6.1.1.2"];
+  if (vzS.hp !== hk) {
+    vzS.hp = hk;
+    if (hp === null) { vHpN.textContent = "--"; vHpS.textContent = ""; vHpArc.style.strokeDasharray = "0 100"; vHpN.style.color = ""; }
+    else { const col = vlevel(hp)[1]; vHpN.textContent = Math.round(hp * 100); vHpS.textContent = Math.round(fields["6.1.1.1"] ?? 0) + " / " + Math.round(fields["6.1.1.2"]); vHpArc.style.strokeDasharray = hp * 100 + " 100"; vHpArc.style.stroke = col; vHpN.style.color = col; }
+  }
+  const hr = fields["6.1.7"]; setT(vHrV, has(hr) ? String(Math.round(hr)) : "--");
+  if (now - (vzS.spAt || 0) > 250) { vzS.spAt = now; spark(vHrCv, hist["6.1.7"] || []); }
+  const tx = Math.min(3, Math.max(0, Math.round(zv("6.1.10") || 0)));
+  if (vzS.tx !== tx) { vzS.tx = tx; vTox.hidden = !tx; vTox.textContent = ["", "Mildly intoxicated", "Intoxicated", "OVERDOSED"][tx]; vTox.className = "chip vz-tox " + (tx >= 3 ? "crit od" : "warn"); }
+  const log = ht.log, lh = log[log.length - 1], win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
+  setT(dmLast, lh ? "\u2212" + pct1(lh.size) + " \u00B7 " + agoMs(now - lh.t1) : "none seen"); setC(dmLast, lh && now - lh.t1 < 4000 ? "crit" : "");
+  setT(dmWin, win > 0 ? "\u2212" + pct1(win) : "none"); setC(dmWin, win > 0 ? "crit" : "");
+  const rate = ht.rises.filter(r => now - r[0] < 3000).reduce((a, r) => a + r[1], 0) / 3;
+  setT(dmReg, hp === null ? "--" : hp >= 0.995 ? "full" : rate > 0 ? "+" + (rate * 100).toFixed(1) + " %/s" : "none seen"); setC(dmReg, hp !== null && hp < 0.995 && rate > 0 ? "ok" : "");
+  // ---- centre: the one word that matters, and why
+  const conds = [], dRec = ((s.deaths || {}).recent || [])[0], down = dRec && !dRec.back_at && now / 1000 - dRec.t < 1800 ? dRec : null, o2 = vfrac("6.1.2.1", "6.1.2.2");
+  if (down) {
+    const dt = mmss(Math.max(0, now / 1000 - down.t));
+    if (down.kind === "downed") conds.push(["DOWNED", "crit", "Down for " + dt + " (from the game's downed event)", "Downed"]);
+    else if (down.kind === "died") conds.push(["DEAD", "crit", "Waiting to respawn \u00B7 " + dt, "Dead"]);
+    else conds.push(["HEALTH ZERO", "crit", "Health is at zero \u00B7 " + dt + " (the game sent no downed or death event)", "Health zero"]);
+  }
+  if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
+  if (!down && hp !== null && hp < 0.15) conds.push(["CRITICAL HEALTH", "crit", "Health " + Math.round(hp * 100) + "%", "Critical health"]);
+  if (o2 !== null && o2 < 0.35) conds.push(["LOW OXYGEN", o2 < 0.15 ? "crit" : "warn", "Oxygen " + Math.round(o2 * 100) + "%", "Low oxygen " + Math.round(o2 * 100) + "%"]);
+  if (live && (loco === 1 || loco === 2) && !air) conds.push(["NO AIR", "warn", "No breathable air out here: a helmet is required", "No air"]);
+  if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
+  const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
+  if (vzS.st !== sk) { vzS.st = sk; vMid.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
+  const vc = "visor" + (hp !== null && hp > 0 && hp < 0.25 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
+  if (vzS.hitSeq === undefined) vzS.hitSeq = ht.seq;
+  if (ht.seq !== vzS.hitSeq) { vzS.hitSeq = ht.seq; if (now - ht.lastAt < 1500) flashHit(ht.pulse); }
+  // ---- bottom
+  renderFeed(now); renderKit(g.loadout || []);
+  const bal = fields["6.2.4"]; setT(vEcoN, has(bal) ? Number(bal).toLocaleString() : "--");
+  const dl = has(bal) && walBase !== null ? bal - walBase : null; setT(vEcoD, dl === null ? "" : "since page load " + (dl > 0 ? "+" : "") + dl.toLocaleString()); setC(vEcoD, "d " + (dl > 0 ? "up" : dl < 0 ? "down" : ""));
+  const since = (g.server && g.server.connected && g.server.joined_at) || PAGE_T, mine = ((s.deaths || {}).recent || []).filter(r => r.t >= since), nd = mine.filter(r => r.kind !== "downed").length, nw = mine.length - nd;
+  setT(vDeath, "Deaths " + nd + (nw ? " \u00B7 Downed " + nw : ""));
 }
 
 // ---- Flight tab: a fighter cockpit (owner, 2026-12-19). Caution strip on top (lamps, master mode, warnings), systems on the left, instruments and defenses
@@ -2421,7 +2662,7 @@ function updateBottom(s) {
   const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
   const inShip = inShipNow();
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
-  const fl = curTab === "flight" ? al.filter(a => a.id !== "misl" && a.id !== "hit") : al, ft = fl[0];      // the Flight tab shows missile and hit warnings itself (Defenses, Countermeasures): no banner over them
+  const fl = curTab === "flight" ? al.filter(a => a.id !== "misl" && a.id !== "hit") : curTab === "foot" ? al.filter(a => a.id !== "air") : al, ft = fl[0];      // Flight shows missile and hit warnings itself (Defenses, Countermeasures) and the On foot visor says NO AIR itself: no banner over them
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
@@ -2439,7 +2680,7 @@ function updateBottom(s) {
 }
 function updateDash(s) {
   updateRail(s.game); updateContracts(s.game, s.contract); updateServer(s.game); updateLive();
-  if (curTab === "foot") updateFootTab(s.game);
+  if (curTab === "foot") updateFootTab(s.game, s);
   if (curTab === "flight") updateFlightTab();
   if (curTab === "mfd") updateMfd();
 }
@@ -2455,12 +2696,12 @@ function setTab(t, fromUser) {
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
 // ---- Help: short on purpose. The first block is about the tab you are on; "?" or the Help button opens it.
-const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: oxygen, food, water, temperatures and radiation.",
+const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: a helmet-visor view of your vitals, health, damage, loadout and surroundings.",
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "A cockpit (drag a card by its title to move it, drag its corner to resize; both snap to a grid, Settings has Reset card sizes): warning lamps and master mode across the top, systems and flight computer on the left, instruments and Defenses in the middle, weapons, countermeasures and sensors on the right, switches along the bottom. The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on they can be tapped. Shields (each face), hull, master mode and missile warnings, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
-  foot: "Oxygen, food, water, body and outside temperature, air, pressure, radiation and zone. Colours show how low a vital is; below 15 % an alarm repeats (click the vital to silence it).",
+  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (health lost, last hit, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are, Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Bottom: the last events, your loadout (from Game.log) and aUEC. The middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
@@ -2506,13 +2747,10 @@ loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (app
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
 let fitScale = 1;
-let railWide = Math.max(300, Math.min(800, +lget("railw", 700) || 700));                  // width of the pilot/vehicle card on Flight and On foot, in the page's own px
-document.documentElement.style.setProperty("--railwide", railWide + "px");
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  const wide = !bare && curTab === "foot" ? railWide - 300 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
-  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : curTab === "flight" ? 900 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
+  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? (curTab === "foot" ? 1000 : 760) : 1500), innerHeight / (bare ? (curTab === "foot" ? 640 : 520) : curTab === "flight" ? 900 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
   if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
     if (MFD_SIZES[mfdSize]) s = MFD_SIZES[mfdSize];
     else if (bare) {                                       // Auto in its own window: try 1, 2 or as many columns as fit, and keep the one that leaves the biggest text with no panel scrolling
@@ -2533,7 +2771,7 @@ function fit() {
       fitScale = null;                                      // the zoom was set by hand above: let the normal path write the final value
     }
   }
-  s = Math.round(Math.max(coarse && curTab !== "flight" ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;          // a touch screen never shrinks the page (tap size) except on Flight: the whole cockpit has to fit the screen
+  s = Math.round(Math.max(!coarse || curTab === "flight" ? 0.7 : curTab === "foot" ? 0.85 : 1, Math.min(2.5, s)) * 100) / 100;          // a touch screen never shrinks the page (tap size) except on Flight (down to 0.7) and On foot (down to 0.85): the whole cockpit and the whole visor have to fit the screen
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
   // The menu bar never changes size or row with the tab: the page zoom differs per tab (Flight, MFD sizes...), so the header gets the opposite zoom
   // and ends up at one fixed size, worked out from the window alone.
@@ -2547,9 +2785,9 @@ function fit() {
   } else if (hd && hd.dataset.z !== String(hz)) { hd.dataset.z = String(hz); hd.style.zoom = hz === 1 ? "" : hz; }
 }
 addEventListener("resize", fit);
-const RAIL_FOLDS = ["missions", "log", "mfd", "flight"];                      // tabs that do not need the vehicle panel
-function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !(curTab === "flight" ? rOpenF : rOpen)); }
-$("r-toggle").onclick = () => { if (curTab === "flight") { rOpenF = !rOpenF; lset("ropen-flight", rOpenF); } else { rOpen = !rOpen; lset("ropen", rOpen); } syncRail(); };
+const RAIL_FOLDS = ["missions", "log", "mfd", "flight", "foot"];              // tabs that do not need the vehicle panel (the On foot visor shows the same vitals)
+function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !(curTab === "flight" ? rOpenF : curTab === "foot" ? rOpenFoot : rOpen)); }
+$("r-toggle").onclick = () => { if (curTab === "flight") { rOpenF = !rOpenF; lset("ropen-flight", rOpenF); } else if (curTab === "foot") { rOpenFoot = !rOpenFoot; lset("ropen-foot", rOpenFoot); } else { rOpen = !rOpen; lset("ropen", rOpen); } syncRail(); };
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
@@ -2721,84 +2959,7 @@ $("lockbtn").addEventListener("pointerdown", e => {
   $("lockbtn").classList.add("holding"); holdT = setTimeout(() => { locked = false; lset("lock", false); $("lockbtn").classList.remove("holding"); syncLock(); }, 900);
 });
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
-// ---- resizable cards: a grip in the corner of every card and tile on Flight and On foot. The size snaps to the grid's own columns and rows
-// (the layout already has them), is kept per tab and card in this browser (dash-sizes), and is clamped to the columns there are when the layout changes.
-const SIZE_GRIDS = { foot: "v-foot" };
-let cardSizes = lget("gsizes", {});
-function gridTracks(grid) {
-  const cs = getComputedStyle(grid), px = v => (v || "").split(" ").map(parseFloat).filter(n => !isNaN(n)), gap = k => parseFloat(cs[k]) || 0;
-  const colW = px(cs.gridTemplateColumns), rowH = px(cs.gridTemplateRows), gx = gap("columnGap"), gy = gap("rowGap");
-  const starts = (w, g) => { let a = 0; return w.map(x => { const s = a; a += x + g; return s; }); };
-  return { colW, rowH, gx, gy, xs: starts(colW, gx), ys: starts(rowH, gy) };
-}
-function applySizes(tab) {
-  const grid = $(SIZE_GRIDS[tab]); if (!grid) return;
-  const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length), sz = cardSizes[tab] || {}, stacked = innerWidth < 900 && qp.get("bare") !== "1";
-  for (const c of grid.children) {
-    const v = sz[c.id];
-    if (v && !stacked) { c.style.gridColumn = "span " + Math.min(v[0], cols); c.style.gridRow = "span " + v[1]; }
-    else { c.style.gridColumn = ""; c.style.gridRow = ""; }
-  }
-}
-function saveSizes(tab, id, v) {
-  const t = cardSizes[tab] = cardSizes[tab] || {};
-  if (v) t[id] = v; else delete t[id];
-  lset("gsizes", cardSizes); applySizes(tab);
-}
-function startResize(e, card, tab) {
-  if (e.button > 0 || document.body.classList.contains("locked")) return;
-  e.preventDefault(); e.stopPropagation();
-  const grip = e.currentTarget, grid = card.parentElement, gr = grid.getBoundingClientRect(), z = gr.width / grid.offsetWidth || 1;
-  const T = gridTracks(grid), cr = card.getBoundingClientRect(), nearest = (arr, v) => arr.reduce((b, x, i) => Math.abs(x - v) < Math.abs(arr[b] - v) ? i : b, 0);
-  const c0 = nearest(T.xs, (cr.left - gr.left) / z), r0 = nearest(T.ys, (cr.top - gr.top) / z);
-  const lastH = T.rowH[T.rowH.length - 1] || 150, rowH = T.rowH.concat([lastH, lastH]);                 // two spare rows below the last one
-  const ys = T.ys.concat([T.ys[T.ys.length - 1] + lastH + T.gy, T.ys[T.ys.length - 1] + 2 * (lastH + T.gy)]);
-  const box = el("div", "snapbox"); grid.append(box); grip.classList.add("on"); grip.setPointerCapture(e.pointerId);
-  let span = null;
-  const move = ev => {
-    const px = (ev.clientX - gr.left) / z, py = (ev.clientY - gr.top) / z;
-    let c1 = c0, r1 = r0;
-    for (let j = c0; j < T.colW.length; j++) if (Math.abs(T.xs[j] + T.colW[j] - px) < Math.abs(T.xs[c1] + T.colW[c1] - px)) c1 = j;
-    for (let j = r0; j < rowH.length; j++) if (Math.abs(ys[j] + rowH[j] - py) < Math.abs(ys[r1] + rowH[r1] - py)) r1 = j;
-    span = [c1 - c0 + 1, r1 - r0 + 1];
-    Object.assign(box.style, { left: T.xs[c0] + "px", top: ys[r0] + "px", width: T.xs[c1] + T.colW[c1] - T.xs[c0] + "px", height: ys[r1] + rowH[r1] - ys[r0] + "px" });
-  };
-  const done = ev => {
-    grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", done); grip.removeEventListener("pointercancel", done);
-    box.remove(); grip.classList.remove("on");
-    if (ev.type === "pointerup" && span) saveSizes(tab, card.id, span);
-  };
-  grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
-  move(e);
-}
-for (const [tab, id] of Object.entries(SIZE_GRIDS)) {
-  for (const card of $(id).children) {
-    const g = el("div", "grip"); g.title = "Drag to resize (snaps to the grid). Double-click to reset this card.";
-    g.onpointerdown = e => startResize(e, card, tab); g.ondblclick = e => { e.stopPropagation(); saveSizes(tab, card.id, null); };
-    card.append(g);
-  }
-}
-const applyAllSizes = () => { for (const tab of Object.keys(SIZE_GRIDS)) applySizes(tab); };
-new ResizeObserver(applyAllSizes).observe($("center"));                                             // a layout change (contracts folded, window resized) can change the column count
-// the pilot/vehicle card: a handle on its right edge; the width snaps to 50 px steps (300 to 800) and the page scale follows (fit)
-const railGrip = el("div", "railgrip"), railEl = $("rail");
-railGrip.title = "Drag to make the pilot card wider or narrower (snaps). Double-click to reset."; $("dash").append(railGrip);
-const placeRailGrip = () => { railGrip.style.left = railEl.offsetLeft + railEl.offsetWidth + 6 + "px"; };
-new ResizeObserver(placeRailGrip).observe(railEl);
-function setRailWide(n) { railWide = n; lset("railw", n); document.documentElement.style.setProperty("--railwide", n + "px"); fit(); placeRailGrip(); }
-railGrip.onpointerdown = e => {
-  if (e.button > 0 || document.body.classList.contains("locked")) return;
-  e.preventDefault(); const dash = $("dash"), rr = railEl.getBoundingClientRect(), z = rr.width / railEl.offsetWidth || 1;
-  const box = el("div", "snapbox"); dash.append(box); railGrip.classList.add("on"); railGrip.setPointerCapture(e.pointerId);
-  let w = railWide;
-  const move = ev => { w = Math.max(300, Math.min(800, Math.round((ev.clientX - rr.left) / z / 50) * 50));
-    Object.assign(box.style, { left: railEl.offsetLeft + "px", top: railEl.offsetTop + "px", width: w + "px", height: railEl.offsetHeight + "px" }); };
-  const done = ev => { railGrip.removeEventListener("pointermove", move); railGrip.removeEventListener("pointerup", done); railGrip.removeEventListener("pointercancel", done);
-    box.remove(); railGrip.classList.remove("on"); if (ev.type === "pointerup" && w !== railWide) setRailWide(w); };
-  railGrip.addEventListener("pointermove", move); railGrip.addEventListener("pointerup", done); railGrip.addEventListener("pointercancel", done); move(e);
-};
-railGrip.ondblclick = () => setRailWide(700);
-$("setcardreset").onclick = () => { cardSizes = {}; lset("gsizes", cardSizes); applyAllSizes(); setRailWide(700); fLay = {}; lset("flight-layout", {}); fApply(); };
+$("setcardreset").onclick = () => { fLay = {}; lset("flight-layout", {}); fApply(); };
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });
