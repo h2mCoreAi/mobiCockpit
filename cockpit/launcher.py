@@ -37,7 +37,9 @@ def find_launcher(game_dir=None, env=None, isfile=os.path.isfile):
 
 
 def _startfile(path):
-    os.startfile(path)               # the shell's "open", like a double click; Windows only
+    # the shell's "open", like a double click; Windows only. The launcher gets ITS OWN folder as its working folder: by default it would inherit
+    # ours, and for as long as it runs Windows would then refuse to replace or delete the app's folder (an update or a rebuild).
+    os.startfile(path, cwd=os.path.dirname(os.path.abspath(path)))
 
 
 class Launcher:

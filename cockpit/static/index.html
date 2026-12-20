@@ -330,9 +330,9 @@
   button.chip { cursor:pointer; background:none; font-family:inherit; }
   .lcol, .rcol, .pcol { display:flex; flex-direction:column; gap:10px; min-height:0; min-width:0; }
   .lcol { grid-area:lm; } .rcol { grid-area:rm; } .pcol { grid-area:pfd; }
-  .pcol > .pn.def { flex:1 1 auto; }
+  .pcol > .pn.dfn { flex:1 1 auto; }
   .pfd .tl-s { margin-top:4px; font-size:11px; } .pfd .tl-bar { height:5px; } .pfd .tape { height:30px; }
-  body.tabbed[data-tab="flight"] .railgrip { display:none; } .pn.def { gap:0; } .pn.def .def { gap:8px; } .pn.def .pn-b { overflow:auto; display:flex; align-items:center; } .pn.def .def { width:100%; } .pn .shd { grid-template-columns:repeat(3,60px); grid-template-rows:repeat(3,30px); gap:3px; min-height:0; } .pn .sf b { font-size:15px; }
+  body.tabbed[data-tab="flight"] .railgrip { display:none; } .pn.dfn { gap:0; } .pn.dfn .def { gap:8px; } .pn.dfn .pn-b { overflow:auto; display:flex; align-items:center; } .pn.dfn .def { width:100%; } .pn .shd { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,26px); gap:3px; min-height:0; } .pn .sf b { font-size:15px; }
   .pn .cmx { grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:8px; } .pn .cmx div { padding:6px; } .pn .cmx b { font-size:26px; }
   .pn .cmkey { margin-top:6px; font-size:12px; }
   .pn.wpn .pn-b > div:first-child { max-height:132px; overflow:auto; }
@@ -344,8 +344,54 @@
   .pn .cbs { gap:5px; } .pn button.cb { min-height:34px; }
   .sw { grid-area:sw; display:grid; gap:10px; grid-template-columns:repeat(4,minmax(0,1fr)); } .sw .cbs { grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); }
   .sw .pn { padding:8px 12px 10px; }
-  @container (max-width:980px) { body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; } .cockpit { flex:none; overflow:visible; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-template-areas:"caut" "pfd" "lm" "rm" "sw"; } .cockpit .pn { overflow:visible; } .sw { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  /* no inner scrolling: panels take the height their buttons need; the middle row grows, and the cockpit itself scrolls only if a small screen cannot fit it */
+  .cockpit { overflow:auto; grid-template-rows:min-content minmax(min-content,1fr) min-content; }
+  .caut, .sw, .sw .pn { min-height:min-content; flex:none; }                         /* the strip and the switch panel never shrink below their content (they were squashed and the cards drew over them) */
+  /* Defenses: one slim row of shield faces (left, front, all, back, right) with the hull bar under it */
+  .pn.dfn .def { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .pn.dfn .shd { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:36px; gap:5px; }
+  .pn.dfn .sf { grid-area:1/auto; } .pn.dfn .sf.f3 { grid-area:1/1; } .pn.dfn .sf.f1 { grid-area:1/2; } .pn.dfn .sf.ov { grid-area:1/3; } .pn.dfn .sf.f2 { grid-area:1/4; } .pn.dfn .sf.f4 { grid-area:1/5; }
+  .pn.dfn .sf b { font-size:14px; } .pn.dfn .sf small { font-size:8px; }
+  .lcol .pn.sen .cbs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .cockpit .pn, .cockpit .pn .pn-b, .pn.dfn .pn-b, .pn.wpn .pn-b > div:first-child { overflow:visible; max-height:none; }
+  .pn.dfn .pn-b { display:block; } .pcol > .pn.dfn { flex:none; } .pfd { flex:1 1 auto; grid-template-rows:repeat(3,minmax(0,1fr)); }
+  .lcol .pn.sen { flex:1 1 auto; } .lcol .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); } .rcol .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .cockpit .pn button.cb { min-height:30px; font-size:10px; padding:3px 2px; letter-spacing:.04em; }
+  .caut .mm button.cb { min-height:34px; font-size:11px; }
+  /* a control with an on/off state is drawn as a switch (GameGlass-style): label left, a pill with a knob right; one-shot actions stay plain push buttons */
+  .cockpit .pn button.cb.tg { position:relative; text-align:left; padding:3px 24px 3px 6px; white-space:normal; line-height:1.1; letter-spacing:0; font-size:9.5px; }
+  button.cb.tg::after { content:""; position:absolute; right:5px; top:50%; width:16px; height:8px; margin-top:-5px; border-radius:7px; border:1px solid #2b4d66;
+    background:radial-gradient(circle at 4px 50%, #5f7a8d 2.8px, transparent 3.2px), #050b11; transition:background .15s; }
+  button.cb.tg.on::after { border-color:var(--cyan); background:radial-gradient(circle at 12px 50%, var(--cyan) 2.8px, transparent 3.2px), color-mix(in srgb, var(--cyan) 22%, #050b11); }
+  .sw { grid-template-columns:.7fr 1.5fr 1.1fr 1.1fr; } .sw .cbs { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); }
+  .pn .chips { grid-template-columns:repeat(3,minmax(0,1fr)); } .pn .chips .chip { padding:3px 4px; font-size:9px; }
+  @container (max-width:900px) { body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; } .cockpit { flex:none; overflow:visible; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-template-areas:"caut" "pfd" "lm" "rm" "sw"; } .cockpit .pn { overflow:visible; } .sw { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @container (max-width:560px) { .sw { grid-template-columns:minmax(0,1fr); } .pfd { grid-template-columns:repeat(2,minmax(0,1fr)); } .pfd .t-speed, .pfd .t-hdg { grid-column:1 / -1; } }
+  /* ---- Flight cockpit on a free grid (like the MFD tab, but every card can be moved and resized): 24 columns, 28 px rows. The wrappers vanish so every card is a grid item;
+     JS puts each card at its [x, y, w, h] (the default, or the player's own, kept in dash-flight-layout). Stacked on a narrow screen (the rules at the end of this block). */
+  .cockpit { grid-template-columns:repeat(24,minmax(0,1fr)); grid-template-rows:none; grid-template-areas:none; grid-auto-rows:28px; gap:8px; align-content:start; position:relative; overflow:auto; }
+  .cockpit .lcol, .cockpit .rcol, .cockpit .pcol, .cockpit .pfd, .cockpit .sw { display:contents; }
+  .cockpit > .pn, .cockpit .lcol > .pn, .cockpit .rcol > .pn, .cockpit .pcol > .pn, .cockpit .sw > .pn { position:relative; overflow:hidden; min-height:0; }
+  .cockpit .pn .pn-b { overflow:auto; display:flex; flex-direction:column; }
+  .cockpit .pn .pn-b > .cbs { flex:1 1 auto; align-content:stretch; grid-auto-rows:minmax(30px,1fr); }        /* a bigger card gives its buttons more height */
+  .cockpit .pn.dfn .pn-b { display:block; }
+  .cockpit .caut .pn-b { flex-direction:row; }
+  .cockpit .caut { overflow:auto; touch-action:none; }
+  .cockpit .grip { right:1px; bottom:1px; width:14px; height:14px; } .cockpit .pn:hover .grip { opacity:.95; }
+  .cockpit .tl { overflow:hidden; }
+  .cockpit .pn-h, .cockpit .tl-l { cursor:grab; touch-action:none; user-select:none; }
+  .cockpit .dragging { z-index:6; opacity:.88; box-shadow:0 10px 30px #000a; pointer-events:none; }
+  body.locked .cockpit .pn-h, body.locked .cockpit .tl-l { cursor:default; } body.locked .cockpit .grip { display:none; }
+  .cockpit .pfd .tl { padding:6px 10px; } .cockpit .pfd .tl .tl-v { margin-top:2px; font-size:24px; } .cockpit .pfd .tl.t-big .tl-v { font-size:32px; }
+  .cockpit .pfd .tl .tl-l { font-size:9px; letter-spacing:.1em; } .cockpit .pfd .tl .tl-s { margin-top:2px; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cockpit .pfd .tl .tl-bar { height:4px; margin-top:4px; } .cockpit .pfd .tape { height:22px; } .cockpit .pfd .t-hdg .tl-s { display:none; }
+  @container (max-width:900px) {
+    .cockpit { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; overflow:visible; flex:none; }
+    .cockpit > *, .cockpit .lcol > *, .cockpit .rcol > *, .cockpit .pcol > *, .cockpit .pfd > *, .cockpit .sw > * { grid-column:1 !important; grid-row:auto !important; }
+    .cockpit .grip, .cockpit .pn-h, .cockpit .tl-l { cursor:default; } .cockpit .grip { display:none; }
+    .cockpit .caut { order:-3; } .cockpit .pfd .tl, .cockpit .pn.dfn { order:-2; } .cockpit .pn.wpn, .cockpit .pn.cmp { order:-1; }
+    .cockpit .pn { overflow:visible; } .cockpit .pn .pn-b { overflow:visible; }
+  }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
   .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
@@ -547,7 +593,7 @@
     <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
   <section data-tab="general"><div class="sl">Cards</div>
-    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag the corner grip of a card on Flight or On foot to resize it, or the bar on the pilot card's right edge to widen it; both snap to a grid. Double-click a grip to reset it.</span></div></section>
+    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag a Flight card by its title to move it and its corner grip to resize it (both snap to a grid); on On foot drag the corner grip to resize, or the bar on the pilot card's right edge to widen it; both snap to a grid. Double-click a grip to reset it.</span></div></section>
   <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
@@ -1769,7 +1815,7 @@ function updateFootTab(g) {
   kvUecD.textContent = d === null ? "--" : (d > 0 ? "+" : "") + d.toLocaleString(); kvUecD.className = d > 0 ? "up" : d < 0 ? "down" : "";
 }
 
-// ---- Flight tab: a fighter cockpit (owner, 2026-12-19). Caution strip on top (lamps, master mode, warnings), systems on the left, instruments and defences
+// ---- Flight tab: a fighter cockpit (owner, 2026-12-19). Caution strip on top (lamps, master mode, warnings), systems on the left, instruments and defenses
 // in the middle, weapons / countermeasures / sensors on the right, a switch panel along the bottom. Every control is a lamp-button: it always shows the state
 // the game reports, and it is tappable only when ship buttons are on (Settings) and the game itself lists the action (rule 1, owner 2026-12-19).
 const VL = $("v-flight");
@@ -1806,7 +1852,7 @@ async function actCall(body) {
 function mkBtns(box, names) {
   const g = el("div", "cbs"); box.append(g);
   for (const n of names) {
-    const d = BDEF[n], e = el("button", "cb", d[0]); e.dataset.n = n; ctlBtn[n] = { e, d, cls: "" };
+    const d = BDEF[n], e = el("button", "cb" + (d[1] && !n.startsWith("v_master_mode") ? " tg" : ""), d[0]); e.dataset.n = n; ctlBtn[n] = { e, d, cls: "" };
     e.onclick = async () => {
       if (!actTap.has(n)) return;
       const r = await actCall({ press: n }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = d[0]; e.classList.remove("bad"); }, 1300);
@@ -1830,7 +1876,7 @@ const pSys = pnl(lcol, "sys", "Systems"), powChips = el("div", "chips");
 sub(pSys.body, "Power", ["v_power_toggle", "v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters"]); pSys.body.append(powChips);
 sub(pSys.body, "Flight computer", ["v_ifcs_stability_toggle", "v_ifcs_toggle_esp", "v_ifcs_vector_decoupling_toggle", "v_ifcs_toggle_gforce_safety", "v_ifcs_gravity_compensation_toggle", "v_ifcs_wind_compensation_toggle",
   "v_ifcs_proximity_assist_toggle", "v_ifcs_core_toggle", "v_ifcs_command_toggle", "v_ifcs_speed_limiter_toggle", "v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "v_ifcs_throttle_swap_mode", "v_ifcs_reset_gmeter_max"]);
-// -- middle column: instruments, then defences
+// -- middle column: instruments, then defenses
 const pcol = el("div", "pcol"); VL.append(pcol);
 const pfd = el("div", "pfd"); pcol.append(pfd);
 const lSpd = mkTile(pfd, "speed", "Speed", "t-speed t-big"), lAlt = mkTile(pfd, "alt", "Altitude"), lVsi = mkTile(pfd, "vsi", "Vertical"), lHdg = mkTile(pfd, "hdg", "Heading", "t-hdg"), lG = mkTile(pfd, "g", "G-load");
@@ -1841,7 +1887,7 @@ for (let a = -180; a <= 540; a += 10) {
   const x = (a + 180) * PX, t = el("i", a % 30 === 0 ? "m" : ""); t.style.left = x + "px"; tapeI.append(t);
   if (a % 30 === 0) { const n = ((a % 360) + 360) % 360, e = el("em", n % 90 === 0 ? "c" : "", n % 90 === 0 ? "NESW"[n / 90] : String(n)); e.style.left = x + "px"; tapeI.append(e); }
 }
-const lDef = pnl(pcol, "def", "Defences");
+const lDef = pnl(pcol, "dfn", "Defenses");
 // -- right column: weapons, countermeasures, sensors
 const rcol = el("div", "rcol"); VL.append(rcol);
 const lWpn = pnl(rcol, "wpn c-weapons", "Weapons"); lWpn.c.id = "c-weapons";
@@ -1852,12 +1898,81 @@ const cmBox = el("div", "cmx"); lCm.body.append(cmBox);
 const pSen = pnl(lcol, "sen", "Sensors"); sub(pSen.body, "", ["v_invoke_ping", "v_scanning_trigger_scan", "v_inc_scan_focus_level", "v_dec_scan_focus_level", "v_target_hail"]);
 // -- switch panel
 const swb = el("div", "sw"); swb.style.gridArea = "sw"; VL.append(swb);
-const pGear = pnl(swb, "gear", "Landing"), pSys2 = pnl(swb, "sys2", "Ship systems"), pNav = pnl(swb, "nav", "Navigation"), pSeat = pnl(swb, "seat", "Seat mode");
+const pGear = pnl(swb, "gear", "Landing"), pSys2 = pnl(swb, "sys2", "Ship systems"), pNav = pnl(swb, "nav", "Docking & travel"), pSeat = pnl(swb, "seat", "Seat mode");
 mkBtns(pGear.body, ["v_toggle_landing_system", "v_transform_cycle", "v_vtol_toggle"]);
 mkBtns(pSys2.body, ["v_lights", "v_flightready", "v_flight_advanced_hud_toggle", "v_light_amplification_toggle", "v_toggle_all_doors", "v_toggle_all_doorlocks", "v_toggle_all_portlocks"]);
 mkBtns(pNav.body, ["v_toggle_qdrive_engagement", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request"]);
 const qtLine = el("div", "tl-s"); pNav.body.append(qtLine);
 mkBtns(pSeat.body, ["v_set_flight_mode", "v_set_guns_mode", "v_set_scan_mode", "v_set_quantum_mode", "v_set_refuel_mode", "v_operator_mode_cycle_back", "v_operator_mode_cycle_forward"]);
+
+// ---- the free grid: every card has [x, y, w, h] in cells (24 columns, 28 px rows, 8 px gaps). Drag a card by its title to move it, drag the corner grip to resize it; both snap to
+// the cells, a dashed box shows where it will land and the cards it would overlap move down out of the way. Kept in this browser (dash-flight-layout); Settings > Reset card sizes undoes it.
+const GCOLS = 24, GROW = 28, GGAP = 8;
+const FCARDS = { caut: caut.c, sys: pSys.c, sen: pSen.c, spd: lSpd.t, alt: lAlt.t, vsi: lVsi.t, hdg: lHdg.t, g: lG.t, h2: lH2.t, qt: lQt.t, bst: lBst.t, dfn: lDef.c, wpn: lWpn.c, cmp: lCm.c, gear: pGear.c, sys2: pSys2.c, nav: pNav.c, seat: pSeat.c };
+const FDEF = {
+  caut: [0, 0, 24, 2], sys: [0, 2, 8, 11], sen: [0, 13, 8, 3],
+  spd: [8, 2, 3, 3], alt: [11, 2, 3, 3], vsi: [14, 2, 2, 3], hdg: [8, 5, 8, 3],
+  g: [8, 8, 2, 3], h2: [10, 8, 2, 3], qt: [12, 8, 2, 3], bst: [14, 8, 2, 3], dfn: [8, 11, 8, 4],
+  wpn: [16, 2, 8, 9], cmp: [16, 11, 8, 4],
+  gear: [0, 16, 4, 5], sys2: [4, 16, 8, 5], nav: [12, 16, 6, 5], seat: [18, 16, 6, 5],
+};
+let fLay = lget("flight-layout", {});
+function fLayout() {
+  const L = {};
+  for (const id in FDEF) {
+    const v = fLay && fLay[id], ok = Array.isArray(v) && v.length === 4 && v.every(Number.isInteger), a = (ok ? v : FDEF[id]).slice();
+    a[2] = Math.max(2, Math.min(GCOLS, a[2])); a[3] = Math.max(2, Math.min(60, a[3])); a[0] = Math.max(0, Math.min(GCOLS - a[2], a[0])); a[1] = Math.max(0, a[1]);
+    L[id] = a;
+  }
+  return L;
+}
+const fHit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+function fResolve(L, id) {                                    // the card just placed stays; whatever it overlaps moves down below it, and so on
+  const q = [id], seen = new Set();
+  while (q.length && seen.size < 400) {
+    const m = q.shift(); seen.add(q.length + ":" + m);
+    for (const o in L) if (o !== id && o !== m && fHit(L[m], L[o])) { L[o][1] = L[m][1] + L[m][3]; q.push(o); }
+  }
+  return L;
+}
+function fApply(L = fLayout()) { for (const id in FCARDS) { const a = L[id], c = FCARDS[id]; c.style.gridColumn = (a[0] + 1) + " / span " + a[2]; c.style.gridRow = (a[1] + 1) + " / span " + a[3]; } }
+function fSave(L) { fLay = L; lset("flight-layout", L); fApply(L); }
+const fStacked = () => getComputedStyle(VL).gridTemplateColumns.split(" ").length < GCOLS;
+function fMetrics() { const gw = VL.clientWidth, cw = (gw - (GCOLS - 1) * GGAP) / GCOLS, gr = VL.getBoundingClientRect(); return { px: cw + GGAP, py: GROW + GGAP, z: gr.width / VL.offsetWidth || 1, gr }; }
+function fBox(box, a, M) { Object.assign(box.style, { left: a[0] * M.px + "px", top: a[1] * M.py + "px", width: a[2] * M.px - GGAP + "px", height: a[3] * M.py - GGAP + "px" }); }
+function fStart(e, id, mode, handle) {
+  if (e.button > 0 || document.body.classList.contains("locked") || fStacked()) return;
+  e.preventDefault(); e.stopPropagation();
+  const card = FCARDS[id], M = fMetrics(), L = fLayout(), s0 = L[id].slice(), x0 = e.clientX, y0 = e.clientY, box = el("div", "snapbox");
+  let drag = mode === "resize", next = s0.slice();
+  handle.setPointerCapture(e.pointerId);
+  if (drag) { VL.append(box); fBox(box, s0, M); handle.classList.add("on"); }
+  const move = ev => {
+    const dx = (ev.clientX - x0) / M.z, dy = (ev.clientY - y0) / M.z;
+    if (!drag) { if (Math.hypot(dx, dy) < 6) return; drag = true; card.classList.add("dragging"); VL.append(box); }
+    if (mode === "move") {
+      card.style.transform = "translate(" + dx + "px," + dy + "px)";
+      next = [Math.max(0, Math.min(GCOLS - s0[2], s0[0] + Math.round(dx / M.px))), Math.max(0, s0[1] + Math.round(dy / M.py)), s0[2], s0[3]];
+    } else next = [s0[0], s0[1], Math.max(2, Math.min(GCOLS - s0[0], s0[2] + Math.round(dx / M.px))), Math.max(2, s0[3] + Math.round(dy / M.py))];
+    fBox(box, next, M);
+  };
+  const done = ev => {
+    handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", done); handle.removeEventListener("pointercancel", done);
+    box.remove(); card.classList.remove("dragging"); card.style.transform = ""; handle.classList.remove("on");
+    if (drag) { const stop = k => { k.stopPropagation(); k.preventDefault(); }; window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, true), 0); }       // the click that ends a drag must not press the card (a flashing card is silenced by a click)
+    if (drag && ev.type === "pointerup" && next.some((v, i) => v !== s0[i])) { L[id] = next; fSave(fResolve(L, id)); }
+  };
+  handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", done); handle.addEventListener("pointercancel", done);
+}
+for (const id in FCARDS) {
+  const c = FCARDS[id], h = id === "caut" ? c : c.querySelector(".pn-h, .tl-l");
+  if (id === "caut") h.addEventListener("pointerdown", e => { if (e.target === c || e.target === spc || e.target === caut.body) fStart(e, id, "move", c); });
+  else { h.title = "Drag to move this card"; h.addEventListener("pointerdown", e => fStart(e, id, "move", h)); }
+  const g = el("div", "grip"); g.title = "Drag to resize (snaps to the grid). Double-click to put this card back."; g.onpointerdown = e => fStart(e, id, "resize", g);
+  g.ondblclick = e => { e.stopPropagation(); const L = fLayout(); L[id] = FDEF[id].slice(); fSave(fResolve(L, id)); };
+  c.append(g);
+}
+fApply();
 
 function updateFlightTab() {
   const ship = inShipNow(), v = (p, z) => ship ? val(p, z) : undefined;
@@ -1885,7 +2000,7 @@ function updateFlightTab() {
   renderCm(cmBox); renderWeapons(wpnCard);
 }
 
-// ---- Defences: shield (per face when the ship has them), hull health (one ratio; the game has no armour values), master mode, missile and hit warnings.
+// ---- Defenses: shield (per face when the ship has them), hull health (one ratio; the game has no armour values), master mode, missile and hit warnings.
 const defBox = el("div", "def"), shd = el("div", "shd"), dside = el("div", "dside"), dRow = (l) => { const r = el("div", "row"), b = el("div", "bar"), i = el("i"), n = el("b", "", "--"); b.append(i); r.append(el("span", "", l), b, n); dside.append(r); return { i, n }; };
 const SF = ["ov", "f1", "f2", "f3", "f4"].map(c => { const d = el("div", "sf " + c + " none"), i = el("i"), b = el("b", "", "--"), t = el("small", "", { ov: "ALL", f1: "FRONT", f2: "BACK", f3: "LEFT", f4: "RIGHT" }[c]); d.append(i, b, t); shd.append(d); return { d, i, b, c }; });
 const dHull = dRow("Hull"); dHull.i.parentNode.parentNode.title = "The game gives shields per face and one hull figure; it has no armour values."; defBox.append(shd, dside); lDef.body.append(defBox);
@@ -1944,7 +2059,7 @@ function paintCombat(ship) {
 function paintBtns(ship) {                                                        // every lamp-button: lit from the game's state, "tap" when it can be pressed
   for (const n in ctlBtn) {
     const b = ctlBtn[n], d = b.d, lit = ship && d[1] ? !!d[1]() : false, en = ship && d[2] ? d[2]() : true;
-    const c = "cb" + (lit ? " on" : "") + (ship && actTap.has(n) ? " tap" : "") + (ship && !en ? " na" : "") + (b.e.classList.contains("bad") ? " bad" : "");
+    const c = "cb" + (d[1] && !n.startsWith("v_master_mode") ? " tg" : "") + (lit ? " on" : "") + (ship && actTap.has(n) ? " tap" : "") + (ship && !en ? " na" : "") + (b.e.classList.contains("bad") ? " bad" : "");
     if (b.cls !== c) { b.cls = c; b.e.className = c; }
   }
 }
@@ -2306,7 +2421,7 @@ function updateBottom(s) {
   const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
   const inShip = inShipNow();
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
-  const fl = curTab === "flight" ? al.filter(a => a.id !== "misl" && a.id !== "hit") : al, ft = fl[0];      // the Flight tab shows missile and hit warnings itself (Defences, Countermeasures): no banner over them
+  const fl = curTab === "flight" ? al.filter(a => a.id !== "misl" && a.id !== "hit") : al, ft = fl[0];      // the Flight tab shows missile and hit warnings itself (Defenses, Countermeasures): no banner over them
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
@@ -2344,7 +2459,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "A cockpit: warning lamps and master mode across the top, systems and flight computer on the left, instruments and Defences in the middle, weapons, countermeasures and sensors on the right, switches along the bottom. The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on they can be tapped. Shields (each face), hull, master mode and missile warnings, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  flight: "A cockpit (drag a card by its title to move it, drag its corner to resize; both snap to a grid, Settings has Reset card sizes): warning lamps and master mode across the top, systems and flight computer on the left, instruments and Defenses in the middle, weapons, countermeasures and sensors on the right, switches along the bottom. The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on they can be tapped. Shields (each face), hull, master mode and missile warnings, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "Oxygen, food, water, body and outside temperature, air, pressure, radiation and zone. Colours show how low a vital is; below 15 % an alarm repeats (click the vital to silence it).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
@@ -2397,7 +2512,7 @@ function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
   const wide = !bare && curTab === "foot" ? railWide - 300 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
-  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : 860));
+  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : curTab === "flight" ? 900 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
   if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
     if (MFD_SIZES[mfdSize]) s = MFD_SIZES[mfdSize];
     else if (bare) {                                       // Auto in its own window: try 1, 2 or as many columns as fit, and keep the one that leaves the biggest text with no panel scrolling
@@ -2418,7 +2533,7 @@ function fit() {
       fitScale = null;                                      // the zoom was set by hand above: let the normal path write the final value
     }
   }
-  s = Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;
+  s = Math.round(Math.max(coarse && curTab !== "flight" ? 1 : 0.7, Math.min(2.5, s)) * 100) / 100;          // a touch screen never shrinks the page (tap size) except on Flight: the whole cockpit has to fit the screen
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
   // The menu bar never changes size or row with the tab: the page zoom differs per tab (Flight, MFD sizes...), so the header gets the opposite zoom
   // and ends up at one fixed size, worked out from the window alone.
@@ -2683,7 +2798,7 @@ railGrip.onpointerdown = e => {
   railGrip.addEventListener("pointermove", move); railGrip.addEventListener("pointerup", done); railGrip.addEventListener("pointercancel", done); move(e);
 };
 railGrip.ondblclick = () => setRailWide(700);
-$("setcardreset").onclick = () => { cardSizes = {}; lset("gsizes", cardSizes); applyAllSizes(); setRailWide(700); };
+$("setcardreset").onclick = () => { cardSizes = {}; lset("gsizes", cardSizes); applyAllSizes(); setRailWide(700); fLay = {}; lset("flight-layout", {}); fApply(); };
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });

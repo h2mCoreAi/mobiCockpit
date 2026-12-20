@@ -492,3 +492,8 @@ Owner: "The telemetry allows for inputs now since the launch of 5.0. Our flight 
 ## 2026-12-19: Flight tab overhauled into a cockpit; allowlist widened to all flying actions; pilot rail is a drawer
 
 Owner: "full overhaul on the Flight tab and ensure it uses all flight buttons ... pilot health collapse to the left in a drawer ... a layout that highly represents the cockpit of a fighter jet." Chosen: 54 tap-only actions (this widens the earlier entry's "rejected: doors, quantum engage", and adds target hail) from the game's own list (rule 1 exception unchanged: opt-in, one tap one action, no hold, no macros, logged, tablet needs its own tick). Left out on purpose: eject, self-destruct, emergency exit (dangerous), remote turrets, mining, salvage, emotes, voice and head tracking (not flying). Every control also shows the game's state when taps are off, so the layout is useful as a plain display. The pilot rail on Flight folds by default (own remembered setting) and the PILOT chip in the caution strip keeps health in view; the per-card resize grips are gone from Flight (a fixed cockpit).
+
+
+## 2026-12-19: Flight cards on a free snapping grid
+
+Owner: shrink the display-only cards (not Countermeasures) and make every card draggable and resizable, snapping like the MFD tab. Chosen: the MFD tab only reorders panels in an auto-flow grid, which cannot give free placement, so Flight uses explicit cells (24 columns x 28 px rows): drag by the title, resize by the corner grip, a card that lands on others pushes them down. The layout is per browser (dash-flight-layout), so the tablet and the PC each keep their own. Stacked on narrow screens (no dragging there).
