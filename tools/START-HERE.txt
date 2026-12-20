@@ -27,7 +27,7 @@ unsigned (a free hobby project with no paid certificate; the source is public). 
 
 The tabs
 --------
-Flight (shields, hull and missile warnings first; optional tap buttons for ship power, mode, gear and gimbals, off until you tick them in Settings, General) and On foot (they switch by themselves when you board or leave a ship), MFD (ship-system panels for a second screen:
+Flight (a fighter-style cockpit: warning lamps, shields, hull and missile warnings, instruments, weapons and countermeasures; every card can be dragged and resized; optional tap buttons for power, flight computer, gear, lights, doors, weapon aiming, radar and more, off until you tick them in Settings, General) and On foot (they switch by themselves when you board or leave a ship), MFD (ship-system panels for a second screen:
 drag a panel's title to move it, right-click one to open it in its own window), Missions (contracts and the server you are on),
 Activity (what changed, and a Deaths card), Hangar (the ships you have piloted), Keybinds (every game action with its keys, read-only) and Debug (connection status
 and the raw stream). For anything else click Help in the header, or press ?.
