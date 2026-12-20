@@ -353,8 +353,8 @@
   .fv-rd { position:absolute; left:6px; right:6px; top:50%; transform:translateY(-50%); z-index:2; text-align:center; padding:5px 4px 6px; border:1px solid var(--cyan); border-radius:9px; background:#06121cee; box-shadow:0 0 14px #58b0e033; }
   .fv-rd b { display:block; font:600 34px/1.05 var(--num); } .fv-rd small { font-size:10px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; display:block; }
   .fv-rd .sub { font:11px var(--ui); letter-spacing:0; color:var(--cyan); text-transform:none; margin-top:2px; min-height:1em; }
-  .fv-word { align-self:center; text-align:center; margin-top:60px; }
-  .fv-word b { display:block; font:700 46px/1.05 Orbitron, var(--ui); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
+  .fv-word { align-self:center; text-align:center; margin-top:60px; position:relative; z-index:3; }
+  .fv-word b { display:block; font:700 36px/1.05 Orbitron, var(--ui); letter-spacing:.06em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
   .fv-word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
   .fv-word.crit { color:var(--red); animation:pulse 1s infinite; } .fv-word.warn { color:var(--amber); } .fv-word.info { color:var(--cyan); }
   .fv-wpn .wr { padding:3px 0; border:0; gap:6px; } .fv-wpn .wr .nm { font:12px var(--ui); } .fv-wpn .wr .chip { font-size:9px; padding:1px 7px; }
@@ -383,7 +383,7 @@
     .fv-mid { flex:none; height:320px; } .fv-pin { border-right:0; padding-right:0; } .fv-in .fv-pin .cbs { grid-template-columns:repeat(5,minmax(0,1fr)); } .fv-pin button.cb[data-n="v_flightready"] { grid-column:auto; grid-row:auto; } .fv-lampsrow { flex-wrap:wrap; gap:6px; } .fv-opts, .fv-lampsrow > .chip { position:static; transform:none; } .fv-grps { min-height:0; }
     .fv-in .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); } .fv-tabs { flex-wrap:wrap; } .fv-tabs button { flex:1 1 110px; } .fv-tabs .tip { display:none; }
   }
-  @container (max-width:560px) { .fv-in { padding:20px 16px 22px; } .fv-mid { grid-template-columns:100px minmax(0,1fr) 100px; } .fv-word b { font-size:30px; } }
+  @container (max-width:560px) { .fv-in { padding:20px 16px 22px; } .fv-mid { grid-template-columns:100px minmax(0,1fr) 100px; } .fv-word b { font-size:26px; } }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
   .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
@@ -2374,7 +2374,7 @@ function updateFlightTab(g, s) {
     if (hit >= 3) conds.push(["HIT WARNING", "warn", "The hit warning light is on", "Hit warning"]);
     if (has(hull) && hull < .25) conds.push(["HULL CRITICAL", "crit", "Hull " + Math.round(hull * 100) + "%", "Hull critical"]);
     if (haveSh && has(all) && all < .15 && fields["3.2.9.8"]) conds.push(["LOW SHIELDS", "warn", "Shields " + Math.round(all * 100) + "%" + (has(hull) ? " \u00B7 hull " + Math.round(hull * 100) + "%" : ""), "Low shields"]);
-    if (qtOn) conds.push(["QUANTUM " + qtx.toUpperCase() + (has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? " " + Math.round(fields["3.2.13.2"] * 100) + "%" : ""), "info", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : "", "Quantum " + qtx]);
+    if (qtOn) conds.push(["QUANTUM", "info", [title(qtx), has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" \u00B7 "), "Quantum " + qtx]);
     if ((net && (ping > 250 || loss > 5)) || (srv && sfps < 10)) conds.push(["LINK UNSTABLE", "warn", [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(sfps) + " fps" : ""].filter(Boolean).join(" \u00B7 "), "Link unstable"]);
     if (!landed && dep2 === "deployed" && has(ra) && ra < 150) conds.push(["LANDING", "info", "Gear down \u00B7 radar altitude " + Math.round(ra) + " m", "Landing"]);
   }
@@ -2382,7 +2382,7 @@ function updateFlightTab(g, s) {
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
-  if (fvS.w !== wk) { fvS.w = wk; fWord.style.visibility = main ? "" : "hidden"; if (main) { fWord.className = "fv-word " + main[1]; fWb.textContent = main[0]; fWs.textContent = sub2; } }
+  if (fvS.w !== wk) { fvS.w = wk; fWord.style.visibility = main ? "" : "hidden"; if (main) { fWord.className = "fv-word " + main[1]; fWb.textContent = main[0]; fWb.style.fontSize = Math.max(...main[0].split(" ").map(w => w.length)) > 8 ? "30px" : ""; fWs.textContent = sub2; } }
   const on = alertM && !cmAck, vc = "visor fv" + (on ? " alert" : "") + (!ship ? " fv-off" : ""); if (VL.className !== vc) VL.className = vc;
   if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
   const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) cmKey.textContent = kt; cmKey.classList.toggle("hot", on);
