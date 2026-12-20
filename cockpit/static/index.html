@@ -103,7 +103,6 @@
   /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
      so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
   body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
-  body.tabbed[data-tab="flight"] #r-vitals, body.tabbed[data-tab="flight"] #r-loadbox, body.tabbed[data-tab="flight"] #rail .r-note { display:none; }        /* flying: the pilot is a small card, the ship gets the room */
   body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
@@ -309,6 +308,44 @@
   .ctl button.on { border-color:var(--cyan); color:var(--cyan); background:color-mix(in srgb, var(--cyan) 14%, #0b1823); }
   .ctl button.bad { border-color:var(--amber); color:var(--amber); } .ctl button:active { transform:scale(.97); }
   .ctl .hint { font-size:12px; color:var(--dim); }
+  /* ---- the Flight tab as a fighter cockpit: caution strip on top, systems | instruments | weapons, a switch panel along the bottom */
+  .cockpit { display:grid; gap:10px; grid-template-columns:minmax(250px,.9fr) minmax(0,1.55fr) minmax(250px,.9fr); grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"caut caut caut" "lm pfd rm" "sw sw sw"; grid-auto-rows:auto; min-height:0; }
+  .pn { background:linear-gradient(180deg,#0d1822,#09111a); border:1px solid var(--edge); border-radius:16px; padding:10px 14px 12px; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
+    box-shadow:inset 0 0 0 3px #050a10, inset 0 0 28px #000b, 0 1px 0 #1b2e3d; }
+  .pn-h { display:flex; justify-content:space-between; gap:10px; font-size:11px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; padding-bottom:6px; margin-bottom:8px; border-bottom:1px solid #15283a; flex:none; }
+  .pn-b { flex:1; min-height:0; overflow:auto; }
+  .pn-b h4 { margin:10px 0 6px; font:600 10px var(--ui); letter-spacing:.22em; color:var(--cyan2,var(--dim)); text-transform:uppercase; } .pn-b h4:first-child { margin-top:0; }
+  .cbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; }
+  button.cb { min-height:40px; padding:5px 6px; border-radius:8px; border:1px solid #1b3144; background:#08121a; color:#5f7a8d; font:600 11px var(--ui); letter-spacing:.07em; text-transform:uppercase; cursor:default; touch-action:manipulation; }
+  button.cb.tap { cursor:pointer; color:var(--text); border-color:#2b4d66; background:linear-gradient(#10212e,#0a151e); }
+  button.cb.on { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 13%, #0a151e); box-shadow:0 0 10px color-mix(in srgb, var(--cyan) 28%, transparent), inset 0 0 8px color-mix(in srgb, var(--cyan) 16%, transparent); }
+  button.cb.na { opacity:.35; } button.cb.bad { color:var(--amber); border-color:var(--amber); } button.cb.tap:active { transform:scale(.96); }
+  .caut { grid-area:caut; flex-direction:row; align-items:center; flex-wrap:wrap; gap:10px 16px; padding:8px 14px; }
+  .caut .sp { flex:1; }
+  .lamps { display:flex; gap:5px; } .lamp { min-width:44px; padding:6px 0; text-align:center; font:600 11px var(--num); letter-spacing:.1em; border-radius:6px; border:1px solid #1b3144; color:#34495a; background:#07101a; }
+  .lamp.ok { color:var(--green); border-color:#2a6b52; } .lamp.warn { color:var(--amber); border-color:var(--amber); background:#241a08; } .lamp.crit { color:var(--red); border-color:var(--red); background:#2a0c0c; }
+  .lamp.fl { animation:pulse .7s infinite; }
+  .caut .mm { display:flex; gap:6px; align-items:center; } .caut .mm button.cb { min-height:34px; min-width:56px; }
+  button.chip { cursor:pointer; background:none; font-family:inherit; }
+  .lcol, .rcol, .pcol { display:flex; flex-direction:column; gap:10px; min-height:0; min-width:0; }
+  .lcol { grid-area:lm; } .rcol { grid-area:rm; } .pcol { grid-area:pfd; }
+  .pcol > .pn.def { flex:1 1 auto; }
+  .pfd .tl-s { margin-top:4px; font-size:11px; } .pfd .tl-bar { height:5px; } .pfd .tape { height:30px; }
+  body.tabbed[data-tab="flight"] .railgrip { display:none; } .pn.def { gap:0; } .pn.def .def { gap:8px; } .pn.def .pn-b { overflow:auto; display:flex; align-items:center; } .pn.def .def { width:100%; } .pn .shd { grid-template-columns:repeat(3,60px); grid-template-rows:repeat(3,30px); gap:3px; min-height:0; } .pn .sf b { font-size:15px; }
+  .pn .cmx { grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:8px; } .pn .cmx div { padding:6px; } .pn .cmx b { font-size:26px; }
+  .pn .cmkey { margin-top:6px; font-size:12px; }
+  .pn.wpn .pn-b > div:first-child { max-height:132px; overflow:auto; }
+  .pfd { display:grid; gap:8px; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,auto)); }
+  .pfd .tl { padding:8px 12px; } .pfd .tl-v { margin-top:4px; font-size:28px; } .pfd .tl.t-big .tl-v { font-size:48px; }
+  .pfd .t-speed { grid-column:1 / span 2; grid-row:1 / span 2; } .pfd .t-hdg { grid-column:3 / span 2; }
+  body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:100%; min-height:0; } .cockpit { flex:1 1 0; min-height:0; overflow:hidden; }
+  .pn .chips { grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:4px; margin-top:6px; } .pn .chips .chip { padding:4px 6px; font-size:10px; }
+  .pn .cbs { gap:5px; } .pn button.cb { min-height:34px; }
+  .sw { grid-area:sw; display:grid; gap:10px; grid-template-columns:repeat(4,minmax(0,1fr)); } .sw .cbs { grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); }
+  .sw .pn { padding:8px 12px 10px; }
+  @container (max-width:980px) { body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; } .cockpit { flex:none; overflow:visible; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-template-areas:"caut" "pfd" "lm" "rm" "sw"; } .cockpit .pn { overflow:visible; } .sw { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @container (max-width:560px) { .sw { grid-template-columns:minmax(0,1fr); } .pfd { grid-template-columns:repeat(2,minmax(0,1fr)); } .pfd .t-speed, .pfd .t-hdg { grid-column:1 / -1; } }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
   .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
@@ -360,8 +397,12 @@
   #r-toggle { display:none; align-items:center; gap:10px; width:100%; flex:none; padding:0 0 12px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
   #r-toggle .sp { flex:1; }
-  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle, body.tabbed[data-tab="mfd"] #r-toggle { display:flex; }
+  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle, body.tabbed[data-tab="mfd"] #r-toggle, body.tabbed[data-tab="flight"] #r-toggle { display:flex; }
   body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="mfd"] #dash { grid-template-columns:46px minmax(0,1fr); }
+  @media (min-width:900px) {
+  body.tabbed.r-closed[data-tab="flight"] #dash { grid-template-columns:46px minmax(0,1fr) 330px; }                        /* the pilot is a drawer on Flight: folded to the left unless opened */
+  body.tabbed.r-closed.c-closed[data-tab="flight"]:not([data-a]):not([data-b]):not([data-c]) #dash { grid-template-columns:46px minmax(0,1fr) 46px; }
+  }
   body.r-closed #rail { padding:0; gap:0; }
   body.r-closed #rail > :not(#r-toggle) { display:none; }
   body.r-closed #r-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; justify-content:flex-start; }
@@ -558,7 +599,7 @@
     <div class="r-note">Item names are the game's raw class names, tidied.</div>
   </aside>
   <main id="center">
-    <section class="view" data-view="flight"><div class="vnote">Not in a vehicle</div><div class="grid g-flight" id="v-flight"></div></section>
+    <section class="view" data-view="flight"><div class="vnote">Not in a vehicle</div><div class="grid cockpit" id="v-flight"></div></section>
     <section class="view" data-view="foot"><div class="grid g-foot" id="v-foot"></div></section>
     <section class="view" data-view="mfd"><div class="vnote">Not in a vehicle</div><div class="mfdbar" id="mfdbar"></div><div class="grid g-mfd" id="v-mfd"></div></section>
     <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
@@ -1568,7 +1609,7 @@ const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); retu
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
 let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
-let rOpen = lget("ropen", false);                         // left rail on Missions/Activity: folded unless the player opened it
+let rOpen = lget("ropen", false), rOpenF = lget("ropen-flight", false);                         // left rail on Missions/Activity: folded unless the player opened it
 let cClosed = lget("cclosed", true);                     // the contracts rail starts folded away; one click opens it and the choice is remembered
 if (qp.get("bare") === "1") document.body.classList.add("bare");
 document.body.classList.toggle("c-closed", cClosed);
@@ -1728,34 +1769,102 @@ function updateFootTab(g) {
   kvUecD.textContent = d === null ? "--" : (d > 0 ? "+" : "") + d.toLocaleString(); kvUecD.className = d > 0 ? "up" : d < 0 ? "down" : "";
 }
 
-// ---- Flight tab
+// ---- Flight tab: a fighter cockpit (owner, 2026-12-19). Caution strip on top (lamps, master mode, warnings), systems on the left, instruments and defences
+// in the middle, weapons / countermeasures / sensors on the right, a switch panel along the bottom. Every control is a lamp-button: it always shows the state
+// the game reports, and it is tappable only when ship buttons are on (Settings) and the game itself lists the action (rule 1, owner 2026-12-19).
 const VL = $("v-flight");
-// Fight and fly first (owner, 2026-12-19): defences, the missile alert on the countermeasures, and the ship buttons come before the speed tiles.
-const lDef = mkCard(VL, "def", "Defences", "wide"), lCm = mkCard(VL, "cm", "Countermeasures", "wide"), lCtl = mkCard(VL, "ctl", "Ship buttons", "wide");
-const lSpd = mkTile(VL, "speed", "Speed", "w2 t-big"), lAlt = mkTile(VL, "alt", "Altitude"), lVsi = mkTile(VL, "vsi", "Vertical"), lHdg = mkTile(VL, "hdg", "Heading"), lG = mkTile(VL, "g", "G-load");
-const lH2 = mkTile(VL, "h2", "Hydrogen"), lQt = mkTile(VL, "qt", "Quantum");
-const lShip = mkCard(VL, "ship", "Ship", "wide");
-const lPow = mkCard(VL, "power", "Power", "wide"), lIfcs = mkCard(VL, "ifcs", "Flight computer", "wide"), lWpn = mkCard(VL, "weapons", "Weapons", "wide c-weapons");
-const shipChips = el("div", "chips"); lShip.body.append(shipChips);
-const powChips = el("div", "chips"); lPow.body.append(powChips);
-const ifcsChips = el("div", "chips"); lIfcs.body.append(ifcsChips);
-const cmBox = el("div", "cmx"); lCm.body.append(cmBox);
+const pnl = (parent, cls, title, area) => { const c = el("section", "pn " + cls), h = el("div", "pn-h"), r = el("span", "pn-r"), b = el("div", "pn-b"); h.append(el("span", "", title), r); c.append(h, b); if (area) c.style.gridArea = area; parent.append(c); return { c, body: b, r }; };
+const dep = p => enumName(p, fields[p] ?? 0), IFa = n => !!fields["3.2.8.2." + n + ".2"], IFe = n => !!fields["3.2.8.2." + n + ".1"], WS = n => !!fields["4.1." + n];
+const seatIs = re => re.test(String(has(fields["6.2.5"]) ? enumName("6.2.5", fields["6.2.5"]) : ""));
+// name -> [label, lit now?, installed?]  (names match actions.BUTTONS, tests/test_actions.py checks that; a button the game does not list is still drawn, as an indicator)
+const BDEF = {
+  v_power_toggle: ["All power", () => !!fields["3.2.9.1"]], v_power_toggle_shields: ["Shields", () => !!fields["3.2.9.8"]], v_power_toggle_weapons: ["Weapons", () => !!fields["3.2.9.3"]], v_power_toggle_thrusters: ["Thrusters", () => !!fields["3.2.9.2"]],
+  v_master_mode_set_nav: ["NAV", () => fields["3.2.12.1"] === 1], v_master_mode_set_scm: ["SCM", () => fields["3.2.12.1"] === 2], v_master_mode_cycle: ["Cycle"],
+  v_set_flight_mode: ["Flight", () => seatIs(/flight/i)], v_set_guns_mode: ["Guns", () => seatIs(/combat|gun/i)], v_set_scan_mode: ["Scan", () => seatIs(/scan/i)], v_set_quantum_mode: ["Quantum", () => seatIs(/quantum/i)],
+  v_set_refuel_mode: ["Refuel", () => seatIs(/refuel/i)], v_operator_mode_cycle_back: ["Prev"], v_operator_mode_cycle_forward: ["Next"],
+  v_ifcs_stability_toggle: ["Stability", () => IFa(10), () => IFe(10)], v_ifcs_toggle_esp: ["ESP", () => IFa(2), () => IFe(2)], v_ifcs_vector_decoupling_toggle: ["Decoupled", () => !fields["3.2.8.2.1.2"], () => IFe(1)],
+  v_ifcs_toggle_gforce_safety: ["G-safe", () => IFa(4), () => IFe(4)], v_ifcs_gravity_compensation_toggle: ["Grav comp", () => IFa(3), () => IFe(3)], v_ifcs_wind_compensation_toggle: ["Wind comp", () => IFa(16), () => IFe(16)],
+  v_ifcs_proximity_assist_toggle: ["Proximity", () => IFa(8), () => IFe(8)], v_ifcs_core_toggle: ["IFCS core", () => IFa(11), () => IFe(11)], v_ifcs_command_toggle: ["Command", () => IFa(18), () => IFe(18)],
+  v_ifcs_speed_limiter_toggle: ["Limiter", () => IFa(7), () => IFe(7)], v_ifcs_speed_limiter_up: ["Limit +"], v_ifcs_speed_limiter_down: ["Limit -"], v_ifcs_throttle_swap_mode: ["Throttle mode"], v_ifcs_reset_gmeter_max: ["Reset G"],
+  v_toggle_landing_system: ["Gear", () => dep("3.2.8.1.2") === "deployed"], v_transform_cycle: ["Transform", () => dep("3.2.8.1.4") === "deployed", () => has(fields["3.2.8.1.4"])], v_vtol_toggle: ["VTOL", () => dep("3.2.8.1.3") === "deployed", () => has(fields["3.2.8.1.3"])],
+  v_lights: ["Lights", () => !!fields["3.2.5"]], v_flightready: ["Flight ready"], v_flight_advanced_hud_toggle: ["Adv HUD", () => IFs(fields["3.2.12.1"] === 1 ? 13 : 12)], v_light_amplification_toggle: ["Night vision", () => IFs(19)],
+  v_toggle_all_doors: ["Doors", () => /open/i.test(dep("3.2.6.1")), () => has(fields["3.2.6.1"])], v_toggle_all_doorlocks: ["Door locks", () => dep("3.2.6.2") === "locked", () => has(fields["3.2.6.2"])], v_toggle_all_portlocks: ["Port locks"],
+  v_weapon_gimbals_state_toggle: ["Gimbals", () => WS(8)], v_weapon_pip_toggle_lead_lag: ["Lead / lag", () => WS(5)], v_weapon_pip_combination_type_toggle: ["Single pip", () => WS(6)], v_weapon_pip_fade_toggle: ["Pip fade", () => WS(7)],
+  v_weapon_pip_prec_line_toggle: ["Precision", () => WS(3)], v_weapon_staggered_fire_toggle: ["Stagger", () => WS(4)], v_weapon_ui_scale_toggle: ["Weapon UI", () => WS(2)],
+  v_invoke_ping: ["Ping"], v_scanning_trigger_scan: ["Scan"], v_inc_scan_focus_level: ["Focus +"], v_dec_scan_focus_level: ["Focus -"], v_target_hail: ["Hail"],
+  v_toggle_qdrive_engagement: ["Quantum drive"], v_toggle_docking_request: ["Docking"], v_atc_request: ["ATC"], v_atc_loading_area_request: ["Loading area"],
+};
+function IFs(n) { return !!fields["3.2.8.2." + n]; }
+let actView = null, actTap = new Set(); const ctlBtn = {};
+async function actCall(body) {
+  try {
+    const r = await fetch("/api/action", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+    if (!r.ok) return { ok: false, say: r.status === 403 ? "Not allowed from this device" : "Error " + r.status };
+    const j = await r.json(); if (!body || body.set) { actView = j; actTap = j.on && (appInfo.local || j.lan) ? new Set(j.buttons.map(b => b.name)) : new Set(); } return j;
+  } catch (e) { return { ok: false, say: "No connection" }; }
+}
+function mkBtns(box, names) {
+  const g = el("div", "cbs"); box.append(g);
+  for (const n of names) {
+    const d = BDEF[n], e = el("button", "cb", d[0]); e.dataset.n = n; ctlBtn[n] = { e, d, cls: "" };
+    e.onclick = async () => {
+      if (!actTap.has(n)) return;
+      const r = await actCall({ press: n }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = d[0]; e.classList.remove("bad"); }, 1300);
+    };
+    g.append(e);
+  }
+  return g;
+}
+const sub = (box, title, names) => { if (title) box.append(el("h4", "", title)); return mkBtns(box, names); };
+
+// -- caution strip
+const caut = pnl(VL, "caut", "", "caut"); caut.c.removeChild(caut.c.firstChild);
+const lamps = ANNUN.map(([l]) => el("span", "lamp", l)), lampBox = el("div", "lamps"); lampBox.append(...lamps);
+const dModeV = el("span", "chip"), mmBox = el("div", "mm"), dWarn = el("div", "dwarn"), cLand = el("span", "chip"), cTap = el("span", "chip"), cPilot = el("button", "chip", "PILOT --");
+mmBox.append(dModeV); mkBtns(mmBox, ["v_master_mode_set_nav", "v_master_mode_set_scm", "v_master_mode_cycle"]); mmBox.lastChild.style.display = "contents";
+cPilot.title = "Open the pilot drawer (health, vitals, loadout)"; cPilot.onclick = () => $("r-toggle").click();
+const spc = el("span", "sp"); caut.body.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;overflow:visible"; caut.body.append(lampBox, mmBox, dWarn, spc, cLand, cTap, cPilot);
+// -- left column: power and flight computer
+const lcol = el("div", "lcol"); VL.append(lcol);
+const pSys = pnl(lcol, "sys", "Systems"), powChips = el("div", "chips");
+sub(pSys.body, "Power", ["v_power_toggle", "v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters"]); pSys.body.append(powChips);
+sub(pSys.body, "Flight computer", ["v_ifcs_stability_toggle", "v_ifcs_toggle_esp", "v_ifcs_vector_decoupling_toggle", "v_ifcs_toggle_gforce_safety", "v_ifcs_gravity_compensation_toggle", "v_ifcs_wind_compensation_toggle",
+  "v_ifcs_proximity_assist_toggle", "v_ifcs_core_toggle", "v_ifcs_command_toggle", "v_ifcs_speed_limiter_toggle", "v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "v_ifcs_throttle_swap_mode", "v_ifcs_reset_gmeter_max"]);
+// -- middle column: instruments, then defences
+const pcol = el("div", "pcol"); VL.append(pcol);
+const pfd = el("div", "pfd"); pcol.append(pfd);
+const lSpd = mkTile(pfd, "speed", "Speed", "t-speed t-big"), lAlt = mkTile(pfd, "alt", "Altitude"), lVsi = mkTile(pfd, "vsi", "Vertical"), lHdg = mkTile(pfd, "hdg", "Heading", "t-hdg"), lG = mkTile(pfd, "g", "G-load");
+const lH2 = mkTile(pfd, "h2", "Hydrogen"), lQt = mkTile(pfd, "qt", "Quantum"), lBst = mkTile(pfd, "bst", "Boost");
 const tape = el("div", "tape"), tapeI = el("div", "tape-i"); tape.append(tapeI); lHdg.bar.before(tape);
 const PX = 2.5;                                          // pixels per degree on the heading tape
 for (let a = -180; a <= 540; a += 10) {
   const x = (a + 180) * PX, t = el("i", a % 30 === 0 ? "m" : ""); t.style.left = x + "px"; tapeI.append(t);
   if (a % 30 === 0) { const n = ((a % 360) + 360) % 360, e = el("em", n % 90 === 0 ? "c" : "", n % 90 === 0 ? "NESW"[n / 90] : String(n)); e.style.left = x + "px"; tapeI.append(e); }
 }
+const lDef = pnl(pcol, "def", "Defences");
+// -- right column: weapons, countermeasures, sensors
+const rcol = el("div", "rcol"); VL.append(rcol);
+const lWpn = pnl(rcol, "wpn c-weapons", "Weapons"); lWpn.c.id = "c-weapons";
+const wpnList = el("div"); lWpn.body.append(wpnList); const wpnCard = { body: wpnList, r: lWpn.r };
+sub(lWpn.body, "Aiming", ["v_weapon_gimbals_state_toggle", "v_weapon_pip_toggle_lead_lag", "v_weapon_pip_combination_type_toggle", "v_weapon_pip_fade_toggle", "v_weapon_pip_prec_line_toggle", "v_weapon_staggered_fire_toggle", "v_weapon_ui_scale_toggle"]);
+const lCm = pnl(rcol, "cmp", "Countermeasures"); lCm.c.id = "c-cm";
+const cmBox = el("div", "cmx"); lCm.body.append(cmBox);
+const pSen = pnl(lcol, "sen", "Sensors"); sub(pSen.body, "", ["v_invoke_ping", "v_scanning_trigger_scan", "v_inc_scan_focus_level", "v_dec_scan_focus_level", "v_target_hail"]);
+// -- switch panel
+const swb = el("div", "sw"); swb.style.gridArea = "sw"; VL.append(swb);
+const pGear = pnl(swb, "gear", "Landing"), pSys2 = pnl(swb, "sys2", "Ship systems"), pNav = pnl(swb, "nav", "Navigation"), pSeat = pnl(swb, "seat", "Seat mode");
+mkBtns(pGear.body, ["v_toggle_landing_system", "v_transform_cycle", "v_vtol_toggle"]);
+mkBtns(pSys2.body, ["v_lights", "v_flightready", "v_flight_advanced_hud_toggle", "v_light_amplification_toggle", "v_toggle_all_doors", "v_toggle_all_doorlocks", "v_toggle_all_portlocks"]);
+mkBtns(pNav.body, ["v_toggle_qdrive_engagement", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request"]);
+const qtLine = el("div", "tl-s"); pNav.body.append(qtLine);
+mkBtns(pSeat.body, ["v_set_flight_mode", "v_set_guns_mode", "v_set_scan_mode", "v_set_quantum_mode", "v_set_refuel_mode", "v_operator_mode_cycle_back", "v_operator_mode_cycle_forward"]);
+
 function updateFlightTab() {
   const ship = inShipNow(), v = (p, z) => ship ? val(p, z) : undefined;
-  paintCombat(ship);
   const spd = v("3.2.8.3.1", true), br = v("3.2.8.3.5.3", true), boost = ship && !!fields["3.2.8.3.5.1"];
-  setTile(lSpd, has(spd) ? Math.round(spd).toLocaleString() : "--", { unit: "m/s", frac: has(br) ? br : undefined,
-    sub: has(br) ? "Boost reserve " + Math.round(br * 100) + "%" + (boost ? " · boosting" : "") : "", level: ship && fields["3.2.8.3.5.4"] ? "warn" : "" });
-  const alt = v("3.2.8.3.6"), ra = v("3.2.8.3.7"), ad = v("3.2.8.3.9");
-  const big = has(alt) && Math.abs(alt) >= 10000;
-  setTile(lAlt, !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString(), { unit: big ? "km" : "m",
-    sub: [has(ra) ? "Radar " + Math.round(ra).toLocaleString() + " m" : "", has(ad) ? "Air " + fx(ad, 2) : ""].filter(Boolean).join(" · ") });
+  setTile(lSpd, has(spd) ? Math.round(spd).toLocaleString() : "--", { unit: "m/s", frac: has(br) ? br : undefined, sub: has(br) ? "Boost reserve " + Math.round(br * 100) + "%" + (boost ? " · boosting" : "") : "", level: ship && fields["3.2.8.3.5.4"] ? "warn" : "" });
+  const alt = v("3.2.8.3.6"), ra = v("3.2.8.3.7"), ad = v("3.2.8.3.9"), big = has(alt) && Math.abs(alt) >= 10000;
+  setTile(lAlt, !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString(), { unit: big ? "km" : "m", sub: [has(ra) ? "Radar " + Math.round(ra).toLocaleString() + " m" : "", has(ad) ? "Air " + fx(ad, 2) : ""].filter(Boolean).join(" · ") });
   const vs = v("3.2.8.3.8", true);
   setTile(lVsi, fx(vs, 1), { unit: "m/s", sub: !has(vs) ? "" : vs > .3 ? "Climbing" : vs < -.3 ? "Descending" : "Level" });
   const hd = v("3.2.8.3.10", true);
@@ -1763,29 +1872,23 @@ function updateFlightTab() {
   tapeI.style.left = (tape.clientWidth / 2 - ((has(hd) ? hd : 0) + 180) * PX) + "px";
   const gc = v("3.2.8.3.4.1", true), gm = v("3.2.8.3.4.2");
   setTile(lG, fx(gc, 1), { unit: "G", sub: has(gm) ? "Max " + fx(gm, 1) + " G" : "" });
-  [[lH2, "3.2.8.3.2", true], [lQt, "3.2.8.3.3", false]].forEach(([T, p, z]) => {
+  [[lH2, "3.2.8.3.2", true], [lQt, "3.2.8.3.3", false], [lBst, "3.2.8.3.5.3", true]].forEach(([T, p, z]) => {
     const f = v(p, z); if (!has(f)) return setTile(T, "--", { frac: 0 });
     const c = Math.max(0, Math.min(1, f)); setTile(T, String(Math.round(c * 100)), { unit: "%", frac: c, level: c < .15 ? "crit" : c < .35 ? "warn" : "", color: c < .15 ? "var(--red)" : c < .35 ? "var(--amber)" : "" });
   });
-  if (!ship) { chipSet(shipChips, [[noVeh(), "off"]]); chipSet(powChips, []); chipSet(ifcsChips, []); cmBox.textContent = ""; lWpn.body.textContent = ""; lWpn.r.textContent = ""; return; }
-  const gear = enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0), list = [[fields["3.2.8.1.1"] ? "Landed" : "In flight", fields["3.2.8.1.1"] ? "" : "on"],
-    ["Gear " + gear, gear === "deployed" ? "ok" : gear === "retracted" ? "" : "warn"], [fields["3.2.5"] ? "Lights on" : "Lights off", fields["3.2.5"] ? "on" : "off"]];
-  if (has(fields["3.2.8.1.3"])) list.push(["VTOL " + enumName("3.2.8.1.3", fields["3.2.8.1.3"]), "on"]);
-  if (has(fields["3.2.6.1"])) list.push(["Doors " + enumName("3.2.6.1", fields["3.2.6.1"]), ""]);
-  if (has(fields["3.2.6.2"])) list.push([enumName("3.2.6.2", fields["3.2.6.2"]), ""]);
-  if (boost) list.push(["Boost", "warn"]);
-  chipSet(shipChips, list);
+  paintCombat(ship);
+  if (!ship) { chipSet(powChips, []); cmBox.textContent = ""; cmBox.dataset.k = ""; wpnList.textContent = ""; wpnList.dataset.k = ""; lWpn.r.textContent = ""; qtLine.textContent = ""; return; }
   chipSet(powChips, POWER.map(([l, n]) => [l, fields["3.2.9." + n] ? "on" : "off"]));
-  const coupled = !!fields["3.2.8.2.1.2"];
-  chipSet(ifcsChips, [[coupled ? "Coupled" : "Decoupled", coupled ? "on" : "warn"]].concat(IFCS.slice(1).filter(([, b]) => fields[b + ".1"] || fields[b + ".2"]).map(([l, b]) => [l, fields[b + ".2"] ? "on" : "off"])));
-  renderCm(cmBox);
-  renderWeapons(lWpn);
+  const qs = fields["3.2.13.1"], qtx = has(qs) ? enumName("3.2.13.1", qs) : "", dest = fields["3.2.13.4.1"];
+  const qline = [qtx && qtx !== "idle" ? "QT " + qtx : "", has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? "spool " + Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" · ");
+  if (qtLine.textContent !== qline) qtLine.textContent = qline;
+  renderCm(cmBox); renderWeapons(wpnCard);
 }
-// ---- Defences: shield (per face when the ship has them), hull health (one ratio, no armour values exist), master mode, missile and hit warnings.
+
+// ---- Defences: shield (per face when the ship has them), hull health (one ratio; the game has no armour values), master mode, missile and hit warnings.
 const defBox = el("div", "def"), shd = el("div", "shd"), dside = el("div", "dside"), dRow = (l) => { const r = el("div", "row"), b = el("div", "bar"), i = el("i"), n = el("b", "", "--"); b.append(i); r.append(el("span", "", l), b, n); dside.append(r); return { i, n }; };
 const SF = ["ov", "f1", "f2", "f3", "f4"].map(c => { const d = el("div", "sf " + c + " none"), i = el("i"), b = el("b", "", "--"), t = el("small", "", { ov: "ALL", f1: "FRONT", f2: "BACK", f3: "LEFT", f4: "RIGHT" }[c]); d.append(i, b, t); shd.append(d); return { d, i, b, c }; });
-const dHull = dRow("Hull"), dMode = el("div", "row"), dWarn = el("div", "dwarn"); dMode.append(el("span", "", "Mode")); const dModeV = el("span", "chip"); dModeV.style.width = "auto"; dMode.append(dModeV);
-dside.prepend(dMode); dside.append(dWarn); defBox.append(shd, dside); lDef.body.append(defBox);
+const dHull = dRow("Hull"); dHull.i.parentNode.parentNode.title = "The game gives shields per face and one hull figure; it has no armour values."; defBox.append(shd, dside); lDef.body.append(defBox);
 const lvlColor = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
 function shieldFaces() { const a = []; for (let i = 0; i < 4; i++) { const x = fields["3.2.10.2[" + i + "]"]; if (has(x)) a.push(x); } if (!a.length && has(fields["3.2.10.2"])) a.push(fields["3.2.10.2"]); return a; }
 function sfSet(f, frac) {
@@ -1811,8 +1914,7 @@ async function loadCmKeys() {
 const cmKey = el("div", "cmkey"); lCm.body.append(cmKey);
 lCm.c.addEventListener("click", () => { if (lCm.c.classList.contains("alert")) { cmAck = true; paintCombat(inShipNow()); } });
 function paintCombat(ship) {
-  const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length);
-  const n = sh.length;
+  const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length;
   sfSet(SF[0], haveSh ? (has(lvl) ? lvl : 0) : undefined);
   sfSet(SF[1], n >= 2 ? sh[0] : undefined); sfSet(SF[2], n >= 2 ? sh[1] : undefined); sfSet(SF[3], n >= 4 ? sh[2] : undefined); sfSet(SF[4], n >= 4 ? sh[3] : undefined);
   if (ship && !haveSh) { SF[0].d.className = "sf ov"; SF[0].b.textContent = fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]) ? "Off" : "0"; SF[0].i.style.setProperty("--f", "0%"); }
@@ -1821,70 +1923,40 @@ function paintCombat(ship) {
   dHull.i.style.setProperty("--c", has(hull) ? lvlColor(hull) : "var(--dim)");
   const mm = ship ? fields["3.2.12.1"] : undefined, spooled = ship && has(mm) ? (fields["3.2.12.2"] ?? false) : undefined;       // proto3 omits false: missing means still spooling
   const mtxt = has(mm) ? (MODES[mm] || "Mode " + mm) + (has(spooled) && !spooled ? " (spooling)" : "") : "--";
-  if (dModeV.textContent !== mtxt) { dModeV.textContent = mtxt; dModeV.className = "chip " + (has(mm) ? (has(spooled) && !spooled ? "warn" : "on") : "off"); }
+  const spl = has(mm) && has(spooled) && !spooled ? mtxt : ""; if (dModeV.textContent !== spl) { dModeV.textContent = spl; dModeV.className = "chip warn"; dModeV.style.display = spl ? "" : "none"; }          // the NAV / SCM buttons show the mode; the chip only says it is still spooling
   const misl = ship ? (fields["3.2.7.10"] ?? 0) : 0, hit = ship ? (fields["3.2.7.9"] ?? 0) : 0;
   const warns = [misl >= 3 ? ["MISSILE WARNING", "crit"] : null, hit >= 3 ? ["HIT WARNING", "warn"] : null].filter(Boolean);
   chipSet(dWarn, warns.length ? warns : [["No warnings", "off"]]);
+  ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; });
+  const land = !ship ? "" : fields["3.2.8.1.1"] ? "Landed" : "In flight"; if (cLand.textContent !== land) { cLand.textContent = land; cLand.className = "chip " + (fields["3.2.8.1.1"] ? "" : "on"); }
+  const hp = fields["6.1.1.1"], hm = fields["6.1.1.2"], pf = has(hp) && has(hm) && hm > 0 ? hp / hm : null, pt = "PILOT " + (pf === null ? "--" : Math.round(pf * 100) + "%");
+  if (cPilot.textContent !== pt) { cPilot.textContent = pt; cPilot.className = "chip " + (pf === null ? "off" : pf < .15 ? "crit" : pf < .35 ? "warn" : "ok"); }
+  const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered", tc = actTap.size ? "chip on" : "chip off";
+  if (cTap.textContent !== tt) { cTap.textContent = tt; cTap.className = tc; cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings, General." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking."); }
   const alert = misl >= 3; if (!alert) cmAck = false;
   const on = alert && !cmAck; if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
   if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
   const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " · noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
-  const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) { cmKey.textContent = kt; }
+  const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) cmKey.textContent = kt;
   cmKey.classList.toggle("hot", on);
-  paintCtl(ship);
+  paintBtns(ship);
 }
-
-// ---- Ship buttons: one tap, one action the game itself lists (rule 1, owner 2026-12-19); off until the player turns them on in Settings.
-// Nothing here fires weapons or countermeasures: the game keeps combat actions out of the list it offers.
-let actView = null, ctlKey = "", ctlBtn = {};
-async function actCall(body) {
-  try {
-    const r = await fetch("/api/action", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
-    if (!r.ok) return { ok: false, say: r.status === 403 ? "Not allowed from this device" : "Error " + r.status };
-    const j = await r.json(); if (!body || body.set) actView = j; return j;
-  } catch (e) { return { ok: false, say: "No connection" }; }
-}
-const BTN_STATE = {
-  v_power_toggle_shields: () => !!fields["3.2.9.8"], v_power_toggle_weapons: () => !!fields["3.2.9.3"], v_power_toggle_thrusters: () => !!fields["3.2.9.2"],
-  v_master_mode_set_nav: () => fields["3.2.12.1"] === 1, v_master_mode_set_scm: () => fields["3.2.12.1"] === 2,
-  v_ifcs_vector_decoupling_toggle: () => !fields["3.2.8.2.1.2"], v_toggle_landing_system: () => enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0) === "deployed",
-  v_weapon_gimbals_state_toggle: () => !!fields["4.1.8"],
-};
-const ctlBox = el("div", "ctl"); lCtl.body.append(ctlBox);
-function paintCtl(ship) {
-  const usable = actView && actView.on && (appInfo.local || actView.lan) && actView.buttons.length;
-  lCtl.c.style.display = ship && actView && (actView.on ? (appInfo.local || actView.lan) : appInfo.local) ? "" : "none";      // on but nothing offered: still show why
-  if (!usable) {
-    const msg = !actView ? "" : actView.on ? (actView.say || "The game offers no buttons right now. Turn on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.") : "Off. Turn on in Settings, General, Ship buttons.";
-    if (ctlKey !== "!" + msg) { ctlKey = "!" + msg; ctlBox.textContent = ""; ctlBox.append(el("div", "hint", msg)); ctlBtn = {}; }
-    return;
+function paintBtns(ship) {                                                        // every lamp-button: lit from the game's state, "tap" when it can be pressed
+  for (const n in ctlBtn) {
+    const b = ctlBtn[n], d = b.d, lit = ship && d[1] ? !!d[1]() : false, en = ship && d[2] ? d[2]() : true;
+    const c = "cb" + (lit ? " on" : "") + (ship && actTap.has(n) ? " tap" : "") + (ship && !en ? " na" : "") + (b.e.classList.contains("bad") ? " bad" : "");
+    if (b.cls !== c) { b.cls = c; b.e.className = c; }
   }
-  const key = actView.buttons.map(b => b.name).join(",");
-  if (ctlKey !== key) {
-    ctlKey = key; ctlBox.textContent = ""; ctlBtn = {};
-    for (const g of ["power", "mode", "flight", "weapons"]) {
-      const bs = actView.buttons.filter(b => b.group === g); if (!bs.length) continue;
-      const row = el("div", "grp");
-      for (const b of bs) {
-        const e = el("button", "", b.label); e.dataset.label = b.label; ctlBtn[b.name] = e;
-        e.onclick = async () => { const r = await actCall({ press: b.name }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = b.label; e.classList.remove("bad"); }, 1400); };
-        row.append(e);
-      }
-      ctlBox.append(row);
-    }
-    ctlBox.append(el("div", "hint", "One tap, one action, sent through the game's own telemetry API. Lit = on now."));
-  }
-  for (const [n, e] of Object.entries(ctlBtn)) { const on = ship && BTN_STATE[n] ? !!BTN_STATE[n]() : false; if (e.classList.contains("on") !== on) e.classList.toggle("on", on); e.disabled = !ship; }
 }
 actCall(); setInterval(() => { if (curTab === "flight" && !document.hidden) actCall(); }, 5000);
 // Settings, General: the two switches (this PC only)
 async function buildActions() {
   const box = $("setact"); box.textContent = ""; const v = await actCall();
-  for (const [key, label] of [["actions_on", "Show ship buttons on the Flight tab (power, mode, gear, gimbals)"], ["actions_lan", "Let the tablet use them too (no login, not encrypted)"]]) {
+  for (const [key, label] of [["actions_on", "Make the Flight tab's buttons tappable (power, flight computer, gear, doors, weapons, radar, quantum)"], ["actions_lan", "Let the tablet tap them too (no login, not encrypted)"]]) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
     c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
   }
-  box.append(el("div", "hudhint help", "Off by default. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
+  box.append(el("div", "hudhint help", "Off by default; the Flight tab then only shows the state of each control. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
 }
 
 // shared by the Flight tab and the MFD panels (one drawing, so they cannot drift apart)
@@ -2272,7 +2344,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "Shields (each face), hull, master mode and missile warnings first, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Drag a card's corner to resize it (double-click the corner to reset). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  flight: "A cockpit: warning lamps and master mode across the top, systems and flight computer on the left, instruments and Defences in the middle, weapons, countermeasures and sensors on the right, switches along the bottom. The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on they can be tapped. Shields (each face), hull, master mode and missile warnings, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "Oxygen, food, water, body and outside temperature, air, pressure, radiation and zone. Colours show how low a vital is; below 15 % an alarm repeats (click the vital to silence it).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
@@ -2360,9 +2432,9 @@ function fit() {
   } else if (hd && hd.dataset.z !== String(hz)) { hd.dataset.z = String(hz); hd.style.zoom = hz === 1 ? "" : hz; }
 }
 addEventListener("resize", fit);
-const RAIL_FOLDS = ["missions", "log", "mfd"];                      // tabs that do not need the vehicle panel
-function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !rOpen); }
-$("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
+const RAIL_FOLDS = ["missions", "log", "mfd", "flight"];                      // tabs that do not need the vehicle panel
+function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !(curTab === "flight" ? rOpenF : rOpen)); }
+$("r-toggle").onclick = () => { if (curTab === "flight") { rOpenF = !rOpenF; lset("ropen-flight", rOpenF); } else { rOpen = !rOpen; lset("ropen", rOpen); } syncRail(); };
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
@@ -2536,7 +2608,7 @@ $("lockbtn").addEventListener("pointerdown", e => {
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
 // ---- resizable cards: a grip in the corner of every card and tile on Flight and On foot. The size snaps to the grid's own columns and rows
 // (the layout already has them), is kept per tab and card in this browser (dash-sizes), and is clamped to the columns there are when the layout changes.
-const SIZE_GRIDS = { flight: "v-flight", foot: "v-foot" };
+const SIZE_GRIDS = { foot: "v-foot" };
 let cardSizes = lget("gsizes", {});
 function gridTracks(grid) {
   const cs = getComputedStyle(grid), px = v => (v || "").split(" ").map(parseFloat).filter(n => !isNaN(n)), gap = k => parseFloat(cs[k]) || 0;

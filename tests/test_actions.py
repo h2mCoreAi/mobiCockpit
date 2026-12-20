@@ -19,7 +19,7 @@ def item(name, cat="spaceship_power", hold=False):
     return b"\x0a" + bytes([len(inner)]) + inner
 
 
-LIST = b"".join(item(n) for n in ("v_power_toggle_shields", "v_master_mode_set_scm", "v_self_destruct", "v_eject")) + item("v_ifcs_speed_limiter_up", hold=True)
+LIST = b"".join(item(n) for n in ("v_power_toggle_shields", "v_master_mode_set_scm", "v_self_destruct", "v_eject")) + item("foip_viewownplayer", hold=True)
 
 
 class Game:
@@ -52,7 +52,7 @@ def make(on=True, lan=False, status=1, log=None):
 def test_the_request_is_a_tap_never_a_hold():
     assert actions.encode_trigger("v_vtol_toggle") == b"\x0a\x0dv_vtol_toggle"                       # only field 1; no hold_ms (field 2) is ever sent
     assert actions.decode_trigger(b"\x08\x04\x12\x02hi") == ("rate_limited", "hi")
-    assert actions.decode_list(LIST)["v_ifcs_speed_limiter_up"] == ("spaceship_power", True)
+    assert actions.decode_list(LIST)["foip_viewownplayer"] == ("spaceship_power", True)
 
 
 def test_off_by_default_and_nothing_is_sent_while_off():
@@ -64,7 +64,7 @@ def test_off_by_default_and_nothing_is_sent_while_off():
 def test_only_listed_allowlisted_names_can_be_pressed():
     a, game, clock, _ = make()
     assert [b["name"] for b in a.view()["buttons"]] == ["v_power_toggle_shields", "v_master_mode_set_scm"]   # listed by the game and on our allowlist
-    for bad in ("v_self_destruct", "v_eject", "v_ifcs_speed_limiter_up", "nonsense", ""):
+    for bad in ("v_self_destruct", "v_eject", "foip_viewownplayer", "v_salvage_toggle_gimbal_mode", "v_enter_remote_turret_1", "nonsense", ""):
         clock.t += 1
         assert a.press(bad)["status"] == "unknown_action", bad
     assert game.pressed == []
@@ -126,6 +126,12 @@ def test_endpoint_taps_for_the_pc_and_for_a_tablet_only_when_allowed():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_the_allowlist_has_only_flying_and_fighting_taps():
+    for name in actions.BUTTONS:
+        assert name.startswith("v_") and not any(w in name for w in ("eject", "self_destruct", "emergency", "remote_turret", "salvage", "mining", "emote")), name
+    assert len(actions.BUTTONS) == 54 and all(len(v) == 2 for v in actions.BUTTONS.values())
 
 
 def test_a_tablet_needs_its_own_switch():

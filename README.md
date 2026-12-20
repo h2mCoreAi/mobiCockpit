@@ -33,7 +33,7 @@ Made with the built-in fake telemetry (`--mock`); no real player data.
 
 Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
 
-- **Flight:** shields (each face), hull, master mode and missile warnings first, then speed, altitude, vertical speed, heading tape, G-load, hydrogen, quantum, ship state,
+- **Flight:** a fighter cockpit: warning lamps and master mode on top, shields (each face), hull and missile warnings, then speed, altitude, vertical speed, heading tape, G-load, hydrogen, quantum, ship state,
   countermeasures (they flash on a missile warning and show your launch key), power, flight computer, weapons, and optional **ship buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals; the game offers no weapon or countermeasure actions). Drag a card's corner to resize it (double-click the corner to reset); the pilot card has a drag bar on its right edge.
 - **On foot:** oxygen, food, water, body temperature, atmosphere, outside temperature, pressure,
   gravity, radiation, zone, status, activity.
