@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **The Flight tab is built for flying and fighting:** a Defences card (shield level and each shield face, hull health, master mode, missile and hit warnings) leads the tab, the pilot card is narrow, and the countermeasure card flashes on a missile warning with your own launch key shown (touch it to stop the flashing).
+- **Ship buttons (Settings, General; off by default):** tap to toggle shields, weapons or thrusters power, switch NAV or SCM, decoupled, speed limiter, gear, VTOL and weapon gimbals, through the game's own telemetry API (turn on Game Telemetry Actions in the game's Options). One tap is one action. The game offers no countermeasure or weapon buttons, so there are none. A tablet can use them only if you tick that too.
+
 ## [0.6.6] - 2026-12-19
 
 - **The Hangar shows the game's own ship names** ("Aegis Gladius" instead of AEGS_Gladius), read from the game's text file on your PC; the class stays under the name. Where the game has no text for an exact version, the closest name is shown with a ≈.

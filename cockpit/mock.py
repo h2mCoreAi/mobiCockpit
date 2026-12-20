@@ -80,6 +80,9 @@ def _ship(t, alerts):
                 6: 4200.0 + 300 * math.sin(t / 11), 7: 1830.0 + 300 * math.sin(t / 11), 8: 12.0 * math.cos(t / 11),
                 9: 0.71, 10: (t * 6) % 360}},
         9: {1: True, 2: True, 3: True, 4: True, 5: True, 7: True, 8: True, 9: True},
+        10: {1: 0.72 + 0.2 * math.sin(t / 6), 2: [0.9, 0.35 + 0.3 * math.sin(t / 4), 0.8, 0.6]},     # shields: overall level and the four faces (front, back, left, right)
+        11: 0.87,                                                                                # hull health ratio
+        12: {1: 2, 2: True},                                                                     # master mode SCM, spooled
     }}
 
 
@@ -123,6 +126,24 @@ def _header(seq):
     return b"\x0a" + bytes([len(body)]) + body
 
 
+MOCK_ACTIONS = ("v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters", "v_master_mode_set_nav", "v_master_mode_set_scm",
+                "v_ifcs_vector_decoupling_toggle", "v_toggle_landing_system", "v_weapon_gimbals_state_toggle", "v_self_destruct", "v_eject")
+PRESSED = []                                              # what a client pressed through TriggerGameAction (tests read this)
+
+
+def _list_actions():
+    out = b""
+    for n in MOCK_ACTIONS:
+        inner = b"\x0a" + bytes([len(n)]) + n.encode() + b"\x12\x0fspaceship_power"
+        out += b"\x0a" + bytes([len(inner)]) + inner
+    return out
+
+
+def _trigger(req, _ctx):
+    PRESSED.append(req[2:2 + req[1]].decode() if req[:1] == b"\x0a" else "")
+    return b"\x08\x01"
+
+
 def serve(address="127.0.0.1:2943", scene="demo", passphrase=None, header=False, repeat=1, stall_after=None):
     """`passphrase`: when set, behave like game 5.0: refuse a call without `authorization: Bearer <passphrase>` (UNAUTHENTICATED)."""
     def stream(_req, ctx):
@@ -144,7 +165,11 @@ def serve(address="127.0.0.1:2943", scene="demo", passphrase=None, header=False,
     handler = grpc.method_handlers_generic_handler(
         "sc.game.telemetry.v1.GameTelemetryService",
         {"TelemetryStream": grpc.unary_stream_rpc_method_handler(
-            stream, request_deserializer=lambda b: b, response_serializer=lambda b: b)})
+            stream, request_deserializer=lambda b: b, response_serializer=lambda b: b),
+         "ListTriggerableActions": grpc.unary_unary_rpc_method_handler(
+            lambda _req, _ctx: _list_actions(), request_deserializer=lambda b: b, response_serializer=lambda b: b),
+         "TriggerGameAction": grpc.unary_unary_rpc_method_handler(
+            _trigger, request_deserializer=lambda b: b, response_serializer=lambda b: b)})
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=4))
     server.add_generic_rpc_handlers((handler,))
     port = server.add_insecure_port(address)

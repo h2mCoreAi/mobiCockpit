@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import client, deaths, gamelog, hangar, logger, mock, passphrase, place, shards, winfx
+from . import actions, client, deaths, gamelog, hangar, logger, mock, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -234,11 +234,15 @@ def start(a, hooks=None):
     pw = passphrase.Passphrase(pathlib.Path(a.settings_dir) / "telemetry.json" if a.settings_dir else default_dir() / "telemetry.json", lambda: setup.game_dir)
     hooks["passphrase"] = pw.act                                       # POST /api/passphrase (loopback only): the player types the game's telemetry passphrase
     hooks["hangar"] = ships.act                                       # POST /api/hangar (loopback only): remove a ship from the list
+    acts = actions.Actions(lambda k: settings.get().get(k), lambda d: settings.update(d, trusted=True), pw,
+                           None if a.no_log else pathlib.Path(a.log_dir) / "actions.log")
+    hooks["action"] = acts.act                                         # /api/action (rule 1): GET the allowed buttons, POST one tap (a tablet only if the player allowed it)
+    hooks["action_lan"] = acts.lan_ok
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
     if a.mock:
         target = "127.0.0.1:2943"
-        mock.serve(target, a.mock_scene)
+        srv.mock_server = mock.serve(target, a.mock_scene)         # keep it: a server nobody holds is collected and its listening socket closes (new calls, such as an action, get UNAVAILABLE)
     found = gamelog.find_game_log(a.game_log)
     game_dir = a.game_dir or settings.get().get("game_dir") or (found.parent if found else None)
     setup.start(game_dir)

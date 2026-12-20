@@ -1,0 +1,205 @@
+"""Tap-to-act buttons through the game's OWN official calls (AGENTS.md rule 1, owner decision 2026-12-19).
+
+The game lists the actions a client may trigger (`ListTriggerableActions`) and presses one on request (`TriggerGameAction`); both need the
+telemetry passphrase and the player's "Game Telemetry Actions" switch. This module may call exactly those two, under rule 1's specification:
+off by default (setting `actions_on`), one deliberate tap is one action (no hold, no macro, no repeat, no automation), only names in BUTTONS
+that the game itself lists, every press logged (name and result only), a tablet only when its own switch `actions_lan` is also on.
+The game's list holds no combat actions (no countermeasures, no weapon fire): do not look for them here.
+"""
+import threading
+import time
+
+import grpc
+
+from . import client
+
+SERVICE = "/sc.game.telemetry.v1.GameTelemetryService/"
+STATUS = {0: "unspecified", 1: "ok", 2: "unknown_action", 3: "map_inactive", 4: "rate_limited", 5: "failed", 6: "hold_not_allowed", 7: "filtered"}
+SAY = {"ok": "Done", "unknown_action": "The game does not allow this one", "map_inactive": "Not available right now", "rate_limited": "Too fast",
+       "failed": "The game could not do it", "filtered": "Blocked by the game (menu or cutscene)", "hold_not_allowed": "Not allowed",
+       "unspecified": "No answer", "off": "Buttons are off", "no_game": "No game connection", "not_listed": "The game does not list this action",
+       "refused": "The game refused the passphrase or the actions switch", "error": "Could not reach the game"}
+MIN_GAP = 0.35                                          # seconds between two presses of the same button (the game itself refuses under 0.2)
+LIST_TTL = 30.0
+
+# name -> (label, group). Only these can ever be sent, and only when the game lists them. Nothing that ejects, destroys, hails or fires.
+BUTTONS = {
+    "v_power_toggle_shields": ("Shields", "power"),
+    "v_power_toggle_weapons": ("Weapons", "power"),
+    "v_power_toggle_thrusters": ("Thrusters", "power"),
+    "v_master_mode_set_nav": ("NAV", "mode"),
+    "v_master_mode_set_scm": ("SCM", "mode"),
+    "v_ifcs_vector_decoupling_toggle": ("Decoupled", "flight"),
+    "v_ifcs_speed_limiter_toggle": ("Limiter", "flight"),
+    "v_toggle_landing_system": ("Gear", "flight"),
+    "v_vtol_toggle": ("VTOL", "flight"),
+    "v_weapon_gimbals_state_toggle": ("Gimbals", "weapons"),
+}
+
+
+def _varint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def _read_varint(b, i):
+    n = s = 0
+    while True:
+        c = b[i]
+        i += 1
+        n |= (c & 0x7F) << s
+        s += 7
+        if not c & 0x80:
+            return n, i
+
+
+def _fields(b):
+    i = 0
+    while i < len(b):
+        k, i = _read_varint(b, i)
+        f, w = k >> 3, k & 7
+        if w == 0:
+            v, i = _read_varint(b, i)
+        elif w == 2:
+            n, i = _read_varint(b, i)
+            v = b[i:i + n]
+            i += n
+        elif w == 5:
+            v, i = b[i:i + 4], i + 4
+        elif w == 1:
+            v, i = b[i:i + 8], i + 8
+        else:
+            raise ValueError("bad wire type")
+        yield f, v
+
+
+def encode_trigger(name):
+    """TriggerGameActionRequest{action_name}: no hold_ms, ever (a tap, never a hold)."""
+    raw = name.encode("ascii")
+    return b"\x0a" + _varint(len(raw)) + raw
+
+
+def decode_trigger(raw):
+    d = dict(_fields(raw))
+    return STATUS.get(d.get(1, 0), "unspecified"), (d.get(2, b"") or b"").decode("utf-8", "replace")[:120]
+
+
+def decode_list(raw):
+    """ListTriggerableActionsResponse -> {name: (category, holdable)}."""
+    out = {}
+    for f, v in _fields(raw):
+        if f == 1:
+            d = {}
+            for ff, vv in _fields(v):
+                d[ff] = vv
+            name = (d.get(1, b"") or b"").decode("ascii", "replace")
+            if name:
+                out[name] = ((d.get(2, b"") or b"").decode("ascii", "replace"), bool(d.get(3, 0)))
+    return out
+
+
+class Actions:
+    """`call(method, payload) -> bytes` is the transport (a real gRPC unary call by default; tests give a fake one). `get(key)` reads settings."""
+
+    def __init__(self, get, put=None, passphrase=None, log_path=None, call=None, now=time.monotonic):
+        self.get, self.put, self.passphrase, self.log_path, self.now = get, put, passphrase, log_path, now
+        self.call = call or self._grpc
+        self.lock = threading.Lock()
+        self.listed, self.listed_at, self.error, self.detail = {}, -1e9, "", ""
+        self.last = {}                                  # name -> time of the last press
+
+    def _grpc(self, method, payload):
+        target = client.connected_target
+        if not target:
+            raise ConnectionError("no_game")
+        pw = self.passphrase.get() if self.passphrase else ""
+        meta = (("authorization", "Bearer " + pw),) if pw else None
+        with grpc.insecure_channel(target) as ch:
+            return ch.unary_unary(SERVICE + method, request_serializer=lambda b: b, response_deserializer=lambda b: b)(payload, metadata=meta, timeout=4)
+
+    def enabled(self):
+        return bool(self.get("actions_on"))
+
+    def lan_ok(self):
+        return self.enabled() and bool(self.get("actions_lan"))
+
+    def refresh(self, force=False):
+        """Ask the game what it allows (cached for LIST_TTL seconds). Never presses anything."""
+        with self.lock:
+            if not force and self.now() - self.listed_at < LIST_TTL:
+                return self.listed
+            try:
+                self.listed, self.error = decode_list(self.call("ListTriggerableActions", b"")), ""
+            except ConnectionError:
+                self.listed, self.error = {}, "no_game"
+            except grpc.RpcError as e:
+                code = e.code().name if callable(getattr(e, "code", None)) else ""
+                self.listed, self.error, self.detail = {}, "refused" if code in ("UNAUTHENTICATED", "PERMISSION_DENIED") else "error", "gRPC " + code
+            except Exception as e:
+                self.listed, self.error, self.detail = {}, "error", "%s: %s" % (type(e).__name__, str(e)[:120])
+            self.listed_at = self.now() - (LIST_TTL - 2.0 if self.error else 0.0)       # a failure is asked again after 2 s, a good answer is kept for LIST_TTL
+            return self.listed
+
+    def view(self):
+        """What the page needs: the switches and the buttons the game allows. Asks the game only while the buttons are on."""
+        on = self.enabled()
+        have = self.refresh() if on else {}
+        buttons = [{"name": n, "label": BUTTONS[n][0], "group": BUTTONS[n][1]} for n in BUTTONS if n in have]
+        return {"on": on, "lan": bool(self.get("actions_lan")), "buttons": buttons, "error": self.error if on else "",
+                "say": SAY.get(self.error, "") if on else "", "detail": self.detail if on and self.error else ""}
+
+    def press(self, name):
+        """One tap = one action. Returns {ok, status, say}; every attempt that reaches the game is logged."""
+        if not self.enabled():
+            return self._res("off")
+        if name not in BUTTONS:
+            return self._res("unknown_action")                       # not logged: it never reached the game, and the text is the caller's
+        with self.lock:
+            t = self.now()
+            if t - self.last.get(name, -1e9) < MIN_GAP:
+                return self._res("rate_limited")
+            self.last[name] = t
+        if name not in self.refresh():
+            return self._res("not_listed" if not self.error else self.error, name)
+        try:
+            status, _msg = decode_trigger(self.call("TriggerGameAction", encode_trigger(name)))
+        except ConnectionError:
+            return self._res("no_game", name)
+        except grpc.RpcError as e:
+            code = e.code().name if callable(getattr(e, "code", None)) else ""
+            return self._res("refused" if code in ("UNAUTHENTICATED", "PERMISSION_DENIED") else "error", name)
+        except Exception:
+            return self._res("error", name)
+        return self._res(status, name)
+
+    def _res(self, status, name=None):
+        if name and status not in ("off", "rate_limited"):
+            self._log(name, status)
+        return {"ok": status == "ok", "status": status, "say": SAY.get(status, status)}
+
+    def _log(self, name, status):
+        if not self.log_path:
+            return
+        try:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.log_path, "a", encoding="utf-8") as f:
+                f.write("%s %s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), name, status))
+        except OSError:
+            pass
+
+    def act(self, want):
+        """The /api/action hook. GET (want None): the view. POST: {"press": name} or {"set": {"actions_on": bool, "actions_lan": bool}}."""
+        if want is None:
+            return self.view()
+        if "press" in want:
+            return self.press(want["press"])
+        if self.put:
+            self.put(dict(want["set"]))
+        with self.lock:
+            self.listed_at = -1e9
+        return self.view()
