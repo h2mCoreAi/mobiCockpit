@@ -129,9 +129,15 @@ def test_endpoint_taps_for_the_pc_and_for_a_tablet_only_when_allowed():
 
 
 def test_the_allowlist_has_only_flying_and_fighting_taps():
+    foot = ("toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap")
     for name in actions.BUTTONS:
-        assert name.startswith("v_") and not any(w in name for w in ("eject", "self_destruct", "emergency", "remote_turret", "salvage", "mining", "emote")), name
-    assert len(actions.BUTTONS) == 54 and all(len(v) == 2 for v in actions.BUTTONS.values())
+        assert (name.startswith("v_") or name in foot) and not any(w in name.lower() for w in ("eject", "self_destruct", "emergency", "remote_turret", "salvage", "mining", "emote", "countermeasure")), name
+    assert len(actions.BUTTONS) == 59 and all(len(v) == 2 for v in actions.BUTTONS.values())
+    assert sorted(n for n, v in actions.BUTTONS.items() if v[1] == "foot") == sorted(foot)                        # the five on-foot taps, and only those, are the "foot" group
+    import re                                                                                                       # the page's on-foot strip lists exactly the same names
+    page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit", "static", "index.html"), encoding="utf-8").read()
+    m = re.search(r"const FOOT_BTNS = \[([^\]]*)\]", page)
+    assert m and sorted(re.findall(r'"(\w+)"', m.group(1))) == sorted(foot)
 
 
 def test_a_tablet_needs_its_own_switch():

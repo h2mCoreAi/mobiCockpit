@@ -34,12 +34,12 @@ Made with the built-in fake telemetry (`--mock`); no real player data.
 Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
 
 - **Flight:** a fighter cockpit (drag a card by its title to move it, its corner to resize; it snaps to a grid): warning lamps and master mode on top, shields (each face), hull and missile warnings, then speed, altitude, vertical speed, heading tape, G-load, hydrogen, quantum, ship state,
-  countermeasures (they flash on a missile warning and show your launch key), power, flight computer, weapons, and optional **ship buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals; the game offers no weapon or countermeasure actions). Double-click a card's corner to put that card back.
+  countermeasures (they flash on a missile warning and show your launch key), power, flight computer, weapons, and optional **ship and on-foot buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals, or on foot the helmet, flashlight, visor wipe, MobiGlas and star map; the game offers no weapon, healing, grenade or countermeasure actions). Double-click a card's corner to put that card back.
 - **On foot:** the view through a soldier's helmet visor. Left edge: oxygen, water and food gauges, then air, pressure,
   outside and body temperature, radiation and gravity. Right edge: health, heart rate, intoxication and a damage readout
   (last hit, the past 10 seconds, recovery) that is worked out from the health gauge, because the game does not report
-  damage. Top: where you are, Armistice and Monitored space, CrimeStat, game mode, ping and packet loss when the game sends
-  them, and your tracked contract. Bottom: the last events, your loadout (from `Game.log`), aUEC and deaths. The middle stays
+  damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, ping and packet loss when the game sends
+  them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a tick for each hit. Bottom: the last events, your loadout (from `Game.log`), aUEC and deaths, and, when the buttons are on, taps for helmet, flashlight, visor wipe, MobiGlas and star map. The middle stays
   empty until something matters (DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN, NO AIR); a red edge flash shows each
   hit and a slow pulse warns under 25 % health (a steady tint if your system asks for reduced motion). The game sends no
   ammo, weapon, stamina or armour values on foot, so none are shown.

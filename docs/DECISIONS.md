@@ -502,3 +502,8 @@ Owner: shrink the display-only cards (not Countermeasures) and make every card d
 ## 2026-12-19: On foot tab becomes a helmet-visor HUD
 
 Owner: reimagine On foot as a soldier's visor HUD with the inputs needed in combat. Chosen: a fixed visor layout (no drag or resize grid; removed with the rail widening), the pilot rail folded by default, damage figures worked out from health drops and labelled so, read-only (no buttons). Why no combat inputs beyond that: CIG's 5.0.4 SDK sends no ammo, weapon, stamina, armour or on-foot heading, and the game's action list holds no on-foot or combat actions. Loadout pens and grenades come from Game.log attach events only, so they are shown as "carried at spawn". Rejected: invented ammo or weapon readouts, tap buttons on foot (nothing to press).
+
+
+## 2026-12-19: On-foot tap buttons (rule 1 exception extended)
+
+Owner: assign telemetry-SDK inputs to buttons on the On foot visor. Probed read-only on the live 5.0.205 game: 191 actions, and the on-foot ones are `toggleEquipHelmet`, `toggle_flashlight`, `visor_wipe`, `mobiglas` and `v_starmap` (group `player`; no weapon, heal, grenade or armour actions; emotes exist and are not offered). Added to `actions.BUTTONS` as group `foot` under the same safeguards as the ship buttons: off by default (Settings, "Ship and on-foot buttons"), one tap = one action, no hold_ms, nothing automatic, logged, only if the game lists it, page only (never the HUD), tablet only with `actions_lan`. They have no lit state because the telemetry has no helmet or flashlight field. Helmet is a single unconfirmed tap with an amber outline and a warning tooltip (owner took the recommended default). Rejected: emotes, any fake lit state.
