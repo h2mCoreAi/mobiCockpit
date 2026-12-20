@@ -115,6 +115,8 @@
   #os-ro { border:1px solid var(--amber); border-radius:10px; background:#ffb54a12; color:var(--amber); font-size:13px; padding:8px 14px; margin:0 0 10px; } #os-ro b { letter-spacing:.14em; text-transform:uppercase; margin-right:8px; }
   #os-ro.edit { border-color:var(--green); background:#3ddc9712; color:var(--green); } #os-bk { display:block; margin-top:6px; } #os-bk button { margin-right:8px; }
   .osv-val.edit { cursor:pointer; } .osv-val.edit:hover { border-color:var(--cyan); color:var(--text); } .os-in { width:auto; font:13px ui-monospace,Consolas,monospace; background:#050b12; color:var(--text); border:1px solid var(--cyan); border-radius:6px; padding:2px 8px; text-align:right; }
+  .os-sw { position:relative; width:42px; height:22px; border-radius:11px; border:1px solid var(--line); background:#0a1621; cursor:pointer; padding:0; vertical-align:middle; } .os-sw i { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--dim); transition:left .12s; }
+  .os-sw.on { border-color:var(--cyan); background:#58b0e033; } .os-sw.on i { left:22px; background:var(--cyan); } .os-sw:disabled { opacity:.55; cursor:default; } .os-onoff { margin:0 6px; font-size:12px; color:var(--dim); } .os-more { background:none; border:0; color:var(--dim); cursor:pointer; font-size:14px; padding:0 4px; } .os-more:hover { color:var(--cyan); }
   .os-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:5px; } .os-btns button { font-size:12px; padding:2px 10px; }
   #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
   #os-cats { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } #os-cats button { font-size:12px; } #os-cats small { color:var(--dim); margin-left:6px; }
@@ -1301,6 +1303,7 @@ function buildHudSettings() {
   hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
   hudCheck(box, "Clock window: local time to the left of the HUD", "clock");
+  hudCheck(box, "RRR reminder above the HUD (after landing in an armistice zone)", "rrr");
   hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (h.clock24 === false ? "12" : "24"), v => hudPost({ clock24: v === "24" }));
   let g = group(box, "Fade");
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
@@ -3026,9 +3029,22 @@ async function osPost(body) {
   } catch (e) { $("os-note").className = "bad"; $("os-note").textContent = "No connection"; return { ok: false }; }
   finally { osBusy = false; setTimeout(osLoad, 300); }
 }
+function osFar(def, v) {                                                    // "" when the value looks sane; else why it looks odd
+  const d = Number(def), n = Number(v);
+  if (def === "" || v.trim() === "" || !isFinite(d) || !isFinite(n)) return "";
+  if (d !== 0 && (n * d < 0)) return "This option's default is " + def + " and " + v + " has the opposite sign.";
+  if (d !== 0 && Math.abs(n) > 10 * Math.abs(d)) return "This is more than 10 times the game's default (" + def + ").";
+  if (d !== 0 && n !== 0 && Math.abs(n) < Math.abs(d) / 10) return "This is less than a tenth of the game's default (" + def + ").";
+  if (d === 0 && Math.abs(n) > 100) return "The game's default is 0 and this is " + v + ".";
+  return "";
+}
 function osEditRow(cell, r, tag) {
   cell.textContent = ""; const inp = el("input"); inp.value = r.value; inp.className = "os-in"; inp.size = Math.max(6, Math.min(22, r.value.length + 2));
-  const done = async v => { if (v === null || v === r.value) { osRender(); return; } cell.textContent = "Saving\u2026"; const j = await osPost({ change: { file: tag, name: r.name, value: v } }); if (j.ok === false) osRender(); };
+  const done = async v => {
+    if (v === null || v === r.value) { osRender(); return; }
+    const far = osFar(r.default, v);                                            // a number far from the game's own default: ask before saving
+    if (far && !confirm(far + "\n\nSave " + v + " anyway? A backup is made first, and the Restore button undoes it.")) { osRender(); return; }
+    cell.textContent = "Saving\u2026"; const j = await osPost({ change: { file: tag, name: r.name, value: v } }); if (j.ok === false) osRender(); };
   const save = el("button", "hbtn", "Save"), def = el("button", "hbtn", "Default"), no = el("button", "hbtn", "Cancel");
   save.onclick = () => done(inp.value); no.onclick = () => done(null); def.onclick = () => done(r.default);
   inp.onkeydown = e => { if (e.key === "Enter") done(inp.value); else if (e.key === "Escape") done(null); };
@@ -3086,8 +3102,17 @@ function osRender() {
       else {
         const pill = el("span", "osv-val" + (r.source !== "default" ? " yours" : ""), r.value === "" ? "(empty)" : r.value);
         const tag = r.source === "user.cfg" ? "cfg" : (r.group.startsWith("Not in") ? "" : "attributes");
-        if (canEdit && tag) { pill.classList.add("edit"); pill.title = "Click to change"; pill.onclick = () => osEditRow(vv, r, tag); }
-        vv.append(pill);
+        const isBool = (r.default === "0" || r.default === "1") && (r.value === "0" || r.value === "1");
+        if (isBool && tag) {                                                    // an on/off option is a switch, not a number box
+          const sw = el("button", "os-sw" + (r.value === "1" ? " on" : "")); sw.disabled = !canEdit; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", r.value === "1");
+          sw.title = canEdit ? "Click to turn " + (r.value === "1" ? "off" : "on") + " (the game's default is " + (r.default === "1" ? "on" : "off") + ")" : "On/off. Close the game to change it.";
+          sw.append(el("i")); sw.onclick = async () => { if (osBusy) return; sw.disabled = true; await osPost({ change: { file: tag, name: r.name, value: r.value === "1" ? "0" : "1" } }); };
+          vv.append(sw, el("span", "os-onoff", r.value === "1" ? "on" : "off"));
+          if (canEdit) { const ex = el("button", "os-more", "\u22EF"); ex.title = "Type a number instead (some options take more than 0 and 1)"; ex.onclick = () => osEditRow(vv, r, tag); vv.append(ex); }
+        } else {
+          if (canEdit && tag) { pill.classList.add("edit"); pill.title = "Click to change"; pill.onclick = () => osEditRow(vv, r, tag); }
+          vv.append(pill);
+        }
         if (r.changed && r.default !== "") vv.append(el("small", "", "default " + r.default));
         if (r.cfg !== undefined && r.cfg !== r.value) vv.append(el("small", "", "user.cfg sets " + r.cfg));
       }

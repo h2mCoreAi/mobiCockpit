@@ -128,6 +128,31 @@ def test_context_follows_the_telemetry_or_the_pin():
     assert hud.context({"fields": {}}, CFG) == "foot" and hud.context({}, CFG) == "foot"
 
 
+def test_rrr_reminder_above_the_hud():
+    r = hud.RrrReminder()
+    ship = lambda landed, arm: {"fields": {"3.2.1": 1, "3.2.8.1.1": landed}, "game": {"zone": {"armistice": arm}}}      # noqa: E731
+    assert r.update(ship(False, True), 0) is None                       # in an armistice zone, flying: arms it
+    assert r.update(ship(True, False), 100) is None                      # just landed: wait 5 s
+    assert r.update(ship(True, False), 104) is None
+    assert r.update(ship(True, False), 106) == "RRR REMINDER: REPAIR, REARM, REFUEL"
+    assert r.update(ship(True, False), 119) is not None and r.update(ship(True, False), 121) is None      # about 15 s, then done
+    assert r.update(ship(True, False), 130) is None                      # once per landing
+    r.update(ship(False, False), 140)
+    r.update(ship(True, False), 800)                                     # next landing: the armistice was seen over 10 minutes ago, so no reminder
+    assert r.update(ship(True, False), 810) is None
+    f = {"fields": {"3.2.1": 1, "3.2.8.1.1": True, "6.2.6.1.2": "Area18", "6.2.6.3": True}}   # the game's own zone fields win over the log
+    r2 = hud.RrrReminder(); r2.update(f, 0)
+    assert r2.update(f, 10) == "RRR REMINDER: REPAIR, REARM, REFUEL"
+    hud._RRR = hud.RrrReminder()                                          # through alerts(): level 0, and the setting switches it off
+    hud.alerts(ship(False, True), None, 0)
+    hud.alerts(ship(True, False), None, 10)
+    assert hud.alerts(ship(True, False), {"rrr": False}, 16) == []
+    hud._RRR = hud.RrrReminder(); hud.alerts(ship(False, True), None, 0); hud.alerts(ship(True, False), None, 10)
+    assert hud.alerts(ship(True, False), None, 16) == [(0, "RRR REMINDER: REPAIR, REARM, REFUEL")]
+    assert hud.clean_config({})["rrr"] is True and hud.clean_config({"rrr": False})["rrr"] is False
+    hud._RRR = hud.RrrReminder()
+
+
 def test_alerts():
     assert hud.alerts(snap("foot")) == [] and hud.alerts(snap("flight")) == []
     a = hud.alerts(snap("alerts", 5.0))
