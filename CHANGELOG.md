@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-20
+
 - **The Flight tab is now a pilot's visor, like the On foot tab:** the same glass and one fixed layout instead of cards. Top: your location, ping, packet loss and server fps (while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face in a ring around your ship), hull, hydrogen, boost and G-load. Middle: heading, speed and altitude tapes, empty until something matters, then one big word (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures (still flashing on a missile warning). Bottom: NAV, SCM, Gear and Lights always in reach, every other button in a tab (Power, Computer, Ship, Sensors, Aim, Travel, Seat) with bigger targets for a tablet. The drag-and-resize cards and "Reset card sizes" are gone.
 - **A short tick sounds when you tap a ship or on-foot button** (a low note if the tap was refused; follows the Sound button), the On foot tracked contract is now a card in the middle of the visor (title, giver, the objective wrapped, a progress bar, time left) with the last few game events (Downed, Respawn, vitals warnings) listed under it, and the On foot location no longer names the jurisdiction twice ("microTech" under "... > microTech > New Babbage").
 
@@ -310,6 +312,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.8
 [0.6.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.7
 [0.6.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.6
 [0.6.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.5
