@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-19, after release `v0.6.6` (ship buttons and the Flight tab redesign added after it, unreleased) (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
+Last full review: 2026-12-19, after release `v0.6.6` (ship buttons and the Flight cockpit with its free card grid added after it, committed and pushed as `ffb7c03`, unreleased; next release would be 0.6.7) (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
 
 ---
 
@@ -224,7 +224,8 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Telemetry decode, schema labels | Done. 176 fields on 4.10.201.48085. Labels are per-user, generated from the player's own exe |
 | Game.log: missions, loadout, zone, session | Done (M1-M5); formats in `docs/GAMELOG.md` |
 | Cockpit view (default, tabbed) | Done: tabs Flight / On foot / MFD / Missions / Activity / Keybinds / Debug (the Activity log has its own tab; the others no longer carry a log card), left rail, tile grids, contracts rail, status strip, alerts, auto-switch, cockpit lock, deep links. Verified on the live game at 1920x1080, 1024x768, 820x1180, 390x844 |
-| Launch game | Done: header button, app window only, shown only while Star Citizen is not running; starts the RSI Launcher (rule 15, `cockpit/launcher.py`). Not yet tried against the real launcher on the owner's PC |
+| Launch game | Done: header button, app window only, shown only while Star Citizen is not running; starts the RSI Launcher (rule 15, `cockpit/launcher.py`) in the launcher's own folder (2026-12-19: before, it inherited the app's folder and locked `dist\mobiCockpit`; that fix is built but not yet confirmed by starting the launcher from the new build) |
+| Flight cockpit + ship buttons | Done 2026-12-19 (unreleased): free snapping card grid, 54 tap-only flight actions through the game's own calls (rule 1 exception), switch-style lamps. Never pressed against the real game yet; see `docs/PROGRESS.md` "Built after v0.6.6" |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (tray toggle). Tray shows the router-facing address only. Hardened in the code review (Host check, setup endpoint loopback-only) |
 | Packaging | `tools\build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data), `START-HERE.txt` inside, logs in `%APPDATA%`. First-run schema extraction + game-folder banner |
@@ -260,7 +261,7 @@ real alerts (missile/critical vital) in the dashboard and the HUD, and a smoke t
    a Debug pop-out, a smaller layout tuned for narrow pop-outs.
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
-4. **Planned, owner-approved 2026-12-03 (none built; the owner picks the order):** Keybind buttons (only through the game's official
+4. **Planned, owner-approved 2026-12-03 (the owner picks the order; ship buttons were built 2026-12-19 as the rule 1 exception, so only the keybind-writing parts below remain):** Keybind buttons (only through the game's official
    action calls once CIG supports them, see rule 1; waiting on the next big release); conflict alerts for the keybind list (the read-only list itself is done in v0.4.0; choosing a key for a dashboard button would pop up what already uses it); (a Ground tab was dropped 2026-12-13: ground vehicles send no vehicle data; the MFD tab is built, see section 4); (the Hangar tab is built, see section 8; 3D ship models are research only, see `docs/PROGRESS.md`); more overlay alerts (reminders and other alerts we can raise
    locally; invites and requests would need a server we do not run, see the Looking for Group decision).
 5. Verification debt and ideas: `docs/PROGRESS.md`.
@@ -488,8 +489,9 @@ functions. Two views share all data code:
 - After moving a tag, `tools/verify_release.py` can read the old failed run for a minute and say NOT DELIVERED: run it again. Re-tagging an unpublished release needs `git tag -f` and a forced tag push (ask the owner first: it is a force push).
 - **The menu bar must stay on one row and one size on every tab** (owner, 2026-12-14, after it wrapped Settings twice). Two causes bit us: the page zoom differs per tab (fixed by the header's opposite zoom in `fit()`) and a late CSS rule that allowed the header to wrap (now `nowrap` above 899 px, `fit()` shrinks the bar to fit). Adding a header button widens it: nothing to do, `fit()` copes, but check the bar at 910 and 1000 px wide. `tests/test_docs.py` guards the rule and the loop.
 - Tests that watch a background thread must not count calls to shared helpers (`snapshot()` also calls `running()`): `test_textapply.py` once failed on CI that way. Key on thread name or state instead.
-- If `tools\build.ps1` says `dist\mobiCockpit` is in use and no process shows, build tests to a scratch folder with `-OutDir C:/temp/b2`; the owner's gate for a release is still a rebuilt `dist\`, so say so and ask them to close what holds it.
-- Tests start servers on ports 8761-8787; keep them unique when adding tests.
+- If `tools\build.ps1` says `dist\mobiCockpit` is in use and no mobiCockpit process shows, something has that folder as its current folder. Known holders: the RSI Launcher started by an older build's Launch Game (the owner closes it; fixed in the code 2026-12-19) and a shell of this session that did `cd dist\mobiCockpit` (never do that: launch with the full path and the project root as working folder). Run `powershell -ExecutionPolicy Bypass -File tools\build.ps1` (scripts are blocked otherwise). For tests only, build to a scratch folder with `-OutDir C:/temp/b2` and delete it afterwards; the owner's gate for a release is still a rebuilt `dist\`.
+- **Flight page gotchas (2026-12-19):** a panel class must not be a word an old rule already styles (the Defenses panel was called `def`, which inherited the old `.def` grid and came out huge; it is `dfn` now); the column wrappers `lcol`/`pcol`/`rcol`/`pfd`/`sw` are `display:contents`, so every card is a grid item and its place is set inline by `fApply`; the caution strip and switch panel need `min-height:min-content` or the grid squashes them and the cards draw over them; on touch screens `fit()` normally never scales below 100%, except on Flight (the cockpit must fit the screen).
+- Tests start servers on ports 8761-8788; keep them unique when adding tests.
 
 ## 12. Owner preferences
 
