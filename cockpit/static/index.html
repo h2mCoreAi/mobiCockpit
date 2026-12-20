@@ -328,13 +328,13 @@
   .fv-in .pn { border-radius:12px; background:#05101a99; padding:8px 12px 10px; box-shadow:none; flex:none; overflow:visible; }
   .fv-in .pn-h { font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); margin-bottom:6px; padding-bottom:0; border:0; } .fv-in .pn-r { color:var(--dim); letter-spacing:.06em; font-weight:400; text-transform:none; }
   .fv-in .pn-b { overflow:visible; } .fv-in .k { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
-  .fv-sh svg { width:100%; display:block; } .fv-face { fill:none; stroke-width:11; stroke-linecap:round; transition:stroke .3s, opacity .3s; } .fv-shtx text { font:600 12px var(--num); }
+  .fv-sh svg { width:100%; max-height:176px; display:block; } .fv-face { fill:none; stroke-width:11; stroke-linecap:round; transition:stroke .3s, opacity .3s; } .fv-shtx text { font:600 12px var(--num); }
   .fv-ship { fill:#0b1b28; stroke:#2b4d66; stroke-width:1.5; } .fv-all { font:600 21px var(--num); fill:var(--text); }
   .fv-hull { display:flex; align-items:center; gap:10px; margin-top:4px; } .fv-hull .bar { flex:1; height:9px; border-radius:5px; background:#0e1c28; overflow:hidden; } .fv-hull .bar i { display:block; height:100%; width:0; transition:width .3s; }
   .fv-hull b { font:600 16px var(--num); min-width:46px; text-align:right; }
   .fv-gs { display:flex; gap:10px; align-items:stretch; }
   .fv-vg { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; } .fv-vg[hidden] { display:none; } .fv-vg .n { font:600 21px/1 var(--num); color:var(--accent,var(--text)); }
-  .fv-vg .bar { position:relative; width:26px; height:90px; border:1px solid var(--edge); border-radius:7px; background:#04090e; overflow:hidden; }
+  .fv-vg .bar { position:relative; width:26px; height:70px; border:1px solid var(--edge); border-radius:7px; background:#04090e; overflow:hidden; }
   .fv-vg .bar i { position:absolute; left:0; bottom:0; width:100%; height:0; background:var(--accent,var(--cyan)); box-shadow:0 0 14px var(--accent,var(--cyan)); transition:height .3s; }
   .fv-vg .bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg, transparent 0 9px, #04090e 9px 11px); }
   .fv-gl { flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:3px; } .fv-gl .n { font:600 26px/1 var(--num); white-space:nowrap; } .fv-gl .m { font-size:11px; color:var(--dim); }
@@ -363,22 +363,24 @@
   .fv-cm.alert { border-color:var(--red); animation:cmflash .6s infinite; cursor:pointer; } .fv-cm.alert .pn-h { color:var(--red); } @keyframes cmflash { 50% { background:#5a1010; box-shadow:0 0 26px #ff5c5c88; } }
   .fv-rail { grid-area:rail; display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; align-items:end; border:1px solid var(--edge); border-radius:14px; background:#05101acc; padding:8px 14px 10px; }
   .fv-pin { display:grid; gap:8px; padding-right:14px; border-right:1px solid var(--edge); }
-  .fv-tabs { display:flex; gap:8px; margin-bottom:10px; } .fv-tabs button { flex:1 1 0; min-width:0; white-space:nowrap; padding:0 6px; min-height:52px; border-radius:14px; border:1px solid var(--edge); background:none; color:var(--dim); font:600 14px var(--ui); letter-spacing:.03em; text-transform:uppercase; cursor:pointer; touch-action:manipulation; }
+  .fv-tabs { display:flex; gap:8px; margin-bottom:10px; } .fv-tabs button { flex:1 1 0; min-width:0; white-space:nowrap; padding:0 6px; min-height:48px; border-radius:14px; border:1px solid var(--edge); background:none; color:var(--dim); font:600 14px var(--ui); letter-spacing:.03em; text-transform:uppercase; cursor:pointer; touch-action:manipulation; }
   .fv-tabs button.on { color:var(--cyan); border-color:var(--cyan); background:#58b0e014; } .fv-tabs .tip { flex:none; margin-left:auto; font:11px var(--ui); color:var(--dim); align-self:center; white-space:nowrap; }
+  .fv-opts { position:absolute; left:0; top:50%; transform:translateY(-50%); display:flex; gap:6px; } .fv-opt { cursor:pointer; touch-action:manipulation; } .fv-opt:not(.on) { color:var(--dim); }
   .fv-grps { min-height:120px; } .fv-grp[hidden] { display:none; }
   .fv-in .cbs { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:56px; gap:8px; }
   .fv-in button.cb { min-height:56px; padding:5px 8px; border-radius:9px; font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  .fv-in .fv-pin .cbs { grid-template-columns:repeat(2,116px); }
+  .fv-in .fv-pin .cbs { grid-template-columns:repeat(3,104px); }
+  .fv-pin button.cb[data-n="v_flightready"] { grid-column:3; grid-row:1 / span 2; white-space:normal; text-align:center; font-size:14px; letter-spacing:.06em; text-transform:uppercase; border-color:var(--cyan); background:#58b0e012; }
   .fv-in button.cb.tg { padding-right:46px; } .fv-pin button.cb { text-align:center; font-size:13px; } .fv-pin button.cb.tg { text-align:left; padding-right:34px; }
   .fv-grp .chips { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; margin-top:8px; } .fv-grp .chips .chip { padding:3px 4px; font-size:9px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
-  body.locked .fv-tabs button, body.locked .fv-in button.cb { pointer-events:none; }          /* the countermeasure card stays touchable: it only silences a flashing alarm */
+  body.locked .fv-tabs button, body.locked .fv-in button.cb, body.locked .fv-opt { pointer-events:none; }          /* the countermeasure card stays touchable: it only silences a flashing alarm */
   @container (max-width:899px) {
     body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; }
     .visor.fv { flex:none; overflow:visible; } .fv-in { flex:none; display:flex; flex-direction:column; padding:26px 30px 30px; overflow:visible; }
     .fv-side { flex:1 1 auto; }
     .fv-L, .fv-R { flex-direction:row; flex-wrap:wrap; } .fv-L > .pn, .fv-R > .pn { flex:1 1 300px; } .fv-sh svg { max-height:230px; }
     .fv-M { order:1; } .fv-L { order:2; } .fv-R { order:3; } .fv-rail { order:4; grid-template-columns:minmax(0,1fr); }
-    .fv-mid { flex:none; height:320px; } .fv-pin { border-right:0; padding-right:0; } .fv-in .fv-pin .cbs { grid-template-columns:repeat(4,minmax(0,1fr)); } .fv-grps { min-height:0; }
+    .fv-mid { flex:none; height:320px; } .fv-pin { border-right:0; padding-right:0; } .fv-in .fv-pin .cbs { grid-template-columns:repeat(5,minmax(0,1fr)); } .fv-pin button.cb[data-n="v_flightready"] { grid-column:auto; grid-row:auto; } .fv-lampsrow { flex-wrap:wrap; gap:6px; } .fv-opts, .fv-lampsrow > .chip { position:static; transform:none; } .fv-grps { min-height:0; }
     .fv-in .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); } .fv-tabs { flex-wrap:wrap; } .fv-tabs button { flex:1 1 110px; } .fv-tabs .tip { display:none; }
   }
   @container (max-width:560px) { .fv-in { padding:20px 16px 22px; } .fv-mid { grid-template-columns:100px minmax(0,1fr) 100px; } .fv-word b { font-size:30px; } }
@@ -2180,6 +2182,14 @@ cPilot.title = "Open the pilot drawer (health, vitals, loadout)"; cPilot.onclick
 for (const c of [cFly, cMode, cSeat]) c.style.display = "none";
 const fLampRow = vz(fTop, "div", "fv-lampsrow"), lampBox = vz(fLampRow, "div", "lamps"), lamps = ANNUN.map(([l]) => el("span", "lamp", l)), cTap = vz(fLampRow, "span", "chip");
 lampBox.append(...lamps);
+// two switches for the visor's own reminders (kept in this browser): the pull-up warning and the repair, rearm, refuel reminder
+const fOpts = el("div", "fv-opts"); fLampRow.prepend(fOpts);
+let optLow = lget("lowfly", true), optRrr = lget("rrr", true);
+const cLow = vz(fOpts, "button", "chip fv-opt"), cRrr = vz(fOpts, "button", "chip fv-opt");
+const paintOpts = () => { cLow.textContent = "Pull-up alert " + (optLow ? "on" : "off"); cLow.classList.toggle("on", optLow); cRrr.textContent = "RRR reminder " + (optRrr ? "on" : "off"); cRrr.classList.toggle("on", optRrr); };
+cLow.title = "Warns when the ground is close ahead of a fast descent (gear up, not landed, not in quantum). Sound follows the Sound button.";
+cRrr.title = "After you land at a pad in an armistice zone, reminds you to repair, rearm and refuel before you leave.";
+cLow.onclick = () => { optLow = !optLow; lset("lowfly", optLow); paintOpts(); }; cRrr.onclick = () => { optRrr = !optRrr; lset("rrr", optRrr); paintOpts(); }; paintOpts();
 // left edge: shields (one ring, a ship in the middle) and hull, then fuel and G
 const fL = vz(fvIn, "div", "fv-col fv-L"), pSh = pnl(fL, "fv-sh", "Shields"), pFu = pnl(fL, "fv-fu", "Fuel & load");
 pSh.body.innerHTML = '<svg viewBox="-26 0 312 214" aria-hidden="true"><g class="fv-faces"></g><path class="fv-ship" d="M130 52 L152 96 L190 120 L190 138 L156 130 L148 158 L130 150 L112 158 L104 130 L70 138 L70 120 L108 96 Z"/>' +
@@ -2203,13 +2213,13 @@ const fR = vz(fvIn, "div", "fv-col fv-R"), lWpn = pnl(fR, "fv-wpn", "Weapons"), 
 const wpnCard = { body: lWpn.body, r: lWpn.r }, cmBox = el("div", "cmx"); lCm.body.append(cmBox);
 // bottom rail: NAV, SCM, Gear and Lights stay in reach; every other control is in one group at a time
 const fRail = vz(fvIn, "div", "fv-rail"), fPin = vz(fRail, "div", "fv-pin"), fRb = vz(fRail, "div"), fTabs = vz(fRb, "div", "fv-tabs"), fGrpBox = vz(fRb, "div", "fv-grps");
-mkBtns(fPin, ["v_master_mode_set_nav", "v_master_mode_set_scm", "v_toggle_landing_system", "v_lights"]);
+mkBtns(fPin, ["v_master_mode_set_nav", "v_master_mode_set_scm", "v_toggle_landing_system", "v_lights", "v_flightready"]);      // Flight ready is the tall button beside the four switches
 const powChips = el("div", "chips");
 const FGRP = [
   ["Power", ["v_power_toggle", "v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters"]],
   ["Computer", ["v_ifcs_stability_toggle", "v_ifcs_toggle_esp", "v_ifcs_vector_decoupling_toggle", "v_ifcs_toggle_gforce_safety", "v_ifcs_gravity_compensation_toggle", "v_ifcs_wind_compensation_toggle",
     "v_ifcs_proximity_assist_toggle", "v_ifcs_core_toggle", "v_ifcs_command_toggle", "v_ifcs_speed_limiter_toggle", "v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down"]],
-  ["Ship", ["v_flightready", "v_flight_advanced_hud_toggle", "v_light_amplification_toggle", "v_toggle_all_doors", "v_toggle_all_doorlocks", "v_toggle_all_portlocks", "v_transform_cycle", "v_vtol_toggle", "v_ifcs_throttle_swap_mode", "v_ifcs_reset_gmeter_max"]],
+  ["Ship", ["v_flight_advanced_hud_toggle", "v_light_amplification_toggle", "v_toggle_all_doors", "v_toggle_all_doorlocks", "v_toggle_all_portlocks", "v_transform_cycle", "v_vtol_toggle", "v_ifcs_throttle_swap_mode", "v_ifcs_reset_gmeter_max"]],
   ["Sensors", ["v_invoke_ping", "v_scanning_trigger_scan", "v_inc_scan_focus_level", "v_dec_scan_focus_level", "v_target_hail"]],
   ["Aim", ["v_weapon_gimbals_state_toggle", "v_weapon_pip_toggle_lead_lag", "v_weapon_pip_combination_type_toggle", "v_weapon_pip_fade_toggle", "v_weapon_pip_prec_line_toggle", "v_weapon_staggered_fire_toggle", "v_weapon_ui_scale_toggle"]],
   ["Travel", ["v_toggle_qdrive_engagement", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request", "v_master_mode_cycle"]],
@@ -2222,7 +2232,7 @@ for (const [name, names] of FGRP) {
   const box = vz(fGrpBox, "div", "fv-grp"); mkBtns(box, names); fGB[name] = box; if (name === "Power") box.append(powChips);
   const t = vz(fTabs, "button", "", name); fTB[name] = t; t.onclick = () => { fGrp = name; lset("fgroup", name); showGrp(); };
 }
-vz(fTabs, "span", "tip", "One tap sends one action the game offers."); showGrp();
+fTabs.title = "One tap sends one action the game offers."; showGrp();
 
 const fvBar = (G, f, col) => { const k = f === undefined ? "-" : Math.round(f * 100) + col; if (G.k === k) return; G.k = k; if (f === undefined) { G.n.textContent = "--"; G.i.style.height = "0%"; G.d.style.removeProperty("--accent"); } else { G.n.textContent = Math.round(f * 100) + "%"; G.i.style.height = f * 100 + "%"; G.d.style.setProperty("--accent", col); } };
 const FV_ARCS = [["M70 52 A92 92 0 0 1 190 52", 130, 42], ["M190 176 A92 92 0 0 1 70 176", 130, 186], ["M52 150 A92 92 0 0 1 52 78", -6, 118], ["M208 78 A92 92 0 0 1 208 150", 266, 118]];      // front, back, left, right (the game's order)
@@ -2240,6 +2250,9 @@ function fvVTape(box, key, v, step, fmt) {                  // speed and altitud
 }
 const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
 
+// repair, rearm, refuel reminder: remember an armistice zone for ten minutes; when the ship then settles on a pad (landed for 5 s) show the reminder for 15 s, once per landing.
+// pull-up alert: a fast descent with the ground (radar altitude) under 4 s away, gear up, not landed, not in quantum; the alarm repeats while it lasts
+const rrr = { armAt: 0, landedAt: 0, armed: false, done: false, was: false }; let pullAt = 0;
 let fvLast = null;
 function updateFlightTab(g, s) {
   g = g || {}; s = s || {}; fvLast = [g, s];
@@ -2305,8 +2318,18 @@ function updateFlightTab(g, s) {
   if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
   const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " \u00B7 noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
   const conds = [], dep2 = ship ? dep("3.2.8.1.2") : "";
+  const gearDown = dep2 === "deployed" || dep2 === "deploying", ttg = has(ra) && has(vs) && vs < -1 ? ra / -vs : Infinity;
+  if (ship && z.armistice === true) rrr.armAt = now;
+  if (ship && landed && !rrr.was) { rrr.landedAt = now; rrr.armed = now - rrr.armAt < 600000; rrr.done = false; }
+  rrr.was = !!(ship && landed);
+  const rrrShow = optRrr && ship && landed && rrr.armed && !rrr.done && now - rrr.landedAt >= 5000;
+  if (rrrShow && now - rrr.landedAt > 20000) rrr.done = true;
+  const pull = optLow && ship && !landed && !qtOn && !gearDown && has(ra) && has(vs) && ra > 1 && ra < 800 && vs < -12 && ttg < 4;
+  if (pull && now - pullAt > 1600) { pullAt = now; alarm(); }
   if (!ship) conds.push(["NOT IN A VEHICLE", "info", "This view wakes up when you sit in a ship", "No vehicle"]);
   else {
+    if (pull) conds.push(["PULL UP", "crit", "Ground in " + Math.max(1, Math.round(ttg)) + " s \u00B7 radar " + Math.round(ra) + " m \u00B7 sinking " + Math.round(-vs) + " m/s", "Pull up"]);
+    else if (optLow && !landed && !qtOn && !gearDown && has(ra) && ra > 1 && ra < 40 && spd > 60) conds.push(["LOW ALTITUDE", "warn", "Radar " + Math.round(ra) + " m at " + Math.round(spd) + " m/s", "Low altitude"]);
     if (alertM) conds.push(["MISSILE WARNING", "crit", keyTxt + (cmAck ? "" : " \u00B7 touch the countermeasures card to stop the flashing"), "Missile warning"]);
     if (hit >= 3) conds.push(["HIT WARNING", "warn", "The hit warning light is on", "Hit warning"]);
     if (has(hull) && hull < .25) conds.push(["HULL CRITICAL", "crit", "Hull " + Math.round(hull * 100) + "%", "Hull critical"]);
@@ -2315,6 +2338,7 @@ function updateFlightTab(g, s) {
     if ((net && (ping > 250 || loss > 5)) || (srv && sfps < 10)) conds.push(["LINK UNSTABLE", "warn", [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(sfps) + " fps" : ""].filter(Boolean).join(" \u00B7 "), "Link unstable"]);
     if (!landed && dep2 === "deployed" && has(ra) && ra < 150) conds.push(["LANDING", "info", "Gear down \u00B7 radar altitude " + Math.round(ra) + " m", "Landing"]);
   }
+  if (rrrShow) { const hf = v("3.2.8.3.2", true); conds.push(["RRR REMINDER", "info", "Repair, rearm and refuel before you leave" + [has(hull) && hull < .99 ? "  \u00B7  hull " + Math.round(hull * 100) + "%" : "", has(hf) && hf < .95 ? "hydrogen " + Math.round(hf * 100) + "%" : ""].filter(Boolean).join(" \u00B7 "), "RRR reminder"]); }
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
@@ -2751,7 +2775,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "The view through a pilot's visor. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  flight: "The view through a pilot's visor. PULL UP flashes (with a repeating alarm) when a fast descent is under 4 s from the ground with the gear up, and an RRR reminder shows after you settle on a pad in an armistice zone; the two switches at the top left turn them off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, your loadout (from Game.log), aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
@@ -2801,7 +2825,7 @@ let fitScale = 1;
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? (curTab === "foot" ? 1000 : curTab === "flight" ? 1200 : 760) : 1500), innerHeight / (bare ? (curTab === "foot" ? 640 : curTab === "flight" ? 720 : 520) : curTab === "flight" ? 900 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
+  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? (curTab === "foot" ? 1000 : curTab === "flight" ? 1200 : 760) : 1500), innerHeight / (bare ? (curTab === "foot" ? 640 : curTab === "flight" ? 720 : 520) : curTab === "flight" ? 920 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
   if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
     if (MFD_SIZES[mfdSize]) s = MFD_SIZES[mfdSize];
     else if (bare) {                                       // Auto in its own window: try 1, 2 or as many columns as fit, and keep the one that leaves the biggest text with no panel scrolling
