@@ -1045,6 +1045,8 @@ function tone(freq, dur, delay = 0) {
 }
 const beep = level => level > 1 ? (tone(880, .3), tone(880, .3, .4)) : tone(520, .18);        // ship warnings
 const alarm = () => { for (let i = 0; i < 3; i++) tone(1040, .12, i * .2); };                    // critical vital: triple chirp
+const tapSound = () => { tone(1320, .035); tone(1980, .05, .04); };                               // a button tap went out: a short double tick (own pitch, never like an alarm)
+const tapFail = () => tone(260, .14);                                                              // the game or the app refused the tap: one low note
 $("soundbtn").onclick = () => { soundOn = !soundOn; save("sound", soundOn); unlockAudio(); syncSound(); if (soundOn) setTimeout(() => tone(660, .15), 50); };
 syncSound();
 
@@ -1919,7 +1921,7 @@ for (const n of FOOT_BTNS) {
   if (n === "toggleEquipHelmet") e.title = "Removing your helmet in vacuum or a bad atmosphere is dangerous";
   e.onclick = async () => {                                         // one tap, one action the game itself lists; nothing is ever sent by itself
     if (!actTap.has(n)) return;
-    const r = await actCall({ press: n }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = FOOT_LBL[n]; e.classList.remove("bad"); }, 1300);
+    tapSound(); const r = await actCall({ press: n }); if (!r.ok) tapFail(); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = FOOT_LBL[n]; e.classList.remove("bad"); }, 1300);
   };
 }
 vQ.title = "What this row can and cannot show"; vQ.onclick = () => { vNote.hidden = !vNote.hidden; };
@@ -2037,7 +2039,7 @@ function updateFootTab(g, s) {
   g = g || {}; s = s || {};
   const now = Date.now(), live = has(fields["6.1.1.2"]), loco = fields["6.2.1"], zv = p => live ? (fields[p] ?? 0) : undefined, z = zoneNow(g);
   // ---- top bar
-  setT(vPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported")); setT(vJur, z.where.length || z.place ? (z.jurisdiction || "") : "");        // the game's hierarchy, else what the HUD notices said
+  setT(vPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported")); setT(vJur, z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "");     // not twice: "microTech" in the breadcrumb and again under it        // the game's hierarchy, else what the HUD notices said
   setChip(vcArm, z.armistice === true ? "Armistice" : "", "ok"); setChip(vcMon, z.monitored === true ? "Monitored space" : "", "warn");
   const crime = zv("6.2.8"); setChip(vcCrime, crime > 0 ? "CrimeStat " + crime : "", "warn");
   const role = loco === 3 && has(fields["6.2.2"]) ? " \u00B7 " + title(enumName("6.2.2", fields["6.2.2"])) : "";
@@ -2154,7 +2156,7 @@ function mkBtns(box, names) {
     const d = BDEF[n], e = el("button", "cb" + (d[1] && !n.startsWith("v_master_mode") ? " tg" : ""), d[0]); e.dataset.n = n; ctlBtn[n] = { e, d, cls: "" };
     e.onclick = async () => {
       if (!actTap.has(n)) return;
-      const r = await actCall({ press: n }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = d[0]; e.classList.remove("bad"); }, 1300);
+      tapSound(); const r = await actCall({ press: n }); if (!r.ok) tapFail(); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = d[0]; e.classList.remove("bad"); }, 1300);
     };
     g.append(e);
   }

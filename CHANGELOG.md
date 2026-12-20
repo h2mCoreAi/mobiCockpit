@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **A short tick sounds when you tap a ship or on-foot button** (a low note if the tap was refused; follows the Sound button), and the On foot location no longer names the jurisdiction twice ("microTech" under "... > microTech > New Babbage").
+
 ## [0.6.7] - 2026-12-19
 
 - **The On foot tab is now a helmet-visor view:** oxygen, water and food gauges and the suit's surroundings on the left, health, heart rate and a worked-out damage readout on the right, location, Armistice, CrimeStat, connection and your tracked contract along the top, your loadout and recent events along the bottom. The middle stays empty until something matters (DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN, NO AIR); hits flash the screen edge and low health pulses (a steady tint with reduced motion). The pilot panel is now a drawer on this tab too. The middle now has a location breadcrumb (system, planet, moon, place), your tracked contract's objective, and a 60-second trace of health, oxygen and heart rate with a tick for each hit; the damage box lists your last five hits. With Ship and on-foot buttons switched on (Settings, General) a strip under the loadout taps helmet, flashlight, visor wipe, MobiGlas and star map through the game's own action calls (plain taps: the game says nothing about whether the helmet is on or the flashlight lit).
