@@ -12,6 +12,7 @@ Everything is laid out in logical pixels and multiplied by `k` (display scale ti
 """
 import pathlib
 import re
+import time
 from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -40,6 +41,7 @@ DEFAULTS = {
     "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
     "snap_bottom": True,                               # the HUD (flight or foot) always sits at the bottom middle of its monitor, whatever its size
     "clock": True,                                    # the local-time window to the left of the strip
+    "rrr": True,                                      # the repair / rearm / refuel reminder above the HUD after landing in an armistice zone
     "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
     "drawer": True,
     "drawer_edge": "right",
@@ -126,7 +128,7 @@ def clean_config(raw):
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
            "clock": bool(raw.get("clock", d["clock"])),
-           "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
+           "rrr": bool(raw.get("rrr", d["rrr"])), "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
            "game_running": bool(raw.get("game_running", d["game_running"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
@@ -269,9 +271,40 @@ def vital_color(frac):
     return RED if frac < .15 else AMBER if frac < .35 else YELLOW if frac < .6 else GREEN
 
 
-def alerts(snap):
-    """[(level, text)] worst first. Level 2 = flashing red, 1 = amber. Same rules as the dashboard, plus critical vitals
-    (the HUD has no separate alarm card)."""
+class RrrReminder:
+    """Same rule as the Flight tab (owner 2026-12-21): an armistice zone seen in the last 10 minutes arms it; when the ship then settles on a pad
+    (landed for 5 s) the reminder shows for 15 s, once per landing. Needs the clock, so it is a small object, not part of the pure `alerts`."""
+    ARM_S, DELAY_S, SHOW_S = 600.0, 5.0, 20.0
+
+    def __init__(self):
+        self.arm_at, self.landed_at, self.armed, self.done, self.was = -1e9, 0.0, False, False, False
+
+    def update(self, snap, now):
+        f = snap.get("fields") or {}
+        ship = in_ship(f)
+        zone = ((snap.get("game") or {}).get("zone") or {})
+        official = any(isinstance(k, str) and k.startswith("6.2.6.") for k in f)
+        arm = bool(f.get("6.2.6.3")) if official else zone.get("armistice") is True
+        landed = bool(ship and f.get("3.2.8.1.1"))
+        if ship and arm:
+            self.arm_at = now
+        if landed and not self.was:
+            self.landed_at, self.armed, self.done = now, now - self.arm_at < self.ARM_S, False
+        self.was = landed
+        if not (landed and self.armed and not self.done and now - self.landed_at >= self.DELAY_S):
+            return None
+        if now - self.landed_at > self.SHOW_S:
+            self.done = True
+            return None
+        return "RRR REMINDER: REPAIR, REARM, REFUEL"
+
+
+_RRR = RrrReminder()
+
+
+def alerts(snap, cfg=None, now=None):
+    """[(level, text)] worst first. Level 2 = flashing red, 1 = amber, 0 = a calm blue note (the RRR reminder, unless cfg["rrr"] is off).
+    Same rules as the dashboard, plus critical vitals (the HUD has no separate alarm card)."""
     f = snap.get("fields") or {}
     out = []
     if in_ship(f):
@@ -286,6 +319,9 @@ def alerts(snap):
         fr = vital_frac(f, c, m)
         if fr is not None and fr < .15:
             out.append((2, "%s CRITICAL %d%%" % (name, round(fr * 100))))
+    note = _RRR.update(snap, time.time() if now is None else now)
+    if note and (cfg or {}).get("rrr", True):
+        out.append((0, note))
     return sorted(out, key=lambda a: -a[0])
 
 
@@ -694,17 +730,17 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
             _icon(vd, icon, u(x + 11), mid, u(11), color)
             _text(vd, (u(x + 21), mid), text, "ui", u(10), color, "lm")
             x += cw
-    _alert_strip(cv.dr["alert"], snap, W, top, u, t)
+    _alert_strip(cv.dr["alert"], snap, W, top, u, t, cfg)
     if cfg.get("edit"):
         cv.dr["alert"].rectangle((0, top, W - 1, H - 1), outline=WHITE + (200,), width=max(1, u(1)))
     return cv.compose(cfg.get("layers", {}), fade)
 
 
-def _alert_strip(ad, snap, W, top, u, t):
-    al = alerts(snap)
+def _alert_strip(ad, snap, W, top, u, t, cfg=None):
+    al = alerts(snap, cfg)
     if al:
-        on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 stays on
-        color = RED if al[0][0] >= 2 else AMBER
+        on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 and 0 stay on
+        color = RED if al[0][0] >= 2 else AMBER if al[0][0] == 1 else ACCENT
         if on:
             ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))
             _text(ad, (W // 2, top // 2), "  /  ".join(a[1] for a in al[:2]), "num", u(11), (20, 8, 8), "mm")

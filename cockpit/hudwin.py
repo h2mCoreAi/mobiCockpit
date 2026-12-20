@@ -698,7 +698,7 @@ class Hud:
         snapped = cfg["snap_bottom"]
         snap = self.get_snapshot()
         pt = cursor()
-        al = hud.alerts(snap)
+        al = hud.alerts(snap, cfg)
         ctx = hud.context(snap, cfg)
 
         # main panel
