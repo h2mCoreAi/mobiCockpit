@@ -655,6 +655,8 @@
   button.vz-ab:hover { border-color:var(--cyan); color:var(--cyan); } button.vz-ab:active { transform:scale(.97); }
   button.vz-ab.warn { border-color:var(--amber); color:var(--amber); } button.vz-ab.bad { border-color:var(--red); color:var(--red); }
   @media (pointer:coarse) { button.vz-ab { min-height:calc(46px / var(--z,1)); font-size:13px; } }
+  button.vz-ab.lamp { position:relative; padding-right:30px; text-align:left; } button.vz-ab.lamp::before { content:""; position:absolute; right:10px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; border:1px solid #2b4d66; background:#050b11; }
+  button.vz-ab.lamp.on { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 13%, #0a151e); box-shadow:0 0 10px color-mix(in srgb, var(--cyan) 28%, transparent); } button.vz-ab.lamp.on::before { background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 6px var(--cyan); }
   button.vz-ab.warn::after { content:"!"; display:inline-block; margin-left:6px; width:15px; height:15px; line-height:15px; border-radius:50%; background:var(--amber); color:#04080d; font-size:11px; font-weight:700; text-align:center; }
   .vz-q { position:absolute; right:8px; top:8px; width:22px; height:22px; padding:0; border-radius:50%; border:1px solid var(--edge); background:none; color:var(--dim); font:600 12px var(--ui); cursor:pointer; }
   .vz-q:hover { color:var(--cyan); border-color:var(--cyan); } .vz-note { font-size:11px; color:var(--dim); text-align:center; padding:2px 24px 0; } .vz-note[hidden] { display:none; }
@@ -1927,7 +1929,7 @@ const FOOT_BTNS = ["toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobi
 const FOOT_LBL = { toggleEquipHelmet: "Helmet", toggle_flashlight: "Flashlight", visor_wipe: "Visor wipe", mobiglas: "MobiGlas", v_starmap: "Star map" };
 const vAct = vz(vKit, "div", "vz-act"); vAct.hidden = true; const vzBtn = {};
 for (const n of FOOT_BTNS) {
-  const e = vz(vAct, "button", "vz-ab" + (n === "toggleEquipHelmet" ? " warn" : ""), FOOT_LBL[n]); e.dataset.n = n; e.hidden = true; vzBtn[n] = e;
+  const e = vz(vAct, "button", "vz-ab" + (n === "toggleEquipHelmet" ? " warn lamp" : ""), FOOT_LBL[n]); e.dataset.n = n; e.hidden = true; vzBtn[n] = e;
   if (n === "toggleEquipHelmet") e.title = "Removing your helmet in vacuum or a bad atmosphere is dangerous";
   e.onclick = async () => {                                         // one tap, one action the game itself lists; nothing is ever sent by itself
     if (!actTap.has(n)) return;
@@ -2146,6 +2148,8 @@ function updateFootTab(g, s) {
   // ---- trace and on-foot buttons
   drawTrace(now);
   const shown = FOOT_BTNS.filter(n => actTap.has(n)), ak = shown.join(",");
+  const hm = g.helmet === "on" || g.helmet === "off" ? g.helmet : "";                // from Game.log: the helmet moves to a hand port when it comes off
+  if (vzS.hm !== hm) { vzS.hm = hm; vzBtn.toggleEquipHelmet.classList.toggle("on", hm === "on"); vzBtn.toggleEquipHelmet.title = (hm ? "Helmet is " + hm.toUpperCase() + " (read from Game.log, so it can lag a moment). " : "Helmet state not known yet (read from Game.log). ") + "Removing your helmet in vacuum or a bad atmosphere is dangerous"; }
   if (vzS.act !== ak) { vzS.act = ak; vAct.hidden = !shown.length; for (const n of FOOT_BTNS) vzBtn[n].hidden = !actTap.has(n); }
   // ---- bottom
   renderFeed(now); renderKit(g.loadout || []);

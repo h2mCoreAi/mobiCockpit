@@ -616,6 +616,17 @@ def test_backfill_reads_old_logs_once_and_the_reader_publishes_shards():
     assert sh["last_drop"]["shard"] == S217 and sh["match"] == "different"                            # dropped on 217, now on 440
 
 
+def test_helmet_state_follows_its_port():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    assert tr.helmet() is None
+    at = lambda t, port, i="2": tr.handle({"kind": "attach", "t": t, "player": "Me", "cls": "my_helmet", "id": i, "status": "persistent", "port": port})
+    at(3.0, "Armor_Helmet"); assert tr.helmet() == "on" and tr.snapshot()["helmet"] == "on"
+    at(10.0, "weapon_attach_hand_left"); assert tr.helmet() == "off"      # taken off: the game moves it to the hand
+    at(20.0, "Armor_Helmet"); assert tr.helmet() == "on"
+    tr.handle({"kind": "menu", "t": 30.0}); assert tr.helmet() is None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

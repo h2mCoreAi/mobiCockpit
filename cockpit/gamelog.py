@@ -321,6 +321,7 @@ class GameTracker:
         self.feed = deque(maxlen=100)                  # mission start/end lines for the Activity card
         self.player = None                            # local nickname, only used to filter; never published
         self.items = {}                               # entity id -> {"port", "cls"}: what the player has attached
+        self.helmet_id = None                         # the entity last seen on Armor_Helmet: when the game moves it to a hand port the helmet is off
         self._grp = {"t": None, "items": {}}          # attachments arriving in the same instant
         self._resynced = False
         self.server = self._new_server()                  # what the log says about the build, shard and connection
@@ -528,6 +529,8 @@ class GameTracker:
         g["t"] = ev["t"]
         item = {"port": ev["port"], "cls": ev["cls"]}
         g["items"][ev["id"]] = item
+        if ev["port"] == "Armor_Helmet":
+            self.helmet_id = ev["id"]
         if _SINGLE.match(ev["port"]):                 # one item per port: the newest replaces the old
             for i in [i for i, v in self.items.items() if v["port"] == ev["port"]]:
                 del self.items[i]
@@ -545,6 +548,11 @@ class GameTracker:
                 out[m["status"]] += 1
         return out
 
+    def helmet(self):
+        """"on", "off" or None (not known). The game logs the helmet moving to a hand port when you take it off and back to Armor_Helmet when you put it on."""
+        it = self.items.get(self.helmet_id) if self.helmet_id else None
+        return None if not it else "on" if it["port"] == "Armor_Helmet" else "off"
+
     def loadout(self):
         rows = [dict(v, id=i) for i, v in self.items.items() if _SHOW.match(v["port"])]
         rows.sort(key=lambda r: (_order(r["port"]), r["port"]))
@@ -559,7 +567,7 @@ class GameTracker:
                         key=lambda m: m["accepted_at"] or 0)
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
-                "feed": list(self.feed), "loadout": self.loadout(),
+                "feed": list(self.feed), "loadout": self.loadout(), "helmet": self.helmet(),
                 "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view()}
 
     def server_view(self):
