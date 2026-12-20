@@ -267,32 +267,13 @@
   .tl.flashing { cursor:pointer; animation:pulse .9s infinite; }
   .tl.silenced .tl-l::after, .mv.silenced span::after { content:" · silenced"; color:var(--dim); }
   .card { padding:14px 16px; min-width:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
-  /* resizable cards (Flight): a corner grip and a snap preview */
-  #v-flight { position:relative; grid-auto-flow:row dense; }
-  .grip { position:absolute; right:3px; bottom:3px; width:18px; height:18px; cursor:nwse-resize; opacity:.3; touch-action:none; z-index:2; border-radius:3px;
-          background:linear-gradient(135deg, transparent 0 48%, var(--cyan) 48% 56%, transparent 56% 70%, var(--cyan) 70% 78%, transparent 78%); }
-  .card:hover .grip, .tl:hover .grip, .grip.on { opacity:.95; }
+  /* the dashed box that shows where a dragged MFD panel will land */
   .snapbox { position:absolute; z-index:5; border:2px dashed var(--cyan); background:#58b0e014; border-radius:10px; pointer-events:none; }
-  body.locked .grip { display:none; }
-  @media (max-width:899px) { .grip { display:none !important; } }
   .card-h { display:flex; justify-content:space-between; gap:10px; font-size:12px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; margin-bottom:12px; }
   .card-r { color:var(--text); letter-spacing:.1em; }
   .card-b { overflow:auto; min-height:0; flex:1; }
   .kv { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid #0f1d29; font-size:13px; }
   .kv span { color:var(--dim); letter-spacing:.12em; text-transform:uppercase; } .kv b { font:600 15px var(--num); color:var(--text); text-align:right; }
-  .def { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; align-items:center; }
-  .shd { display:grid; grid-template-columns:repeat(3,78px); grid-template-rows:repeat(3,52px); gap:5px; }
-  .sf { position:relative; overflow:hidden; border:1px solid var(--edge); border-radius:8px; background:#08111a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
-  .sf i { position:absolute; left:0; bottom:0; width:100%; height:var(--f,0%); background:var(--c,var(--cyan)); opacity:.35; transition:height .25s; }
-  .sf b { position:relative; font:600 18px/1 var(--num); } .sf small { position:relative; font-size:9px; letter-spacing:.12em; color:var(--dim); }
-  .sf.f1 { grid-area:1/2; } .sf.f3 { grid-area:2/1; } .sf.f4 { grid-area:2/3; } .sf.f2 { grid-area:3/2; } .sf.ov { grid-area:2/2; border-color:var(--cyan); }
-  .sf.none { display:none; }
-  .dside { display:flex; flex-direction:column; gap:10px; min-width:0; }
-  .dside .row { display:flex; align-items:center; gap:10px; } .dside .row > span { width:54px; font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
-  .dside .bar { flex:1; height:12px; border-radius:6px; background:#08111a; border:1px solid var(--edge); overflow:hidden; } .dside .bar i { display:block; height:100%; width:0; background:var(--c,var(--green)); transition:width .25s; }
-  .dside .row > b { width:52px; text-align:right; font:600 18px/1 var(--num); }
-  .dwarn { min-height:30px; display:flex; gap:8px; flex-wrap:wrap; } .dwarn .chip { font-size:13px; padding:5px 12px; }
-  #c-cm.alert { border-color:var(--red); animation:alertR .8s infinite; cursor:pointer; }
   .cmkey { margin-top:10px; font-size:13px; color:var(--dim); } .cmkey b { color:var(--text); font:600 15px var(--num); }
   .cmkey.hot { color:var(--text); }
   .ctl { display:flex; flex-direction:column; gap:10px; } .ctl .grp { display:flex; flex-wrap:wrap; gap:8px; }
@@ -300,9 +281,6 @@
   .ctl button.on { border-color:var(--cyan); color:var(--cyan); background:color-mix(in srgb, var(--cyan) 14%, #0b1823); }
   .ctl button.bad { border-color:var(--amber); color:var(--amber); } .ctl button:active { transform:scale(.97); }
   .ctl .hint { font-size:12px; color:var(--dim); }
-  /* ---- the Flight tab as a fighter cockpit: caution strip on top, systems | instruments | weapons, a switch panel along the bottom */
-  .cockpit { display:grid; gap:10px; grid-template-columns:minmax(250px,.9fr) minmax(0,1.55fr) minmax(250px,.9fr); grid-template-rows:auto minmax(0,1fr) auto;
-    grid-template-areas:"caut caut caut" "lm pfd rm" "sw sw sw"; grid-auto-rows:auto; min-height:0; }
   .pn { background:linear-gradient(180deg,#0d1822,#09111a); border:1px solid var(--edge); border-radius:16px; padding:10px 14px 12px; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
     box-shadow:inset 0 0 0 3px #050a10, inset 0 0 28px #000b, 0 1px 0 #1b2e3d; }
   .pn-h { display:flex; justify-content:space-between; gap:10px; font-size:11px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; padding-bottom:6px; margin-bottom:8px; border-bottom:1px solid #15283a; flex:none; }
@@ -313,91 +291,105 @@
   button.cb.tap { cursor:pointer; color:var(--text); border-color:#2b4d66; background:linear-gradient(#10212e,#0a151e); }
   button.cb.on { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 13%, #0a151e); box-shadow:0 0 10px color-mix(in srgb, var(--cyan) 28%, transparent), inset 0 0 8px color-mix(in srgb, var(--cyan) 16%, transparent); }
   button.cb.na { opacity:.35; } button.cb.bad { color:var(--amber); border-color:var(--amber); } button.cb.tap:active { transform:scale(.96); }
-  .caut { grid-area:caut; flex-direction:row; align-items:center; flex-wrap:wrap; gap:10px 16px; padding:8px 14px; }
-  .caut .sp { flex:1; }
   .lamps { display:flex; gap:5px; } .lamp { min-width:44px; padding:6px 0; text-align:center; font:600 11px var(--num); letter-spacing:.1em; border-radius:6px; border:1px solid #1b3144; color:#34495a; background:#07101a; }
   .lamp.ok { color:var(--green); border-color:#2a6b52; } .lamp.warn { color:var(--amber); border-color:var(--amber); background:#241a08; } .lamp.crit { color:var(--red); border-color:var(--red); background:#2a0c0c; }
   .lamp.fl { animation:pulse .7s infinite; }
-  .caut .mm { display:flex; gap:6px; align-items:center; } .caut .mm button.cb { min-height:34px; min-width:56px; }
   button.chip { cursor:pointer; background:none; font-family:inherit; }
-  .lcol, .rcol, .pcol { display:flex; flex-direction:column; gap:10px; min-height:0; min-width:0; }
-  .lcol { grid-area:lm; } .rcol { grid-area:rm; } .pcol { grid-area:pfd; }
-  .pcol > .pn.dfn { flex:1 1 auto; }
-  .pfd .tl-s { margin-top:4px; font-size:11px; } .pfd .tl-bar { height:5px; } .pfd .tape { height:30px; }
-  .pn.dfn { gap:0; } .pn.dfn .def { gap:8px; } .pn.dfn .pn-b { overflow:auto; display:flex; align-items:center; } .pn.dfn .def { width:100%; } .pn .shd { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,26px); gap:3px; min-height:0; } .pn .sf b { font-size:15px; }
-  .pn .cmx { grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:8px; } .pn .cmx div { padding:6px; } .pn .cmx b { font-size:26px; }
-  .pn .cmkey { margin-top:6px; font-size:12px; }
-  .pn.wpn .pn-b > div:first-child { max-height:132px; overflow:auto; }
-  .pfd { display:grid; gap:8px; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,auto)); }
-  .pfd .tl { padding:8px 12px; } .pfd .tl-v { margin-top:4px; font-size:28px; } .pfd .tl.t-big .tl-v { font-size:48px; }
-  .pfd .t-speed { grid-column:1 / span 2; grid-row:1 / span 2; } .pfd .t-hdg { grid-column:3 / span 2; }
-  body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:100%; min-height:0; } .cockpit { flex:1 1 0; min-height:0; overflow:hidden; }
-  .pn .chips { grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:4px; margin-top:6px; } .pn .chips .chip { padding:4px 6px; font-size:10px; }
-  .pn .cbs { gap:5px; } .pn button.cb { min-height:34px; }
-  .sw { grid-area:sw; display:grid; gap:10px; grid-template-columns:repeat(4,minmax(0,1fr)); } .sw .cbs { grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); }
-  .sw .pn { padding:8px 12px 10px; }
-  /* no inner scrolling: panels take the height their buttons need; the middle row grows, and the cockpit itself scrolls only if a small screen cannot fit it */
-  .cockpit { overflow:auto; grid-template-rows:min-content minmax(min-content,1fr) min-content; }
-  .caut, .sw, .sw .pn { min-height:min-content; flex:none; }                         /* the strip and the switch panel never shrink below their content (they were squashed and the cards drew over them) */
-  /* Defenses: one slim row of shield faces (left, front, all, back, right) with the hull bar under it */
-  .pn.dfn .def { grid-template-columns:minmax(0,1fr); gap:8px; }
-  .pn.dfn .shd { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:36px; gap:5px; }
-  .pn.dfn .sf { grid-area:1/auto; } .pn.dfn .sf.f3 { grid-area:1/1; } .pn.dfn .sf.f1 { grid-area:1/2; } .pn.dfn .sf.ov { grid-area:1/3; } .pn.dfn .sf.f2 { grid-area:1/4; } .pn.dfn .sf.f4 { grid-area:1/5; }
-  .pn.dfn .sf b { font-size:14px; } .pn.dfn .sf small { font-size:8px; }
-  .lcol .pn.sen .cbs { grid-template-columns:repeat(5,minmax(0,1fr)); }
-  .cockpit .pn, .cockpit .pn .pn-b, .pn.dfn .pn-b, .pn.wpn .pn-b > div:first-child { overflow:visible; max-height:none; }
-  .pn.dfn .pn-b { display:block; } .pcol > .pn.dfn { flex:none; } .pfd { flex:1 1 auto; grid-template-rows:repeat(3,minmax(0,1fr)); }
-  .lcol .pn.sen { flex:1 1 auto; } .lcol .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); } .rcol .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .cockpit .pn button.cb { min-height:30px; font-size:10px; padding:3px 2px; letter-spacing:.04em; }
-  .caut .mm button.cb { min-height:34px; font-size:11px; }
   /* a control with an on/off state is drawn as a switch (GameGlass-style): label left, a pill with a knob right; one-shot actions stay plain push buttons */
-  .cockpit .pn button.cb.tg { position:relative; text-align:left; padding:3px 24px 3px 6px; white-space:normal; line-height:1.1; letter-spacing:0; font-size:9.5px; }
-  button.cb.tg::after { content:""; position:absolute; right:5px; top:50%; width:16px; height:8px; margin-top:-5px; border-radius:7px; border:1px solid #2b4d66;
-    background:radial-gradient(circle at 4px 50%, #5f7a8d 2.8px, transparent 3.2px), #050b11; transition:background .15s; }
-  button.cb.tg.on::after { border-color:var(--cyan); background:radial-gradient(circle at 12px 50%, var(--cyan) 2.8px, transparent 3.2px), color-mix(in srgb, var(--cyan) 22%, #050b11); }
-  .sw { grid-template-columns:.7fr 1.5fr 1.1fr 1.1fr; } .sw .cbs { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); }
-  .pn .chips { grid-template-columns:repeat(3,minmax(0,1fr)); } .pn .chips .chip { padding:3px 4px; font-size:9px; }
-  @container (max-width:900px) { body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; } .cockpit { flex:none; overflow:visible; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-template-areas:"caut" "pfd" "lm" "rm" "sw"; } .cockpit .pn { overflow:visible; } .sw { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @container (max-width:560px) { .sw { grid-template-columns:minmax(0,1fr); } .pfd { grid-template-columns:repeat(2,minmax(0,1fr)); } .pfd .t-speed, .pfd .t-hdg { grid-column:1 / -1; } }
-  /* ---- Flight cockpit on a free grid (like the MFD tab, but every card can be moved and resized): 24 columns, 28 px rows. The wrappers vanish so every card is a grid item;
-     JS puts each card at its [x, y, w, h] (the default, or the player's own, kept in dash-flight-layout). Stacked on a narrow screen (the rules at the end of this block). */
-  .cockpit { grid-template-columns:repeat(24,minmax(0,1fr)); grid-template-rows:none; grid-template-areas:none; grid-auto-rows:28px; gap:8px; align-content:start; position:relative; overflow:auto; }
-  .cockpit .lcol, .cockpit .rcol, .cockpit .pcol, .cockpit .pfd, .cockpit .sw { display:contents; }
-  .cockpit > .pn, .cockpit .lcol > .pn, .cockpit .rcol > .pn, .cockpit .pcol > .pn, .cockpit .sw > .pn { position:relative; overflow:hidden; min-height:0; }
-  .cockpit .pn .pn-b { overflow:auto; display:flex; flex-direction:column; }
-  .cockpit .pn .pn-b > .cbs { flex:1 1 auto; align-content:stretch; grid-auto-rows:minmax(30px,1fr); }        /* a bigger card gives its buttons more height */
-  .cockpit .pn.dfn .pn-b { display:block; }
-  .cockpit .caut .pn-b { flex-direction:row; }
-  .cockpit .caut { overflow:auto; touch-action:none; }
-  .cockpit .grip { right:1px; bottom:1px; width:14px; height:14px; } .cockpit .pn:hover .grip { opacity:.95; }
-  .cockpit .tl { overflow:hidden; }
-  .cockpit .pn-h, .cockpit .tl-l { cursor:grab; touch-action:none; user-select:none; }
-  .cockpit .dragging { z-index:6; opacity:.88; box-shadow:0 10px 30px #000a; pointer-events:none; }
-  body.locked .cockpit .pn-h, body.locked .cockpit .tl-l { cursor:default; } body.locked .cockpit .grip { display:none; }
-  .cockpit .pfd .tl { padding:6px 10px; } .cockpit .pfd .tl .tl-v { margin-top:2px; font-size:24px; } .cockpit .pfd .tl.t-big .tl-v { font-size:32px; }
-  .cockpit .pfd .tl .tl-l { font-size:9px; letter-spacing:.1em; } .cockpit .pfd .tl .tl-s { margin-top:2px; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .cockpit .pfd .tl .tl-bar { height:4px; margin-top:4px; } .cockpit .pfd .tape { height:22px; } .cockpit .pfd .t-hdg .tl-s { display:none; }
-  @container (max-width:900px) {
-    .cockpit { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; overflow:visible; flex:none; }
-    .cockpit > *, .cockpit .lcol > *, .cockpit .rcol > *, .cockpit .pcol > *, .cockpit .pfd > *, .cockpit .sw > * { grid-column:1 !important; grid-row:auto !important; }
-    .cockpit .grip, .cockpit .pn-h, .cockpit .tl-l { cursor:default; } .cockpit .grip { display:none; }
-    .cockpit .caut { order:-3; } .cockpit .pfd .tl, .cockpit .pn.dfn { order:-2; } .cockpit .pn.wpn, .cockpit .pn.cmp { order:-1; }
-    .cockpit .pn { overflow:visible; } .cockpit .pn .pn-b { overflow:visible; }
+  button.cb.tg { position:relative; text-align:left; }
+  button.cb.tg::after { content:""; position:absolute; right:9px; top:50%; width:26px; height:13px; margin-top:-7px; border-radius:8px; border:1px solid #2b4d66;
+    background:radial-gradient(circle at 7px 50%, #5f7a8d 4px, transparent 4.5px), #050b11; transition:background .15s; }
+  button.cb.tg.on::after { border-color:var(--cyan); background:radial-gradient(circle at 19px 50%, var(--cyan) 4px, transparent 4.5px), color-mix(in srgb, var(--cyan) 22%, #050b11); }
+  /* ===== Flight: the view through a pilot's visor (owner, 2026-12-20; the approved mock is docs/mockups/flight-visor.html). The same glass as On foot (.visor): one fixed layout that scales with
+     the window (fit()), nothing to drag. Top: place, link, lamps. Left: shields and fuel. Middle: heading, speed and altitude tapes and one word when something matters. Right: weapons, countermeasures.
+     Bottom: four pinned switches, then the other buttons one group at a time. ===== */
+  body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:100%; min-height:0; }
+  .fv-flash { position:absolute; inset:0; z-index:6; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 24px rgba(255,48,48,.8); }
+  .visor.alert .fv-flash { animation:fvflash 1s ease-in-out infinite; } @keyframes fvflash { 0%,100% { opacity:0; } 50% { opacity:.75; } }
+  @media (prefers-reduced-motion:reduce) { .visor.alert .fv-flash { animation:none; opacity:.5; } }
+  .visor.fv-off { filter:saturate(.45) brightness(.85); }
+  .fv-in { position:relative; z-index:3; flex:1 1 auto; min-height:0; display:grid; gap:10px 26px; padding:30px 64px 34px; grid-template-columns:276px minmax(0,1fr) 276px; grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top top top" "L M R" "rail rail rail"; }
+  .fv-in .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .fv-in .chip.dim { color:var(--dim); } .fv-in .chip.on { background:color-mix(in srgb, var(--cyan) 10%, #05101a); }
+  .fv-top { grid-area:top; display:flex; flex-direction:column; gap:7px; min-width:0; }
+  .fv-r1 { display:flex; align-items:center; gap:8px; min-width:0; }
+  .fv-side { flex:0 1 auto; display:flex; gap:7px; align-items:center; min-width:0; } .fv-side.r { flex:none; justify-content:flex-end; } .fv-side .chip { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; } .fv-side.r .chip { flex:none; }
+  .fv-loc { flex:1 1 0; min-width:0; text-align:center; } .fv-loc b { display:block; font:600 22px/1.15 var(--ui); letter-spacing:.05em; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fv-loc small { display:block; min-height:1em; font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; }
+  .fv-link { display:flex; flex:none; border:1px solid var(--edge); border-radius:999px; background:#05101a99; overflow:hidden; cursor:help; }
+  .fv-link span { white-space:nowrap; padding:3px 11px; font-size:11px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; border-left:1px solid var(--edge); } .fv-link span:first-child { border-left:0; }
+  .fv-link b { font:600 13px var(--num); color:var(--text); margin-left:5px; letter-spacing:0; } .fv-link .ok b { color:var(--green); } .fv-link .warn b { color:var(--amber); } .fv-link .crit b { color:var(--red); }
+  .fv-link .warn { background:#ffb54a14; } .fv-link .crit { background:#ff5c5c18; animation:pulse 1s infinite; }
+  .fv-clock { flex:none; font:600 15px var(--num); color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
+  body.bare .fv-pilot { display:none; }
+  .fv-lampsrow { position:relative; display:flex; justify-content:center; } .fv-in .lamp { min-width:50px; padding:5px 0; background:#060d13; }
+  .fv-lampsrow > .chip { position:absolute; right:0; top:50%; transform:translateY(-50%); }
+  .fv-col { display:flex; flex-direction:column; gap:12px; min-height:0; min-width:0; } .fv-L { grid-area:L; } .fv-R { grid-area:R; }
+  .fv-in .pn { border-radius:12px; background:#05101a99; padding:8px 12px 10px; box-shadow:none; flex:none; overflow:visible; }
+  .fv-in .pn-h { font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); margin-bottom:6px; padding-bottom:0; border:0; } .fv-in .pn-r { color:var(--dim); letter-spacing:.06em; font-weight:400; text-transform:none; }
+  .fv-in .pn-b { overflow:visible; } .fv-in .k { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
+  .fv-sh svg { width:100%; display:block; } .fv-face { fill:none; stroke-width:11; stroke-linecap:round; transition:stroke .3s, opacity .3s; } .fv-shtx text { font:600 12px var(--num); }
+  .fv-ship { fill:#0b1b28; stroke:#2b4d66; stroke-width:1.5; } .fv-all { font:600 21px var(--num); fill:var(--text); }
+  .fv-hull { display:flex; align-items:center; gap:10px; margin-top:4px; } .fv-hull .bar { flex:1; height:9px; border-radius:5px; background:#0e1c28; overflow:hidden; } .fv-hull .bar i { display:block; height:100%; width:0; transition:width .3s; }
+  .fv-hull b { font:600 16px var(--num); min-width:46px; text-align:right; }
+  .fv-gs { display:flex; gap:10px; align-items:stretch; }
+  .fv-vg { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; } .fv-vg[hidden] { display:none; } .fv-vg .n { font:600 21px/1 var(--num); color:var(--accent,var(--text)); }
+  .fv-vg .bar { position:relative; width:26px; height:118px; border:1px solid var(--edge); border-radius:7px; background:#04090e; overflow:hidden; }
+  .fv-vg .bar i { position:absolute; left:0; bottom:0; width:100%; height:0; background:var(--accent,var(--cyan)); box-shadow:0 0 14px var(--accent,var(--cyan)); transition:height .3s; }
+  .fv-vg .bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg, transparent 0 9px, #04090e 9px 11px); }
+  .fv-gl { flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:3px; } .fv-gl .n { font:600 26px/1 var(--num); white-space:nowrap; } .fv-gl .m { font-size:11px; color:var(--dim); }
+  .fv-M { grid-area:M; display:flex; flex-direction:column; align-items:center; min-width:0; min-height:0; }
+  .fv-th { position:relative; flex:none; width:min(640px,100%); height:62px; overflow:hidden; border-top:1px solid var(--edge); border-bottom:1px solid var(--edge); background:#04101a88;
+    -webkit-mask:linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask:linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+  .fv-th .t { position:absolute; top:7px; transform:translateX(-50%); font:12px var(--num); color:var(--dim); text-align:center; } .fv-th .t::after { content:""; display:block; width:1px; height:8px; background:#2b4d66; margin:3px auto 0; } .fv-th .t.c { color:var(--cyan); font-weight:700; }
+  .fv-hb { position:relative; flex:none; margin-top:-2px; z-index:2; padding:2px 16px; border:1px solid var(--cyan); border-radius:0 0 10px 10px; background:#06121c; font:600 24px var(--num); letter-spacing:.06em; box-shadow:0 0 14px #58b0e033; }
+  .fv-hb small { font-size:12px; color:var(--dim); margin-left:6px; letter-spacing:.1em; }
+  .fv-ctr { flex:none; margin-top:9px; max-width:100%; padding:5px 16px; border:1px solid var(--edge); border-radius:999px; background:#05101acc; font:12px var(--ui); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fv-ctr[hidden] { display:none; }
+  .fv-ctr b { color:var(--text); font-weight:600; margin:0 6px; } .fv-ctr i { color:var(--cyan); font-style:normal; }
+  .fv-mid { flex:1 1 0; width:100%; min-height:0; display:grid; grid-template-columns:150px minmax(0,1fr) 150px; gap:10px; margin-top:6px; }
+  .fv-tape { position:relative; overflow:hidden; -webkit-mask:linear-gradient(transparent, #000 22%, #000 78%, transparent); mask:linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  .fv-tape .t { position:absolute; left:0; right:0; text-align:center; font:13px var(--num); color:var(--dim); transform:translateY(-50%); }
+  .fv-tape:first-child .t::after { content:" \2500"; color:#2b4d66; } .fv-tape:last-child .t::before { content:"\2500 "; color:#2b4d66; }
+  .fv-rd { position:absolute; left:6px; right:6px; top:50%; transform:translateY(-50%); z-index:2; text-align:center; padding:5px 4px 6px; border:1px solid var(--cyan); border-radius:9px; background:#06121cee; box-shadow:0 0 14px #58b0e033; }
+  .fv-rd b { display:block; font:600 34px/1.05 var(--num); } .fv-rd small { font-size:10px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; display:block; }
+  .fv-rd .sub { font:11px var(--ui); letter-spacing:0; color:var(--cyan); text-transform:none; margin-top:2px; min-height:1em; }
+  .fv-word { align-self:center; text-align:center; margin-top:60px; }
+  .fv-word b { display:block; font:700 46px/1.05 Orbitron, var(--ui); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
+  .fv-word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
+  .fv-word.crit { color:var(--red); animation:pulse 1s infinite; } .fv-word.warn { color:var(--amber); } .fv-word.info { color:var(--cyan); }
+  .fv-wpn .wr { padding:3px 0; border:0; gap:6px; } .fv-wpn .wr .nm { font:12px var(--ui); } .fv-wpn .wr .chip { font-size:9px; padding:1px 7px; }
+  .fv-cm .cmx { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .fv-cm .cmx div { padding:6px 0 7px; background:#04101a; } .fv-cm .cmx b { font-size:36px; } .fv-cm .cmx span { font-size:10px; letter-spacing:.2em; }
+  .fv-cm .cmkey { margin-top:7px; font-size:11px; text-align:center; }
+  .fv-cm.alert { border-color:var(--red); animation:cmflash .6s infinite; cursor:pointer; } .fv-cm.alert .pn-h { color:var(--red); } @keyframes cmflash { 50% { background:#5a1010; box-shadow:0 0 26px #ff5c5c88; } }
+  .fv-rail { grid-area:rail; display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; align-items:end; border:1px solid var(--edge); border-radius:14px; background:#05101acc; padding:8px 14px 10px; }
+  .fv-pin { display:grid; gap:8px; padding-right:14px; border-right:1px solid var(--edge); }
+  .fv-tabs { display:flex; gap:6px; margin-bottom:8px; } .fv-tabs button { white-space:nowrap; padding:4px 14px; border-radius:999px; border:1px solid var(--edge); background:none; color:var(--dim); font:600 11px var(--ui); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; touch-action:manipulation; }
+  .fv-tabs button.on { color:var(--cyan); border-color:var(--cyan); background:#58b0e014; } .fv-tabs .tip { margin-left:auto; font:11px var(--ui); color:var(--dim); align-self:center; white-space:nowrap; }
+  .fv-grps { min-height:120px; } .fv-grp[hidden] { display:none; }
+  .fv-in .cbs { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:56px; gap:8px; }
+  .fv-in button.cb { min-height:56px; padding:5px 8px; border-radius:9px; font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .fv-in .fv-pin .cbs { grid-template-columns:repeat(2,116px); }
+  .fv-in button.cb.tg { padding-right:46px; } .fv-pin button.cb { text-align:center; font-size:13px; } .fv-pin button.cb.tg { text-align:left; padding-right:34px; }
+  .fv-grp .chips { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; margin-top:8px; } .fv-grp .chips .chip { padding:3px 4px; font-size:9px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
+  body.locked .fv-tabs button, body.locked .fv-in button.cb { pointer-events:none; }          /* the countermeasure card stays touchable: it only silences a flashing alarm */
+  @container (max-width:899px) {
+    body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; }
+    .visor.fv { flex:none; overflow:visible; } .fv-in { flex:none; display:flex; flex-direction:column; padding:26px 30px 30px; overflow:visible; }
+    .fv-r1 { flex-wrap:wrap; } .fv-loc { flex:1 0 100%; order:-1; } .fv-side { flex:1 1 auto; }
+    .fv-L, .fv-R { flex-direction:row; flex-wrap:wrap; } .fv-L > .pn, .fv-R > .pn { flex:1 1 300px; } .fv-sh svg { max-height:230px; }
+    .fv-M { order:1; } .fv-L { order:2; } .fv-R { order:3; } .fv-rail { order:4; grid-template-columns:minmax(0,1fr); }
+    .fv-mid { flex:none; height:320px; } .fv-pin { border-right:0; padding-right:0; } .fv-in .fv-pin .cbs { grid-template-columns:repeat(4,minmax(0,1fr)); } .fv-grps { min-height:0; }
+    .fv-in .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); } .fv-tabs { flex-wrap:wrap; } .fv-tabs .tip { display:none; }
   }
+  @container (max-width:560px) { .fv-in { padding:20px 16px 22px; } .fv-mid { grid-template-columns:100px minmax(0,1fr) 100px; } .fv-word b { font-size:30px; } }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
   .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
   .cmx b { display:block; font:600 34px/1 var(--num); color:var(--cyan); } .cmx span { font-size:11px; letter-spacing:.16em; color:var(--dim); text-transform:uppercase; }
   .wr { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #0f1d29; }
   .wr .nm { flex:1; min-width:0; font:500 14px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tape { position:relative; height:38px; margin-top:auto; overflow:hidden; border-top:1px solid var(--edge);
-          -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent); mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent); }
-  .tape-i { position:absolute; top:0; height:100%; }
-  .tape-i i { position:absolute; top:0; width:1px; height:7px; background:#3b5a6e; } .tape-i i.m { height:13px; width:2px; background:#7d98aa; }
-  .tape-i em { position:absolute; top:16px; transform:translateX(-50%); font-style:normal; font:600 13px var(--num); color:#9fb6c6; } .tape-i em.c { color:var(--cyan); }
-  .tape::after { content:""; position:absolute; left:50%; top:0; width:3px; height:16px; margin-left:-1px; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
 
-  /* the old Flight tile grid (kept for the .g-flight rules below; the Flight tab itself is the free .cockpit grid) */
+  /* the old Flight tile grid (kept for the .g-flight rules below; the Flight tab itself is the pilot visor) */
   .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(79px,auto); }
   .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
   .g-log { grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
@@ -703,8 +695,6 @@
   <section id="setthrsec" data-tab="throttle" hidden><div class="sl">Throttle bar</div>
     <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
-  <section data-tab="general"><div class="sl">Cards</div>
-    <div class="row"><button id="setcardreset" class="hbtn">Reset card sizes</button> <span class="note">Drag a Flight card by its title to move it and its corner grip to resize it (both snap to a grid). Double-click a grip to put that card back. On foot is a fixed visor and has nothing to move.</span></div></section>
   <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
@@ -756,7 +746,7 @@
     <div class="r-note">Item names are the game's raw class names, tidied.</div>
   </aside>
   <main id="center">
-    <section class="view" data-view="flight"><div class="vnote">Not in a vehicle</div><div class="grid cockpit" id="v-flight"></div></section>
+    <section class="view" data-view="flight"><div class="visor fv" id="v-flight"></div></section>
     <section class="view" data-view="foot"><div class="visor" id="v-foot"></div></section>
     <section class="view" data-view="mfd"><div class="vnote">Not in a vehicle</div><div class="mfdbar" id="mfdbar"></div><div class="grid g-mfd" id="v-mfd"></div></section>
     <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
@@ -2127,8 +2117,7 @@ function updateFootTab(g, s) {
   setT(vDeath, "Deaths " + nd + (nw ? " \u00B7 Downed " + nw : ""));
 }
 
-// ---- Flight tab: a fighter cockpit (owner, 2026-12-19). Caution strip on top (lamps, master mode, warnings), systems on the left, instruments and defenses
-// in the middle, weapons / countermeasures / sensors on the right, a switch panel along the bottom. Every control is a lamp-button: it always shows the state
+// ---- Flight tab: the view through a pilot's visor (owner, 2026-12-20; it replaced the fighter-cockpit card grid of 2026-12-19). Every control is a lamp-button: it always shows the state
 // the game reports, and it is tappable only when ship buttons are on (Settings) and the game itself lists the action (rule 1, owner 2026-12-19).
 const VL = $("v-flight");
 const pnl = (parent, cls, title, area) => { const c = el("section", "pn " + cls), h = el("div", "pn-h"), r = el("span", "pn-r"), b = el("div", "pn-b"); h.append(el("span", "", title), r); c.append(h, b); if (area) c.style.gridArea = area; parent.append(c); return { c, body: b, r }; };
@@ -2175,154 +2164,172 @@ function mkBtns(box, names) {
 }
 const sub = (box, title, names) => { if (title) box.append(el("h4", "", title)); return mkBtns(box, names); };
 
-// -- caution strip
-const caut = pnl(VL, "caut", "", "caut"); caut.c.removeChild(caut.c.firstChild);
-const lamps = ANNUN.map(([l]) => el("span", "lamp", l)), lampBox = el("div", "lamps"); lampBox.append(...lamps);
-const dModeV = el("span", "chip"), mmBox = el("div", "mm"), dWarn = el("div", "dwarn"), cLand = el("span", "chip"), cTap = el("span", "chip"), cPilot = el("button", "chip", "PILOT --");
-mmBox.append(dModeV); mkBtns(mmBox, ["v_master_mode_set_nav", "v_master_mode_set_scm", "v_master_mode_cycle"]); mmBox.lastChild.style.display = "contents";
+// -- the visor (owner, 2026-12-20; the approved mock is docs/mockups/flight-visor.html). The same glass as the On foot tab: one fixed layout that scales with the window (fit()), nothing to drag.
+// Top: where you are, the link (ping, packet loss, server fps), the ten lamps. Left: shields, hull, fuel, G. Middle: heading, speed and altitude tapes, and one big word only when something matters.
+// Right: weapons and countermeasures. Bottom: four pinned switches, then the other buttons one group at a time (big targets, so a tablet can hit them).
+const fvIn = el("div", "fv-in"), fvFlash = el("div", "fv-flash");
+VL.append(fvIn, fvFlash, ...["ctl", "ctr", "cbl", "cbr"].map(c => el("span", "vz-br " + c)));
+const fvS = {};                                                                                   // what the visor last drew (the page is only touched where something changed)
+// top bar
+const fTop = vz(fvIn, "div", "fv-top"), fR1 = vz(fTop, "div", "fv-r1"), fSl = vz(fR1, "div", "fv-side"), fLoc = vz(fR1, "div", "fv-loc"), fSr = vz(fR1, "div", "fv-side r");
+const cFly = vz(fSl, "span", "chip"), cMode = vz(fSl, "span", "chip"), cSeat = vz(fSl, "span", "chip");
+const fPlace = vz(fLoc, "b", "", "--"), fJur = vz(fLoc, "small");
+const fLink = vz(fSr, "div", "fv-link"), fLc = [0, 1, 2].map(() => vz(fLink, "span"));
+const cPilot = vz(fSr, "button", "chip fv-pilot", "Pilot --"), fClock = vz(fSr, "span", "fv-clock");
 cPilot.title = "Open the pilot drawer (health, vitals, loadout)"; cPilot.onclick = () => $("r-toggle").click();
-const spc = el("span", "sp"); caut.body.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;overflow:visible"; caut.body.append(lampBox, mmBox, dWarn, spc, cLand, cTap, cPilot);
-// -- left column: power and flight computer
-const lcol = el("div", "lcol"); VL.append(lcol);
-const pSys = pnl(lcol, "sys", "Systems"), powChips = el("div", "chips");
-sub(pSys.body, "Power", ["v_power_toggle", "v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters"]); pSys.body.append(powChips);
-sub(pSys.body, "Flight computer", ["v_ifcs_stability_toggle", "v_ifcs_toggle_esp", "v_ifcs_vector_decoupling_toggle", "v_ifcs_toggle_gforce_safety", "v_ifcs_gravity_compensation_toggle", "v_ifcs_wind_compensation_toggle",
-  "v_ifcs_proximity_assist_toggle", "v_ifcs_core_toggle", "v_ifcs_command_toggle", "v_ifcs_speed_limiter_toggle", "v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "v_ifcs_throttle_swap_mode", "v_ifcs_reset_gmeter_max"]);
-// -- middle column: instruments, then defenses
-const pcol = el("div", "pcol"); VL.append(pcol);
-const pfd = el("div", "pfd"); pcol.append(pfd);
-const lSpd = mkTile(pfd, "speed", "Speed", "t-speed t-big"), lAlt = mkTile(pfd, "alt", "Altitude"), lVsi = mkTile(pfd, "vsi", "Vertical"), lHdg = mkTile(pfd, "hdg", "Heading", "t-hdg"), lG = mkTile(pfd, "g", "G-load");
-const lH2 = mkTile(pfd, "h2", "Hydrogen"), lQt = mkTile(pfd, "qt", "Quantum"), lBst = mkTile(pfd, "bst", "Boost");
-const tape = el("div", "tape"), tapeI = el("div", "tape-i"); tape.append(tapeI); lHdg.bar.before(tape);
-const PX = 2.5;                                          // pixels per degree on the heading tape
-for (let a = -180; a <= 540; a += 10) {
-  const x = (a + 180) * PX, t = el("i", a % 30 === 0 ? "m" : ""); t.style.left = x + "px"; tapeI.append(t);
-  if (a % 30 === 0) { const n = ((a % 360) + 360) % 360, e = el("em", n % 90 === 0 ? "c" : "", n % 90 === 0 ? "NESW"[n / 90] : String(n)); e.style.left = x + "px"; tapeI.append(e); }
+for (const c of [cFly, cMode, cSeat]) c.style.display = "none";
+const fLampRow = vz(fTop, "div", "fv-lampsrow"), lampBox = vz(fLampRow, "div", "lamps"), lamps = ANNUN.map(([l]) => el("span", "lamp", l)), cTap = vz(fLampRow, "span", "chip");
+lampBox.append(...lamps);
+// left edge: shields (one ring, a ship in the middle) and hull, then fuel and G
+const fL = vz(fvIn, "div", "fv-col fv-L"), pSh = pnl(fL, "fv-sh", "Shields"), pFu = pnl(fL, "fv-fu", "Fuel & load");
+pSh.body.innerHTML = '<svg viewBox="-26 0 312 214" aria-hidden="true"><g class="fv-faces"></g><path class="fv-ship" d="M130 52 L152 96 L190 120 L190 138 L156 130 L148 158 L130 150 L112 158 L104 130 L70 138 L70 120 L108 96 Z"/>' +
+  '<text class="fv-all" x="130" y="120" text-anchor="middle">--</text><g class="fv-shtx"></g></svg><div class="fv-hull"><span class="k">Hull</span><div class="bar"><i></i></div><b>--</b></div>';
+const fFaces = pSh.body.querySelector(".fv-faces"), fShTx = pSh.body.querySelector(".fv-shtx"), fAll = pSh.body.querySelector(".fv-all"), fHullI = pSh.body.querySelector(".fv-hull i"), fHullN = pSh.body.querySelector(".fv-hull b");
+pSh.c.title = "Shield level per face when the ship has them (one value otherwise) and hull health. The game sends no armour values.";
+const fGs = vz(pFu.body, "div", "fv-gs");
+const mkG = lab => { const d = vz(fGs, "div", "fv-vg"), n = vz(d, "span", "n", "--"), bar = vz(d, "div", "bar"), i = vz(bar, "i"); vz(d, "span", "k", lab); return { d, n, i, k: "" }; };
+const gH = mkG("Hydrogen"), gB = mkG("Boost"), gQ = mkG("Quantum"); gQ.d.hidden = true;           // quantum fuel is not sent on LIVE: the gauge only shows when the game sends it
+const fGl = vz(fGs, "div", "fv-gl"); vz(fGl, "span", "k", "G-load"); const fGn = vz(fGl, "span", "n", "--"), fGm = vz(fGl, "span", "m");
+// middle: heading tape and the tracked contract, then speed | the one word | altitude
+const fM = vz(fvIn, "div", "fv-M"), fHt = vz(fM, "div", "fv-th"), fHb = vz(fM, "div", "fv-hb"), fHbN = vz(fHb, "span", "", "--"), fHbC = vz(fHb, "small");
+const fCt = vz(fM, "div", "fv-ctr"); fCt.hidden = true;
+const fMid = vz(fM, "div", "fv-mid"), fTs = vz(fMid, "div", "fv-tape"), fTsI = vz(fTs, "div"), fRs = vz(fTs, "div", "fv-rd");
+const fWord = vz(fMid, "div", "fv-word"), fWb = vz(fWord, "b"), fWs = vz(fWord, "small"), fTa = vz(fMid, "div", "fv-tape"), fTaI = vz(fTa, "div"), fRa = vz(fTa, "div", "fv-rd");
+fWord.style.visibility = "hidden";
+fRs.innerHTML = '<small>Speed</small><b>--</b><small>m/s</small><small class="sub"></small>'; fRa.innerHTML = '<small>Altitude</small><b>--</b><small>m</small><small class="sub"></small>';
+const fSpdN = fRs.querySelector("b"), fSpdS = fRs.querySelector(".sub"), fAltN = fRa.querySelector("b"), fAltU = fRa.querySelectorAll("small")[1], fAltS = fRa.querySelector(".sub");
+// right edge: weapons and countermeasures (the card still flashes on a missile warning; a touch stops the flashing)
+const fR = vz(fvIn, "div", "fv-col fv-R"), lWpn = pnl(fR, "fv-wpn", "Weapons"), lCm = pnl(fR, "fv-cm", "Countermeasures"); lCm.c.id = "c-cm";
+const wpnCard = { body: lWpn.body, r: lWpn.r }, cmBox = el("div", "cmx"); lCm.body.append(cmBox);
+// bottom rail: NAV, SCM, Gear and Lights stay in reach; every other control is in one group at a time
+const fRail = vz(fvIn, "div", "fv-rail"), fPin = vz(fRail, "div", "fv-pin"), fRb = vz(fRail, "div"), fTabs = vz(fRb, "div", "fv-tabs"), fGrpBox = vz(fRb, "div", "fv-grps");
+mkBtns(fPin, ["v_master_mode_set_nav", "v_master_mode_set_scm", "v_toggle_landing_system", "v_lights"]);
+const powChips = el("div", "chips");
+const FGRP = [
+  ["Power", ["v_power_toggle", "v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters"]],
+  ["Computer", ["v_ifcs_stability_toggle", "v_ifcs_toggle_esp", "v_ifcs_vector_decoupling_toggle", "v_ifcs_toggle_gforce_safety", "v_ifcs_gravity_compensation_toggle", "v_ifcs_wind_compensation_toggle",
+    "v_ifcs_proximity_assist_toggle", "v_ifcs_core_toggle", "v_ifcs_command_toggle", "v_ifcs_speed_limiter_toggle", "v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down"]],
+  ["Ship", ["v_flightready", "v_flight_advanced_hud_toggle", "v_light_amplification_toggle", "v_toggle_all_doors", "v_toggle_all_doorlocks", "v_toggle_all_portlocks", "v_transform_cycle", "v_vtol_toggle", "v_ifcs_throttle_swap_mode", "v_ifcs_reset_gmeter_max"]],
+  ["Sensors", ["v_invoke_ping", "v_scanning_trigger_scan", "v_inc_scan_focus_level", "v_dec_scan_focus_level", "v_target_hail"]],
+  ["Aim", ["v_weapon_gimbals_state_toggle", "v_weapon_pip_toggle_lead_lag", "v_weapon_pip_combination_type_toggle", "v_weapon_pip_fade_toggle", "v_weapon_pip_prec_line_toggle", "v_weapon_staggered_fire_toggle", "v_weapon_ui_scale_toggle"]],
+  ["Travel", ["v_toggle_qdrive_engagement", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request", "v_master_mode_cycle"]],
+  ["Seat", ["v_set_flight_mode", "v_set_guns_mode", "v_set_scan_mode", "v_set_quantum_mode", "v_set_refuel_mode", "v_operator_mode_cycle_back", "v_operator_mode_cycle_forward"]],
+];
+let fGrp = lget("fgroup", "Power"); if (!FGRP.some(g => g[0] === fGrp)) fGrp = "Power";
+const fGB = {}, fTB = {};
+function showGrp() { for (const n in fGB) { fGB[n].hidden = n !== fGrp; fTB[n].className = n === fGrp ? "on" : ""; } }
+for (const [name, names] of FGRP) {
+  const box = vz(fGrpBox, "div", "fv-grp"); mkBtns(box, names); fGB[name] = box; if (name === "Power") box.append(powChips);
+  const t = vz(fTabs, "button", "", name); fTB[name] = t; t.onclick = () => { fGrp = name; lset("fgroup", name); showGrp(); };
 }
-const lDef = pnl(pcol, "dfn", "Defenses");
-// -- right column: weapons, countermeasures, sensors
-const rcol = el("div", "rcol"); VL.append(rcol);
-const lWpn = pnl(rcol, "wpn c-weapons", "Weapons"); lWpn.c.id = "c-weapons";
-const wpnList = el("div"); lWpn.body.append(wpnList); const wpnCard = { body: wpnList, r: lWpn.r };
-sub(lWpn.body, "Aiming", ["v_weapon_gimbals_state_toggle", "v_weapon_pip_toggle_lead_lag", "v_weapon_pip_combination_type_toggle", "v_weapon_pip_fade_toggle", "v_weapon_pip_prec_line_toggle", "v_weapon_staggered_fire_toggle", "v_weapon_ui_scale_toggle"]);
-const lCm = pnl(rcol, "cmp", "Countermeasures"); lCm.c.id = "c-cm";
-const cmBox = el("div", "cmx"); lCm.body.append(cmBox);
-const pSen = pnl(lcol, "sen", "Sensors"); sub(pSen.body, "", ["v_invoke_ping", "v_scanning_trigger_scan", "v_inc_scan_focus_level", "v_dec_scan_focus_level", "v_target_hail"]);
-// -- switch panel
-const swb = el("div", "sw"); swb.style.gridArea = "sw"; VL.append(swb);
-const pGear = pnl(swb, "gear", "Landing"), pSys2 = pnl(swb, "sys2", "Ship systems"), pNav = pnl(swb, "nav", "Docking & travel"), pSeat = pnl(swb, "seat", "Seat mode");
-mkBtns(pGear.body, ["v_toggle_landing_system", "v_transform_cycle", "v_vtol_toggle"]);
-mkBtns(pSys2.body, ["v_lights", "v_flightready", "v_flight_advanced_hud_toggle", "v_light_amplification_toggle", "v_toggle_all_doors", "v_toggle_all_doorlocks", "v_toggle_all_portlocks"]);
-mkBtns(pNav.body, ["v_toggle_qdrive_engagement", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request"]);
-const qtLine = el("div", "tl-s"); pNav.body.append(qtLine);
-mkBtns(pSeat.body, ["v_set_flight_mode", "v_set_guns_mode", "v_set_scan_mode", "v_set_quantum_mode", "v_set_refuel_mode", "v_operator_mode_cycle_back", "v_operator_mode_cycle_forward"]);
+vz(fTabs, "span", "tip", "One tap sends one action the game offers."); showGrp();
 
-// ---- the free grid: every card has [x, y, w, h] in cells (24 columns, 28 px rows, 8 px gaps). Drag a card by its title to move it, drag the corner grip to resize it; both snap to
-// the cells, a dashed box shows where it will land and the cards it would overlap move down out of the way. Kept in this browser (dash-flight-layout); Settings > Reset card sizes undoes it.
-const GCOLS = 24, GROW = 28, GGAP = 8;
-const FCARDS = { caut: caut.c, sys: pSys.c, sen: pSen.c, spd: lSpd.t, alt: lAlt.t, vsi: lVsi.t, hdg: lHdg.t, g: lG.t, h2: lH2.t, qt: lQt.t, bst: lBst.t, dfn: lDef.c, wpn: lWpn.c, cmp: lCm.c, gear: pGear.c, sys2: pSys2.c, nav: pNav.c, seat: pSeat.c };
-const FDEF = {
-  caut: [0, 0, 24, 2], sys: [0, 2, 8, 11], sen: [0, 13, 8, 3],
-  spd: [8, 2, 3, 3], alt: [11, 2, 3, 3], vsi: [14, 2, 2, 3], hdg: [8, 5, 8, 3],
-  g: [8, 8, 2, 3], h2: [10, 8, 2, 3], qt: [12, 8, 2, 3], bst: [14, 8, 2, 3], dfn: [8, 11, 8, 4],
-  wpn: [16, 2, 8, 9], cmp: [16, 11, 8, 4],
-  gear: [0, 16, 4, 5], sys2: [4, 16, 8, 5], nav: [12, 16, 6, 5], seat: [18, 16, 6, 5],
-};
-let fLay = lget("flight-layout", {});
-function fLayout() {
-  const L = {};
-  for (const id in FDEF) {
-    const v = fLay && fLay[id], ok = Array.isArray(v) && v.length === 4 && v.every(Number.isInteger), a = (ok ? v : FDEF[id]).slice();
-    a[2] = Math.max(2, Math.min(GCOLS, a[2])); a[3] = Math.max(2, Math.min(60, a[3])); a[0] = Math.max(0, Math.min(GCOLS - a[2], a[0])); a[1] = Math.max(0, a[1]);
-    L[id] = a;
-  }
-  return L;
+const fvBar = (G, f, col) => { const k = f === undefined ? "-" : Math.round(f * 100) + col; if (G.k === k) return; G.k = k; if (f === undefined) { G.n.textContent = "--"; G.i.style.height = "0%"; G.d.style.removeProperty("--accent"); } else { G.n.textContent = Math.round(f * 100) + "%"; G.i.style.height = f * 100 + "%"; G.d.style.setProperty("--accent", col); } };
+const FV_ARCS = [["M70 52 A92 92 0 0 1 190 52", 130, 42], ["M190 176 A92 92 0 0 1 70 176", 130, 186], ["M52 150 A92 92 0 0 1 52 78", -6, 118], ["M208 78 A92 92 0 0 1 208 150", 266, 118]];      // front, back, left, right (the game's order)
+const FV_CARD = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+function fvHTape(h) {                                      // heading tape: a label every 10 degrees, 7 px a degree, the centre is where the nose points
+  if (h === null) { if (fvS.h !== null) { fvS.h = null; fHt.innerHTML = ""; } return; }
+  const k = Math.round(h * 2); if (fvS.h === k) return; fvS.h = k; let t = ""; const base = Math.round(h / 10) * 10;
+  for (let d = base - 50; d <= base + 50; d += 10) { const a = ((d % 360) + 360) % 360, c = { 0: "N", 90: "E", 180: "S", 270: "W" }[a]; t += '<div class="t' + (c ? " c" : "") + '" style="left:calc(50% + ' + (d - h) * 7 + 'px)">' + (c || String(a).padStart(3, "0")) + '</div>'; }
+  fHt.innerHTML = t;
 }
-const fHit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-function fResolve(L, id) {                                    // the card just placed stays; whatever it overlaps moves down below it, and so on
-  const q = [id], seen = new Set();
-  while (q.length && seen.size < 400) {
-    const m = q.shift(); seen.add(q.length + ":" + m);
-    for (const o in L) if (o !== id && o !== m && fHit(L[m], L[o])) { L[o][1] = L[m][1] + L[m][3]; q.push(o); }
-  }
-  return L;
+function fvVTape(box, key, v, step, fmt) {                  // speed and altitude ladders: a label every step, 30 px apart, the number in the middle is the live value
+  const k = Math.round(v * 2) + ":" + step; if (fvS[key] === k) return; fvS[key] = k; let t = ""; const base = Math.round(v / step) * step;
+  for (let i = -8; i <= 8; i++) { const val = base + i * step; if (key === "ts" && val < 0) continue; t += '<div class="t" style="top:calc(50% + ' + (v - val) / step * 30 + 'px)">' + fmt(val) + '</div>'; }
+  box.innerHTML = t;
 }
-function fApply(L = fLayout()) { for (const id in FCARDS) { const a = L[id], c = FCARDS[id]; c.style.gridColumn = (a[0] + 1) + " / span " + a[2]; c.style.gridRow = (a[1] + 1) + " / span " + a[3]; } }
-function fSave(L) { fLay = L; lset("flight-layout", L); fApply(L); }
-const fStacked = () => getComputedStyle(VL).gridTemplateColumns.split(" ").length < GCOLS;
-function fMetrics() { const gw = VL.clientWidth, cw = (gw - (GCOLS - 1) * GGAP) / GCOLS, gr = VL.getBoundingClientRect(); return { px: cw + GGAP, py: GROW + GGAP, z: gr.width / VL.offsetWidth || 1, gr }; }
-function fBox(box, a, M) { Object.assign(box.style, { left: a[0] * M.px + "px", top: a[1] * M.py + "px", width: a[2] * M.px - GGAP + "px", height: a[3] * M.py - GGAP + "px" }); }
-function fStart(e, id, mode, handle) {
-  if (e.button > 0 || document.body.classList.contains("locked") || fStacked()) return;
-  e.preventDefault(); e.stopPropagation();
-  const card = FCARDS[id], M = fMetrics(), L = fLayout(), s0 = L[id].slice(), x0 = e.clientX, y0 = e.clientY, box = el("div", "snapbox");
-  let drag = mode === "resize", next = s0.slice();
-  handle.setPointerCapture(e.pointerId);
-  if (drag) { VL.append(box); fBox(box, s0, M); handle.classList.add("on"); }
-  const move = ev => {
-    const dx = (ev.clientX - x0) / M.z, dy = (ev.clientY - y0) / M.z;
-    if (!drag) { if (Math.hypot(dx, dy) < 6) return; drag = true; card.classList.add("dragging"); VL.append(box); }
-    if (mode === "move") {
-      card.style.transform = "translate(" + dx + "px," + dy + "px)";
-      next = [Math.max(0, Math.min(GCOLS - s0[2], s0[0] + Math.round(dx / M.px))), Math.max(0, s0[1] + Math.round(dy / M.py)), s0[2], s0[3]];
-    } else next = [s0[0], s0[1], Math.max(2, Math.min(GCOLS - s0[0], s0[2] + Math.round(dx / M.px))), Math.max(2, s0[3] + Math.round(dy / M.py))];
-    fBox(box, next, M);
-  };
-  const done = ev => {
-    handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", done); handle.removeEventListener("pointercancel", done);
-    box.remove(); card.classList.remove("dragging"); card.style.transform = ""; handle.classList.remove("on");
-    if (drag) { const stop = k => { k.stopPropagation(); k.preventDefault(); }; window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, true), 0); }       // the click that ends a drag must not press the card (a flashing card is silenced by a click)
-    if (drag && ev.type === "pointerup" && next.some((v, i) => v !== s0[i])) { L[id] = next; fSave(fResolve(L, id)); }
-  };
-  handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", done); handle.addEventListener("pointercancel", done);
-}
-for (const id in FCARDS) {
-  const c = FCARDS[id], h = id === "caut" ? c : c.querySelector(".pn-h, .tl-l");
-  if (id === "caut") h.addEventListener("pointerdown", e => { if (e.target === c || e.target === spc || e.target === caut.body) fStart(e, id, "move", c); });
-  else { h.title = "Drag to move this card"; h.addEventListener("pointerdown", e => fStart(e, id, "move", h)); }
-  const g = el("div", "grip"); g.title = "Drag to resize (snaps to the grid). Double-click to put this card back."; g.onpointerdown = e => fStart(e, id, "resize", g);
-  g.ondblclick = e => { e.stopPropagation(); const L = fLayout(); L[id] = FDEF[id].slice(); fSave(fResolve(L, id)); };
-  c.append(g);
-}
-fApply();
+const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
 
-function updateFlightTab() {
-  const ship = inShipNow(), v = (p, z) => ship ? val(p, z) : undefined;
-  const spd = v("3.2.8.3.1", true), br = v("3.2.8.3.5.3", true), boost = ship && !!fields["3.2.8.3.5.1"];
-  setTile(lSpd, has(spd) ? Math.round(spd).toLocaleString() : "--", { unit: "m/s", frac: has(br) ? br : undefined, sub: has(br) ? "Boost reserve " + Math.round(br * 100) + "%" + (boost ? " · boosting" : "") : "", level: ship && fields["3.2.8.3.5.4"] ? "warn" : "" });
-  const alt = v("3.2.8.3.6"), ra = v("3.2.8.3.7"), ad = v("3.2.8.3.9"), big = has(alt) && Math.abs(alt) >= 10000;
-  setTile(lAlt, !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString(), { unit: big ? "km" : "m", sub: [has(ra) ? "Radar " + Math.round(ra).toLocaleString() + " m" : "", has(ad) ? "Air " + fx(ad, 2) : ""].filter(Boolean).join(" · ") });
-  const vs = v("3.2.8.3.8", true);
-  setTile(lVsi, fx(vs, 1), { unit: "m/s", sub: !has(vs) ? "" : vs > .3 ? "Climbing" : vs < -.3 ? "Descending" : "Level" });
-  const hd = v("3.2.8.3.10", true);
-  setTile(lHdg, has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") : "--", { unit: "°", sub: has(hd) ? card8(hd) : "" });
-  tapeI.style.left = (tape.clientWidth / 2 - ((has(hd) ? hd : 0) + 180) * PX) + "px";
+let fvLast = null;
+function updateFlightTab(g, s) {
+  g = g || {}; s = s || {}; fvLast = [g, s];
+  const ship = inShipNow(), v = (p, z) => ship ? val(p, z) : undefined, now = Date.now(), z = zoneNow(g);
+  // ---- top bar
+  const landed = ship && !!fields["3.2.8.1.1"];
+  setChip(cFly, !ship ? "No vehicle" : landed ? "Landed" : "In flight", ship && !landed ? "on" : "");
+  const mm = v("3.2.12.1"), spooled = ship && has(mm) ? (fields["3.2.12.2"] ?? false) : undefined;       // proto3 omits false: missing means still spooling
+  const qs = ship ? fields["3.2.13.1"] : undefined, qtx = has(qs) ? enumName("3.2.13.1", qs) : "", qtOn = !!qtx && qtx !== "idle", spool = has(mm) && has(spooled) && !spooled;
+  setChip(cMode, qtOn ? "QT " + qtx : has(mm) ? (MODES[mm] || "Mode " + mm) + (spool ? " (spooling)" : "") : "", qtOn || spool ? "warn" : "on");
+  const role = ship && fields["6.2.1"] === 3 && has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "", seatM0 = ship && has(fields["6.2.5"]) ? title(enumName("6.2.5", fields["6.2.5"])) : "", seatM = /^\d*$/.test(seatM0) ? "" : seatM0;          // the game names its seat modes; a bare number means this build has no label for it
+  setChip(cSeat, ship ? [shipIdent().sn, role, seatM].filter(Boolean).join(" \u00B7 ") : "", "dim");
+  setT(fPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported"));
+  const jur = z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "";
+  setT(fJur, [jur, z.armistice === true ? "Armistice zone" : "", z.monitored === true ? "Monitored space" : ""].filter(Boolean).join(" \u00B7 "));
+  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
+  const lnk = [[net, "Ping", Math.round(ping) + " ms", ping > 250 ? "crit" : ping > 120 ? "warn" : "ok"], [net, "Loss", loss.toFixed(1) + " %", loss > 5 ? "crit" : loss > 1 ? "warn" : "ok"],
+    [srv, "Server", Math.round(sfps) + " fps", sfps < 10 ? "crit" : sfps < 20 ? "warn" : "ok"]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
+  if (fvS.lk !== lk) {
+    fvS.lk = lk; fLink.style.display = net || srv ? "" : "none";
+    lnk.forEach(([on, n, t, c], i) => { fLc[i].style.display = on ? "" : "none"; fLc[i].className = c; fLc[i].innerHTML = n + "<b>" + t + "</b>"; });
+    fLink.title = "Ping, packet loss and server fps from the game's Debug Info (the game sends them only while that is switched on)" + (fields["9.5.8.4"] ? ". Server hitches: " + fields["9.5.8.4"] : "");
+  }
+  const hp = fields["6.1.1.1"], hm = fields["6.1.1.2"], pf = has(hp) && has(hm) && hm > 0 ? hp / hm : null, pt = "Pilot " + (pf === null ? "--" : Math.round(pf * 100) + "%");
+  if (cPilot.textContent !== pt) { cPilot.textContent = pt; cPilot.className = "chip fv-pilot " + (pf === null ? "off" : pf < .15 ? "crit" : pf < .35 ? "warn" : "ok"); }
+  setT(fClock, hhmmss(new Date()));
+  const misl = ship ? (fields["3.2.7.10"] ?? 0) : 0, hit = ship ? (fields["3.2.7.9"] ?? 0) : 0;
+  ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; });
+  const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
+  setChip(cTap, tt, actTap.size ? "on" : "off");
+  cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings, General." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
+  // ---- left edge: shields (a ring of up to four faces, or one ring when the ship reports one value), hull, fuel, G
+  const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length, all = haveSh ? (has(lvl) ? lvl : 0) : undefined;
+  const faces = n >= 2 ? [sh[0], sh[1], n >= 4 ? sh[2] : undefined, n >= 4 ? sh[3] : undefined] : [], shOff = ship && !haveSh && (fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]));
+  const sk = JSON.stringify([all === undefined ? null : Math.round(all * 100), faces.map(f => has(f) ? Math.round(f * 100) : null), shOff]);
+  if (fvS.sh !== sk) {
+    fvS.sh = sk; let a = "", t = "";
+    if (n >= 2) faces.forEach((f, i) => { if (!has(f)) return; const c = fvLvl(f); a += '<path class="fv-face" d="' + FV_ARCS[i][0] + '" style="stroke:' + c + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>'; t += '<text x="' + FV_ARCS[i][1] + '" y="' + (FV_ARCS[i][2] + 4) + '" text-anchor="middle" style="fill:' + c + '">' + Math.round(f * 100) + '</text>'; });
+    else if (has(all)) a = '<path class="fv-face" d="M130 12 A102 102 0 1 1 129.9 12" style="stroke:' + fvLvl(all) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, all))) + '"/>';
+    fFaces.innerHTML = a; fShTx.innerHTML = t;
+    fAll.textContent = has(all) ? Math.round(all * 100) + "%" : shOff ? "OFF" : "--"; fAll.style.fill = has(all) ? fvLvl(all) : "";
+  }
+  const hull = ship ? fields["3.2.11"] : undefined, hk = has(hull) ? Math.round(hull * 100) : "-";
+  if (fvS.hull !== hk) { fvS.hull = hk; const c = has(hull) ? fvLvl(hull) : "var(--dim)"; fHullN.textContent = has(hull) ? hk + "%" : "--"; fHullN.style.color = c; fHullI.style.width = has(hull) ? Math.max(0, Math.min(1, hull)) * 100 + "%" : "0%"; fHullI.style.background = c; }
+  const gf = (G, p, zero) => { const f = v(p, zero); fvBar(G, has(f) ? Math.max(0, Math.min(1, f)) : undefined, has(f) ? fvLvl(Math.max(0, Math.min(1, f))) : ""); };
+  gf(gH, "3.2.8.3.2", true); gf(gB, "3.2.8.3.5.3", true); const hasQ = ship && has(fields["3.2.8.3.3"]); if (gQ.d.hidden === hasQ) gQ.d.hidden = !hasQ; if (hasQ) gf(gQ, "3.2.8.3.3", false);
   const gc = v("3.2.8.3.4.1", true), gm = v("3.2.8.3.4.2");
-  setTile(lG, fx(gc, 1), { unit: "G", sub: has(gm) ? "Max " + fx(gm, 1) + " G" : "" });
-  [[lH2, "3.2.8.3.2", true], [lQt, "3.2.8.3.3", false], [lBst, "3.2.8.3.5.3", true]].forEach(([T, p, z]) => {
-    const f = v(p, z); if (!has(f)) return setTile(T, "--", { frac: 0 });
-    const c = Math.max(0, Math.min(1, f)); setTile(T, String(Math.round(c * 100)), { unit: "%", frac: c, level: c < .15 ? "crit" : c < .35 ? "warn" : "", color: c < .15 ? "var(--red)" : c < .35 ? "var(--amber)" : "" });
-  });
-  paintCombat(ship);
-  if (!ship) { chipSet(powChips, []); cmBox.textContent = ""; cmBox.dataset.k = ""; wpnList.textContent = ""; wpnList.dataset.k = ""; lWpn.r.textContent = ""; qtLine.textContent = ""; return; }
-  chipSet(powChips, POWER.map(([l, n]) => [l, fields["3.2.9." + n] ? "on" : "off"]));
-  const qs = fields["3.2.13.1"], qtx = has(qs) ? enumName("3.2.13.1", qs) : "", dest = fields["3.2.13.4.1"];
-  const qline = [qtx && qtx !== "idle" ? "QT " + qtx : "", has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? "spool " + Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" · ");
-  if (qtLine.textContent !== qline) qtLine.textContent = qline;
-  renderCm(cmBox); renderWeapons(wpnCard);
+  setT(fGn, has(gc) ? fx(gc, 1) + " G" : "--"); fGn.style.color = has(gc) && has(gm) && gm > 0 ? (gc > .85 * gm ? "var(--red)" : gc > .6 * gm ? "var(--amber)" : "") : ""; setT(fGm, has(gm) ? "max " + fx(gm, 1) + " G" : "");
+  // ---- middle: heading, tracked contract, speed and altitude
+  const hd = v("3.2.8.3.10", true);
+  fvHTape(has(hd) ? hd : null); setT(fHbN, has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") : "--"); setT(fHbC, has(hd) ? card8(hd) : "");
+  const ck = s.contract && (s.contract.revision || s.contract.title) ? s.contract : null, ctk = ck ? [ck.title, ck.objective, ck.done, ck.total].join("|") : "";
+  if (fvS.ct !== ctk) { fvS.ct = ctk; fCt.hidden = !ck; if (ck) { fCt.textContent = ""; fCt.append("Tracked ", el("b", "", ck.title || "(no title)"), ck.total ? el("i", "", (ck.done || 0) + " of " + ck.total) : ""); fCt.title = [ck.title, ck.objective].filter(Boolean).join(" \u00B7 "); } }
+  const spd = v("3.2.8.3.1", true), br = v("3.2.8.3.5.3", true), alt = v("3.2.8.3.6"), ra = v("3.2.8.3.7"), vs = v("3.2.8.3.8", true);
+  fvVTape(fTsI, "ts", has(spd) ? spd : 0, spd > 400 ? 100 : spd > 100 ? 20 : 10, x => x.toLocaleString());
+  setT(fSpdN, has(spd) ? Math.round(spd).toLocaleString() : "--"); setT(fSpdS, ship && has(br) && br < 1 && spd > 0 ? "Boost " + Math.round(br * 100) + "%" : "");
+  const big = has(alt) && Math.abs(alt) >= 10000;
+  fvVTape(fTaI, big ? "tab" : "ta", has(alt) ? alt : 0, Math.abs(alt) > 20000 ? 5000 : Math.abs(alt) > 2000 ? 500 : 50, x => big ? (x / 1000).toFixed(x % 1000 ? 1 : 0) + "k" : x.toLocaleString());
+  setT(fAltN, !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString()); setT(fAltU, big ? "km" : "m");
+  setT(fAltS, [has(ra) ? "Radar " + Math.round(ra).toLocaleString() + " m" : "", has(vs) && Math.abs(vs) > .3 ? (vs > 0 ? "\u25B2 " : "\u25BC ") + Math.abs(vs).toFixed(1) + " m/s" : ""].filter(Boolean).join(" \u00B7 "));
+  // ---- the one word that matters
+  const alertM = misl >= 3; if (!alertM) cmAck = false;
+  if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
+  const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " \u00B7 noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
+  const conds = [], dep2 = ship ? dep("3.2.8.1.2") : "";
+  if (!ship) conds.push(["NOT IN A VEHICLE", "info", "This view wakes up when you sit in a ship", "No vehicle"]);
+  else {
+    if (alertM) conds.push(["MISSILE WARNING", "crit", keyTxt + (cmAck ? "" : " \u00B7 touch the countermeasures card to stop the flashing"), "Missile warning"]);
+    if (hit >= 3) conds.push(["HIT WARNING", "warn", "The hit warning light is on", "Hit warning"]);
+    if (has(hull) && hull < .25) conds.push(["HULL CRITICAL", "crit", "Hull " + Math.round(hull * 100) + "%", "Hull critical"]);
+    if (haveSh && has(all) && all < .15 && fields["3.2.9.8"]) conds.push(["LOW SHIELDS", "warn", "Shields " + Math.round(all * 100) + "%" + (has(hull) ? " \u00B7 hull " + Math.round(hull * 100) + "%" : ""), "Low shields"]);
+    if (qtOn) conds.push(["QUANTUM " + qtx.toUpperCase() + (has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? " " + Math.round(fields["3.2.13.2"] * 100) + "%" : ""), "info", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : "", "Quantum " + qtx]);
+    if ((net && (ping > 250 || loss > 5)) || (srv && sfps < 10)) conds.push(["LINK UNSTABLE", "warn", [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(sfps) + " fps" : ""].filter(Boolean).join(" \u00B7 "), "Link unstable"]);
+    if (!landed && dep2 === "deployed" && has(ra) && ra < 150) conds.push(["LANDING", "info", "Gear down \u00B7 radar altitude " + Math.round(ra) + " m", "Landing"]);
+  }
+  if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
+  if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
+  const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
+  if (fvS.w !== wk) { fvS.w = wk; fWord.style.visibility = main ? "" : "hidden"; if (main) { fWord.className = "fv-word " + main[1]; fWb.textContent = main[0]; fWs.textContent = sub2; } }
+  const on = alertM && !cmAck, vc = "visor fv" + (on ? " alert" : "") + (!ship ? " fv-off" : ""); if (VL.className !== vc) VL.className = vc;
+  if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
+  const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) cmKey.textContent = kt; cmKey.classList.toggle("hot", on);
+  // ---- right edge and the buttons
+  chipSet(powChips, ship ? POWER.map(([l, n]) => [l, fields["3.2.9." + n] ? "on" : "off"]) : []);
+  if (ship) { renderCm(cmBox); renderWeapons(wpnCard); } else { cmBox.textContent = ""; cmBox.dataset.k = ""; wpnCard.body.textContent = ""; wpnCard.body.dataset.k = ""; lWpn.r.textContent = ""; }
+  paintBtns(ship);
 }
 
-// ---- Defenses: shield (per face when the ship has them), hull health (one ratio; the game has no armour values), master mode, missile and hit warnings.
-const defBox = el("div", "def"), shd = el("div", "shd"), dside = el("div", "dside"), dRow = (l) => { const r = el("div", "row"), b = el("div", "bar"), i = el("i"), n = el("b", "", "--"); b.append(i); r.append(el("span", "", l), b, n); dside.append(r); return { i, n }; };
-const SF = ["ov", "f1", "f2", "f3", "f4"].map(c => { const d = el("div", "sf " + c + " none"), i = el("i"), b = el("b", "", "--"), t = el("small", "", { ov: "ALL", f1: "FRONT", f2: "BACK", f3: "LEFT", f4: "RIGHT" }[c]); d.append(i, b, t); shd.append(d); return { d, i, b, c }; });
-const dHull = dRow("Hull"); dHull.i.parentNode.parentNode.title = "The game gives shields per face and one hull figure; it has no armour values."; defBox.append(shd, dside); lDef.body.append(defBox);
-const lvlColor = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
+// ---- shields per face (the game packs front, back, left, right; some ships send only one value), master modes, and the countermeasure card
 function shieldFaces() { const a = []; for (let i = 0; i < 4; i++) { const x = fields["3.2.10.2[" + i + "]"]; if (has(x)) a.push(x); } if (!a.length && has(fields["3.2.10.2"])) a.push(fields["3.2.10.2"]); return a; }
-function sfSet(f, frac) {
-  const show = has(frac), pct = show ? Math.round(Math.max(0, Math.min(1, frac)) * 100) : null, cls = "sf " + f.c + (show ? "" : " none");
-  if (f.d.className !== cls) f.d.className = cls;
-  if (show) { f.b.textContent = pct; f.i.style.setProperty("--f", pct + "%"); f.d.style.setProperty("--c", lvlColor(frac)); }
-}
 const MODES = { 1: "NAV", 2: "SCM", 3: "Stealth" };
 // the missile warning flashes the countermeasure card until it is touched (that only silences the flashing: the game offers no countermeasure launch to a dashboard);
 // the card says which key launches, from the player's own keybinds (read-only, rule 2)
@@ -2339,35 +2346,8 @@ async function loadCmKeys() {
   } catch (e) {}
 }
 const cmKey = el("div", "cmkey"); lCm.body.append(cmKey);
-lCm.c.addEventListener("click", () => { if (lCm.c.classList.contains("alert")) { cmAck = true; paintCombat(inShipNow()); } });
-function paintCombat(ship) {
-  const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length;
-  sfSet(SF[0], haveSh ? (has(lvl) ? lvl : 0) : undefined);
-  sfSet(SF[1], n >= 2 ? sh[0] : undefined); sfSet(SF[2], n >= 2 ? sh[1] : undefined); sfSet(SF[3], n >= 4 ? sh[2] : undefined); sfSet(SF[4], n >= 4 ? sh[3] : undefined);
-  if (ship && !haveSh) { SF[0].d.className = "sf ov"; SF[0].b.textContent = fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]) ? "Off" : "0"; SF[0].i.style.setProperty("--f", "0%"); }
-  const hull = ship ? fields["3.2.11"] : undefined;
-  dHull.n.textContent = has(hull) ? Math.round(hull * 100) + "%" : "--"; dHull.i.style.width = has(hull) ? Math.round(Math.max(0, Math.min(1, hull)) * 100) + "%" : "0%";
-  dHull.i.style.setProperty("--c", has(hull) ? lvlColor(hull) : "var(--dim)");
-  const mm = ship ? fields["3.2.12.1"] : undefined, spooled = ship && has(mm) ? (fields["3.2.12.2"] ?? false) : undefined;       // proto3 omits false: missing means still spooling
-  const mtxt = has(mm) ? (MODES[mm] || "Mode " + mm) + (has(spooled) && !spooled ? " (spooling)" : "") : "--";
-  const spl = has(mm) && has(spooled) && !spooled ? mtxt : ""; if (dModeV.textContent !== spl) { dModeV.textContent = spl; dModeV.className = "chip warn"; dModeV.style.display = spl ? "" : "none"; }          // the NAV / SCM buttons show the mode; the chip only says it is still spooling
-  const misl = ship ? (fields["3.2.7.10"] ?? 0) : 0, hit = ship ? (fields["3.2.7.9"] ?? 0) : 0;
-  const warns = [misl >= 3 ? ["MISSILE WARNING", "crit"] : null, hit >= 3 ? ["HIT WARNING", "warn"] : null].filter(Boolean);
-  chipSet(dWarn, warns.length ? warns : [["No warnings", "off"]]);
-  ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; });
-  const land = !ship ? "" : fields["3.2.8.1.1"] ? "Landed" : "In flight"; if (cLand.textContent !== land) { cLand.textContent = land; cLand.className = "chip " + (fields["3.2.8.1.1"] ? "" : "on"); }
-  const hp = fields["6.1.1.1"], hm = fields["6.1.1.2"], pf = has(hp) && has(hm) && hm > 0 ? hp / hm : null, pt = "PILOT " + (pf === null ? "--" : Math.round(pf * 100) + "%");
-  if (cPilot.textContent !== pt) { cPilot.textContent = pt; cPilot.className = "chip " + (pf === null ? "off" : pf < .15 ? "crit" : pf < .35 ? "warn" : "ok"); }
-  const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered", tc = actTap.size ? "chip on" : "chip off";
-  if (cTap.textContent !== tt) { cTap.textContent = tt; cTap.className = tc; cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings, General." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking."); }
-  const alert = misl >= 3; if (!alert) cmAck = false;
-  const on = alert && !cmAck; if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
-  if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
-  const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " · noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
-  const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) cmKey.textContent = kt;
-  cmKey.classList.toggle("hot", on);
-  paintBtns(ship);
-}
+lCm.c.addEventListener("click", () => { if (lCm.c.classList.contains("alert")) { cmAck = true; if (fvLast) updateFlightTab(fvLast[0], fvLast[1]); } });
+
 function paintBtns(ship) {                                                        // every lamp-button: lit from the game's state, "tap" when it can be pressed
   for (const n in ctlBtn) {
     const b = ctlBtn[n], d = b.d, lit = ship && d[1] ? !!d[1]() : false, en = ship && d[2] ? d[2]() : true;
@@ -2752,7 +2732,7 @@ function updateBottom(s) {
 function updateDash(s) {
   updateRail(s.game); updateContracts(s.game, s.contract); updateServer(s.game); updateLive();
   if (curTab === "foot") updateFootTab(s.game, s);
-  if (curTab === "flight") updateFlightTab();
+  if (curTab === "flight") updateFlightTab(s.game, s);
   if (curTab === "mfd") updateMfd();
 }
 setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("clock").textContent = hhmmss(new Date());
@@ -2771,7 +2751,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "A cockpit (drag a card by its title to move it, drag its corner to resize; both snap to a grid, Settings has Reset card sizes): warning lamps and master mode across the top, systems and flight computer on the left, instruments and Defenses in the middle, weapons, countermeasures and sensors on the right, switches along the bottom. The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on they can be tapped. Shields (each face), hull, master mode and missile warnings, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  flight: "The view through a pilot's visor. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, your loadout (from Game.log), aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
@@ -2821,7 +2801,7 @@ let fitScale = 1;
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? (curTab === "foot" ? 1000 : 760) : 1500), innerHeight / (bare ? (curTab === "foot" ? 640 : 520) : curTab === "flight" ? 900 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
+  if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? (curTab === "foot" ? 1000 : curTab === "flight" ? 1200 : 760) : 1500), innerHeight / (bare ? (curTab === "foot" ? 640 : curTab === "flight" ? 720 : 520) : curTab === "flight" ? 900 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
   if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
     if (MFD_SIZES[mfdSize]) s = MFD_SIZES[mfdSize];
     else if (bare) {                                       // Auto in its own window: try 1, 2 or as many columns as fit, and keep the one that leaves the biggest text with no panel scrolling
@@ -3030,7 +3010,6 @@ $("lockbtn").addEventListener("pointerdown", e => {
   $("lockbtn").classList.add("holding"); holdT = setTimeout(() => { locked = false; lset("lock", false); $("lockbtn").classList.remove("holding"); syncLock(); }, 900);
 });
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
-$("setcardreset").onclick = () => { fLay = {}; lset("flight-layout", {}); fApply(); };
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });

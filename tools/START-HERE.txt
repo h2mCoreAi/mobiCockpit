@@ -27,7 +27,7 @@ unsigned (a free hobby project with no paid certificate; the source is public). 
 
 The tabs
 --------
-Flight (a fighter-style cockpit: warning lamps, shields, hull and missile warnings, instruments, weapons and countermeasures; every card can be dragged and resized; optional tap buttons for power, flight computer, gear, lights, doors, weapon aiming, radar and more, plus helmet, flashlight, visor wipe, MobiGlas and star map on the On foot tab, off until you tick them in Settings, General) and On foot (a helmet-visor view: vitals, health, damage, loadout and surroundings; they switch by themselves when you board or leave a ship), MFD (ship-system panels for a second screen:
+Flight (the view through a pilot's visor: place, ping and packet loss, status lamps, shields, hull, speed, altitude and heading tapes, weapons and countermeasures, one big word when something matters; optional tap buttons for power, flight computer, gear, lights, doors, weapon aiming, radar and more, plus helmet, flashlight, visor wipe, MobiGlas and star map on the On foot tab, off until you tick them in Settings, General) and On foot (a helmet-visor view: vitals, health, damage, loadout and surroundings; they switch by themselves when you board or leave a ship), MFD (ship-system panels for a second screen:
 drag a panel's title to move it, right-click one to open it in its own window), Missions (contracts and the server you are on),
 Activity (what changed, and a Deaths card), Hangar (the ships you have piloted), Keybinds (every game action with its keys, read-only) and Debug (connection status
 and the raw stream). For anything else click Help in the header, or press ?.
