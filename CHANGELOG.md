@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-19
+
 - **The On foot tab is now a helmet-visor view:** oxygen, water and food gauges and the suit's surroundings on the left, health, heart rate and a worked-out damage readout on the right, location, Armistice, CrimeStat, connection and your tracked contract along the top, your loadout and recent events along the bottom. The middle stays empty until something matters (DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN, NO AIR); hits flash the screen edge and low health pulses (a steady tint with reduced motion). The pilot panel is now a drawer on this tab too. The middle now has a location breadcrumb (system, planet, moon, place), your tracked contract's objective, and a 60-second trace of health, oxygen and heart rate with a tick for each hit; the damage box lists your last five hits. With Ship and on-foot buttons switched on (Settings, General) a strip under the loadout taps helmet, flashlight, visor wipe, MobiGlas and star map through the game's own action calls (plain taps: the game says nothing about whether the helmet is on or the flashlight lit).
 - **Flight cards can be moved and resized:** drag a card by its title, drag its corner grip to resize, both snap to a grid like the MFD tab (a dashed box shows where it lands, cards in the way move down); double-click a grip to put one card back, Settings > Reset card sizes puts all back. The display-only cards (speed, altitude, heading, G, fuel tiles and Defenses) are smaller by default so the buttons get the room; Countermeasures is unchanged.
 - **Launch Game no longer locks the app folder:** the RSI Launcher it starts now gets its own folder as its working folder, so while the launcher runs you can still update or replace mobiCockpit.
@@ -305,6 +307,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.7
 [0.6.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.6
 [0.6.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.5
 [0.2.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.2
