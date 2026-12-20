@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Flight tab: pull-up alert, RRR reminder, Flight ready button.** A fast descent that would reach the ground in under 4 seconds (gear up, not landed, not in quantum) flashes PULL UP with a repeating alarm; flying below 40 m at speed shows LOW ALTITUDE. After you settle on a pad in an armistice zone, a reminder to repair, rearm and refuel shows for about 15 seconds. Both have a switch at the top left of the Flight tab. FLIGHT READY is now a tall button beside NAV, SCM, Gear and Lights.
+
 - **Flight tab on a tablet:** the group tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat) are now big, evenly spaced touch targets, and the location has its own row so a long place name is no longer cut off.
 
 ## [0.6.8] - 2026-12-20
