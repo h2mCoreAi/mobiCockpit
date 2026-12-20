@@ -9,7 +9,7 @@ import pathlib
 import re
 import threading
 
-ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|actions_lan)$")
+ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|actions_lan|options_edit)$")
 # what the web page may write; game_dir, lan and the actions switches are only set by the app itself (setup form, tray menu)
 BROWSER = re.compile(r"^(pins|labels|sound|ui|_imported)$")
 MAX_BYTES = 1024 * 1024

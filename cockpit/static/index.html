@@ -113,6 +113,9 @@
   #osq { flex:1 1 260px; min-width:200px; } #os-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #os-chips { display:flex; flex-wrap:wrap; gap:6px; } #os-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #os-ro { border:1px solid var(--amber); border-radius:10px; background:#ffb54a12; color:var(--amber); font-size:13px; padding:8px 14px; margin:0 0 10px; } #os-ro b { letter-spacing:.14em; text-transform:uppercase; margin-right:8px; }
+  #os-ro.edit { border-color:var(--green); background:#3ddc9712; color:var(--green); } #os-bk { display:block; margin-top:6px; } #os-bk button { margin-right:8px; }
+  .osv-val.edit { cursor:pointer; } .osv-val.edit:hover { border-color:var(--cyan); color:var(--text); } .os-in { width:auto; font:13px ui-monospace,Consolas,monospace; background:#050b12; color:var(--text); border:1px solid var(--cyan); border-radius:6px; padding:2px 8px; text-align:right; }
+  .os-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:5px; } .os-btns button { font-size:12px; padding:2px 10px; }
   #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
   #os-cats { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } #os-cats button { font-size:12px; } #os-cats small { color:var(--dim); margin-left:6px; }
   .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
@@ -816,7 +819,7 @@
   <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Star, notes and Remove work on the PC that runs mobiCockpit. Time and records count from when mobiCockpit first logged your flights; speed and G are only the highest the telemetry showed while you piloted.</div>
 </section>
 <section id="osv">
-  <div id="os-ro"><b>Read only</b><span id="os-ro-t"></span></div>
+  <div id="os-ro"><b>Read only</b><span id="os-ro-t"></span><span id="os-bk"></span></div>
   <div id="os-head">
     <input id="osq" type="search" placeholder="Search the game's options (for example: mouse, volume, g-safe, r_width)" autocomplete="off">
     <div id="os-chips"></div>
@@ -2452,6 +2455,13 @@ async function buildActions() {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
     c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
   }
+  if (appInfo.optionedit) {
+    const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox";
+    fetch("/api/optionedit").then(r => r.json()).then(j => { c.checked = !!j.on; }).catch(() => {});
+    c.onchange = async () => { try { await fetch("/api/optionedit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ set: { options_edit: c.checked } }) }); } catch (e) {} };
+    l.append(c, "Let the Options tab change the game\u2019s options (only while Star Citizen is closed; a backup is made first)"); row.append(l); box.append(row);
+    box.append(el("div", "hudhint help", "Off by default. When on, the Options tab can change one option at a time in your attributes.xml or user.cfg, keeps a dated backup next to the file before every change, offers to restore it, and logs each change (options.log). Never while the game runs, never secrets, never from a tablet."));
+  }
   box.append(el("div", "hudhint help", "Off by default; the Flight tab then only shows the state of each control. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire, healing, grenade or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
 }
 
@@ -2996,19 +3006,53 @@ function updateHangar(h) {
   }
 }
 // ---- Options tab (read-only; /api/gamesettings = the game's options and defaults from Data.p4k, your attributes.xml and user.cfg, see cockpit/gamesettings.py)
-let osData = null, osKind = "all", osTimer = null, osShut = lget("osshut", {});
+let osData = null, osEdit = null, osKind = "all", osTimer = null, osShut = lget("osshut", {}), osBusy = false;
 const OS_CHIPS = [["all", "All"], ["changed", "Changed by you"], ["default", "Still default"], ["cfg", "user.cfg"]];
 for (const [id, label] of OS_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { osKind = id; for (const c of $("os-chips").children) c.classList.toggle("on", c.dataset.k === id); osRender(); }; $("os-chips").append(b); }
 $("osq").oninput = () => osRender();
 async function osLoad() {
   if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
-  try { const r = await fetch("/api/gamesettings"); if (r.ok) { osData = await r.json(); osRender(); } } catch (e) {}
+  try { const e = await fetch("/api/optionedit"); osEdit = e.ok ? await e.json() : null; } catch (e) { osEdit = null; }
+  try { const r = await fetch("/api/gamesettings"); if (r.ok && !osBusy) { osData = await r.json(); osRender(); } } catch (e) {}
   clearTimeout(osTimer); osTimer = setTimeout(osLoad, osData && osData.defaults && osData.defaults.state === "building" ? 2000 : 10000);
+}
+async function osPost(body) {
+  osBusy = true;
+  try {
+    const x = await fetch("/api/optionedit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = x.ok ? await x.json() : { ok: false, error: "Not allowed from this device" };
+    $("os-note").className = j.ok === false ? "bad" : ""; $("os-note").textContent = j.ok === false ? j.error : (j.note || "Done.");
+    osEdit = x.ok ? j : osEdit; return j;
+  } catch (e) { $("os-note").className = "bad"; $("os-note").textContent = "No connection"; return { ok: false }; }
+  finally { osBusy = false; setTimeout(osLoad, 300); }
+}
+function osEditRow(cell, r, tag) {
+  cell.textContent = ""; const inp = el("input"); inp.value = r.value; inp.className = "os-in"; inp.size = Math.max(6, Math.min(22, r.value.length + 2));
+  const done = async v => { if (v === null || v === r.value) { osRender(); return; } cell.textContent = "Saving\u2026"; const j = await osPost({ change: { file: tag, name: r.name, value: v } }); if (j.ok === false) osRender(); };
+  const save = el("button", "hbtn", "Save"), def = el("button", "hbtn", "Default"), no = el("button", "hbtn", "Cancel");
+  save.onclick = () => done(inp.value); no.onclick = () => done(null); def.onclick = () => done(r.default);
+  inp.onkeydown = e => { if (e.key === "Enter") done(inp.value); else if (e.key === "Escape") done(null); };
+  cell.append(inp); const row = el("div", "os-btns"); row.append(save); if (tag === "attributes" && r.default !== "" && r.default !== r.value) row.append(def); row.append(no); cell.append(row);
+  if (r.default !== "") cell.append(el("small", "", "default " + r.default));
+  inp.focus(); inp.select();
 }
 function osRender() {
   const d = osData; if (!d) return;
   const note = $("os-note"), list = $("os-list"), df = d.defaults || {};
-  $("os-ro-t").textContent = d.running ? "Star Citizen is running. You can look at your options here, but nothing can be changed." : "You can look at your options here, but nothing can be changed yet. When changing is added it will only work while Star Citizen is closed.";
+  const ed = osEdit, canEdit = !!(ed && ed.can_edit), ro = $("os-ro"); ro.className = canEdit ? "edit" : "";
+  ro.firstChild.textContent = canEdit ? "Editing is on" : "Read only";
+  $("os-ro-t").textContent = canEdit ? "Click a value to change it. Each change is saved to your options file after a backup copy, and the game uses it the next time it starts."
+    : d.running ? "Star Citizen is running, so nothing can be changed. Close the game to edit; the game rewrites these files when it exits."
+    : ed && ed.on ? "" : ed ? "To change options here, tick \u201CLet the Options tab change the game\u2019s options\u201D in Settings, General." : "Changing options is only possible on the PC that runs mobiCockpit.";
+  const bk = $("os-bk"); bk.textContent = "";
+  if (ed && ed.on && ed.backups.length) {
+    bk.append(document.createTextNode("Backups kept next to your files: "));
+    for (const [tag, label] of [["attributes", "Restore the last options file"], ["cfg", "Restore the last user.cfg"]]) {
+      const last = ed.backups.find(b => b.file === tag); if (!last) continue;
+      const b = el("button", "hbtn", label); b.disabled = !canEdit; b.title = "Puts back the copy from " + last.when.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)$/, "$1-$2-$3 $4:$5:$6") + ". The file it replaces is backed up too.";
+      b.onclick = async () => { if (confirm(label + "? The file as it is now is backed up first.")) osPost({ restore: { file: tag } }); }; bk.append(b);
+    }
+  }
   list.textContent = ""; note.className = "";
   const ready = df.state === "ready";
   if (!ready && !d.found) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No options file found either. Set the game folder in Settings, and start the game once so it writes your options."; $("os-count").textContent = ""; $("os-cats").textContent = ""; return; }
@@ -3040,7 +3084,10 @@ function osRender() {
       const vv = el("div", "ov");
       if (r.masked) vv.append(el("span", "osv-val hidden", "hidden"));
       else {
-        vv.append(el("span", "osv-val" + (r.source !== "default" ? " yours" : ""), r.value === "" ? "(empty)" : r.value));
+        const pill = el("span", "osv-val" + (r.source !== "default" ? " yours" : ""), r.value === "" ? "(empty)" : r.value);
+        const tag = r.source === "user.cfg" ? "cfg" : (r.group.startsWith("Not in") ? "" : "attributes");
+        if (canEdit && tag) { pill.classList.add("edit"); pill.title = "Click to change"; pill.onclick = () => osEditRow(vv, r, tag); }
+        vv.append(pill);
         if (r.changed && r.default !== "") vv.append(el("small", "", "default " + r.default));
         if (r.cfg !== undefined && r.cfg !== r.value) vv.append(el("small", "", "user.cfg sets " + r.cfg));
       }

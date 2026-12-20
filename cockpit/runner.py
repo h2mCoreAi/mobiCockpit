@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import actions, client, deaths, gamelog, hangar, logger, mock, passphrase, place, shards, winfx
+from . import actions, client, deaths, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -238,6 +238,11 @@ def start(a, hooks=None):
                            None if a.no_log else pathlib.Path(a.log_dir) / "actions.log")
     hooks["action"] = acts.act                                         # /api/action (rule 1): GET the allowed buttons, POST one tap (a tablet only if the player allowed it)
     hooks["action_lan"] = acts.lan_ok
+    gset = gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None))
+    hooks["gamesettings"] = gset.snapshot                              # GET /api/gamesettings: the game's options, read-only
+    editor = optionedit.OptionEditor(lambda: setup.game_dir, lambda k: settings.get().get(k), lambda d: settings.update(d, trusted=True), lambda: gset.snapshot()["rows"],
+                                     None if a.no_log else pathlib.Path(a.log_dir) / "options.log")
+    hooks["optionedit"] = editor.act                                   # /api/optionedit (rule 2 update 2026-12-21): loopback only, off until the player ticks it, never while the game runs
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
     if a.mock:

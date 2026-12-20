@@ -16,7 +16,7 @@ Last full review: 2026-12-20, after release `v0.6.8` (the Flight pilot visor, th
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-five test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-six test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -88,7 +88,7 @@ the specification of what was approved, to be followed unless the owner says oth
 2. **Never open or scan the running game process (hard, H1).** Guideline: the only game files we read, read-only and in
    chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
    `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
-   player handle and item ids). Options tab BUILT 2026-12-21 (owner; `cockpit/gamesettings.py`, read-only): the player's `attributes.xml` and `user.cfg` plus the default options entry in `Data.p4k`, labels from the game text; secrets (telemetry passphrase, tokens, account ids) are never sent to the page; editing is a later step (only while the game is closed). Read-only listing BUILT 2026-12-09 (`cockpit/keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`, Keybinds tab; the defaults are read from `Data.p4k` on disk, never the process); the rest planned, not built (owner, 2026-12-03): the player's keybind file
+   player handle and item ids). Options tab BUILT 2026-12-21 (owner; `cockpit/gamesettings.py`, read-only): the player's `attributes.xml` and `user.cfg` plus the default options entry in `Data.p4k`, labels from the game text; secrets (telemetry passphrase, tokens, account ids) are never sent to the page; EDITING BUILT 2026-12-21 (`cockpit/optionedit.py`, `/api/optionedit`, loopback only, switch `options_edit` off by default, never while `StarCitizen.exe` runs, one entry per write, dated `.bak` next to the file, restore, options.log). Read-only listing BUILT 2026-12-09 (`cockpit/keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`, Keybinds tab; the defaults are read from `Data.p4k` on disk, never the process); the rest planned, not built (owner, 2026-12-03): the player's keybind file
    (`USER\Client\0\Profiles\default\actionmaps.xml`), to list keybinds, to warn when a key chosen in the dashboard is already used, and,
    as the ONE game file this project may ever write, to save a keybind the player sets in the dashboard. Writing it needs all of: opt-in
    and off by default; only the one binding the player just chose, never any other line; refused while Star Citizen is running (detected
@@ -96,7 +96,7 @@ the specification of what was approved, to be followed unless the owner says oth
    popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
    write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
    pasted. No other game file is ever written, except the StarStrings localisation files under rule 13. See `docs/DECISIONS.md`.
-   **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): one general rule for the player's own config files, NOT BUILT YET.** The app may edit `attributes.xml` (the Options menu values), `user.cfg` and `actionmaps.xml` (this replaces the "one binding only" limit above), all in the player's USER / game folder, under the one specification: opt-in and off by default; refused while `StarCitizen.exe` is in the process list (a read-only look, re-checked right before the write); only the entries the player just changed in the dashboard, never any other line; a timestamped backup before every write plus a one-click restore; the file validated before and after; an atomic write; every change logged; secrets (telemetry passphrase, tokens, account ids) never shown, never edited, never uploaded; a keybind change keeps the conflict check. Still no other game file (the game's `Data.p4k` and exe are never written). The Options tab (`cockpit/gamesettings.py`) is read-only until this is built.
+   **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): one general rule for the player's own config files. BUILT for `attributes.xml` and `user.cfg` (Options tab); `actionmaps.xml` editing NOT BUILT YET.** The app may edit `attributes.xml` (the Options menu values), `user.cfg` and `actionmaps.xml` (this replaces the "one binding only" limit above), all in the player's USER / game folder, under the one specification: opt-in and off by default; refused while `StarCitizen.exe` is in the process list (a read-only look, re-checked right before the write); only the entries the player just changed in the dashboard, never any other line; a timestamped backup before every write plus a one-click restore; the file validated before and after; an atomic write; every change logged; secrets (telemetry passphrase, tokens, account ids) never shown, never edited, never uploaded; a keybind change keeps the conflict check. Still no other game file (the game's `Data.p4k` and exe are never written). The Options tab (`cockpit/gamesettings.py`) is read-only until this is built.
 3. **Never force-kill Star Citizen or its launcher/anti-cheat (hard, H3).** Guideline: only stop mobiCockpit processes
    *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
@@ -209,7 +209,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twenty-five test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All twenty-six test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -299,7 +299,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-five
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-six
 .venv\Scripts\python tests\test_shipnames.py
 .venv\Scripts\python tests\test_dcb.py
 .venv\Scripts\python tests\test_textpack.py
@@ -321,6 +321,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_passphrase.py
 .venv\Scripts\python tests\test_keybinds.py
 .venv\Scripts\python tests\test_gamesettings.py
+.venv\Scripts\python tests\test_optionedit.py
 .venv\Scripts\python tests\test_release_check.py
 .venv\Scripts\python tests\test_verify_release.py
 .venv\Scripts\python tests\test_docs.py

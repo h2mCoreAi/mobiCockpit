@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **New Options tab:** every option in the game's Options menu (graphics, audio, controls, flight, head tracking and more) in one searchable list, with the value you have now, the game's default, and the console variable behind it. Read only for now (a banner says so, and says when Star Citizen is running); nothing is written to the game's files. Passwords, tokens and account ids are never shown. Where the game has no label for an option the page says the name is our guess.
+- **New Options tab:** every option in the game's Options menu (graphics, audio, controls, flight, head tracking and more) in one searchable list, with the value you have now, the game's default, and the console variable behind it. Passwords, tokens and account ids are never shown. Where the game has no label for an option the page says the name is our guess. **Changing options (off by default):** tick "Let the Options tab change the game's options" in Settings, General, and click a value. It only works while Star Citizen is closed (a banner says so), changes one option at a time in your `attributes.xml` or `user.cfg`, keeps a dated backup copy next to the file first, can restore the last backup with one click, and logs each change. It never edits secrets and never works from a tablet.
 
 - **Flight tab:** the quantum message is now the word QUANTUM with the state, percentage and ETA underneath, and the big warning words are smaller, so none of them spills behind the speed and altitude boxes on a tablet.
 

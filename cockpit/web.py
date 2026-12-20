@@ -138,6 +138,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/action" and "action" in hooks:
                 pass
+            elif self.path == "/api/optionedit" and "optionedit" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
@@ -194,6 +196,15 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if sw and not is_loopback(self.client_address[0]):
                         return self._send(403, "text/plain", b"The action switches can only be changed on the PC that runs mobiCockpit.")
                     return self._send(200, "application/json", json.dumps(hooks["action"](changes)).encode())
+                if self.path == "/api/optionedit":                  # rule 2 update 2026-12-21: loopback only (checked above); one option at a time, or a restore, or the switch
+                    ok = isinstance(changes, dict) and len(changes) == 1 and (
+                        (isinstance(changes.get("set"), dict) and set(changes["set"]) == {"options_edit"} and isinstance(changes["set"]["options_edit"], bool))
+                        or (isinstance(changes.get("change"), dict) and set(changes["change"]) == {"file", "name", "value"} and all(isinstance(v, str) for v in changes["change"].values()))
+                        or (isinstance(changes.get("restore"), dict) and set(changes["restore"]) <= {"file", "backup"} and "file" in changes["restore"]
+                            and all(isinstance(v, str) for v in changes["restore"].values())))
+                    if not ok:
+                        raise ValueError("expected {\"set\": {\"options_edit\": bool}}, {\"change\": {file, name, value}} or {\"restore\": {file, backup?}}")
+                    return self._send(200, "application/json", json.dumps(hooks["optionedit"](changes)).encode())
                 if self.path == "/api/launch":                      # rule 15: loopback only (checked above); the one thing it can do is start the RSI Launcher
                     if not isinstance(changes, dict) or set(changes) - {"action"} or changes.get("action") != "launch":
                         raise ValueError("expected {\"action\": \"launch\"}")
@@ -271,6 +282,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["launch"](None)).encode())
             elif self.path == "/api/action" and "action" in hooks:          # which buttons the game allows (names only, no secrets); any allowed client may read
                 self._send(200, "application/json", json.dumps(hooks["action"](None)).encode())
+            elif self.path == "/api/optionedit" and "optionedit" in hooks:      # whether editing is on, whether the game runs, the backups; any allowed client may read
+                self._send(200, "application/json", json.dumps(hooks["optionedit"](None)).encode())
             elif self.path == "/api/gamesettings" and "gamesettings" in hooks:      # the game's options with the player's values, read-only; secrets are never in it
                 self._send(200, "application/json", json.dumps(hooks["gamesettings"]()).encode())
             elif self.path == "/api/keybinds" and "keybinds" in hooks:      # the player's own binds, read-only (rule 2); any allowed client may read, nothing can be written
@@ -289,7 +302,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 local = is_loopback(self.client_address[0])
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": local and "hud" in hooks,
                         "starstrings": local and "starstrings" in hooks, "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
-                        "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks,
+                        "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks, "optionedit": local and "optionedit" in hooks,
                         "lan": None, "lan_urls": []}
                 try:
                     if "lan_on" in hooks:
