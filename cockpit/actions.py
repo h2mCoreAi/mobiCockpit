@@ -22,18 +22,30 @@ SAY = {"ok": "Done", "unknown_action": "The game does not allow this one", "map_
 MIN_GAP = 0.35                                          # seconds between two presses of the same button (the game itself refuses under 0.2)
 LIST_TTL = 30.0
 
-# name -> (label, group). Only these can ever be sent, and only when the game lists them. Nothing that ejects, destroys, hails or fires.
+# name -> (label, group). Only these can ever be sent, and only when the game lists them. Flying and fighting only: nothing that ejects, self-destructs,
+# opens a remote turret, mines or salvages, and none of the player's emotes. Every one is a plain tap.
 BUTTONS = {
-    "v_power_toggle_shields": ("Shields", "power"),
-    "v_power_toggle_weapons": ("Weapons", "power"),
+    "v_power_toggle": ("All power", "power"), "v_power_toggle_shields": ("Shields", "power"), "v_power_toggle_weapons": ("Weapons", "power"),
     "v_power_toggle_thrusters": ("Thrusters", "power"),
-    "v_master_mode_set_nav": ("NAV", "mode"),
-    "v_master_mode_set_scm": ("SCM", "mode"),
-    "v_ifcs_vector_decoupling_toggle": ("Decoupled", "flight"),
-    "v_ifcs_speed_limiter_toggle": ("Limiter", "flight"),
-    "v_toggle_landing_system": ("Gear", "flight"),
-    "v_vtol_toggle": ("VTOL", "flight"),
-    "v_weapon_gimbals_state_toggle": ("Gimbals", "weapons"),
+    "v_master_mode_set_nav": ("NAV", "mode"), "v_master_mode_set_scm": ("SCM", "mode"), "v_master_mode_cycle": ("Cycle mode", "mode"),
+    "v_set_flight_mode": ("Flight", "seat"), "v_set_guns_mode": ("Guns", "seat"), "v_set_scan_mode": ("Scan", "seat"), "v_set_quantum_mode": ("Quantum", "seat"),
+    "v_set_refuel_mode": ("Refuel", "seat"), "v_operator_mode_cycle_back": ("Prev mode", "seat"), "v_operator_mode_cycle_forward": ("Next mode", "seat"),
+    "v_ifcs_stability_toggle": ("Stability", "ifcs"), "v_ifcs_toggle_esp": ("ESP", "ifcs"), "v_ifcs_vector_decoupling_toggle": ("Decoupled", "ifcs"),
+    "v_ifcs_toggle_gforce_safety": ("G-safe", "ifcs"), "v_ifcs_gravity_compensation_toggle": ("Grav comp", "ifcs"),
+    "v_ifcs_wind_compensation_toggle": ("Wind comp", "ifcs"), "v_ifcs_proximity_assist_toggle": ("Proximity", "ifcs"), "v_ifcs_core_toggle": ("IFCS core", "ifcs"),
+    "v_ifcs_command_toggle": ("Command", "ifcs"), "v_ifcs_speed_limiter_toggle": ("Limiter", "ifcs"), "v_ifcs_speed_limiter_up": ("Limit +", "ifcs"),
+    "v_ifcs_speed_limiter_down": ("Limit -", "ifcs"), "v_ifcs_throttle_swap_mode": ("Throttle mode", "ifcs"), "v_ifcs_reset_gmeter_max": ("Reset G", "ifcs"),
+    "v_toggle_landing_system": ("Gear", "gear"), "v_transform_cycle": ("Transform", "gear"), "v_vtol_toggle": ("VTOL", "gear"),
+    "v_lights": ("Lights", "systems"), "v_flightready": ("Flight ready", "systems"), "v_flight_advanced_hud_toggle": ("Adv HUD", "systems"),
+    "v_light_amplification_toggle": ("Night vision", "systems"), "v_toggle_all_doors": ("Doors", "systems"), "v_toggle_all_doorlocks": ("Door locks", "systems"),
+    "v_toggle_all_portlocks": ("Port locks", "systems"),
+    "v_weapon_gimbals_state_toggle": ("Gimbals", "weapons"), "v_weapon_pip_toggle_lead_lag": ("Lead / lag", "weapons"),
+    "v_weapon_pip_combination_type_toggle": ("Single pip", "weapons"), "v_weapon_pip_fade_toggle": ("Pip fade", "weapons"),
+    "v_weapon_pip_prec_line_toggle": ("Precision", "weapons"), "v_weapon_staggered_fire_toggle": ("Stagger", "weapons"), "v_weapon_ui_scale_toggle": ("Weapon UI", "weapons"),
+    "v_invoke_ping": ("Ping", "sensors"), "v_scanning_trigger_scan": ("Scan", "sensors"), "v_inc_scan_focus_level": ("Focus +", "sensors"),
+    "v_dec_scan_focus_level": ("Focus -", "sensors"), "v_target_hail": ("Hail", "sensors"),
+    "v_toggle_qdrive_engagement": ("Quantum", "nav"), "v_toggle_docking_request": ("Docking", "nav"), "v_atc_request": ("ATC", "nav"),
+    "v_atc_loading_area_request": ("Loading area", "nav"),
 }
 
 

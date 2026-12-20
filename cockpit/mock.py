@@ -15,6 +15,7 @@ from concurrent import futures
 
 import grpc
 
+from . import actions
 from .wire import encode
 
 SCENES = ("demo", "foot", "flight", "alerts", "ground")
@@ -126,8 +127,7 @@ def _header(seq):
     return b"\x0a" + bytes([len(body)]) + body
 
 
-MOCK_ACTIONS = ("v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters", "v_master_mode_set_nav", "v_master_mode_set_scm",
-                "v_ifcs_vector_decoupling_toggle", "v_toggle_landing_system", "v_weapon_gimbals_state_toggle", "v_self_destruct", "v_eject")
+MOCK_ACTIONS = tuple(actions.BUTTONS) + ("v_self_destruct", "v_eject")      # everything we may offer, plus two the page must never show
 PRESSED = []                                              # what a client pressed through TriggerGameAction (tests read this)
 
 

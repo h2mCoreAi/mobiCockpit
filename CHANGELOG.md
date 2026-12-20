@@ -5,8 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **The Flight tab is built for flying and fighting:** a Defences card (shield level and each shield face, hull health, master mode, missile and hit warnings) leads the tab, the pilot card is narrow, and the countermeasure card flashes on a missile warning with your own launch key shown (touch it to stop the flashing).
-- **Ship buttons (Settings, General; off by default):** tap to toggle shields, weapons or thrusters power, switch NAV or SCM, decoupled, speed limiter, gear, VTOL and weapon gimbals, through the game's own telemetry API (turn on Game Telemetry Actions in the game's Options). One tap is one action. The game offers no countermeasure or weapon buttons, so there are none. A tablet can use them only if you tick that too.
+- **The Flight tab is now a fighter cockpit:** warning lamps and master mode across the top, power and the flight computer on the left, speed, altitude, heading, G, fuel and Defences (each shield face, hull) in the middle, weapons, countermeasures and sensors on the right, a switch panel along the bottom. The pilot panel folds into a drawer on the left (open it from the edge or the PILOT chip) so the screen is all ship. The countermeasure card flashes on a missile warning with your own launch key shown (touch it to stop the flashing).
+- **Ship buttons (Settings, General; off by default):** every flying button the game allows (power, NAV/SCM, flight computer modes, speed limiter, gear, VTOL, lights, doors and locks, weapon aiming options, radar ping and scan, quantum drive, docking and ATC requests, seat modes), through the game's own telemetry API (turn on Game Telemetry Actions in the game's Options). One tap is one action. The game offers no countermeasure or weapon buttons, so there are none. A tablet can use them only if you tick that too.
 
 ## [0.6.6] - 2026-12-19
 
