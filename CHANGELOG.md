@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Flight tab on a tablet:** the group tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat) are now big, evenly spaced touch targets, and the location has its own row so a long place name is no longer cut off.
+
 ## [0.6.8] - 2026-12-20
 
 - **The Flight tab is now a pilot's visor, like the On foot tab:** the same glass and one fixed layout instead of cards. Top: your location, ping, packet loss and server fps (while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face in a ring around your ship), hull, hydrogen, boost and G-load. Middle: heading, speed and altitude tapes, empty until something matters, then one big word (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures (still flashing on a missile warning). Bottom: NAV, SCM, Gear and Lights always in reach, every other button in a tab (Power, Computer, Ship, Sensors, Aim, Travel, Seat) with bigger targets for a tablet. The drag-and-resize cards and "Reset card sizes" are gone.
