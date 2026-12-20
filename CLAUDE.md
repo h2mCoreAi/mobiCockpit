@@ -18,7 +18,7 @@ The main session directs; it does not need to delegate everything. Subagents (`.
 
 **2. Checkpoints are the Director's call, and rare.** Do not ask for a plan OK. Stop and ask the owner only when: the choice is genuinely theirs (look and feel, scope, anything outward-facing); a guideline would be exceeded (then log it in `docs/DECISIONS.md`, per the rules); the change is hard to undo; or the reviewer or verifier found something the Director cannot settle from `AGENTS.md`. Then ask one short question with a recommendation, and continue with everything that does not depend on the answer. Never ask before committing-prep, tests, reviews or doc updates.
 
-**3. Finish.** Tests pass (all twenty-three for Standard and Full), docs per the Handover protocol (Quick: `[Unreleased]` bullet if a player would notice, plus a `PROGRESS.md` line), `tools/release_check.py` run, then 3-4 lines to the owner saying what was verified and what was not. Commit, push, tag and release only on the owner's word (H4); subagents never do any of these, never build into `dist\`, never touch port 8750 (tests use 8751, stopped by port afterwards).
+**3. Finish.** Tests pass (all twenty-four for Standard and Full), docs per the Handover protocol (Quick: `[Unreleased]` bullet if a player would notice, plus a `PROGRESS.md` line), `tools/release_check.py` run, then 3-4 lines to the owner saying what was verified and what was not. Commit, push, tag and release only on the owner's word (H4); subagents never do any of these, never build into `dist\`, never touch port 8750 (tests use 8751, stopped by port afterwards).
 
 ## Hard rules and guidelines (full text in AGENTS.md section 2; owner decision 2026-12-09)
 

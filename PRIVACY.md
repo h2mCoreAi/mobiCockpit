@@ -46,6 +46,7 @@ Nothing else is contacted. The app does not phone home, and a copy that is not i
   Restore puts the backup back. Nothing is downloaded or sent: the text comes from your own game files. The app also keeps two caches in
   `%APPDATA%\mobiCockpit` (`contractinfo.json` for the Missions range line, `shipnames.json` for Hangar names), rebuilt after a game update.
   The StarStrings update and the own text pack are the only things the app ever writes outside its own folders.
+- **Ship buttons** (off until you tick them in Settings): a tap sends one action name to the game on this PC (never over the internet); the app's own `actions.log` keeps the action name, the result and the time, nothing else. It is in the app's log folder and is never uploaded.
 
 ## Release builds
 

@@ -135,11 +135,14 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/hangar" and "hangar" in hooks:
                 pass
+            elif self.path == "/api/action" and "action" in hooks:
+                pass
             else:
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
-            if self.path != "/api/settings" and not is_loopback(self.client_address[0]):
+            lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap a button only when the player turned that on (rule 1)
+            if self.path != "/api/settings" and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
             if self.path == "/api/show":
@@ -181,6 +184,15 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if not ok:
                         raise ValueError("expected {\"remove\": class}, {\"fav\": class, \"on\": true or false} or {\"note\": class, \"text\": string}")
                     return self._send(200, "application/json", json.dumps(hooks["hangar"](changes)).encode())
+                if self.path == "/api/action":                      # rule 1 (owner 2026-12-19): one tap = one listed action; the switches are loopback only
+                    tap = isinstance(changes, dict) and set(changes) == {"press"} and isinstance(changes["press"], str) and len(changes["press"]) <= 64
+                    sw = (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], dict) and set(changes["set"]) <= {"actions_on", "actions_lan"}
+                          and all(isinstance(v, bool) for v in changes["set"].values()))
+                    if not (tap or sw):
+                        raise ValueError("expected {\"press\": action name} or {\"set\": {\"actions_on\": bool, \"actions_lan\": bool}}")
+                    if sw and not is_loopback(self.client_address[0]):
+                        return self._send(403, "text/plain", b"The action switches can only be changed on the PC that runs mobiCockpit.")
+                    return self._send(200, "application/json", json.dumps(hooks["action"](changes)).encode())
                 if self.path == "/api/launch":                      # rule 15: loopback only (checked above); the one thing it can do is start the RSI Launcher
                     if not isinstance(changes, dict) or set(changes) - {"action"} or changes.get("action") != "launch":
                         raise ValueError("expected {\"action\": \"launch\"}")
@@ -256,6 +268,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["update"](None)).encode())
             elif self.path == "/api/launch" and "launch" in hooks and is_loopback(self.client_address[0]):
                 self._send(200, "application/json", json.dumps(hooks["launch"](None)).encode())
+            elif self.path == "/api/action" and "action" in hooks:          # which buttons the game allows (names only, no secrets); any allowed client may read
+                self._send(200, "application/json", json.dumps(hooks["action"](None)).encode())
             elif self.path == "/api/keybinds" and "keybinds" in hooks:      # the player's own binds, read-only (rule 2); any allowed client may read, nothing can be written
                 self._send(200, "application/json", json.dumps(hooks["keybinds"]()).encode())
             elif self.path == "/api/shipnames" and "shipnames" in hooks:     # read-only: names for the classes asked about (?c=A,B), from the game's text file on this PC

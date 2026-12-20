@@ -9,14 +9,14 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-19, after release `v0.6.6` (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
+Last full review: 2026-12-19, after release `v0.6.6` (ship buttons and the Flight tab redesign added after it, unreleased) (rule 15, the Classic removal and the Debug status line were added 2026-12-06; the location window was removed 2026-12-09). Current status and open work: `docs/PROGRESS.md`.
 
 ---
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-three test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-four test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -73,7 +73,7 @@ the specification of what was approved, to be followed unless the owner says oth
 
 **Guidelines (defaults; the owner can change any of them):**
 
-1. **Default: read-only.** The client calls only `TelemetryStream`. Prefer not to add code for
+1. **Default: read-only. EXCEPTION BUILT 2026-12-19 (owner): ship buttons through the game's own action calls, `cockpit/actions.py`, `/api/action`.** The owner confirmed CIG's 5.0 SDK lets dashboards trigger actions; the game's own list (`ListTriggerableActions`, 191 actions on 5.0.205, probed read-only 2026-12-19) holds NO combat actions (no countermeasures, no weapon fire), so there are no decoy or fire buttons. Built under the specification below: OFF by default (Settings, General, Ship buttons; setting `actions_on`), one tap = one action (no `hold_ms`, no macros, no repeat, nothing automatic: a telemetry change never presses anything, the SDK licence forbids it), only names in `actions.BUTTONS` that the game also lists, every press logged (name and result) in actions.log, the page only (never the HUD), the README says so, the player must also switch Game Telemetry Actions on in the game; a tablet may tap only when `actions_lan` is also ticked (no login, not encrypted: the owner's choice). Still never: `SendInput`, simulated keys, memory access. The client otherwise calls only `TelemetryStream`. Prefer not to add code for
    keystrokes or input injection (`SendInput`, key events, macros); the owner decides if and when (memory reads and process injection stay hard, H1). The owner approved one future
    feature on 2026-12-03 (`docs/DECISIONS.md`): **Keybind buttons through the game's OWN official mechanism.** The owner reports that CIG
    plans, in the next big Star Citizen release, to let dashboards built on the telemetry trigger actions (today the schema has
@@ -209,7 +209,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twenty-three test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All twenty-four test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -298,7 +298,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-three
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-four
 .venv\Scripts\python tests\test_shipnames.py
 .venv\Scripts\python tests\test_dcb.py
 .venv\Scripts\python tests\test_textpack.py
@@ -314,6 +314,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_starstrings.py
 .venv\Scripts\python tests\test_updater.py
 .venv\Scripts\python tests\test_launcher.py
+.venv\Scripts\python tests\test_actions.py
 .venv\Scripts\python tests\test_deaths.py
 .venv\Scripts\python tests\test_hangar.py
 .venv\Scripts\python tests\test_passphrase.py

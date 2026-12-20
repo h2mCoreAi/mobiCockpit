@@ -15,6 +15,7 @@ import grpc
 from .wire import flatten
 
 METHOD = "/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream"
+connected_target = ""                     # the address that is streaming now (cockpit.actions sends its calls there); "" while offline
 SEQ = "1.1"                    # header.sequence: +1 for each frame the game builds; a repeated value is the same frame sent again (CIG's Telemetry API docs)
 FREEZE_SECS = 8.0              # the stream is open but the sequence has not risen for this long: say so (the game sends 20 frames a second, also in menus)
 BACKOFF_MIN, BACKOFF_MAX, JITTER = 1.0, 10.0, 0.2   # retry delay: doubles from 1 s to 10 s (CIG's own client: 1 s to 30 s; ours stops at 10 s so a game started later is noticed quickly), plus or minus 20 %
@@ -57,6 +58,8 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                                        response_deserializer=lambda b: b)(b"", metadata=meta)
                 offline = False
                 state.set_status(True, "streaming")
+                global connected_target
+                connected_target = target
                 last_seq, last_new, frozen, done = None, time.monotonic(), [False], threading.Event()
 
                 def watch():                      # an open stream whose frame numbers stop rising is frozen (a repeated number is a resent frame)
@@ -90,6 +93,7 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                             continue
                 finally:
                     done.set()
+                    connected_target = ""
                 state.set_status(False, "stream closed by the game")
         except grpc.FutureTimeoutError:
             offline = True

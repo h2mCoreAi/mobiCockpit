@@ -102,7 +102,8 @@
   body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash { grid-template-columns:300px minmax(0,1fr); }
   /* Flight and On foot: the vehicle/pilot card is about twice as wide (700 instead of 300). fit() widens the design width by the same 400 px on these tabs,
      so the centre keeps its width in the page's own pixels and everything is scaled down to fit next to the wider card. */
-  body.tabbed[data-tab="flight"], body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
+  body.tabbed[data-tab="foot"] { --railw:var(--railwide,700px); }
+  body.tabbed[data-tab="flight"] #r-vitals, body.tabbed[data-tab="flight"] #r-loadbox, body.tabbed[data-tab="flight"] #rail .r-note { display:none; }        /* flying: the pilot is a small card, the ship gets the room */
   body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
@@ -288,6 +289,26 @@
   .card-b { overflow:auto; min-height:0; flex:1; }
   .kv { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid #0f1d29; font-size:13px; }
   .kv span { color:var(--dim); letter-spacing:.12em; text-transform:uppercase; } .kv b { font:600 15px var(--num); color:var(--text); text-align:right; }
+  .def { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; align-items:center; }
+  .shd { display:grid; grid-template-columns:repeat(3,78px); grid-template-rows:repeat(3,52px); gap:5px; }
+  .sf { position:relative; overflow:hidden; border:1px solid var(--edge); border-radius:8px; background:#08111a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .sf i { position:absolute; left:0; bottom:0; width:100%; height:var(--f,0%); background:var(--c,var(--cyan)); opacity:.35; transition:height .25s; }
+  .sf b { position:relative; font:600 18px/1 var(--num); } .sf small { position:relative; font-size:9px; letter-spacing:.12em; color:var(--dim); }
+  .sf.f1 { grid-area:1/2; } .sf.f3 { grid-area:2/1; } .sf.f4 { grid-area:2/3; } .sf.f2 { grid-area:3/2; } .sf.ov { grid-area:2/2; border-color:var(--cyan); }
+  .sf.none { display:none; }
+  .dside { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .dside .row { display:flex; align-items:center; gap:10px; } .dside .row > span { width:54px; font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
+  .dside .bar { flex:1; height:12px; border-radius:6px; background:#08111a; border:1px solid var(--edge); overflow:hidden; } .dside .bar i { display:block; height:100%; width:0; background:var(--c,var(--green)); transition:width .25s; }
+  .dside .row > b { width:52px; text-align:right; font:600 18px/1 var(--num); }
+  .dwarn { min-height:30px; display:flex; gap:8px; flex-wrap:wrap; } .dwarn .chip { font-size:13px; padding:5px 12px; }
+  #c-cm.alert { border-color:var(--red); animation:alertR .8s infinite; cursor:pointer; }
+  .cmkey { margin-top:10px; font-size:13px; color:var(--dim); } .cmkey b { color:var(--text); font:600 15px var(--num); }
+  .cmkey.hot { color:var(--text); }
+  .ctl { display:flex; flex-direction:column; gap:10px; } .ctl .grp { display:flex; flex-wrap:wrap; gap:8px; }
+  .ctl button { min-width:92px; min-height:48px; padding:8px 12px; border-radius:10px; border:1px solid var(--edge); background:#0b1823; color:var(--text); font:600 14px var(--body); cursor:pointer; touch-action:manipulation; }
+  .ctl button.on { border-color:var(--cyan); color:var(--cyan); background:color-mix(in srgb, var(--cyan) 14%, #0b1823); }
+  .ctl button.bad { border-color:var(--amber); color:var(--amber); } .ctl button:active { transform:scale(.97); }
+  .ctl .hint { font-size:12px; color:var(--dim); }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
   .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
@@ -321,6 +342,8 @@
   @container (min-width:620px) { .g-flight { grid-template-columns:repeat(8,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 4; } .g-flight .c-weapons { grid-column:1 / -1; } }
   @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr); } }
   @container (min-width:900px) { .g-foot { grid-template-columns:repeat(10,minmax(0,1fr)); } }
+  .g-flight #c-def { grid-column:1 / -1; grid-row:span 2; } .g-flight #c-cm, .g-flight #c-ctl { grid-row:span 2; }
+  @container (min-width:1000px) { .g-flight #c-def { grid-column:span 6; } .g-flight #c-cm, .g-flight #c-ctl { grid-column:span 3; } }
   @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(12,minmax(0,1fr)); } .g-flight .c-weapons { grid-column:span 4; } }
 
   /* right rail: contracts at a glance (the Missions tab has the full list) */
@@ -495,6 +518,7 @@
   <section id="settpsec" data-tab="general" hidden><div class="sl">Text pack (your own game text)</div><div id="settp"></div></section>
   <section id="setupdsec" data-tab="general" hidden><div class="sl">Updates</div><div id="setupd"></div></section>
   <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
+  <section id="setactsec" data-tab="general" hidden><div class="sl">Ship buttons (game actions)</div><div id="setact"></div></section>
   <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <button id="setclose" class="hbtn">Close</button></div></section>
@@ -527,7 +551,7 @@
       <div><div class="r-kicker">Heart rate</div><div class="r-big"><span id="r-hr">--</span><small>bpm</small></div><canvas id="r-hrcv"></canvas><div class="r-sub" id="r-bt"></div></div>
     </div>
     <div id="r-vitals"></div>
-    <div>
+    <div id="r-loadbox">
       <div class="r-h">Loadout</div>
       <div id="r-load" style="margin-top:10px"></div>
     </div>
@@ -1453,6 +1477,7 @@ $("setbtn").onclick = async () => {
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   $("setsssec").hidden = !(appInfo.starstrings && appInfo.local); if (!$("setsssec").hidden) buildStarStrings();
+  $("setactsec").hidden = !appInfo.local; if (!$("setactsec").hidden) buildActions();
   $("settpsec").hidden = !(appInfo.textpack && appInfo.local); if (!$("settpsec").hidden) buildTextPack();
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
   $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
@@ -1705,9 +1730,11 @@ function updateFootTab(g) {
 
 // ---- Flight tab
 const VL = $("v-flight");
+// Fight and fly first (owner, 2026-12-19): defences, the missile alert on the countermeasures, and the ship buttons come before the speed tiles.
+const lDef = mkCard(VL, "def", "Defences", "wide"), lCm = mkCard(VL, "cm", "Countermeasures", "wide"), lCtl = mkCard(VL, "ctl", "Ship buttons", "wide");
 const lSpd = mkTile(VL, "speed", "Speed", "w2 t-big"), lAlt = mkTile(VL, "alt", "Altitude"), lVsi = mkTile(VL, "vsi", "Vertical"), lHdg = mkTile(VL, "hdg", "Heading"), lG = mkTile(VL, "g", "G-load");
 const lH2 = mkTile(VL, "h2", "Hydrogen"), lQt = mkTile(VL, "qt", "Quantum");
-const lShip = mkCard(VL, "ship", "Ship", "wide"), lCm = mkCard(VL, "cm", "Countermeasures", "wide");
+const lShip = mkCard(VL, "ship", "Ship", "wide");
 const lPow = mkCard(VL, "power", "Power", "wide"), lIfcs = mkCard(VL, "ifcs", "Flight computer", "wide"), lWpn = mkCard(VL, "weapons", "Weapons", "wide c-weapons");
 const shipChips = el("div", "chips"); lShip.body.append(shipChips);
 const powChips = el("div", "chips"); lPow.body.append(powChips);
@@ -1721,6 +1748,7 @@ for (let a = -180; a <= 540; a += 10) {
 }
 function updateFlightTab() {
   const ship = inShipNow(), v = (p, z) => ship ? val(p, z) : undefined;
+  paintCombat(ship);
   const spd = v("3.2.8.3.1", true), br = v("3.2.8.3.5.3", true), boost = ship && !!fields["3.2.8.3.5.1"];
   setTile(lSpd, has(spd) ? Math.round(spd).toLocaleString() : "--", { unit: "m/s", frac: has(br) ? br : undefined,
     sub: has(br) ? "Boost reserve " + Math.round(br * 100) + "%" + (boost ? " · boosting" : "") : "", level: ship && fields["3.2.8.3.5.4"] ? "warn" : "" });
@@ -1753,6 +1781,112 @@ function updateFlightTab() {
   renderCm(cmBox);
   renderWeapons(lWpn);
 }
+// ---- Defences: shield (per face when the ship has them), hull health (one ratio, no armour values exist), master mode, missile and hit warnings.
+const defBox = el("div", "def"), shd = el("div", "shd"), dside = el("div", "dside"), dRow = (l) => { const r = el("div", "row"), b = el("div", "bar"), i = el("i"), n = el("b", "", "--"); b.append(i); r.append(el("span", "", l), b, n); dside.append(r); return { i, n }; };
+const SF = ["ov", "f1", "f2", "f3", "f4"].map(c => { const d = el("div", "sf " + c + " none"), i = el("i"), b = el("b", "", "--"), t = el("small", "", { ov: "ALL", f1: "FRONT", f2: "BACK", f3: "LEFT", f4: "RIGHT" }[c]); d.append(i, b, t); shd.append(d); return { d, i, b, c }; });
+const dHull = dRow("Hull"), dMode = el("div", "row"), dWarn = el("div", "dwarn"); dMode.append(el("span", "", "Mode")); const dModeV = el("span", "chip"); dModeV.style.width = "auto"; dMode.append(dModeV);
+dside.prepend(dMode); dside.append(dWarn); defBox.append(shd, dside); lDef.body.append(defBox);
+const lvlColor = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
+function shieldFaces() { const a = []; for (let i = 0; i < 4; i++) { const x = fields["3.2.10.2[" + i + "]"]; if (has(x)) a.push(x); } if (!a.length && has(fields["3.2.10.2"])) a.push(fields["3.2.10.2"]); return a; }
+function sfSet(f, frac) {
+  const show = has(frac), pct = show ? Math.round(Math.max(0, Math.min(1, frac)) * 100) : null, cls = "sf " + f.c + (show ? "" : " none");
+  if (f.d.className !== cls) f.d.className = cls;
+  if (show) { f.b.textContent = pct; f.i.style.setProperty("--f", pct + "%"); f.d.style.setProperty("--c", lvlColor(frac)); }
+}
+const MODES = { 1: "NAV", 2: "SCM", 3: "Stealth" };
+// the missile warning flashes the countermeasure card until it is touched (that only silences the flashing: the game offers no countermeasure launch to a dashboard);
+// the card says which key launches, from the player's own keybinds (read-only, rule 2)
+let cmAck = false, cmKeys = null, cmKeysAt = 0;
+async function loadCmKeys() {
+  cmKeysAt = Date.now();
+  try {
+    const r = await fetch("/api/keybinds"); if (!r.ok) return; const d = await r.json(), out = {};
+    for (const [k, act] of [["decoy", "v_weapon_countermeasure_decoy_launch"], ["noise", "v_weapon_countermeasure_noise_launch"]]) {
+      const a = (d.actions || []).find(x => x.action === act), bs = a ? a.binds || [] : [], b = bs.find(x => x.kind === "keyboard") || bs[0];
+      if (b) out[k] = b.kind === "keyboard" || !b.device ? b.input : b.device + " " + b.input;
+    }
+    cmKeys = out;
+  } catch (e) {}
+}
+const cmKey = el("div", "cmkey"); lCm.body.append(cmKey);
+lCm.c.addEventListener("click", () => { if (lCm.c.classList.contains("alert")) { cmAck = true; paintCombat(inShipNow()); } });
+function paintCombat(ship) {
+  const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length);
+  const n = sh.length;
+  sfSet(SF[0], haveSh ? (has(lvl) ? lvl : 0) : undefined);
+  sfSet(SF[1], n >= 2 ? sh[0] : undefined); sfSet(SF[2], n >= 2 ? sh[1] : undefined); sfSet(SF[3], n >= 4 ? sh[2] : undefined); sfSet(SF[4], n >= 4 ? sh[3] : undefined);
+  if (ship && !haveSh) { SF[0].d.className = "sf ov"; SF[0].b.textContent = fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]) ? "Off" : "0"; SF[0].i.style.setProperty("--f", "0%"); }
+  const hull = ship ? fields["3.2.11"] : undefined;
+  dHull.n.textContent = has(hull) ? Math.round(hull * 100) + "%" : "--"; dHull.i.style.width = has(hull) ? Math.round(Math.max(0, Math.min(1, hull)) * 100) + "%" : "0%";
+  dHull.i.style.setProperty("--c", has(hull) ? lvlColor(hull) : "var(--dim)");
+  const mm = ship ? fields["3.2.12.1"] : undefined, spooled = ship && has(mm) ? (fields["3.2.12.2"] ?? false) : undefined;       // proto3 omits false: missing means still spooling
+  const mtxt = has(mm) ? (MODES[mm] || "Mode " + mm) + (has(spooled) && !spooled ? " (spooling)" : "") : "--";
+  if (dModeV.textContent !== mtxt) { dModeV.textContent = mtxt; dModeV.className = "chip " + (has(mm) ? (has(spooled) && !spooled ? "warn" : "on") : "off"); }
+  const misl = ship ? (fields["3.2.7.10"] ?? 0) : 0, hit = ship ? (fields["3.2.7.9"] ?? 0) : 0;
+  const warns = [misl >= 3 ? ["MISSILE WARNING", "crit"] : null, hit >= 3 ? ["HIT WARNING", "warn"] : null].filter(Boolean);
+  chipSet(dWarn, warns.length ? warns : [["No warnings", "off"]]);
+  const alert = misl >= 3; if (!alert) cmAck = false;
+  const on = alert && !cmAck; if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
+  if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
+  const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " · noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
+  const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) { cmKey.textContent = kt; }
+  cmKey.classList.toggle("hot", on);
+  paintCtl(ship);
+}
+
+// ---- Ship buttons: one tap, one action the game itself lists (rule 1, owner 2026-12-19); off until the player turns them on in Settings.
+// Nothing here fires weapons or countermeasures: the game keeps combat actions out of the list it offers.
+let actView = null, ctlKey = "", ctlBtn = {};
+async function actCall(body) {
+  try {
+    const r = await fetch("/api/action", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+    if (!r.ok) return { ok: false, say: r.status === 403 ? "Not allowed from this device" : "Error " + r.status };
+    const j = await r.json(); if (!body || body.set) actView = j; return j;
+  } catch (e) { return { ok: false, say: "No connection" }; }
+}
+const BTN_STATE = {
+  v_power_toggle_shields: () => !!fields["3.2.9.8"], v_power_toggle_weapons: () => !!fields["3.2.9.3"], v_power_toggle_thrusters: () => !!fields["3.2.9.2"],
+  v_master_mode_set_nav: () => fields["3.2.12.1"] === 1, v_master_mode_set_scm: () => fields["3.2.12.1"] === 2,
+  v_ifcs_vector_decoupling_toggle: () => !fields["3.2.8.2.1.2"], v_toggle_landing_system: () => enumName("3.2.8.1.2", fields["3.2.8.1.2"] ?? 0) === "deployed",
+  v_weapon_gimbals_state_toggle: () => !!fields["4.1.8"],
+};
+const ctlBox = el("div", "ctl"); lCtl.body.append(ctlBox);
+function paintCtl(ship) {
+  const usable = actView && actView.on && (appInfo.local || actView.lan) && actView.buttons.length;
+  lCtl.c.style.display = ship && actView && (actView.on ? (appInfo.local || actView.lan) : appInfo.local) ? "" : "none";      // on but nothing offered: still show why
+  if (!usable) {
+    const msg = !actView ? "" : actView.on ? (actView.say || "The game offers no buttons right now. Turn on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.") : "Off. Turn on in Settings, General, Ship buttons.";
+    if (ctlKey !== "!" + msg) { ctlKey = "!" + msg; ctlBox.textContent = ""; ctlBox.append(el("div", "hint", msg)); ctlBtn = {}; }
+    return;
+  }
+  const key = actView.buttons.map(b => b.name).join(",");
+  if (ctlKey !== key) {
+    ctlKey = key; ctlBox.textContent = ""; ctlBtn = {};
+    for (const g of ["power", "mode", "flight", "weapons"]) {
+      const bs = actView.buttons.filter(b => b.group === g); if (!bs.length) continue;
+      const row = el("div", "grp");
+      for (const b of bs) {
+        const e = el("button", "", b.label); e.dataset.label = b.label; ctlBtn[b.name] = e;
+        e.onclick = async () => { const r = await actCall({ press: b.name }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = b.label; e.classList.remove("bad"); }, 1400); };
+        row.append(e);
+      }
+      ctlBox.append(row);
+    }
+    ctlBox.append(el("div", "hint", "One tap, one action, sent through the game's own telemetry API. Lit = on now."));
+  }
+  for (const [n, e] of Object.entries(ctlBtn)) { const on = ship && BTN_STATE[n] ? !!BTN_STATE[n]() : false; if (e.classList.contains("on") !== on) e.classList.toggle("on", on); e.disabled = !ship; }
+}
+actCall(); setInterval(() => { if (curTab === "flight" && !document.hidden) actCall(); }, 5000);
+// Settings, General: the two switches (this PC only)
+async function buildActions() {
+  const box = $("setact"); box.textContent = ""; const v = await actCall();
+  for (const [key, label] of [["actions_on", "Show ship buttons on the Flight tab (power, mode, gear, gimbals)"], ["actions_lan", "Let the tablet use them too (no login, not encrypted)"]]) {
+    const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
+    c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
+  }
+  box.append(el("div", "hudhint help", "Off by default. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
+}
+
 // shared by the Flight tab and the MFD panels (one drawing, so they cannot drift apart)
 // Countermeasure burst size: the game sends only the count (4.5.2), never the burst size. It is worked out here from how far the count falls when you
 // launch (drops within CM_WINDOW of each other are one launch), so it follows your burst setting in real time: launch a burst of 3, it says 3; change the
@@ -2100,7 +2234,8 @@ function updateBottom(s) {
   const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
   const inShip = inShipNow();
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
-  const af = $("alertfloat"); af.className = top ? "show lv" + top.level : ""; af.textContent = al.map(a => a.text).join("  ·  ");
+  const fl = curTab === "flight" ? al.filter(a => a.id !== "misl" && a.id !== "hit") : al, ft = fl[0];      // the Flight tab shows missile and hit warnings itself (Defences, Countermeasures): no banner over them
+  const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
   $("ctx").textContent = inShip ? [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join(" · ") : (has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "");
@@ -2137,7 +2272,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "Speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Drag a card's corner to resize it (double-click the corner to reset). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  flight: "Shields (each face), hull, master mode and missile warnings first, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Drag a card's corner to resize it (double-click the corner to reset). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "Oxygen, food, water, body and outside temperature, air, pressure, radiation and zone. Colours show how low a vital is; below 15 % an alarm repeats (click the vital to silence it).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
@@ -2189,7 +2324,7 @@ document.documentElement.style.setProperty("--railwide", railWide + "px");
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
   let s = 1;
-  const wide = !bare && (curTab === "flight" || curTab === "foot") ? railWide - 300 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
+  const wide = !bare && curTab === "foot" ? railWide - 300 : 0;          // the wider pilot card on Flight and On foot (see the CSS) is scaled in, not squeezed in
   if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? 760 : 1500 + wide), innerHeight / (bare ? 520 : 860));
   if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
     if (MFD_SIZES[mfdSize]) s = MFD_SIZES[mfdSize];
