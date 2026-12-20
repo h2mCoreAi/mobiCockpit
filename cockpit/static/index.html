@@ -582,21 +582,25 @@
   @container (max-width:560px) { .visor { border-radius:36px / 28px; } .vz-in { padding:20px 16px 22px; } .vz-br { display:none; } }
   /* top bar */
   .vz-top { grid-area:top; display:flex; flex-direction:column; gap:6px; min-width:0; }
-  .vz-r1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; } .vz-r1 .sp { flex:1; }
-  .vz-loc { display:flex; flex-direction:column; margin-right:10px; min-width:0; } .vz-loc b { font:600 20px/1.1 var(--ui); letter-spacing:.04em; color:#fff; overflow-wrap:anywhere; }
+  .vz-r1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; }
+  .vz-loc { flex:1 1 280px; display:flex; flex-direction:column; align-items:center; text-align:center; margin:0 10px; min-width:0; } .vz-loc b { font:600 24px/1.15 var(--ui); letter-spacing:.05em; color:#fff; overflow-wrap:anywhere; }
   .vz-loc small { font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; }
   .vz-top .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .vz-top .chip.dim { color:var(--dim); }
   button.chip.vz-pilot { cursor:pointer; color:var(--cyan); } body.bare .vz-pilot { display:none; }
   .vz-clock { font:600 16px var(--num); color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
-  .vz-ct { font-size:12px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:2px solid color-mix(in srgb, var(--cyan) 60%, transparent); padding-left:10px; } .vz-ct.none { color:var(--dim); }
+  .vz-ct { font-size:15px; line-height:1.35; color:var(--text); text-align:center; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding:2px 8%; } .vz-ct.none { color:var(--dim); font-size:13px; }
   .vz-ct b { font-weight:600; letter-spacing:.14em; color:var(--cyan); font-size:11px; margin-right:8px; text-transform:uppercase; }
   /* centre: only a word, and only when it matters */
-  .vz-mid { grid-area:mid; display:flex; align-items:center; justify-content:center; text-align:center; min-width:0; min-height:0; }
-  .vz-mid[hidden] { display:none; }
+  .vz-mid { grid-area:mid; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center; min-width:0; min-height:0; gap:10px; }
+  .vz-st[hidden] { display:none; } .vz-st { margin:auto; }
   .vz-st { font:700 46px/1.05 Orbitron, var(--ui); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
   .vz-st small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.08em; text-transform:none; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
   .vz-st.crit { color:var(--red); animation:pulse 1s infinite; } .vz-st.warn { color:var(--amber); } .vz-st.info { color:var(--cyan); }
-  @container (max-width:899px) { .vz-st { font-size:34px; } .vz-mid { padding:6px 0; } }
+  @container (max-width:899px) { .vz-st { font-size:34px; } .vz-mid { padding:6px 0; } .vz-loc { flex:1 0 100%; order:-1; margin:0 0 4px; } .vz-ct { padding:2px 0; } }
+  .vz-tr { align-self:stretch; max-width:640px; width:100%; margin:0 auto; flex:none; } .vz-tr canvas { width:100%; height:76px; display:block; border:1px solid var(--edge); border-radius:8px; background:#04101899; }
+  .vz-trl { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; margin-top:4px; font-size:10px; letter-spacing:.1em; color:var(--dim); text-transform:uppercase; }
+  .vz-trl span::before { content:""; display:inline-block; width:14px; height:3px; margin-right:5px; vertical-align:middle; border-radius:2px; background:var(--c); }
+  .vz-trl .k-h { --c:var(--green); } .vz-trl .k-o { --c:var(--cyan); } .vz-trl .k-r { --c:var(--amber); } .vz-trl .k-x { --c:var(--red); } .vz-trl .k-x::before { width:3px; height:10px; }
   /* left edge: suit vitals */
   .vz-vit { grid-area:vit; display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; }
   .vz-gs { display:flex; gap:10px; flex:1 1 auto; min-height:150px; }
@@ -626,6 +630,7 @@
   .vz-tox.od { font-size:15px; font-weight:700; letter-spacing:.2em; animation:pulse .7s infinite; }
   .vz-dmg { align-self:stretch; border:1px solid var(--edge); border-radius:10px; background:#05101a99; padding:7px 12px 9px; }
   .vz-dmg h4 { margin:0 0 5px; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; cursor:help; } .vz-dmg h4 small { color:var(--dim); font-weight:400; letter-spacing:.08em; text-transform:none; margin-left:6px; }
+  .vz-dmg .kv[hidden] { display:none; }
   .vz-dmg .kv { padding:2px 0; border:0; font-size:12px; } .vz-dmg .kv b { font-size:14px; } .vz-dmg .kv b.crit { color:var(--red); } .vz-dmg .kv b.ok { color:var(--green); }
   /* bottom: the activity feed, the combat kit, the money */
   .vz-feed { grid-area:log; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; min-width:0; min-height:5.2em; font-size:12px; overflow:hidden; }
@@ -639,12 +644,18 @@
   .kt .pips { display:flex; gap:3px; min-height:7px; } .kt .pips i { width:9px; height:7px; border-radius:2px; background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
   .armr { display:flex; gap:4px; } .armr i { display:block; width:30px; padding:4px 0; text-align:center; font:600 10px var(--num); font-style:normal; border-radius:5px; border:1px solid var(--edge); color:#2f4556; }
   .armr i.on { color:var(--cyan); border-color:color-mix(in srgb, var(--cyan) 55%, transparent); background:color-mix(in srgb, var(--cyan) 10%, transparent); }
-  .vz-kit .empty { text-align:center; } .vz-q { position:absolute; right:8px; top:8px; width:22px; height:22px; padding:0; border-radius:50%; border:1px solid var(--edge); background:none; color:var(--dim); font:600 12px var(--ui); cursor:pointer; }
+  .vz-kit .empty { text-align:center; } .vz-act { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-top:8px; border-top:1px solid var(--edge); } .vz-act[hidden], .vz-ab[hidden] { display:none; }
+  button.vz-ab { flex:1 1 88px; max-width:160px; min-height:calc(40px / var(--z,1)); padding:6px 6px; border-radius:9px; border:1px solid color-mix(in srgb, var(--cyan) 45%, var(--edge)); background:linear-gradient(#10212e,#0a151e); color:var(--text); font:600 11.5px var(--ui); letter-spacing:.05em; text-transform:uppercase; cursor:pointer; touch-action:manipulation; }
+  button.vz-ab:hover { border-color:var(--cyan); color:var(--cyan); } button.vz-ab:active { transform:scale(.97); }
+  button.vz-ab.warn { border-color:var(--amber); color:var(--amber); } button.vz-ab.bad { border-color:var(--red); color:var(--red); }
+  @media (pointer:coarse) { button.vz-ab { min-height:calc(46px / var(--z,1)); font-size:13px; } }
+  button.vz-ab.warn::after { content:"!"; display:inline-block; margin-left:6px; width:15px; height:15px; line-height:15px; border-radius:50%; background:var(--amber); color:#04080d; font-size:11px; font-weight:700; text-align:center; }
+  .vz-q { position:absolute; right:8px; top:8px; width:22px; height:22px; padding:0; border-radius:50%; border:1px solid var(--edge); background:none; color:var(--dim); font:600 12px var(--ui); cursor:pointer; }
   .vz-q:hover { color:var(--cyan); border-color:var(--cyan); } .vz-note { font-size:11px; color:var(--dim); text-align:center; padding:2px 24px 0; } .vz-note[hidden] { display:none; }
   .vz-eco { grid-area:eco; align-self:end; text-align:right; display:flex; flex-direction:column; gap:3px; min-width:0; }
   .vz-eco .k { font-size:11px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; } .vz-eco .n { font:600 20px var(--num); font-variant-numeric:tabular-nums; } .vz-eco .n small { font:500 12px var(--ui); margin-left:6px; }
   .vz-eco .d { font-size:12px; color:var(--dim); }
-  body.locked .vg, body.locked .vz-hp { pointer-events:none; }
+  body.locked .vg, body.locked .vz-hp, body.locked .vz-ab { pointer-events:none; }
   @container (max-width:899px) { .vz-feed { min-height:4em; } .vz-hlt { align-items:stretch; } .vz-hp { align-self:flex-end; } }
   /* a detached On foot window is only the visor */
   body.tabbed.bare[data-tab="foot"] #rail, body.tabbed.bare[data-tab="foot"] #contracts, body.tabbed.bare[data-tab="foot"] #bottom { display:none; }
@@ -699,7 +710,7 @@
   <section id="settpsec" data-tab="general" hidden><div class="sl">Text pack (your own game text)</div><div id="settp"></div></section>
   <section id="setupdsec" data-tab="general" hidden><div class="sl">Updates</div><div id="setupd"></div></section>
   <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
-  <section id="setactsec" data-tab="general" hidden><div class="sl">Ship buttons (game actions)</div><div id="setact"></div></section>
+  <section id="setactsec" data-tab="general" hidden><div class="sl">Ship and on-foot buttons (game actions)</div><div id="setact"></div></section>
   <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <button id="setclose" class="hbtn">Close</button></div></section>
@@ -1727,7 +1738,7 @@ function onState(s) {
   paintTelemetry(s);
   if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
-  updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); }
+  updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); traceSample(s); }
   if (vis) updateTiles();
   trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); autoTab();
   if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); if (curTab === "hangar") updateHangar(s.hangar); }
@@ -1857,15 +1868,21 @@ const vz = (parent, tag, cls, text) => { const e = el(tag, cls, text); parent.ap
 const vzIn = el("div", "vz-in"), vzHit = el("div", "vz-hit"), vzLow = el("div", "vz-low");
 VF.append(vzIn, vzHit, vzLow, ...["ctl", "ctr", "cbl", "cbr"].map(c => el("span", "vz-br " + c)));
 // top bar: where you are, what the law says, how you are moving, the connection, the tracked contract
-const vTop = vz(vzIn, "div", "vz-top"), vR1 = vz(vTop, "div", "vz-r1"), vLoc = vz(vR1, "div", "vz-loc"), vPlace = vz(vLoc, "b", "", "--"), vJur = vz(vLoc, "small");
-const vcArm = vz(vR1, "span", "chip"), vcMon = vz(vR1, "span", "chip"), vcCrime = vz(vR1, "span", "chip"), vcLoco = vz(vR1, "span", "chip"), vcMode = vz(vR1, "span", "chip"), vcLag = vz(vR1, "span", "chip");
+const vTop = vz(vzIn, "div", "vz-top"), vR1 = vz(vTop, "div", "vz-r1");
+const vcLoco = vz(vR1, "span", "chip"), vcArm = vz(vR1, "span", "chip"), vcMon = vz(vR1, "span", "chip"), vcCrime = vz(vR1, "span", "chip");
+const vLoc = vz(vR1, "div", "vz-loc"), vPlace = vz(vLoc, "b", "", "--"), vJur = vz(vLoc, "small");       // the breadcrumb: system > planet > moon > place, with the jurisdiction under it
+const vcMode = vz(vR1, "span", "chip"), vcLag = vz(vR1, "span", "chip");
 for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode, vcLag]) c.style.display = "none";
 vcCrime.title = "CrimeStat rating in the jurisdiction you are in, as the game's HUD shows it";
-vz(vR1, "span", "sp"); const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
+const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
 vcPilot.title = "Open the pilot panel (health ring, heart rate, loadout)"; vcPilot.onclick = () => $("r-toggle").click();
-const vCt = vz(vTop, "div", "vz-ct none"), vCtK = vz(vCt, "b", "", "Tracked"), vCtT = vz(vCt, "span", "", "No tracked contract");
+const vCt = vz(vTop, "div", "vz-ct none"), vCtK = vz(vCt, "b", "", "Tracked"), vCtT = vz(vCt, "span", "", "No tracked contract");        // the objective, prominent, under the breadcrumb
 // centre: a word, only when something matters
-const vMid = vz(vzIn, "div", "vz-mid"), vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vMid.hidden = true;
+const vMid = vz(vzIn, "div", "vz-mid"), vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vSt.hidden = true;
+// lower centre: the last 60 seconds of health, oxygen and heart rate (sampled twice a second; the very middle stays free)
+const vTr = vz(vMid, "div", "vz-tr"), vTrCv = vz(vTr, "canvas"), vTrL = vz(vTr, "div", "vz-trl");
+for (const [c, t] of [["h", "Health % of max"], ["o", "Oxygen % of full"], ["r", "Heart rate bpm (40 to 180)"], ["x", "hit"]]) vz(vTrL, "span", "k-" + c, t);
+vTr.title = "The last 60 seconds as the game reported them: health and oxygen as a share of their maximum, heart rate in beats per minute. Red ticks mark hits (worked out from the health gauge).";
 // left edge: suit vitals (a tap on a critical one silences its alarm, as before), then the air and the suit's surroundings
 const vVit = vz(vzIn, "div", "vz-vit"), vGs = vz(vVit, "div", "vz-gs");
 const VG = [["Oxygen", "Oxygen", 1], ["Water", "Thirst", 3], ["Food", "Hunger", 2]].map(([lab, key, i]) => {
@@ -1885,14 +1902,26 @@ vHp.title = "Click while health is critical to silence the alarm"; (vitalEls.Hea
 const vHr = vz(vHlt, "div", "vz-hr"); vz(vHr, "div", "k", "Heart rate");
 const vHrN = vz(vHr, "div", "n"), vHrV = vz(vHrN, "span", "", "--"); vz(vHrN, "small", "", "bpm"); const vHrCv = vz(vHr, "canvas");
 const vTox = vz(vHlt, "div", "chip vz-tox"); vTox.hidden = true;
-const vDmg = vz(vHlt, "div", "vz-dmg"), vDh = vz(vDmg, "h4", "", "Damage"); vz(vDh, "small", "", "worked out");
+const vDmg = vz(vHlt, "div", "vz-dmg"), vDh = vz(vDmg, "h4", "", "Damage"); vz(vDh, "small", "", "worked out: last 5 hits");
 vDh.title = "Worked out here from how the health gauge moves. The game does not send damage, who hit you or from where.";
 const dmRow = l => { const r = vz(vDmg, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
-const dmLast = dmRow("Last hit"), dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
+const dmHits = []; for (let i = 0; i < 5; i++) { const r = vz(vDmg, "div", "kv hit"), l = vz(r, "span"), v = vz(r, "b"); r.hidden = i > 0; dmHits.push({ r, l, v }); }   // the last five hits, newest first
+const dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
 // bottom: the activity feed, the combat kit from Game.log, the money and the deaths
 const vFeed = vz(vzIn, "div", "vz-feed");
 const vKit = vz(vzIn, "div", "vz-kit"), vKitBody = vz(vKit, "div", "vz-kitrows"), vQ = vz(vKit, "button", "vz-q", "?");
 const vNote = vz(vKit, "div", "vz-note", "Your loadout comes from Game.log. The pen and grenade counts are what you carried at spawn (the log does not say when you use one), not live counts. The game sends no ammo, magazine, weapon in hand, heat, stamina or armour values on foot, so none are shown."); vNote.hidden = true;
+const FOOT_BTNS = ["toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap"];      // the on-foot actions the game lists (cockpit/actions.py, group foot); none has a state in the telemetry, so none is ever drawn lit
+const FOOT_LBL = { toggleEquipHelmet: "Helmet", toggle_flashlight: "Flashlight", visor_wipe: "Visor wipe", mobiglas: "MobiGlas", v_starmap: "Star map" };
+const vAct = vz(vKit, "div", "vz-act"); vAct.hidden = true; const vzBtn = {};
+for (const n of FOOT_BTNS) {
+  const e = vz(vAct, "button", "vz-ab" + (n === "toggleEquipHelmet" ? " warn" : ""), FOOT_LBL[n]); e.dataset.n = n; e.hidden = true; vzBtn[n] = e;
+  if (n === "toggleEquipHelmet") e.title = "Removing your helmet in vacuum or a bad atmosphere is dangerous";
+  e.onclick = async () => {                                         // one tap, one action the game itself lists; nothing is ever sent by itself
+    if (!actTap.has(n)) return;
+    const r = await actCall({ press: n }); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = FOOT_LBL[n]; e.classList.remove("bad"); }, 1300);
+  };
+}
 vQ.title = "What this row can and cannot show"; vQ.onclick = () => { vNote.hidden = !vNote.hidden; };
 const vEco = vz(vzIn, "div", "vz-eco"); vz(vEco, "div", "k", "aUEC"); const vEcoN = vz(vEco, "div", "n", "--"), vEcoD = vz(vEco, "div", "d"), vDeath = vz(vEco, "div", "d");
 vDeath.title = "Deaths and downings since you joined this server (or since this page opened), from the death log";
@@ -1910,7 +1939,7 @@ function hitTrack(s) {
     if (!h || now - h.t1 > 600 || now - h.t0 > 1500) { h = { t0: now, t1: now, size: 0, pulsed: false }; ht.log.push(h); }
     h.size += -d; h.t1 = now; ht.rises = [];
     if (h.size >= 0.02 && !h.pulsed) { h.pulsed = true; ht.seq++; ht.lastAt = now; ht.pulse = h.size; }      // one edge flash per hit, once it is big enough to matter
-    while (ht.log.length && now - ht.log[0].t1 > 60000) ht.log.shift();
+    while (ht.log.length > 20) ht.log.shift();
   } else if (d > 0.0005) {
     if (d > 0.15) ht.rises = [];                                                          // a refill or a respawn, not regeneration
     else { ht.rises.push([now, d]); while (ht.rises.length && now - ht.rises[0][0] > 3000) ht.rises.shift(); }
@@ -1976,6 +2005,30 @@ function renderFeed(now) {                        // the last few things the act
   const k = items.map(it => it.d.getTime() + "|" + it.text + "|" + age(it)).join("\n"); if (vzS.feed === k) return; vzS.feed = k; vFeed.textContent = "";
   for (const it of items.slice().reverse()) { const r = el("div", "a" + age(it) + " " + (it.cls || "")); r.append(el("span", "t", hhmmss(it.d)), document.createTextNode(it.text)); vFeed.append(r); }
 }
+const TR = { ms: 60000, a: [], n: 0, drawn: -1, last: 0 };                  // [time, health ratio, oxygen ratio, heart rate]: one sample every half second, the last minute
+function traceSample(s) {                                                  // called from onState for every new frame, shown or not, so the minute is there when the tab opens
+  const now = Date.now(); if (!s.connected || now - TR.last < 500) return;
+  const hp = vfrac("6.1.1.1", "6.1.1.2"), o2 = vfrac("6.1.2.1", "6.1.2.2"), hr = fields["6.1.7"];
+  if (hp === null && o2 === null && !has(hr)) return;
+  TR.last = now; TR.a.push([now, hp, o2, has(hr) ? hr : null]); TR.n++;
+  while (TR.a.length && now - TR.a[0][0] > TR.ms + 2000) TR.a.shift();
+}
+function drawTrace(now) {
+  if (TR.drawn === TR.n || !vTrCv.offsetParent) return; TR.drawn = TR.n;
+  const w = Math.max(vTrCv.clientWidth, 10) * 2, h = Math.max(vTrCv.clientHeight, 10) * 2, g = vTrCv.getContext("2d");
+  if (vTrCv.width !== w) vTrCv.width = w; if (vTrCv.height !== h) vTrCv.height = h;
+  g.clearRect(0, 0, w, h); const X = t => (1 - (now - t) / TR.ms) * w, pad = 6, Y = r => h - pad - Math.max(0, Math.min(1, r)) * (h - 2 * pad);
+  g.strokeStyle = "rgba(120,170,200,.16)"; g.lineWidth = 1; g.beginPath(); for (const f of [0, .5, 1]) { g.moveTo(0, Y(f)); g.lineTo(w, Y(f)); } g.stroke();
+  const line = (i, col, f) => {
+    g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); let prev = null;
+    for (const r of TR.a) { const v = r[i]; if (v === null) { prev = null; continue; } const x = X(r[0]), y = Y(f(v)); if (prev === null || r[0] - prev > 3000) g.moveTo(x, y); else g.lineTo(x, y); prev = r[0]; }
+    g.stroke();
+  };
+  line(3, "#ffb54a", v => (v - 40) / 140); line(2, css("--cyan"), v => v); line(1, css("--green"), v => v);
+  g.strokeStyle = "#ff5c5c"; g.lineWidth = 3; g.beginPath();
+  for (const k of ht.log) { if (now - k.t1 > TR.ms) continue; let y = Y(1); for (const r of TR.a) if (r[0] >= k.t0 && r[1] !== null) { y = Y(r[1]); break; } const x = X(k.t1); g.moveTo(x, y - 14); g.lineTo(x, y + 14); }
+  g.stroke();
+}
 function flashHit(size) {                         // a red edge flash on a hit; with reduced motion it is a steady tint held for a moment
   vzHit.style.setProperty("--hs", Math.min(0.95, 0.4 + size * 2.2));
   vzHit.classList.add("on"); clearTimeout(vzS.hitT); vzS.hitT = setTimeout(() => vzHit.classList.remove("on"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 90);
@@ -1984,7 +2037,7 @@ function updateFootTab(g, s) {
   g = g || {}; s = s || {};
   const now = Date.now(), live = has(fields["6.1.1.2"]), loco = fields["6.2.1"], zv = p => live ? (fields[p] ?? 0) : undefined, z = zoneNow(g);
   // ---- top bar
-  setT(vPlace, z.place || (z.where.length ? z.where[0] : "") || "Location not reported"); setT(vJur, z.jurisdiction || "");
+  setT(vPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported")); setT(vJur, z.where.length || z.place ? (z.jurisdiction || "") : "");        // the game's hierarchy, else what the HUD notices said
   setChip(vcArm, z.armistice === true ? "Armistice" : "", "ok"); setChip(vcMon, z.monitored === true ? "Monitored space" : "", "warn");
   const crime = zv("6.2.8"); setChip(vcCrime, crime > 0 ? "CrimeStat " + crime : "", "warn");
   const role = loco === 3 && has(fields["6.2.2"]) ? " \u00B7 " + title(enumName("6.2.2", fields["6.2.2"])) : "";
@@ -2025,8 +2078,9 @@ function updateFootTab(g, s) {
   if (now - (vzS.spAt || 0) > 250) { vzS.spAt = now; spark(vHrCv, hist["6.1.7"] || []); }
   const tx = Math.min(3, Math.max(0, Math.round(zv("6.1.10") || 0)));
   if (vzS.tx !== tx) { vzS.tx = tx; vTox.hidden = !tx; vTox.textContent = ["", "Mildly intoxicated", "Intoxicated", "OVERDOSED"][tx]; vTox.className = "chip vz-tox " + (tx >= 3 ? "crit od" : "warn"); }
-  const log = ht.log, lh = log[log.length - 1], win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
-  setT(dmLast, lh ? "\u2212" + pct1(lh.size) + " \u00B7 " + agoMs(now - lh.t1) : "none seen"); setC(dmLast, lh && now - lh.t1 < 4000 ? "crit" : "");
+  const log = ht.log, win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
+  const recent = log.filter(h => now - h.t1 < 600000);        // only the last ten minutes: an old hit never shows
+  dmHits.forEach((d, i) => { const h = recent[recent.length - 1 - i]; d.r.hidden = !h && i > 0; setT(d.l, h ? agoMs(now - h.t1) : "Hits"); setT(d.v, h ? "\u2212" + pct1(h.size) : "none seen"); setC(d.v, h && now - h.t1 < 4000 ? "crit" : ""); });
   setT(dmWin, win > 0 ? "\u2212" + pct1(win) : "none"); setC(dmWin, win > 0 ? "crit" : "");
   const rate = ht.rises.filter(r => now - r[0] < 3000).reduce((a, r) => a + r[1], 0) / 3;
   setT(dmReg, hp === null ? "--" : hp >= 0.995 ? "full" : rate > 0 ? "+" + (rate * 100).toFixed(1) + " %/s" : "none seen"); setC(dmReg, hp !== null && hp < 0.995 && rate > 0 ? "ok" : "");
@@ -2044,10 +2098,14 @@ function updateFootTab(g, s) {
   if (live && (loco === 1 || loco === 2) && !air) conds.push(["NO AIR", "warn", "No breathable air out here: a helmet is required", "No air"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
-  if (vzS.st !== sk) { vzS.st = sk; vMid.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
+  if (vzS.st !== sk) { vzS.st = sk; vSt.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
   const vc = "visor" + (hp !== null && hp > 0 && hp < 0.25 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
   if (vzS.hitSeq === undefined) vzS.hitSeq = ht.seq;
   if (ht.seq !== vzS.hitSeq) { vzS.hitSeq = ht.seq; if (now - ht.lastAt < 1500) flashHit(ht.pulse); }
+  // ---- trace and on-foot buttons
+  drawTrace(now);
+  const shown = FOOT_BTNS.filter(n => actTap.has(n)), ak = shown.join(",");
+  if (vzS.act !== ak) { vzS.act = ak; vAct.hidden = !shown.length; for (const n of FOOT_BTNS) vzBtn[n].hidden = !actTap.has(n); }
   // ---- bottom
   renderFeed(now); renderKit(g.loadout || []);
   const bal = fields["6.2.4"]; setT(vEcoN, has(bal) ? Number(bal).toLocaleString() : "--");
@@ -2304,15 +2362,15 @@ function paintBtns(ship) {                                                      
     if (b.cls !== c) { b.cls = c; b.e.className = c; }
   }
 }
-actCall(); setInterval(() => { if (curTab === "flight" && !document.hidden) actCall(); }, 5000);
+actCall(); setInterval(() => { if ((curTab === "flight" || curTab === "foot") && !document.hidden) actCall(); }, 5000);
 // Settings, General: the two switches (this PC only)
 async function buildActions() {
   const box = $("setact"); box.textContent = ""; const v = await actCall();
-  for (const [key, label] of [["actions_on", "Make the Flight tab's buttons tappable (power, flight computer, gear, doors, weapons, radar, quantum)"], ["actions_lan", "Let the tablet tap them too (no login, not encrypted)"]]) {
+  for (const [key, label] of [["actions_on", "Make the Flight tab's buttons tappable (power, flight computer, gear, doors, weapons, radar, quantum) and the On foot tab's (helmet, flashlight, visor wipe, MobiGlas, star map)"], ["actions_lan", "Let the tablet tap them too (no login, not encrypted)"]]) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
     c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
   }
-  box.append(el("div", "hudhint help", "Off by default; the Flight tab then only shows the state of each control. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
+  box.append(el("div", "hudhint help", "Off by default; the Flight tab then only shows the state of each control. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire, healing, grenade or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
 }
 
 // shared by the Flight tab and the MFD panels (one drawing, so they cannot drift apart)
@@ -2701,7 +2759,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "A cockpit (drag a card by its title to move it, drag its corner to resize; both snap to a grid, Settings has Reset card sizes): warning lamps and master mode across the top, systems and flight computer on the left, instruments and Defenses in the middle, weapons, countermeasures and sensors on the right, switches along the bottom. The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on they can be tapped. Shields (each face), hull, master mode and missile warnings, then speed, altitude, heading, G-load, ship state, power, flight computer and weapons. Ship buttons (Settings, General) send one tap as one action the game offers; the game has none for weapons or countermeasures, so those only flash on a missile warning. Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
-  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (health lost, last hit, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are, Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Bottom: the last events, your loadout (from Game.log) and aUEC. The middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
+  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, your loadout (from Game.log), aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",

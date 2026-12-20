@@ -23,7 +23,8 @@ MIN_GAP = 0.35                                          # seconds between two pr
 LIST_TTL = 30.0
 
 # name -> (label, group). Only these can ever be sent, and only when the game lists them. Flying and fighting only: nothing that ejects, self-destructs,
-# opens a remote turret, mines or salvages, and none of the player's emotes. Every one is a plain tap.
+# opens a remote turret, mines or salvages, and none of the player's emotes. Every one is a plain tap. Group "foot": the five on-foot actions the game lists
+# (owner 2026-12-19); the game has none for weapons, healing or grenades, and sends no state for the helmet or the flashlight.
 BUTTONS = {
     "v_power_toggle": ("All power", "power"), "v_power_toggle_shields": ("Shields", "power"), "v_power_toggle_weapons": ("Weapons", "power"),
     "v_power_toggle_thrusters": ("Thrusters", "power"),
@@ -46,6 +47,8 @@ BUTTONS = {
     "v_dec_scan_focus_level": ("Focus -", "sensors"), "v_target_hail": ("Hail", "sensors"),
     "v_toggle_qdrive_engagement": ("Quantum", "nav"), "v_toggle_docking_request": ("Docking", "nav"), "v_atc_request": ("ATC", "nav"),
     "v_atc_loading_area_request": ("Loading area", "nav"),
+    "toggleEquipHelmet": ("Helmet", "foot"), "toggle_flashlight": ("Flashlight", "foot"), "visor_wipe": ("Visor wipe", "foot"),
+    "mobiglas": ("MobiGlas", "foot"), "v_starmap": ("Star map", "foot"),
 }
 
 
