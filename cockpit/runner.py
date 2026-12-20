@@ -27,7 +27,7 @@ def make_parser(prog="mobicockpit"):
                     help="game telemetry address; a comma-separated list is tried in turn (5.0 uses 2942, CIG's documented port; 4.10 used 50051)")
     ap.add_argument("--mock", action="store_true", help="run a fake telemetry server (no game needed)")
     ap.add_argument("--mock-scene", choices=mock.SCENES, default="demo",
-                    help="what the fake telemetry shows: demo (on foot, then flying), foot, flight, alerts")
+                    help="what the fake telemetry shows: demo (on foot, then flying), foot, flight, alerts, ground, fight")
     ap.add_argument("--port", type=int, default=8750)
     ap.add_argument("--lan", action="store_true",
                     help="serve on all interfaces so phones/tablets can connect (no auth!)")

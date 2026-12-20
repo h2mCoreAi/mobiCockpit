@@ -34,9 +34,15 @@ Made with the built-in fake telemetry (`--mock`); no real player data.
 Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
 
 - **Flight:** a fighter cockpit (drag a card by its title to move it, its corner to resize; it snaps to a grid): warning lamps and master mode on top, shields (each face), hull and missile warnings, then speed, altitude, vertical speed, heading tape, G-load, hydrogen, quantum, ship state,
-  countermeasures (they flash on a missile warning and show your launch key), power, flight computer, weapons, and optional **ship buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals; the game offers no weapon or countermeasure actions). Drag a card's corner to resize it (double-click the corner to reset); the pilot card has a drag bar on its right edge.
-- **On foot:** oxygen, food, water, body temperature, atmosphere, outside temperature, pressure,
-  gravity, radiation, zone, status, activity.
+  countermeasures (they flash on a missile warning and show your launch key), power, flight computer, weapons, and optional **ship buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals; the game offers no weapon or countermeasure actions). Double-click a card's corner to put that card back.
+- **On foot:** the view through a soldier's helmet visor. Left edge: oxygen, water and food gauges, then air, pressure,
+  outside and body temperature, radiation and gravity. Right edge: health, heart rate, intoxication and a damage readout
+  (last hit, the past 10 seconds, recovery) that is worked out from the health gauge, because the game does not report
+  damage. Top: where you are, Armistice and Monitored space, CrimeStat, game mode, ping and packet loss when the game sends
+  them, and your tracked contract. Bottom: the last events, your loadout (from `Game.log`), aUEC and deaths. The middle stays
+  empty until something matters (DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN, NO AIR); a red edge flash shows each
+  hit and a slow pulse warns under 25 % health (a steady tint if your system asks for reduced motion). The game sends no
+  ammo, weapon, stamina or armour values on foot, so none are shown.
 - **Missions:** active contracts with every objective, finished contracts, this session's counts, and a **Server** card:
   region (a guess from the shard code), shard, game build, how long you have been connected, the server address (hidden until
   you click it), the last disconnect, and the average client fps of past connections. A small chip with the region and shard
@@ -161,7 +167,7 @@ powershell -File tools\build.ps1                         # standalone app -> dis
 
 Options: `--port N`, `--game-log PATH`, `--game-dir DIR`, `--no-gamelog`, `--log-dir DIR`,
 `--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`, `--mock` with
-`--mock-scene demo|foot|flight|alerts` (`alerts` shows every warning and alarm without having to get shot at).
+`--mock-scene demo|foot|flight|alerts|fight` (`alerts` shows every warning and alarm without having to get shot at; `fight` plays hits, a downing and a respawn for the On foot visor).
 
 Starting the app a second time brings the running one forward instead of opening a twin. If another program
 already uses the port, the app says so; start it with `--port N`.

@@ -497,3 +497,8 @@ Owner: "full overhaul on the Flight tab and ensure it uses all flight buttons ..
 ## 2026-12-19: Flight cards on a free snapping grid
 
 Owner: shrink the display-only cards (not Countermeasures) and make every card draggable and resizable, snapping like the MFD tab. Chosen: the MFD tab only reorders panels in an auto-flow grid, which cannot give free placement, so Flight uses explicit cells (24 columns x 28 px rows): drag by the title, resize by the corner grip, a card that lands on others pushes them down. The layout is per browser (dash-flight-layout), so the tablet and the PC each keep their own. Stacked on narrow screens (no dragging there).
+
+
+## 2026-12-19: On foot tab becomes a helmet-visor HUD
+
+Owner: reimagine On foot as a soldier's visor HUD with the inputs needed in combat. Chosen: a fixed visor layout (no drag or resize grid; removed with the rail widening), the pilot rail folded by default, damage figures worked out from health drops and labelled so, read-only (no buttons). Why no combat inputs beyond that: CIG's 5.0.4 SDK sends no ammo, weapon, stamina, armour or on-foot heading, and the game's action list holds no on-foot or combat actions. Loadout pens and grenades come from Game.log attach events only, so they are shown as "carried at spawn". Rejected: invented ammo or weapon readouts, tap buttons on foot (nothing to press).
