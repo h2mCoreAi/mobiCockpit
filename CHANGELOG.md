@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **A short tick sounds when you tap a ship or on-foot button** (a low note if the tap was refused; follows the Sound button), and the On foot location no longer names the jurisdiction twice ("microTech" under "... > microTech > New Babbage").
+- **A short tick sounds when you tap a ship or on-foot button** (a low note if the tap was refused; follows the Sound button), the On foot tracked contract is now a card in the middle of the visor (title, giver, the objective wrapped, a progress bar, time left) with the last few game events (Downed, Respawn, vitals warnings) listed under it, and the On foot location no longer names the jurisdiction twice ("microTech" under "... > microTech > New Babbage").
 
 ## [0.6.7] - 2026-12-19
 

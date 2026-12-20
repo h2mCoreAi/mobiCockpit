@@ -573,11 +573,11 @@
   @keyframes vzbeat { 0%,60%,100% { opacity:0; } 10% { opacity:.95; } 22% { opacity:.25; } 34% { opacity:.8; } }
   .visor.vz-down { filter:saturate(.45) brightness(.85); }
   .vz-in { position:relative; z-index:3; flex:1 1 auto; min-height:0; display:grid; gap:10px 24px; padding:34px 66px 40px; overflow:auto; scrollbar-width:none; align-content:start;
-    grid-template-columns:minmax(0,1fr); grid-template-areas:"top" "mid" "hlt" "vit" "kit" "log" "eco"; }
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"top" "mid" "hlt" "vit" "kit" "eco"; }
   .vz-in::-webkit-scrollbar { display:none; }
-  @container (min-width:620px) { .vz-in { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"top top" "mid mid" "vit hlt" "kit kit" "log eco"; } }
+  @container (min-width:620px) { .vz-in { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"top top" "mid mid" "vit hlt" "kit kit" "eco eco"; } }
   @container (min-width:900px) { .vz-in { grid-template-columns:minmax(230px,.9fr) minmax(0,1.6fr) minmax(250px,.9fr); grid-template-rows:auto minmax(0,1fr) auto; align-content:stretch;
-    grid-template-areas:"top top top" "vit mid hlt" "log kit eco"; } }
+    grid-template-areas:"top top top" "vit mid hlt" "vit kit eco"; } }
   @container (max-width:899px) { body.tabbed[data-tab="foot"] .view[data-view="foot"] { height:auto; } .visor { flex:none; overflow:visible; border-radius:60px 60px 80px 80px / 40px 40px 56px 56px; } .vz-in { flex:none; overflow:visible; padding:26px 30px 30px; } }
   @container (max-width:560px) { .visor { border-radius:36px / 28px; } .vz-in { padding:20px 16px 22px; } .vz-br { display:none; } }
   /* top bar */
@@ -588,15 +588,20 @@
   .vz-top .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .vz-top .chip.dim { color:var(--dim); }
   button.chip.vz-pilot { cursor:pointer; color:var(--cyan); } body.bare .vz-pilot { display:none; }
   .vz-clock { font:600 16px var(--num); color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
-  .vz-ct { font-size:15px; line-height:1.35; color:var(--text); text-align:center; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding:2px 8%; } .vz-ct.none { color:var(--dim); font-size:13px; }
-  .vz-ct b { font-weight:600; letter-spacing:.14em; color:var(--cyan); font-size:11px; margin-right:8px; text-transform:uppercase; }
+  .vz-ct { flex:none; align-self:center; width:min(100%,520px); box-sizing:border-box; padding:10px 14px 12px; border:1px solid var(--edge); border-radius:10px; background:#05101acc; text-align:left; color:var(--text); }
+  .vz-ct.none { color:var(--dim); padding:8px 14px; } .vz-ct.none > :not(.vz-cth):not(.vz-ctt) { display:none; }
+  .vz-cth { display:flex; justify-content:space-between; gap:10px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); margin-bottom:5px; } .vz-ctl { color:var(--dim); }
+  .vz-ctt { display:block; font-size:16px; line-height:1.3; font-weight:600; overflow-wrap:anywhere; } .vz-ct.none .vz-ctt { font-size:13px; font-weight:400; }
+  .vz-ctg { display:block; font-size:11px; color:var(--dim); margin-top:2px; } .vz-ctg:empty, .vz-cto:empty { display:none; }
+  .vz-cto { font-size:14px; line-height:1.4; margin-top:8px; overflow-wrap:anywhere; }
+  .vz-ctb { height:5px; margin-top:10px; border-radius:3px; background:#12202c; overflow:hidden; } .vz-ctb[hidden] { display:none; } .vz-ctb i { display:block; height:100%; width:0; background:var(--cyan); transition:width .4s; }
   /* centre: only a word, and only when it matters */
-  .vz-mid { grid-area:mid; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center; min-width:0; min-height:0; gap:10px; }
-  .vz-st[hidden] { display:none; } .vz-st { margin:auto; }
+  .vz-mid { grid-area:mid; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; min-width:0; min-height:0; gap:10px; }
+  .vz-st[hidden] { display:none; }
   .vz-st { font:700 46px/1.05 Orbitron, var(--ui); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
   .vz-st small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.08em; text-transform:none; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
   .vz-st.crit { color:var(--red); animation:pulse 1s infinite; } .vz-st.warn { color:var(--amber); } .vz-st.info { color:var(--cyan); }
-  @container (max-width:899px) { .vz-st { font-size:34px; } .vz-mid { padding:6px 0; } .vz-loc { flex:1 0 100%; order:-1; margin:0 0 4px; } .vz-ct { padding:2px 0; } }
+  @container (max-width:899px) { .vz-st { font-size:34px; } .vz-mid { padding:6px 0; } .vz-loc { flex:1 0 100%; order:-1; margin:0 0 4px; } }
   .vz-tr { align-self:stretch; max-width:640px; width:100%; margin:0 auto; flex:none; } .vz-tr canvas { width:100%; height:76px; display:block; border:1px solid var(--edge); border-radius:8px; background:#04101899; }
   .vz-trl { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; margin-top:4px; font-size:10px; letter-spacing:.1em; color:var(--dim); text-transform:uppercase; }
   .vz-trl span::before { content:""; display:inline-block; width:14px; height:3px; margin-right:5px; vertical-align:middle; border-radius:2px; background:var(--c); }
@@ -633,7 +638,8 @@
   .vz-dmg .kv[hidden] { display:none; }
   .vz-dmg .kv { padding:2px 0; border:0; font-size:12px; } .vz-dmg .kv b { font-size:14px; } .vz-dmg .kv b.crit { color:var(--red); } .vz-dmg .kv b.ok { color:var(--green); }
   /* bottom: the activity feed, the combat kit, the money */
-  .vz-feed { grid-area:log; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; min-width:0; min-height:5.2em; font-size:12px; overflow:hidden; }
+  .vz-mt { flex:none; align-self:center; width:min(100%,520px); display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-mt .vz-ct { width:100%; align-self:stretch; }
+  .vz-feed { display:flex; flex-direction:column; justify-content:flex-start; gap:3px; min-width:0; max-height:7.6em; padding:0 6px; font-size:12px; text-align:left; overflow:hidden; } .vz-feed:empty { display:none; }
   .vz-feed div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); transition:opacity .6s; } .vz-feed .t { color:var(--dim); margin-right:8px; }
   .vz-feed .a0 { opacity:1; } .vz-feed .a1 { opacity:.6; } .vz-feed .a2 { opacity:.3; } .vz-feed .l1 { color:var(--amber); } .vz-feed .l2 { color:var(--red); } .vz-feed .ev { color:var(--cyan); }
   .vz-kit { grid-area:kit; position:relative; display:flex; flex-direction:column; gap:8px; align-self:end; min-width:0; padding:8px 36px 10px 14px; border:1px solid var(--edge); border-radius:12px; background:#05101a99; }
@@ -656,7 +662,7 @@
   .vz-eco .k { font-size:11px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; } .vz-eco .n { font:600 20px var(--num); font-variant-numeric:tabular-nums; } .vz-eco .n small { font:500 12px var(--ui); margin-left:6px; }
   .vz-eco .d { font-size:12px; color:var(--dim); }
   body.locked .vg, body.locked .vz-hp, body.locked .vz-ab { pointer-events:none; }
-  @container (max-width:899px) { .vz-feed { min-height:4em; } .vz-hlt { align-items:stretch; } .vz-hp { align-self:flex-end; } }
+  @container (max-width:899px) { .vz-hlt { align-items:stretch; } .vz-hp { align-self:flex-end; } }
   /* a detached On foot window is only the visor */
   body.tabbed.bare[data-tab="foot"] #rail, body.tabbed.bare[data-tab="foot"] #contracts, body.tabbed.bare[data-tab="foot"] #bottom { display:none; }
   body.tabbed.bare[data-tab="foot"] #dash { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr); padding:8px; }
@@ -1878,9 +1884,11 @@ for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode, vcLag]) c.style.display 
 vcCrime.title = "CrimeStat rating in the jurisdiction you are in, as the game's HUD shows it";
 const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
 vcPilot.title = "Open the pilot panel (health ring, heart rate, loadout)"; vcPilot.onclick = () => $("r-toggle").click();
-const vCt = vz(vTop, "div", "vz-ct none"), vCtK = vz(vCt, "b", "", "Tracked"), vCtT = vz(vCt, "span", "", "No tracked contract");        // the objective, prominent, under the breadcrumb
-// centre: a word, only when something matters
-const vMid = vz(vzIn, "div", "vz-mid"), vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vSt.hidden = true;
+// centre: the tracked contract as a card at the top (the objective wraps), then a word only when something matters, the trace at the bottom
+const vMid = vz(vzIn, "div", "vz-mid");
+const vMt = vz(vMid, "div", "vz-mt"), vCt = vz(vMt, "div", "vz-ct none"), vCtH = vz(vCt, "div", "vz-cth"), vCtK = vz(vCtH, "span", "", "Tracked contract"), vCtL = vz(vCtH, "span", "vz-ctl"),
+  vCtT = vz(vCt, "b", "vz-ctt", "No tracked contract"), vCtG = vz(vCt, "small", "vz-ctg"), vCtO = vz(vCt, "div", "vz-cto"), vCtB = vz(vCt, "div", "vz-ctb"), vCtBi = vz(vCtB, "i");
+const vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vSt.hidden = true;
 // lower centre: the last 60 seconds of health, oxygen and heart rate (sampled twice a second; the very middle stays free)
 const vTr = vz(vMid, "div", "vz-tr"), vTrCv = vz(vTr, "canvas"), vTrL = vz(vTr, "div", "vz-trl");
 for (const [c, t] of [["h", "Health % of max"], ["o", "Oxygen % of full"], ["r", "Heart rate bpm (40 to 180)"], ["x", "hit"]]) vz(vTrL, "span", "k-" + c, t);
@@ -1910,7 +1918,7 @@ const dmRow = l => { const r = vz(vDmg, "div", "kv"); vz(r, "span", "", l); retu
 const dmHits = []; for (let i = 0; i < 5; i++) { const r = vz(vDmg, "div", "kv hit"), l = vz(r, "span"), v = vz(r, "b"); r.hidden = i > 0; dmHits.push({ r, l, v }); }   // the last five hits, newest first
 const dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
 // bottom: the activity feed, the combat kit from Game.log, the money and the deaths
-const vFeed = vz(vzIn, "div", "vz-feed");
+const vFeed = vz(vMt, "div", "vz-feed");      // under the contract card, newest first, fading
 const vKit = vz(vzIn, "div", "vz-kit"), vKitBody = vz(vKit, "div", "vz-kitrows"), vQ = vz(vKit, "button", "vz-q", "?");
 const vNote = vz(vKit, "div", "vz-note", "Your loadout comes from Game.log. The pen and grenade counts are what you carried at spawn (the log does not say when you use one), not live counts. The game sends no ammo, magazine, weapon in hand, heat, stamina or armour values on foot, so none are shown."); vNote.hidden = true;
 const FOOT_BTNS = ["toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap"];      // the on-foot actions the game lists (cockpit/actions.py, group foot); none has a state in the telemetry, so none is ever drawn lit
@@ -2003,9 +2011,9 @@ function renderKit(lo) {
   r2.append(t);
 }
 function renderFeed(now) {                        // the last few things the activity log noted, fading out after a minute
-  const items = logItems.slice(0, 4).filter(it => now - it.d.getTime() < 60000), age = it => { const a = now - it.d.getTime(); return a < 12000 ? 0 : a < 30000 ? 1 : 2; };
+  const items = logItems.slice(0, 5).filter(it => now - it.d.getTime() < 180000), age = it => { const a = now - it.d.getTime(); return a < 30000 ? 0 : a < 90000 ? 1 : 2; };
   const k = items.map(it => it.d.getTime() + "|" + it.text + "|" + age(it)).join("\n"); if (vzS.feed === k) return; vzS.feed = k; vFeed.textContent = "";
-  for (const it of items.slice().reverse()) { const r = el("div", "a" + age(it) + " " + (it.cls || "")); r.append(el("span", "t", hhmmss(it.d)), document.createTextNode(it.text)); vFeed.append(r); }
+  for (const it of items) { const r = el("div", "a" + age(it) + " " + (it.cls || "")); r.append(el("span", "t", hhmmss(it.d)), document.createTextNode(it.text)); vFeed.append(r); }
 }
 const TR = { ms: 60000, a: [], n: 0, drawn: -1, last: 0 };                  // [time, health ratio, oxygen ratio, heart rate]: one sample every half second, the last minute
 function traceSample(s) {                                                  // called from onState for every new frame, shown or not, so the minute is there when the tab opens
@@ -2053,10 +2061,13 @@ function updateFootTab(g, s) {
   const c = s.contract, ck = c && (c.revision || c.title) ? c : null;
   if (ck) {
     const left = ck.ends_ms ? Math.round((ck.ends_ms - now) / 60000) : null;
-    const t = [ck.title || (ck.details ? "(no title)" : "Waiting for the game to send the details\u2026"), ck.objective, ck.total ? (ck.done || 0) + "/" + ck.total + " objectives" : "",
-      left === null ? "" : left > 0 ? "ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "time is up"].filter(Boolean).join("  \u00B7  ");
-    setT(vCtT, t); vCt.title = t; if (vCt.className !== "vz-ct") vCt.className = "vz-ct"; vCtK.hidden = false;
-  } else { setT(vCtT, "No tracked contract"); vCt.title = ""; if (vCt.className !== "vz-ct none") vCt.className = "vz-ct none"; vCtK.hidden = true; }
+    const title = ck.title || (ck.details ? "(no title)" : "Waiting for the game to send the details\u2026");
+    setT(vCtT, title); setT(vCtG, ck.giver ? "From " + ck.giver : ""); setT(vCtO, ck.objective || "");
+    setT(vCtL, left === null ? "" : left > 0 ? "ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "time is up");
+    const pr = ck.total ? Math.max(0, Math.min(1, (ck.done || 0) / ck.total)) : null, pw = pr === null ? "0%" : Math.round(pr * 100) + "%";
+    vCtB.hidden = pr === null; if (vCtBi.style.width !== pw) vCtBi.style.width = pw; vCtB.title = ck.total ? (ck.done || 0) + " of " + ck.total + " objectives done" : "";
+    vCt.title = [title, ck.objective].filter(Boolean).join(" \u00B7 "); if (vCt.className !== "vz-ct") vCt.className = "vz-ct";
+  } else { setT(vCtT, "No tracked contract"); setT(vCtG, ""); setT(vCtO, ""); setT(vCtL, ""); vCtB.hidden = true; vCt.title = ""; if (vCt.className !== "vz-ct none") vCt.className = "vz-ct none"; }
   // ---- left edge
   for (const v of VG) {
     const f = vfrac(VIT[v.i][1], VIT[v.i][2]), k = f === null ? "-" : String(Math.round(f * 1000)); if (v.k === k) continue; v.k = k;
