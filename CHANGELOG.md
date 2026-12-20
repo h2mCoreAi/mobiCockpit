@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **On foot: the Helmet button shows whether your helmet is on.** It lights up (with a lamp on its right) while the helmet is on. The state is read from `Game.log`, where the game moves the helmet to a hand port when you take it off and back to the helmet port when you put it on. It can lag a moment, and stays unlit until the log has shown the helmet once. (The live telemetry still has no helmet field.) Flashlight has no such record, so it stays a plain button.
+
 - **On foot tab: connection readout and drug level.** The ping, packet loss and server fps pill is now the same as on the Flight tab (same colours and limits), and LINK UNSTABLE shows as the one word when ping is over 250 ms, loss over 5 % or the server under 10 fps. The right edge has a Drug level box: a three-step meter from the game's intoxication level (sober, mildly intoxicated, intoxicated, overdosed), plain advice (stop healing with med pens), how long you have been at this level, the highest level seen and the last three changes. INTOXICATED and OVERDOSED also show as the one word.
 
 - **Flight tab: pull-up alert, RRR reminder, Flight ready button.** A fast descent that would reach the ground in under 4 seconds (gear up, not landed, not in quantum) flashes PULL UP with a repeating alarm; flying below 40 m at speed shows LOW ALTITUDE. After you settle on a pad in an armistice zone, a reminder to repair, rearm and refuel shows for about 15 seconds. Both have a switch at the top left of the Flight tab. FLIGHT READY is now a tall button beside NAV, SCM, Gear and Lights.
