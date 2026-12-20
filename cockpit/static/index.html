@@ -100,12 +100,26 @@
   body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:var(--railw,300px) minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
   body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]):not([data-tab="mfd"]) #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
   body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash { grid-template-columns:300px minmax(0,1fr); }
-  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
+  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="keys"] #dash, body.tabbed[data-tab="opts"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
   body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   /* Keybinds tab: read-only list of the player's own binds, searchable */
   body.tabbed #kbv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="keys"] #kbv { display:block; }
+  /* Options tab: the game's own options, read-only and searchable (cockpit/gamesettings.py) */
+  body.tabbed #osv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed[data-tab="opts"] #osv { display:block; }
+  #os-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
+  #osq { flex:1 1 260px; min-width:200px; } #os-count { color:var(--dim); font-size:13px; margin-left:auto; }
+  #os-chips { display:flex; flex-wrap:wrap; gap:6px; } #os-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  #os-ro { border:1px solid var(--amber); border-radius:10px; background:#ffb54a12; color:var(--amber); font-size:13px; padding:8px 14px; margin:0 0 10px; } #os-ro b { letter-spacing:.14em; text-transform:uppercase; margin-right:8px; }
+  #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
+  #os-cats { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } #os-cats button { font-size:12px; } #os-cats small { color:var(--dim); margin-left:6px; }
+  .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
+  .osrow { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:6px 0; border-top:1px solid var(--edge); } .osrow:first-of-type { border-top:0; }
+  .osrow .onm { min-width:0; overflow-wrap:anywhere; } .osrow .onm small { display:block; color:var(--dim); font-size:11px; font-family:ui-monospace,Consolas,monospace; } .osrow .onm i { font-style:normal; color:var(--amber); font-size:11px; margin-left:6px; }
+  .osrow .ov { flex:none; text-align:right; max-width:50%; overflow-wrap:anywhere; } .osrow .ov small { display:block; color:var(--dim); font-size:11px; }
+  .osv-val { font-family:ui-monospace,Consolas,monospace; font-size:13px; border:1px solid var(--edge); border-radius:6px; padding:1px 8px; color:var(--dim); border-style:dashed; } .osv-val.yours { color:var(--cyan); border-style:solid; font-weight:700; } .osv-val.hidden { color:var(--dim); font-style:italic; border-style:solid; }
   /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
   body.tabbed #hgv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
   body.tabbed[data-tab="hangar"] #hgv { display:block; }
@@ -800,6 +814,17 @@
   <div id="hg-head"><div id="hg-chips"></div><span id="hg-count"></span></div>
   <div id="hg-list"></div>
   <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Star, notes and Remove work on the PC that runs mobiCockpit. Time and records count from when mobiCockpit first logged your flights; speed and G are only the highest the telemetry showed while you piloted.</div>
+</section>
+<section id="osv">
+  <div id="os-ro"><b>Read only</b><span id="os-ro-t"></span></div>
+  <div id="os-head">
+    <input id="osq" type="search" placeholder="Search the game's options (for example: mouse, volume, g-safe, r_width)" autocomplete="off">
+    <div id="os-chips"></div>
+    <span id="os-count"></span>
+  </div>
+  <div id="os-note"></div>
+  <div id="os-cats"></div>
+  <div id="os-list"></div>
 </section>
 <section id="kbv">
   <div id="kb-head">
@@ -1762,8 +1787,8 @@ function connect() {
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
 // Per-device choices (tab, auto, lock, contracts) live in localStorage.
-const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["hangar", "Hangar"], ["keys", "Keybinds"], ["debug", "Debug"]];
-const NO_POPOUT = ["log", "debug", "keys", "hangar"];                      // tabs that cannot open in their own window (runner.POP_TABS)
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["hangar", "Hangar"], ["keys", "Keybinds"], ["opts", "Options"], ["debug", "Debug"]];
+const NO_POPOUT = ["log", "debug", "keys", "opts", "hangar"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
@@ -2807,13 +2832,14 @@ function setTab(t, fromUser) {
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (t === "keys") kbLoad();
+  if (t === "opts") osLoad();
   if (t === "hangar") updateHangar(lastState && lastState.hangar);
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
 }
 // ---- Help: short on purpose. The first block is about the tab you are on; "?" or the Help button opens it.
 const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: a helmet-visor view of your vitals, health, damage, loadout and surroundings.",
   mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
-  hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", debug: "Debug: connection status and the raw stream." };
+  hangar: "Hangar: the ships you have piloted.", keys: "Keybinds: every game action with its keys (read-only).", opts: "Options: the game's own options, searchable (read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "The view through a pilot's visor. PULL UP flashes (with a repeating alarm) when a fast descent is under 4 s from the ground with the gear up, and an RRR reminder shows after you settle on a pad in an armistice zone; the two switches at the top left turn them off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, your loadout (from Game.log), aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
@@ -2821,6 +2847,7 @@ const HELP_TAB = {
   missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card is titled with the game's own name for the ship (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), plus the ship's role and career and wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
+  opts: "Every option in the game's Options menu, searchable. Your own changed values are solid, the game's defaults are dashed. The label comes from the game's text where it has one; a label marked (our guess) is the option's internal name split into words. The group headings are ours. Passwords, tokens and account ids are never shown. This tab is read only for now; when changing options is added it will only work while Star Citizen is closed.",
   keys: "Every game action with its default keys (dashed) and your own changes (solid). Actions are grouped into categories (Flying, Combat, Ship systems, On foot and so on); click a heading to fold it, or a category button to jump to it. Rarely used ones (developer, camera tools) start folded. Bound only (off by default) hides actions with no key; Columns (1 by default) sets how many cards sit side by side. Search by action, key or device, or use the chips. Read-only: nothing is ever written to the game's files.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
@@ -2966,6 +2993,66 @@ function updateHangar(h) {
     const x = el("button", "hbtn hg-x", "Remove"); x.title = "Take this ship off the list. It comes back only if you pilot it again."; x.onclick = () => hgPost({ remove: s.cls });
     c.append(note, x);
     list.append(c);
+  }
+}
+// ---- Options tab (read-only; /api/gamesettings = the game's options and defaults from Data.p4k, your attributes.xml and user.cfg, see cockpit/gamesettings.py)
+let osData = null, osKind = "all", osTimer = null, osShut = lget("osshut", {});
+const OS_CHIPS = [["all", "All"], ["changed", "Changed by you"], ["default", "Still default"], ["cfg", "user.cfg"]];
+for (const [id, label] of OS_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { osKind = id; for (const c of $("os-chips").children) c.classList.toggle("on", c.dataset.k === id); osRender(); }; $("os-chips").append(b); }
+$("osq").oninput = () => osRender();
+async function osLoad() {
+  if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
+  try { const r = await fetch("/api/gamesettings"); if (r.ok) { osData = await r.json(); osRender(); } } catch (e) {}
+  clearTimeout(osTimer); osTimer = setTimeout(osLoad, osData && osData.defaults && osData.defaults.state === "building" ? 2000 : 10000);
+}
+function osRender() {
+  const d = osData; if (!d) return;
+  const note = $("os-note"), list = $("os-list"), df = d.defaults || {};
+  $("os-ro-t").textContent = d.running ? "Star Citizen is running. You can look at your options here, but nothing can be changed." : "You can look at your options here, but nothing can be changed yet. When changing is added it will only work while Star Citizen is closed.";
+  list.textContent = ""; note.className = "";
+  const ready = df.state === "ready";
+  if (!ready && !d.found) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No options file found either. Set the game folder in Settings, and start the game once so it writes your options."; $("os-count").textContent = ""; $("os-cats").textContent = ""; return; }
+  if (d.error) { note.classList.add("bad"); note.textContent = "Could not read one of your files: " + d.error; }
+  const q = $("osq").value.toLowerCase().split(/\s+/).filter(Boolean), groups = new Map(); let shown = 0;
+  for (const r of d.rows) {
+    if (osKind === "changed" ? !r.changed : osKind === "default" ? r.changed : osKind === "cfg" ? !(r.source === "user.cfg" || r.cfg !== undefined) : false) continue;
+    const hay = (r.label + " " + r.name + " " + r.cvar + " " + r.group + " " + r.value + " " + r.default + " " + r.help + (r.changed ? " changed yours" : "")).toLowerCase();
+    if (!q.every(w => hay.includes(w))) continue;
+    if (!groups.has(r.group)) groups.set(r.group, []);
+    groups.get(r.group).push(r); shown++;
+  }
+  const filtering = q.length > 0 || osKind !== "all", jump = $("os-cats"); jump.textContent = "";
+  for (const [g, rows] of groups) {
+    const shut = !filtering && osShut[g] !== undefined ? osShut[g] : (!filtering && (g === "Other" || g.startsWith("Not in") || g.startsWith("Head tracking"))), sec = el("div", "kbcat" + (shut ? " shut" : "")), h = el("h3");
+    const arrow = el("span", "arr", shut ? "\u25B8" : "\u25BE");
+    h.append(arrow, document.createTextNode(g), el("small", "", rows.length + (rows.length === 1 ? " option" : " options")));
+    h.onclick = () => { const x = sec.classList.toggle("shut"); arrow.textContent = x ? "\u25B8" : "\u25BE"; osShut[g] = x; lset("osshut", osShut); };
+    const b = el("button", "hbtn", g); b.append(el("small", "", String(rows.length)));
+    b.onclick = () => { sec.classList.remove("shut"); arrow.textContent = "\u25BE"; osShut[g] = false; lset("osshut", osShut); sec.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    jump.append(b); sec.append(h);
+    const grid = el("div", "osgrid"), box = grid;
+    for (const r of rows) {
+      const row = el("div", "osrow"), nm = el("div", "onm", r.label);
+      if (r.label_src !== "game") nm.append(el("i", "", r.label_src === "close" ? "(close match)" : "(our guess)"));
+      const meta = [r.name !== r.label ? r.name : "", r.cvar && r.cvar !== r.name ? r.cvar : ""].filter(Boolean).join("  \u00B7  ");
+      if (meta) nm.append(el("small", "", meta));
+      if (r.help) nm.title = r.help;
+      const vv = el("div", "ov");
+      if (r.masked) vv.append(el("span", "osv-val hidden", "hidden"));
+      else {
+        vv.append(el("span", "osv-val" + (r.source !== "default" ? " yours" : ""), r.value === "" ? "(empty)" : r.value));
+        if (r.changed && r.default !== "") vv.append(el("small", "", "default " + r.default));
+        if (r.cfg !== undefined && r.cfg !== r.value) vv.append(el("small", "", "user.cfg sets " + r.cfg));
+      }
+      row.append(nm, vv); box.append(row);
+    }
+    sec.append(grid); list.append(sec);
+  }
+  $("os-count").textContent = shown + (shown === 1 ? " option" : " options");
+  if (!d.error) {
+    if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only what your own files hold for now."; }
+    else if (ready) note.textContent = d.total + " options. " + d.changed + " differ from the game's defaults. Where an option has no text in the game's language file the label is our guess from its name. The groups are ours.";
+    else { note.classList.add("bad"); note.textContent = (df.message || "The game's option list could not be read.") + " Showing only your own files."; }
   }
 }
 // ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)

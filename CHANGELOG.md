@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New Options tab:** every option in the game's Options menu (graphics, audio, controls, flight, head tracking and more) in one searchable list, with the value you have now, the game's default, and the console variable behind it. Read only for now (a banner says so, and says when Star Citizen is running); nothing is written to the game's files. Passwords, tokens and account ids are never shown. Where the game has no label for an option the page says the name is our guess.
+
 - **Flight tab:** the quantum message is now the word QUANTUM with the state, percentage and ETA underneath, and the big warning words are smaller, so none of them spills behind the speed and altitude boxes on a tablet.
 
 - **On foot: the Helmet button shows whether your helmet is on.** It lights up (with a lamp on its right) while the helmet is on. The state is read from `Game.log`, where the game moves the helmet to a hand port when you take it off and back to the helmet port when you put it on. It can lag a moment, and stays unlit until the log has shown the helmet once. (The live telemetry still has no helmet field.) Flashlight has no such record, so it stays a plain button.

@@ -18,7 +18,7 @@ PROFILE = "Data/Libs/Config/defaultProfile.xml"
 GLOBAL_INI = "Data/Localization/english/global.ini"
 KINDS = ("keyboard", "joystick", "gamepad", "mouse")
 CACHE_NAME = "keybind_defaults.json"
-VERSION = 1                                         # bump when the cached shape changes
+VERSION = 2                                         # bump when the cached shape changes (also when gamesettings.py changes how it labels or groups, its cache uses this too)
 
 
 def p4k_path(game_dir):
@@ -102,9 +102,9 @@ def build(game_dir, archive=None):
 class Defaults:
     """Loads the cached defaults or builds them on a background thread (a few seconds). `state()` never blocks."""
 
-    def __init__(self, get_game_dir, data_dir, builder=build):
-        self.get_game_dir, self.builder = get_game_dir, builder
-        self.cache = pathlib.Path(data_dir) / CACHE_NAME if data_dir else None
+    def __init__(self, get_game_dir, data_dir, builder=build, cache_name=CACHE_NAME, what="keybinds"):
+        self.get_game_dir, self.builder, self.what = get_game_dir, builder, what
+        self.cache = pathlib.Path(data_dir) / cache_name if data_dir else None
         self._lock = threading.Lock()
         self._data, self._fp, self._state, self._msg, self._thread = None, None, "idle", "", None
 
@@ -151,7 +151,7 @@ class Defaults:
             if self._fp == fp and self._state in ("ready", "error"):
                 return self._data, {"state": self._state, "message": self._msg}
             if self._state == "building" and self._fp == fp:
-                return None, {"state": "building", "message": "Reading the game's default keybinds (a few seconds, once per game update)."}
+                return None, {"state": "building", "message": "Reading the game's default %s (a few seconds, once per game update)." % self.what}
             cached = self._load_cache(fp)
             if cached is not None:
                 self._data, self._fp, self._state, self._msg = cached, fp, "ready", ""
@@ -159,4 +159,4 @@ class Defaults:
             self._fp, self._state, self._msg = fp, "building", ""
             self._thread = threading.Thread(target=self._run, args=(game_dir, archive, fp), daemon=True)
             self._thread.start()
-        return None, {"state": "building", "message": "Reading the game's default keybinds (a few seconds, once per game update)."}
+        return None, {"state": "building", "message": "Reading the game's default %s (a few seconds, once per game update)." % self.what}

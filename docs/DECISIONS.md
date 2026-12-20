@@ -511,3 +511,15 @@ Owner: assign telemetry-SDK inputs to buttons on the On foot visor. Probed read-
 ## 2026-12-20: Flight tab becomes a pilot's visor (replaces the card grid)
 
 Owner: bring the On foot ideas (ping, packet loss, server fps, a visor look) into Flight, which has far less room; asked for a mock first, then "Build it". Mock reviewed: `docs/mockups/flight-visor.html`. Chosen: the same glass as On foot and one fixed layout (no cards to move: the grid of 2026-12-19 is removed with Reset card sizes), the link readout as three cells top right (ping, loss, server fps; server fps under 20 amber and under 10 red are new thresholds, ping and loss use the On foot ones), heading, speed and altitude tapes, one big word only when something matters, shields as one ring with up to four faces, and the 54 buttons as four pinned switches (NAV, SCM, Gear, Lights) plus seven tabbed groups with big targets, which also answers the tablet tap-size complaint. The mock listed power groups (powerplants, engines and so on) as buttons; the game has no such actions, so they are display chips under the Power group. Not drawn because the game does not send it: attitude or horizon, targets and contacts, ammo, weapon heat, armour values, quantum fuel on LIVE. No new telemetry, no new action: the opt-in ship-button rules are unchanged (off by default, one tap one action, nothing automatic). Rejected: keeping the card grid beside the visor (two layouts to keep right, and the visor reads better on a tablet).
+
+## 2026-12-21: Three guidelines loosened (owner: "Do 1, 2 and 3")
+
+The owner judged some guidelines too strict and asked for three changes. H1 to H4 are untouched (no game memory, no keyboard hook, never kill the game, the release rule).
+
+1. **Simulated key presses are approved** (AGENTS.md rule 1, update 2026-12-21), as a separate opt-in for actions the game's official calls do not offer (countermeasures, weapon fire). One tap, one chord, the player's own binding, only while the game window is in front, page only, logged, never automatic. Not built yet. This replaces "simulating key presses is NOT approved" (2026-12-03). A keyboard hook stays banned (H2).
+
+2. **One general rule for the player's own config files** (rule 2, update 2026-12-21): `attributes.xml`, `user.cfg` and `actionmaps.xml` may be edited only while the game is closed, with an opt-in, a backup before every write and a one-click restore, validation, an atomic write, a log, only the entries the player changed, and secrets never touched. It replaces the "one keybind only" limit. Not built yet; the Options tab (`cockpit/gamesettings.py`, built the same day) is read-only until it is.
+
+3. **Commit after each finished, verified task** without waiting for the word (rule 8): tests pass, docs current, nothing private staged. The owner can still say "Commit" or hold a commit back. Push, tag and release stay on the owner's word (H4).
+
+Why: the strict defaults were written when the project was young; the owner now wants buttons for what the game lacks, an editable Options list, and fewer hand-offs. The safeguards that protect the game account (H1 to H4, no running-game edits, backups) stay.
