@@ -16,7 +16,7 @@ Last full review: 2026-12-20, after release `v0.6.8` (the Flight pilot visor, th
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-four test
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-five test
    files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
@@ -26,8 +26,8 @@ Last full review: 2026-12-20, after release `v0.6.8` (the Flight pilot visor, th
      criteria, files to touch. Do not wait to be told; do not ask the owner which task unless that section
      says a decision is needed.
 4. **Report in 3-4 lines** what state you found and what you are about to do, then do it.
-5. **Finish properly:** tests pass, verified live where possible, docs updated (Handover protocol), then ask
-   the owner for the go-ahead to commit. After the commit, **rewrite the Next action** so the following
+5. **Finish properly:** tests pass, verified live where possible, docs updated (Handover protocol), then commit it (owner, 2026-12-21;
+   push, tag and release still need their word). After the commit, **rewrite the Next action** so the following
    session starts at the right place.
 
 **Director workflow (Claude Code, owner 2026-12-19; decision entry in `docs/DECISIONS.md`).** In Claude Code the main session is the Director. `CLAUDE.md` holds its rules: open with a `Tier: Quick|Standard|Full` line (the owner can force one with a `quick:`, `standard:` or `full:` prefix), work autonomously, and stop to ask the owner only when the choice is theirs, a guideline would be exceeded, the change is hard to undo, or review leaves something unsettled. The subagents are in `.claude/agents/`: `implementer`, `verifier` (tests, and the page against `--mock` on port 8751), `reviewer` (read-only, checks H1 to H4 and the gotchas). They never commit, push, tag, build into `dist\` or touch port 8750. Everything else in this file, including the Handover protocol, applies to every tier.
@@ -83,12 +83,12 @@ the specification of what was approved, to be followed unless the owner says oth
    action (no macros, sequences, timing, repeat or automation); the buttons live in the dashboard page only (never in the HUD or any
    click-through window); every press is logged; only actions the game itself lists as triggerable; nothing that is not an official
    game call (no `SendInput`, no simulated keys, no memory access); the README states what it does. Simulating key presses is NOT
-   approved, and is only reconsidered if the owner asks for it again in writing. (A reviewed third-party dashboard presses keys and
+   approved, and is only reconsidered if the owner asks for it again in writing. **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): simulated key presses ARE now approved, as a separate opt-in, NOT BUILT YET, for actions the game's official calls do not offer (countermeasures, weapon fire).** Specification, all required: off by default (own tick, `keys_on`; a tablet needs `keys_lan` too); one tap = one key chord, no hold, repeat, macro, sequence or timing; the key is the player's own binding from `actionmaps.xml` (read-only); sent only while the Star Citizen window is the foreground window (refused otherwise, no focus stealing); the page only, never the HUD; a telemetry change never presses anything; every press logged in actions.log; the README says so. A keyboard HOOK stays banned (H2). Where the official call exists, use it, not a key. (A reviewed third-party dashboard presses keys and
    edits keybind files; we do not.)
 2. **Never open or scan the running game process (hard, H1).** Guideline: the only game files we read, read-only and in
    chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
    `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
-   player handle and item ids). Read-only listing BUILT 2026-12-09 (`cockpit/keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`, Keybinds tab; the defaults are read from `Data.p4k` on disk, never the process); the rest planned, not built (owner, 2026-12-03): the player's keybind file
+   player handle and item ids). Options tab BUILT 2026-12-21 (owner; `cockpit/gamesettings.py`, read-only): the player's `attributes.xml` and `user.cfg` plus the default options entry in `Data.p4k`, labels from the game text; secrets (telemetry passphrase, tokens, account ids) are never sent to the page; editing is a later step (only while the game is closed). Read-only listing BUILT 2026-12-09 (`cockpit/keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`, Keybinds tab; the defaults are read from `Data.p4k` on disk, never the process); the rest planned, not built (owner, 2026-12-03): the player's keybind file
    (`USER\Client\0\Profiles\default\actionmaps.xml`), to list keybinds, to warn when a key chosen in the dashboard is already used, and,
    as the ONE game file this project may ever write, to save a keybind the player sets in the dashboard. Writing it needs all of: opt-in
    and off by default; only the one binding the player just chose, never any other line; refused while Star Citizen is running (detected
@@ -96,6 +96,7 @@ the specification of what was approved, to be followed unless the owner says oth
    popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
    write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
    pasted. No other game file is ever written, except the StarStrings localisation files under rule 13. See `docs/DECISIONS.md`.
+   **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): one general rule for the player's own config files, NOT BUILT YET.** The app may edit `attributes.xml` (the Options menu values), `user.cfg` and `actionmaps.xml` (this replaces the "one binding only" limit above), all in the player's USER / game folder, under the one specification: opt-in and off by default; refused while `StarCitizen.exe` is in the process list (a read-only look, re-checked right before the write); only the entries the player just changed in the dashboard, never any other line; a timestamped backup before every write plus a one-click restore; the file validated before and after; an atomic write; every change logged; secrets (telemetry passphrase, tokens, account ids) never shown, never edited, never uploaded; a keybind change keeps the conflict check. Still no other game file (the game's `Data.p4k` and exe are never written). The Options tab (`cockpit/gamesettings.py`) is read-only until this is built.
 3. **Never force-kill Star Citizen or its launcher/anti-cheat (hard, H3).** Guideline: only stop mobiCockpit processes
    *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
@@ -112,15 +113,14 @@ the specification of what was approved, to be followed unless the owner says oth
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**. Screen grabs taken to verify the UI can show the owner's live game
    (it has happened): look at them, then delete them; never send or keep them.
-8. **Suggestion: push, tag or publish a release only with the owner's OK, except the releases rule 16 / H4 orders (the owner pre-authorised those once their test passed)** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when the owner asks** (they say "Commit"); until then finish the
-   work, verify, and ask. The repo is **public**: nothing private may ever be committed (rule 7).
+8. **Suggestion: push, tag or publish a release only with the owner's OK, except the releases rule 16 / H4 orders (the owner pre-authorised those once their test passed)** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when a task is finished and verified (owner, 2026-12-21: tests pass, docs current, nothing private staged; the owner can still say "Commit" or "don't commit yet"); push, tag and release stay on the owner's word (H4).** The repo is **public**: nothing private may ever be committed (rule 7).
 9. **Third-party code and designs are not copied.** Another Star Citizen dashboard (the owner has a local copy; it is
    not named in this public repo) was studied for layout *principles* and feature ideas only; its license forbids presenting
    its code or design as one's own, and its files must not be shared. Never run it, never load its pages, never name or quote it
    in tracked files. See `docs/DECISIONS.md`.
 10. **Handover protocol (below) is part of "done".** A change is not finished until the docs are.
 11. **The HUD and its hotkey stay passive (the keyboard-hook ban is hard, H2; the rest is a guideline).** The HUD is a separate, always-on-top, never-activating window that draws our own
-    state. Never hook the game's renderer, never use a keyboard hook (`SetWindowsHookEx`/raw input) or `SendInput`, never read
+    state. Never hook the game's renderer, never use a keyboard hook (`SetWindowsHookEx`/raw input) (the HUD never sends keys either; the dashboard's optional key buttons are rule 1's update), never read
     more keys than the one configured combination (`RegisterHotKey`, or the key state of just that combination). Tests post
     `WM_HOTKEY` to our own window instead of pressing keys. See `docs/HUD.md` section 2.
 12. **Game controllers may be read, read-only (owner, 2026-12-03).** mobiCockpit may read the position of the player's OWN game controllers
@@ -209,7 +209,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twenty-four test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All twenty-five test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -299,7 +299,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-four
+.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-five
 .venv\Scripts\python tests\test_shipnames.py
 .venv\Scripts\python tests\test_dcb.py
 .venv\Scripts\python tests\test_textpack.py
@@ -320,6 +320,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tests\test_hangar.py
 .venv\Scripts\python tests\test_passphrase.py
 .venv\Scripts\python tests\test_keybinds.py
+.venv\Scripts\python tests\test_gamesettings.py
 .venv\Scripts\python tests\test_release_check.py
 .venv\Scripts\python tests\test_verify_release.py
 .venv\Scripts\python tests\test_docs.py
@@ -499,7 +500,7 @@ functions. Two views share all data code:
   what was not.
 - The owner expects the agent to do the work (build, test, verify live) rather than hand back
   instructions. Ask only for genuinely theirs: scope, look-and-feel, anything outward-facing.
-- Commits happen when the owner says "Commit". Offer it after verifying; do not commit unprompted. Push, tag and
+- Commit a finished, verified task without waiting (owner, 2026-12-21); the owner can say "Commit" or hold it back. Push, tag and
   release only when they ask for it (see 3b); the repo is public.
 - **How the owner runs the app (2026-12-14):** normally an installed copy (Velopack: `%LOCALAPPDATA%\mobiCockpit\current\mobiCockpit.exe`, it updates itself, holds port 8750). To test a build they quit that copy from the tray and tell you; then rebuild `dist\` (`tools\build.ps1`) and launch `dist\mobiCockpit\mobiCockpit.exe` for them (it then holds 8750; say so, and that they should Quit from the tray afterwards). You never stop their process yourself (rule 3 / H3 spirit: ask them to quit). Always check `Get-Process mobiCockpit` before building; never rebuild `dist\` while an exe runs from it.
 - When you launch the app for the owner to try, say which port, what to look at, and that they should

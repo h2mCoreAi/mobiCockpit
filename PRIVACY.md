@@ -7,6 +7,7 @@ both of those checks can be switched off.
 ## What stays on your PC
 
 - The app reads the game's local telemetry stream (a port on your own PC), the game's `Game.log`, your keybind file (`actionmaps.xml`) and, for the Keybinds tab, the game's default keybinds and
+- The Options tab reads the game's option list from `Data.p4k`, your `attributes.xml` and `user.cfg`, read-only. Values whose names say they are secrets (the telemetry passphrase, tokens, account ids, hashes) are blanked on this PC before anything reaches the page. The rest of your option values are shown; with tablet access on, anyone on your network who can open the dashboard can read them.
   action names out of `Data.p4k` and `global.ini`, all read-only. It never sends input to the
   game, never reads the game's memory, and never talks to Cloud Imperium Games' servers.
 - Everything it learns is shown on your screen and kept in files on your PC only:

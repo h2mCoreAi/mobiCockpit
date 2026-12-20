@@ -6,7 +6,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, contractinfo, keybinds, makers, shipnames
+from . import __version__, contractinfo, gamesettings, keybinds, makers, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -70,6 +70,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
     hooks = hooks or {}
     if setup is not None:                              # the player's own keybinds, read-only (rule 2); same in window and browser mode
         hooks.setdefault("keybinds", keybinds.Keybinds(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).snapshot)
+        hooks.setdefault("gamesettings", gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).snapshot)   # the game's own options, read-only (rule 2)
         hooks.setdefault("shipnames", shipnames.ShipNames(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # ship names from the game's own text file, read-only
         hooks.setdefault("contractinfo", contractinfo.ContractInfo(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # what a title's contracts can pay, read-only
     cache = [(None, b"")]                             # one JSON encoding per state change, shared by every client
@@ -270,6 +271,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["launch"](None)).encode())
             elif self.path == "/api/action" and "action" in hooks:          # which buttons the game allows (names only, no secrets); any allowed client may read
                 self._send(200, "application/json", json.dumps(hooks["action"](None)).encode())
+            elif self.path == "/api/gamesettings" and "gamesettings" in hooks:      # the game's options with the player's values, read-only; secrets are never in it
+                self._send(200, "application/json", json.dumps(hooks["gamesettings"]()).encode())
             elif self.path == "/api/keybinds" and "keybinds" in hooks:      # the player's own binds, read-only (rule 2); any allowed client may read, nothing can be written
                 self._send(200, "application/json", json.dumps(hooks["keybinds"]()).encode())
             elif self.path == "/api/shipnames" and "shipnames" in hooks:     # read-only: names for the classes asked about (?c=A,B), from the game's text file on this PC
@@ -286,7 +289,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 local = is_loopback(self.client_address[0])
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": local and "hud" in hooks,
                         "starstrings": local and "starstrings" in hooks, "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
-                        "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks,
+                        "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks,
                         "lan": None, "lan_urls": []}
                 try:
                     if "lan_on" in hooks:

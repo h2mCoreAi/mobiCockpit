@@ -18,7 +18,7 @@ The main session directs; it does not need to delegate everything. Subagents (`.
 
 **2. Checkpoints are the Director's call, and rare.** Do not ask for a plan OK. Stop and ask the owner only when: the choice is genuinely theirs (look and feel, scope, anything outward-facing); a guideline would be exceeded (then log it in `docs/DECISIONS.md`, per the rules); the change is hard to undo; or the reviewer or verifier found something the Director cannot settle from `AGENTS.md`. Then ask one short question with a recommendation, and continue with everything that does not depend on the answer. Never ask before committing-prep, tests, reviews or doc updates.
 
-**3. Finish.** Tests pass (all twenty-four for Standard and Full), docs per the Handover protocol (Quick: `[Unreleased]` bullet if a player would notice, plus a `PROGRESS.md` line), `tools/release_check.py` run, then 3-4 lines to the owner saying what was verified and what was not. Commit, push, tag and release only on the owner's word (H4); subagents never do any of these, never build into `dist\`, never touch port 8750 (tests use 8751, stopped by port afterwards).
+**3. Finish.** Tests pass (all twenty-five for Standard and Full), docs per the Handover protocol (Quick: `[Unreleased]` bullet if a player would notice, plus a `PROGRESS.md` line), `tools/release_check.py` run, then 3-4 lines to the owner saying what was verified and what was not. Commit after each verified task (owner, 2026-12-21); push, tag and release only on the owner's word (H4); subagents never do any of these, never build into `dist\`, never touch port 8750 (tests use 8751, stopped by port afterwards).
 
 ## Hard rules and guidelines (full text in AGENTS.md section 2; owner decision 2026-12-09)
 
@@ -33,11 +33,11 @@ The approved specifications behind each default are in rules 1 to 15 of `AGENTS.
 
 Defaults to follow unless told otherwise:
 
-1. Read-only: do not call `TriggerGameAction`/`ListTriggerableActions` and do not send input (keys, `SendInput`). Planned exception: keybind buttons through the game's own official action calls, once CIG supports dashboards using them (rule 1).
-2. Read game files on disk only (exe schema, `Game.log`, later the keybind file). Writes are limited to the approved ones: StarStrings (rule 13), a saved keybind (rule 2, not built), the app's own updater (rule 14). Game controllers: read-only axis reads (rule 12). Launch Game starts the RSI Launcher only (rule 15).
+1. Read-only by default: ship buttons use the game's own action calls (opt-in); simulated keys (`SendInput`) are approved 2026-12-21 only as a separate opt-in for what the official calls lack, spec in AGENTS.md rule 1, not built yet. 
+2. Read game files on disk only (exe schema, `Game.log`, later the keybind file). Writes are limited to the approved ones: StarStrings (rule 13), the player's own `attributes.xml` / `user.cfg` / `actionmaps.xml` only while the game is closed, with backup and restore (rule 2 update 2026-12-21, not built), the app's own updater (rule 14). Game controllers: read-only axis reads (rule 12). Launch Game starts the RSI Launcher only (rule 15).
 3. Stop only your own test instance, by port (use 8751). The owner's app owns 8750; avoid rebuilding `dist\` while it runs.
 4. Do not leave a test instance running; LAN/tablet access is opt-in, off by default.
-5. Commit when the owner says "Commit"; push, tag and release on their word (except releases that H4 orders, once the owner's test passed) (the repo is public: https://github.com/h2mCoreAi/mobiCockpit). Owner wants short replies.
+5. Commit when a task is finished and verified (owner, 2026-12-21; they can still say "Commit" or hold it back); push, tag and release only on their word (except releases that H4 orders, once the owner's test passed) (the repo is public: https://github.com/h2mCoreAi/mobiCockpit). Owner wants short replies.
 6. **After every commit the docs should be current:** update `docs/PROGRESS.md` (always) and `AGENTS.md`
    (when files, commands, rules or structure change), plus `docs/DECISIONS.md` for choices. See
    "Handover protocol" in `AGENTS.md`. Enable the hook once: `git config core.hooksPath .githooks`.
