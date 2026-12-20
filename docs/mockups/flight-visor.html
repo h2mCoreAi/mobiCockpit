@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobiCockpit: Flight visor (mock, not wired to the game)</title>
+<style>
+  :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --line:#1a2b3a; --edge:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
+          --cyan:#58b0e0; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; --ui:"Segoe UI",system-ui,sans-serif; --num:"Share Tech Mono",Consolas,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); font:14px/1.35 var(--num); background:radial-gradient(1400px 600px at 50% -220px,#10283a 0%,var(--bg) 62%) var(--bg); min-height:100vh; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  /* ---- the mock's own controls (not part of the proposed tab) ---- */
+  .mock { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:#060d14; font:12px var(--ui); color:var(--dim); }
+  .mock b { color:var(--amber); letter-spacing:.14em; text-transform:uppercase; font-size:11px; }
+  .mock button { background:none; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:4px 11px; font:12px var(--ui); cursor:pointer; }
+  .mock button.on { border-color:var(--cyan); color:var(--cyan); background:#58b0e01a; }
+  .mock .sep { width:1px; height:20px; background:var(--line); }
+  #wrap { position:relative; margin:14px auto 0; }
+  #stage { position:absolute; left:0; top:0; width:1500px; height:900px; transform-origin:0 0; container-type:inline-size; }
+  /* ---- the visor (same glass as the On foot tab) ---- */
+  .visor { position:absolute; inset:0; overflow:hidden; isolation:isolate; border-radius:110px 110px 150px 150px / 64px 64px 90px 90px; border:1px solid var(--edge);
+    background:radial-gradient(120% 95% at 50% 42%,#0b1a27 0%,#060e15 58%,#03070b 100%); box-shadow:inset 0 0 0 3px #04080d, inset 0 0 80px 8px #000d, 0 0 0 1px #0a1520; }
+  .visor::before { content:""; position:absolute; inset:0; z-index:7; pointer-events:none;
+    background:radial-gradient(135% 125% at 50% 50%,transparent 52%,#000b 100%), linear-gradient(112deg,rgba(150,215,255,.055) 0 13%,transparent 13.3% 100%), linear-gradient(112deg,transparent 0 21%,rgba(150,215,255,.03) 21% 23.5%,transparent 23.8% 100%); }
+  .visor::after { content:""; position:absolute; inset:0; z-index:7; pointer-events:none; opacity:.4; background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px); }
+  .br { position:absolute; z-index:4; width:28px; height:28px; pointer-events:none; border:0 solid color-mix(in srgb,var(--cyan) 62%,transparent); }
+  .br.a { left:24px; top:18px; border-width:2px 0 0 2px; border-top-left-radius:12px; } .br.b { right:24px; top:18px; border-width:2px 2px 0 0; border-top-right-radius:12px; }
+  .br.c { left:24px; bottom:20px; border-width:0 0 2px 2px; border-bottom-left-radius:12px; } .br.d { right:24px; bottom:20px; border-width:0 2px 2px 0; border-bottom-right-radius:12px; }
+  .flash { position:absolute; inset:0; z-index:6; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 24px rgba(255,48,48,.8); }
+  .visor.alert .flash { animation:flash 1s ease-in-out infinite; } @keyframes flash { 0%,100% { opacity:0; } 50% { opacity:.75; } }
+  .in { position:absolute; inset:0; z-index:3; padding:30px 64px 34px; display:grid; gap:10px 26px; grid-template-columns:276px minmax(0,1fr) 276px; grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top top top" "L M R" "rail rail rail"; }
+  /* chips and lamps (as in the app) */
+  .chip { display:inline-block; padding:3px 10px; border-radius:999px; border:1px solid var(--edge); font-size:11px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; white-space:nowrap; background:#05101a99; }
+  .chip.on { color:var(--cyan); border-color:color-mix(in srgb,var(--cyan) 55%,transparent); background:color-mix(in srgb,var(--cyan) 10%,transparent); }
+  .chip.ok { color:var(--green); border-color:#4be3a066; } .chip.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; } .chip.crit { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
+  .lamp { min-width:50px; padding:5px 0; text-align:center; font:600 11px var(--num); letter-spacing:.1em; border-radius:6px; border:1px solid #1b3144; color:#34495a; background:#060d13; }
+  .lamp.ok { color:var(--green); border-color:#2a6b52; } .lamp.warn { color:var(--amber); border-color:var(--amber); background:#241a08; } .lamp.crit { color:var(--red); border-color:var(--red); background:#2a0c0c; } .lamp.fl { animation:pulse .7s infinite; }
+  /* top */
+  .top { grid-area:top; display:flex; flex-direction:column; gap:7px; }
+  .r1 { display:flex; align-items:center; gap:8px; }
+  .loc { flex:1.6; min-width:0; text-align:center; } .loc b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:600 22px/1.15 var(--ui); letter-spacing:.05em; color:#fff; } .loc small { font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; }
+  .r1 .side { flex:1 1 0; display:flex; gap:7px; align-items:center; } .r1 .side.r { justify-content:flex-end; }
+  .lamps { display:flex; justify-content:center; gap:6px; }
+  .link { display:flex; border:1px solid var(--edge); border-radius:999px; background:#05101a99; overflow:hidden; }
+  .link span { white-space:nowrap; padding:3px 11px; font-size:11px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; border-left:1px solid var(--edge); } .link span:first-child { border-left:0; }
+  .link b { font:600 13px var(--num); color:var(--text); margin-left:5px; letter-spacing:0; } .link .warn b { color:var(--amber); } .link .crit b { color:var(--red); } .link .ok b { color:var(--green); }
+  .link span.warn { background:#ffb54a14; } .link span.crit { background:#ff5c5c18; animation:pulse 1s infinite; }
+  .clock { font:600 15px var(--num); color:var(--dim); letter-spacing:.06em; }
+  /* panels on the edges */
+  .col { display:flex; flex-direction:column; gap:12px; min-height:0; }
+  .L { grid-area:L; } .R { grid-area:R; } .M { grid-area:M; display:flex; flex-direction:column; align-items:center; min-height:0; }
+  .pn { border:1px solid var(--edge); border-radius:12px; background:#05101a99; padding:8px 12px 10px; }
+  .pn h4 { margin:0 0 6px; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; display:flex; justify-content:space-between; } .pn h4 small { color:var(--dim); letter-spacing:.06em; font-weight:400; text-transform:none; }
+  .k { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
+  /* shields */
+  .shield svg { width:100%; display:block; } .shield .pct { font:600 12px var(--num); fill:currentColor; }
+  .face { fill:none; stroke-width:11; stroke-linecap:round; transition:stroke .3s, opacity .3s; }
+  .hull { display:flex; align-items:center; gap:10px; margin-top:4px; } .hull .bar { flex:1; height:9px; border-radius:5px; background:#0e1c28; overflow:hidden; } .hull .bar i { display:block; height:100%; }
+  .hull b { font:600 16px var(--num); min-width:46px; text-align:right; }
+  /* gauges */
+  .gs { display:flex; gap:10px; align-items:stretch; }
+  .vg { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; } .vg .n { font:600 21px/1 var(--num); color:var(--accent,var(--text)); }
+  .vg .bar { position:relative; width:26px; height:118px; border:1px solid var(--edge); border-radius:7px; background:#04090e; overflow:hidden; }
+  .vg .bar i { position:absolute; left:0; right:0; bottom:0; background:var(--accent,var(--cyan)); box-shadow:0 0 14px var(--accent,var(--cyan)); transition:height .3s; }
+  .vg .bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent 0 9px,#04090e 9px 11px); }
+  .gl { flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:3px; } .gl .n { font:600 34px/1 var(--num); } .gl .n small { font:500 12px var(--ui); color:var(--dim); margin-left:3px; } .gl .m { font-size:11px; color:var(--dim); }
+  /* weapons and countermeasures */
+  .wl { display:flex; flex-direction:column; gap:4px; } .wl div { display:flex; align-items:center; gap:8px; font:12px var(--ui); white-space:nowrap; overflow:hidden; } .wl i { flex:none; width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 7px var(--green); } .wl i.off { background:#24384a; box-shadow:none; }
+  .wl span { overflow:hidden; text-overflow:ellipsis; } .wl .dim { color:#3f5668; }
+  .cm .row { display:flex; gap:10px; } .cm .c { flex:1; text-align:center; border:1px solid var(--edge); border-radius:10px; padding:6px 0 7px; background:#04101a; } .cm .c b { display:block; font:600 36px/1 var(--num); color:var(--cyan); } .cm .c small { font-size:10px; letter-spacing:.2em; color:var(--dim); }
+  .cm .key { margin-top:7px; font-size:11px; color:var(--dim); text-align:center; }
+  .cm.alert { border-color:var(--red); animation:cmflash .6s infinite; cursor:pointer; } .cm.alert h4 { color:var(--red); } .cm.alert .key { color:var(--red); } @keyframes cmflash { 50% { background:#5a1010; box-shadow:0 0 26px #ff5c5c88; } }
+  /* centre: heading tape, contract line, speed and altitude tapes, the one word that matters */
+  .tape-h { position:relative; width:640px; height:62px; overflow:hidden; border-top:1px solid var(--edge); border-bottom:1px solid var(--edge); background:#04101a88; -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent); mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent); }
+  .tape-h .t { position:absolute; top:7px; transform:translateX(-50%); font:12px var(--num); color:var(--dim); text-align:center; } .tape-h .t::after { content:""; display:block; width:1px; height:8px; background:#2b4d66; margin:3px auto 0; } .tape-h .t.c { color:var(--cyan); font-weight:700; }
+  .hdgbox { position:relative; margin-top:-2px; z-index:2; padding:2px 16px; border:1px solid var(--cyan); border-radius:0 0 10px 10px; background:#06121c; font:600 24px var(--num); letter-spacing:.06em; box-shadow:0 0 14px #58b0e033; } .hdgbox small { font-size:12px; color:var(--dim); margin-left:6px; letter-spacing:.1em; }
+  .ctr { margin-top:9px; padding:5px 16px; border:1px solid var(--edge); border-radius:999px; background:#05101acc; font:12px var(--ui); color:var(--dim); } .ctr b { color:var(--text); font-weight:600; margin:0 6px; } .ctr i { color:var(--cyan); font-style:normal; }
+  .mid { flex:1; width:100%; min-height:0; display:grid; grid-template-columns:150px minmax(0,1fr) 150px; gap:10px; margin-top:6px; }
+  .tape { position:relative; overflow:hidden; -webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent); mask:linear-gradient(transparent,#000 22%,#000 78%,transparent); } .tape .t { position:absolute; left:0; right:0; text-align:center; font:13px var(--num); color:var(--dim); transform:translateY(-50%); }
+  .tape.s .t::after { content:" \2500"; color:#2b4d66; } .tape.a .t::before { content:"\2500 "; color:#2b4d66; }
+  .rd { position:absolute; left:6px; right:6px; top:50%; transform:translateY(-50%); z-index:2; text-align:center; padding:5px 4px 6px; border:1px solid var(--cyan); border-radius:9px; background:#06121cee; box-shadow:0 0 14px #58b0e033; }
+  .rd b { display:block; font:600 34px/1.05 var(--num); } .rd small { font-size:10px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; display:block; } .rd .sub { font:11px var(--ui); letter-spacing:0; color:var(--cyan); text-transform:none; margin-top:2px; }
+  .word { align-self:center; text-align:center; margin-top:60px; } .word[hidden] { display:block; visibility:hidden; }
+  .word b { display:block; font:700 46px/1.05 Orbitron,var(--ui); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 0 22px currentColor; } .word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; }
+  .word.crit { color:var(--red); animation:pulse 1s infinite; } .word.warn { color:var(--amber); } .word.info { color:var(--cyan); }
+  .vsi { margin-top:6px; font:12px var(--ui); color:var(--dim); } .vsi b { color:var(--text); font-family:var(--num); }
+  /* bottom rail: pinned quick switches, then one group at a time */
+  .rail { grid-area:rail; display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; align-items:end; border:1px solid var(--edge); border-radius:14px; background:#05101acc; padding:8px 14px 10px; }
+  .pin { display:grid; grid-template-columns:repeat(2,116px); gap:8px; align-self:end; padding-right:14px; border-right:1px solid var(--edge); }
+  .tabs { display:flex; gap:6px; margin-bottom:8px; } .tabs button { white-space:nowrap; padding:4px 14px; border-radius:999px; border:1px solid var(--edge); background:none; color:var(--dim); font:600 11px var(--ui); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; } .tabs button.on { color:var(--cyan); border-color:var(--cyan); background:#58b0e014; }
+  .tabs .tip { margin-left:auto; font:11px var(--ui); color:var(--dim); align-self:center; white-space:nowrap; }
+  .grp { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(2,56px); gap:8px; align-content:start; }
+  button.cb { position:relative; min-height:56px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:5px 8px; border-radius:9px; border:1px solid #1b3144; background:#08121a; color:#5f7a8d; font:600 12px var(--ui); letter-spacing:.07em; text-transform:uppercase; text-align:left; }
+  .taps button.cb { cursor:pointer; color:var(--text); border-color:#2b4d66; background:linear-gradient(#10212e,#0a151e); } .taps button.cb:active { transform:scale(.96); }
+  button.cb.on { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb,var(--cyan) 13%,#0a151e); box-shadow:0 0 10px #58b0e044, inset 0 0 8px #58b0e022; }
+  button.cb.tg { padding-right:46px; } button.cb.tg::after { content:""; position:absolute; right:9px; top:50%; width:26px; height:13px; margin-top:-7px; border-radius:8px; border:1px solid #2b4d66; background:radial-gradient(circle at 7px 50%,#3b5870 4px,transparent 4.5px),#050b11; }
+  button.cb.tg.on::after { border-color:var(--cyan); background:radial-gradient(circle at 19px 50%,var(--cyan) 4px,transparent 4.5px),color-mix(in srgb,var(--cyan) 22%,#050b11); }
+  button.cb.big { min-height:56px; text-align:center; padding:5px 10px; font-size:13px; } button.cb.big.tg { padding:5px 34px 5px 10px; text-align:left; } button.cb.na { opacity:.35; }
+  button.cb.warn { border-color:#ffb54a88; }
+  .taps-off .tip::after { content:" Taps are off: the buttons only show state."; color:var(--amber); }
+  /* data tags (toggle) */
+  [data-src] { position:relative; } body.src [data-src]::before { content:attr(data-src); position:absolute; left:2px; top:-7px; z-index:9; font:9px var(--num); color:#04070b; background:var(--amber); padding:0 4px; border-radius:3px; letter-spacing:0; text-transform:none; white-space:nowrap; pointer-events:none; }
+  body.src .tape[data-src]::before, body.src .tape-h[data-src]::before { top:0; }
+  /* proposal notes */
+  .notes { max-width:1100px; margin:18px auto 40px; padding:0 18px; font:13px/1.5 var(--ui); color:var(--text); } .notes h3 { font:600 13px var(--ui); letter-spacing:.16em; text-transform:uppercase; color:var(--cyan); margin:20px 0 6px; } .notes li { margin:3px 0; } .notes code { font:12px var(--num); color:var(--amber); } .notes .dim { color:var(--dim); }
+  .notes table { border-collapse:collapse; width:100%; font-size:12.5px; } .notes td, .notes th { border:1px solid var(--line); padding:4px 8px; text-align:left; vertical-align:top; } .notes th { color:var(--dim); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="mock">
+  <b>Mock only: nothing here is read from or sent to the game</b>
+  <span>Situation:</span>
+  <span id="scn"></span>
+  <span class="sep"></span>
+  <button id="bShield">Shields: 4 faces</button>
+  <button id="bTaps" class="on">Taps on</button>
+  <button id="bSrc">Show data sources</button>
+</div>
+<div id="wrap"><div id="stage">
+  <div class="visor" id="visor">
+    <div class="flash"></div>
+    <span class="br a"></span><span class="br b"></span><span class="br c"></span><span class="br d"></span>
+    <div class="in taps" id="in">
+      <div class="top">
+        <div class="r1">
+          <div class="side"><span class="chip on" id="cFly" data-src="3.2.8.1.1 landed">In flight</span><span class="chip" id="cMode" data-src="3.2.12 master mode">SCM</span><span class="chip" id="cSeat" data-src="3.2.2 / 6.2.2 / 6.2.5">Vanguard Sentinel · Pilot · Guns</span></div>
+          <div class="loc"><b id="place">Stanton › microTech › Calliope</b><small id="jur">microTech · Monitored space</small></div>
+          <div class="side r"><div class="link" id="link" data-src="9.5.7.1 ping · 9.5.7.2 loss · 9.5.8.1 server fps"><span id="lPing">Ping<b>--</b></span><span id="lLoss">Loss<b>--</b></span><span id="lSrv">Server<b>--</b></span></div><span class="chip" id="cPilot" data-src="6.1.1 pilot health">Pilot 100%</span><span class="clock" id="clock">21:40:07</span></div>
+        </div>
+        <div class="lamps" id="lamps" data-src="3.2.7.1-10 annunciators"></div>
+      </div>
+
+      <div class="col L">
+        <div class="pn shield" data-src="3.2.10 shields · 3.2.11 hull">
+          <h4>Shields <small id="shNote">4 faces</small></h4>
+          <svg viewBox="-26 0 312 214" aria-label="shields">
+            <g id="faces"></g>
+            <path d="M130 52 L152 96 L190 120 L190 138 L156 130 L148 158 L130 150 L112 158 L104 130 L70 138 L70 120 L108 96 Z" fill="#0b1b28" stroke="#2b4d66" stroke-width="1.5"/>
+            <path d="M130 66 L130 142" stroke="#1b3144"/><text id="shAll" x="130" y="120" text-anchor="middle" font-family="Share Tech Mono,Consolas,monospace" font-size="21" font-weight="600" fill="#d4eaf5">--</text>
+            <g id="shTx"></g>
+          </svg>
+          <div class="hull"><span class="k">Hull</span><div class="bar"><i id="hullBar"></i></div><b id="hullN">--</b></div>
+        </div>
+        <div class="pn" data-src="3.2.8.3.2 hydrogen · 3.2.8.3.5.3 boost · 3.2.8.3.4 G">
+          <h4>Fuel &amp; load <small>no quantum fuel on LIVE</small></h4>
+          <div class="gs">
+            <div class="vg" id="gH"><span class="n">--</span><div class="bar"><i></i></div><span class="k">Hydrogen</span></div>
+            <div class="vg" id="gB"><span class="n">--</span><div class="bar"><i></i></div><span class="k">Boost</span></div>
+            <div class="gl"><span class="k">G-load</span><span class="n" id="gN">--<small>G</small></span><span class="m" id="gM">max --</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="M">
+        <div class="tape-h" id="tapeH" data-src="3.2.8.3.10 heading"></div>
+        <div class="hdgbox" id="hdgBox">308<small>NW</small></div>
+        <div class="ctr" id="ctr" data-src="contract tracking (Game.log)">Tracked <b>Cargo run: Port Tressler</b> <i>2 of 5 delivered</i></div>
+        <div class="mid">
+          <div class="tape s" id="tapeS" data-src="3.2.8.3.1 speed"><div id="tsIn"></div><div class="rd"><small>Speed</small><b id="spdN">0</b><small>m/s</small><small class="sub" id="spdSub"></small></div></div>
+          <div class="word" id="word" hidden><b></b><small></small></div>
+          <div class="tape a" id="tapeA" data-src="3.2.8.3.6 altitude · .7 radar · .8 vertical"><div id="taIn"></div><div class="rd"><small>Altitude</small><b id="altN">0</b><small id="altU">m</small><small class="sub" id="altSub"></small></div></div>
+        </div>
+      </div>
+
+      <div class="col R">
+        <div class="pn" data-src="4.4[] weapons · 4.2 preset">
+          <h4>Weapons <small id="preset">Preset 2</small></h4>
+          <div class="wl" id="wl"></div>
+        </div>
+        <div class="pn cm" id="cm" data-src="4.5[] countermeasures · 3.2.7.10 missile · /api/keybinds">
+          <h4>Countermeasures <small id="cmTip"></small></h4>
+          <div class="row"><div class="c"><b id="cmD">48</b><small>DECOY</small></div><div class="c"><b id="cmN">5</b><small>NOISE</small></div></div>
+          <div class="key" id="cmKey">Launch: decoys H · noise J</div>
+        </div>
+      </div>
+
+      <div class="rail" id="rail" data-src="TriggerGameAction (one tap = one action, 54 allowed)">
+        <div class="pin" id="pin"></div>
+        <div><div class="tabs" id="tabs"></div><div class="grp" id="grp"></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="notes">
+  <h3>What this proposes</h3>
+  <ul>
+    <li><b>Same glass as On foot</b> (rounded visor, scanlines, corner brackets, red edge flash on danger). Fixed layout that scales with the window, nothing to drag.</li>
+    <li><b>The link readout moves to the top right</b> as three small cells (ping, packet loss, server fps) so each can colour on its own. Same thresholds as On foot (ping over 120 ms or loss over 1 % amber; over 250 ms or 5 % red); server fps under 20 amber and under 10 red are new and only a proposal. It shows only while the game's Debug Info is on.</li>
+    <li><b>Instruments follow a fighter HUD</b>: heading tape on top, speed tape on the left of the centre, altitude tape on the right. The middle stays empty unless something matters; then one big word appears (missile warning, quantum spool, landing, link trouble, low shields).</li>
+    <li><b>The 54 buttons stop eating the screen.</b> Four pinned switches (NAV, SCM, Gear, Lights) stay in view; every other control sits in one tabbed group at a time, 12 big buttons at most (56 px tall, about 40 px on a tablet). That also fixes the small Systems buttons on tablets, and it leaves room for the instruments.</li>
+    <li><b>Left edge is the ship's health</b> (a top-down shield ring with each face, hull, fuel, boost, G). <b>Right edge is what you fight with</b> (weapons, countermeasures). The countermeasure card still flashes on a missile warning and a touch stops the flashing.</li>
+    <li>Ships that report one overall shield value instead of four faces draw a single ring (button above). The pilot's own health shrinks to one chip.</li>
+  </ul>
+  <h3>Left out on purpose (the game does not send it)</h3>
+  <ul class="dim">
+    <li>No artificial horizon or pitch ladder: the stream has speed, heading and altitude but no attitude. No target, radar contacts, ammo, weapon heat, shots fired, or armour values.</li>
+    <li>No quantum fuel on LIVE (`3.2.8.3.3` is absent). Doors, transformation, turret and force feedback have never been seen from a ship in the data, so those controls appear only when the game sends them.</li>
+  </ul>
+  <h3>What the app would do with it</h3>
+  <ul>
+    <li>Build it as the second visor (<code>#v-flight</code>) beside On foot, reusing <code>setChip</code>, <code>updateFlightTab</code>, <code>paintCombat</code>, <code>paintBtns</code>, <code>BDEF</code> and the existing action allowlist. No new telemetry, no new rule: the buttons keep the opt-in ship-button rules (off by default, one tap one action, nothing automatic).</li>
+    <li>The free card grid (drag and resize) would go away on Flight, as it never existed on On foot. Settings keeps "Reset card sizes" for the other tabs.</li>
+    <li>Narrow screens (under 900 px): the three columns stack (top, centre, left, right, rail), like On foot.</li>
+  </ul>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const lvl = f => f < .25 ? "#ff5c5c" : f < .5 ? "#ffb54a" : "#58b0e0";
+// ---- mock state (every value stands for a field the game sends; nothing is read from anywhere)
+const BASE = { mode:"SCM", spooled:true, sh:{ all:100, f:100, b:100, l:100, r:100 }, hull:100, spd:0, alt:1038, radar:3, vs:0, hdg:308, g:1.0, gmax:3.8, h2:90, boost:100, ping:38, loss:0, srv:28, hitches:0,
+  misl:false, hit:false, decoy:48, noise:5, landed:false, gear:true, pilot:100, qt:null, word:null, lamps:[1,1,1,1,2,1,1,1,1,1], place:"Stanton › microTech › Calliope", jur:"microTech · Monitored space", flying:true };
+const SCN = {
+  "Cruise (SCM)":   {},
+  "Missile and hits": { misl:true, hit:true, sh:{ all:46, f:12, b:71, l:55, r:48 }, hull:88, spd:312, alt:4200, radar:3900, g:5.2, boost:42, lamps:[1,1,1,4,2,1,1,1,5,5], decoy:46, noise:5,
+    word:["MISSILE WARNING","crit","Launch decoys now (H) \u00B7 touch the countermeasures card to stop the flashing"] },
+  "Quantum spool":  { mode:"NAV", spd:0, alt:92000, radar:null, qt:{ spool:.62 }, lamps:[1,1,1,1,2,4,1,1,1,1], word:["QUANTUM SPOOLING 62%","info","To Port Tressler \u00B7 ETA 412 s"] },
+  "Landing":        { spd:14, alt:140, radar:12, vs:-2.4, g:1.1, hdg:90, place:"Stanton › microTech › Calliope › Port Tressler", jur:"microTech · Armistice zone", landing:true, word:["LANDING","info","Gear down \u00B7 radar altitude 12 m"] },
+  "Link trouble":   { ping:310, loss:7.4, srv:6, hitches:9, word:["LINK UNSTABLE","warn","Ping 310 ms \u00B7 loss 7.4 % \u00B7 server 6 fps (9 hitches)"] },
+  "Low shields":    { sh:{ all:11, f:6, b:20, l:14, r:9 }, hull:34, spd:188, lamps:[1,1,1,5,2,1,1,1,4,1], word:["LOW SHIELDS","warn","Front 6 % \u00B7 hull 34 %"] },
+};
+let S = JSON.parse(JSON.stringify(BASE)), faces4 = true, taps = true, group = "Power", scnName = "Cruise (SCM)";
+// ---- buttons (names are the dashboard's own labels; a lit state is what the game reports, here toggled by hand)
+const G = {
+  Power: [["All power",1,1],["Shields",1,1],["Weapons",1,1],["Thrusters",1,1],["Powerplants",1],["Engines",1],["Coolers",0],["Life support",1],["Sensors",1],["Shield gens",1],["Shield emitters",1],["Gravity gen",0]],
+  Computer: [["Stability",1,1],["ESP",1,1],["Decoupled",0,1],["G-safe",0,1],["Grav comp",1,1],["Wind comp",1,1],["Proximity",0,1],["IFCS core",1,1],["Command",1,1],["Limiter",0,1],["Limit +",0],["Limit \u2212",0]],
+  Ship: [["Lights",1,1],["Flight ready",1,1],["Adv HUD",1,1],["Night vision",0,1],["Doors",0,1],["Door locks",0,1],["Port locks",0,1],["Transform",0],["Throttle mode",0],["Reset G",0]],
+  Sensors: [["Ping",0],["Scan",0],["Focus +",0],["Focus \u2212",0],["Hail",0]],
+  Aim: [["Gimbals",1,1],["Lead / lag",1,1],["Single pip",0,1],["Pip fade",0,1],["Precision",0,1],["Stagger",0,1],["Weapon UI",1,1]],
+  Travel: [["Quantum drive",0],["Docking",0],["ATC",0],["Gear",1,1],["VTOL",0,1]],
+  Seat: [["Flight",0,1],["Guns",1,1],["Scan",0,1],["Quantum",0,1],["Refuel",0,1],["Prev mode",0]],
+};
+const PIN = [["NAV",()=>S.mode==="NAV","big"],["SCM",()=>S.mode==="SCM","big"],["Gear",()=>S.gear,"big tg"],["Lights",null,"big tg"]];
+const lit = {}; for (const g in G) G[g].forEach(b => lit[b[0]] = !!b[1]); lit.Lights = true;
+function mkBtn(label, cls, isOn, onTap) {
+  const b = document.createElement("button"); b.className = "cb " + (cls || ""); b.textContent = label; if (isOn()) b.classList.add("on");
+  b.onclick = () => { if (!taps) return; onTap(); render(); }; return b;
+}
+function buildRail() {
+  $("tabs").textContent = ""; for (const g in G) { const t = document.createElement("button"); t.textContent = g; if (g === group) t.className = "on"; t.onclick = () => { group = g; buildRail(); }; $("tabs").append(t); }
+  const tip = document.createElement("span"); tip.className = "tip"; tip.textContent = "One tap sends one action the game offers."; $("tabs").append(tip);
+  $("grp").textContent = "";
+  for (const [n, on, tg] of G[group]) $("grp").append(mkBtn(n, tg ? "tg" : "", () => lit[n], () => { lit[n] = !lit[n]; }));
+  $("pin").textContent = "";
+  for (const [n, f, c] of PIN) { const isOn = () => f ? f() : lit[n]; $("pin").append(mkBtn(n, c, isOn, () => { if (n === "NAV" || n === "SCM") S.mode = n; else if (n === "Gear") S.gear = !S.gear; else lit[n] = !lit[n]; })); }
+}
+// ---- tapes
+function vTape(el, v, step, px, fmt) {
+  const base = Math.round(v / step) * step; let h = ""; const mid = el.clientHeight / 2 || 150;
+  for (let k = -6; k <= 6; k++) { const val = base + k * step, y = mid + (v - val) / step * px; if (val >= 0) h += '<div class="t" style="top:' + y + 'px">' + fmt(val) + '</div>'; }
+  el.innerHTML = h;
+}
+function hTape(v) {
+  let h = ""; const W = 640, ppd = 7, base = Math.round(v / 10) * 10;
+  for (let d = base - 50; d <= base + 50; d += 10) { const x = W / 2 + (d - v) * ppd, a = ((d % 360) + 360) % 360, c = { 0:"N", 90:"E", 180:"S", 270:"W" }[a]; h += '<div class="t' + (c ? " c" : "") + '" style="left:' + x + 'px">' + (c || String(a).padStart(3, "0")) + '</div>'; }
+  $("tapeH").innerHTML = h;
+}
+const CARD = ["N","NE","E","SE","S","SW","W","NW"];
+function render() {
+  const v = document.getElementById("visor");
+  // top
+  $("cFly").textContent = S.landed ? "Landed" : "In flight"; $("cFly").className = "chip " + (S.landed ? "" : "on");
+  $("cMode").textContent = S.qt ? "QT spool" : S.mode; $("cMode").className = "chip " + (S.qt ? "warn" : "on");
+  $("place").textContent = S.place; $("jur").textContent = S.jur;
+  const lk = (e, name, val, cls) => { e.className = cls; e.innerHTML = name + "<b>" + val + "</b>"; };
+  lk($("lPing"), "Ping", Math.round(S.ping) + " ms", S.ping > 250 ? "crit" : S.ping > 120 ? "warn" : "ok");
+  lk($("lLoss"), "Loss", S.loss.toFixed(1) + " %", S.loss > 5 ? "crit" : S.loss > 1 ? "warn" : "ok");
+  lk($("lSrv"), "Server", Math.round(S.srv) + " fps", S.srv < 10 ? "crit" : S.srv < 20 ? "warn" : "ok"); $("lSrv").title = S.hitches ? S.hitches + " hitches" : "";
+  $("cPilot").textContent = "Pilot " + S.pilot + "%"; $("cPilot").className = "chip " + (S.pilot < 15 ? "crit" : S.pilot < 35 ? "warn" : "ok");
+  const N = ["PWR","WPN","THR","SHLD","COOL","QDRV","RADR","PROX","HIT","MISL"];
+  $("lamps").innerHTML = N.map((n, i) => { const st = S.lamps[i]; return '<span class="lamp ' + (st === 1 ? "ok" : st === 2 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : "") + '">' + n + '</span>'; }).join("");
+  // shields
+  const sh = S.sh, ring = faces4
+    ? [["M52 150 A92 92 0 0 1 52 78", sh.l, -6, 118], ["M208 78 A92 92 0 0 1 208 150", sh.r, 266, 118], ["M70 52 A92 92 0 0 1 190 52", sh.f, 130, 42], ["M190 176 A92 92 0 0 1 70 176", sh.b, 130, 186]]
+    : [["M130 12 A102 102 0 1 1 129.9 12", sh.all, 0, 0]];
+  $("faces").innerHTML = ring.map(r => '<path class="face" d="' + r[0] + '" stroke="' + lvl(r[1] / 100) + '" opacity="' + (.25 + .75 * r[1] / 100) + '"/>').join("");
+  $("shTx").innerHTML = faces4 ? ring.map(r => '<text class="pct" text-anchor="middle" x="' + r[2] + '" y="' + (r[3] + 4) + '" style="color:' + lvl(r[1] / 100) + '">' + Math.round(r[1]) + '</text>').join("") : "";
+  $("shAll").textContent = Math.round(sh.all) + "%"; $("shAll").setAttribute("fill", lvl(sh.all / 100)); $("shNote").textContent = faces4 ? "4 faces" : "one value";
+  $("hullBar").style.width = S.hull + "%"; $("hullBar").style.background = lvl(S.hull / 100); $("hullN").textContent = Math.round(S.hull) + "%"; $("hullN").style.color = lvl(S.hull / 100);
+  const gg = (id, f) => { const e = $(id); e.style.setProperty("--accent", lvl(f / 100)); e.querySelector(".n").textContent = Math.round(f) + "%"; e.querySelector("i").style.height = f + "%"; };
+  gg("gH", S.h2); gg("gB", S.boost); $("gN").firstChild.nodeValue = S.g.toFixed(1); $("gM").textContent = "max " + S.gmax.toFixed(1) + " G"; $("gN").style.color = S.g > 0.85 * S.gmax ? "var(--red)" : S.g > 0.6 * S.gmax ? "var(--amber)" : "";
+  // centre
+  hTape(S.hdg); $("hdgBox").innerHTML = String(Math.round(S.hdg) % 360).padStart(3, "0") + "<small>" + CARD[Math.round(S.hdg / 45) % 8] + "</small>";
+  vTape($("tsIn"), S.spd, S.spd > 400 ? 100 : S.spd > 100 ? 20 : 10, 30, x => Math.max(0, x)); $("spdN").textContent = Math.round(S.spd).toLocaleString();
+  $("spdSub").textContent = S.boost < 100 && S.spd > 0 ? "Boost " + Math.round(S.boost) + "%" : "";
+  const big = S.alt >= 10000; vTape($("taIn"), S.alt, S.alt > 20000 ? 5000 : S.alt > 2000 ? 500 : 50, 30, x => big ? (x / 1000).toFixed(0) + "k" : x.toLocaleString());
+  $("altN").textContent = big ? (S.alt / 1000).toFixed(1) : Math.round(S.alt).toLocaleString(); $("altU").textContent = big ? "km" : "m";
+  $("altSub").textContent = (S.radar != null ? "Radar " + Math.round(S.radar).toLocaleString() + " m" : "") + (S.vs ? (S.radar != null ? " \u00B7 " : "") + (S.vs > 0 ? "\u25B2 " : "\u25BC ") + Math.abs(S.vs).toFixed(1) + " m/s" : "");
+  $("cm").onclick = () => { if (S.misl) { S.cmAck = true; render(); } };
+  const w = S.word, we = $("word"); we.hidden = !w; if (w) { we.className = "word " + w[1]; we.querySelector("b").textContent = w[0]; we.querySelector("small").textContent = w[2]; }
+  v.classList.toggle("alert", !!S.misl);
+  // weapons and countermeasures
+  const WP = [["M5A Laser Cannon S3",1],["M5A Laser Cannon S3",1],["CF-117 Badger Repeater S2",1],["CF-117 Badger Repeater S2",1],["Arrow Missile rack",0]];
+  $("wl").innerHTML = WP.map(([n, p]) => '<div class="' + (p ? "" : "dim") + '"><i class="' + (p ? "" : "off") + '"></i><span>' + n + '</span></div>').join("");
+  $("cmD").textContent = S.decoy; $("cmN").textContent = S.noise;
+  $("cm").classList.toggle("alert", !!S.misl && !S.cmAck); $("cmTip").textContent = S.misl && !S.cmAck ? "touch to silence" : "";
+  // rail
+  document.getElementById("in").classList.toggle("taps", taps); document.getElementById("rail").classList.toggle("taps-off", !taps);
+  buildRail();
+}
+function fit() { const bar = document.querySelector(".mock").offsetHeight, s = Math.min((innerWidth - 24) / 1500, (innerHeight - bar - 24) / 900); const w = $("wrap"); w.style.width = 1500 * s + "px"; w.style.height = 900 * s + "px"; $("stage").style.transform = "scale(" + s + ")"; }
+function pick(n) { scnName = n; S = Object.assign(JSON.parse(JSON.stringify(BASE)), JSON.parse(JSON.stringify(SCN[n]))); if (n === "Landing") { S.landed = false; } for (const b of document.querySelectorAll("#scn button")) b.classList.toggle("on", b.textContent === n); render(); }
+for (const n in SCN) { const b = document.createElement("button"); b.textContent = n; b.onclick = () => pick(n); $("scn").append(b); }
+$("bShield").onclick = () => { faces4 = !faces4; $("bShield").textContent = "Shields: " + (faces4 ? "4 faces" : "one value"); render(); };
+$("bTaps").onclick = () => { taps = !taps; $("bTaps").classList.toggle("on", taps); $("bTaps").textContent = taps ? "Taps on" : "Taps off"; render(); };
+$("bSrc").onclick = () => { document.body.classList.toggle("src"); $("bSrc").classList.toggle("on"); };
+setInterval(() => { $("clock").textContent = new Date().toTimeString().slice(0, 8); }, 1000);
+addEventListener("resize", fit); fit(); pick("Cruise (SCM)"); fit();
+</script>
+</body>
+</html>
