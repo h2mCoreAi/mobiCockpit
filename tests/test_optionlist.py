@@ -30,6 +30,15 @@ def test_value_rules():
     assert ol.check(f, "0.1") == "" and ol.check(f, "5") == "" and ol.check(f, "0.05") and ol.check(f, "5.5")
 
 
+def test_explicit_choice_numbers_and_inverted_switch():
+    h = ol.BY_NAME["InteractionHighlightMode"]
+    assert h["labels"] == ["Interaction Mode", "Always"] and h["values"] == [2, 1]
+    assert ol.check(h, "2") == "" and ol.check(h, "1") == "" and ol.check(h, "0") and ol.check(h, "3")
+    assert ol.BY_NAME["VJoyVisibility"]["values"] == [0, 1, 2]
+    assert ol.BY_NAME["MissilesIncreaseCountLoop"]["labels"] == ["Yes", "No"]                    # stored 0 = Yes, stored 1 = No
+    assert ol.BY_NAME["FlightRelativeThrottleTrapThreshold"]["scale"] == 200
+
+
 def test_rows_carry_the_rules_and_the_editor_enforces_them():
     import test_optionedit as to
     r = to.Rig()
