@@ -136,6 +136,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/hangar" and "hangar" in hooks:
                 pass
+            elif self.path == "/api/deaths" and "deaths" in hooks:
+                pass
             elif self.path == "/api/action" and "action" in hooks:
                 pass
             elif self.path == "/api/optionedit" and "optionedit" in hooks:
@@ -179,6 +181,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if not (isinstance(changes, dict) and set(changes) == {"passphrase"} and isinstance(changes["passphrase"], str) and len(changes["passphrase"]) <= 128):
                         raise ValueError("expected {\"passphrase\": text of up to 128 characters}")
                     return self._send(200, "application/json", json.dumps(hooks["passphrase"](changes)).encode())
+                if self.path == "/api/deaths" and "deaths" in hooks:  # loopback only (checked above); the only change is emptying our own death log
+                    if not (isinstance(changes, dict) and set(changes) == {"clear"} and changes["clear"] is True):
+                        raise ValueError("expected {\"clear\": true}")
+                    return self._send(200, "application/json", json.dumps(hooks["deaths"](changes)).encode())
                 if self.path == "/api/hangar":                      # loopback only (checked above); the only change is removing a ship from our own list
                     ok = isinstance(changes, dict) and (
                         (set(changes) == {"remove"} and isinstance(changes["remove"], str))
@@ -289,8 +295,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             elif self.path == "/api/keybinds" and "keybinds" in hooks:      # the player's own binds, read-only (rule 2); any allowed client may read, nothing can be written
                 self._send(200, "application/json", json.dumps(hooks["keybinds"]()).encode())
             elif self.path == "/api/shipnames" and "shipnames" in hooks:     # read-only: names for the classes asked about (?c=A,B), from the game's text file on this PC
-                asked = [c for c in parse_qs(urlparse(raw_path).query).get("c", [""])[0].split(",") if c]
-                self._send(200, "application/json", json.dumps(hooks["shipnames"](asked)).encode())
+                q = parse_qs(urlparse(raw_path).query)
+                asked = [c for c in q.get("c", [""])[0].split(",") if c]
+                got = hooks["shipnames"](asked, items=True) if q.get("k", [""])[0] == "item" else hooks["shipnames"](asked)
+                self._send(200, "application/json", json.dumps(got).encode())
             elif self.path == "/api/contractinfo" and "contractinfo" in hooks:   # read-only: reputation, cooldown and blueprint ranges for the titles asked about (?t=A&t=B)
                 asked = [t for t in parse_qs(urlparse(raw_path).query).get("t", []) if t]
                 self._send(200, "application/json", json.dumps(hooks["contractinfo"](asked)).encode())

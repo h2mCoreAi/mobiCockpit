@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Tabs regrouped:** the tab bar is now Flight, On foot, Missions and Ops. Flight has the sub-tabs Cockpit and MFD; the new Ops tab holds Activity, Hangar, Options and Debug. Right-click still pops a tab out where that is possible.
+- **Loadout drawer replaces the Vehicle drawer,** and On foot shows the loadout in the middle of the visor. Items are named the way the game names them ("Arclight Pistol", "Venture Core Executive") instead of tidied class names; the names are read from the game files on your PC.
+- **Hangar:** the maker buttons are a drop-down, and the cards have Size (S, M, L) and Columns (Auto, 1 to 4) like the MFD.
+- **Activity:** the Deaths card has a Clear all button; it asks before it forgets every recorded death.
+- **New look across the dashboard:** the glass vignette and scanlines, corner brackets, a lit header, chamfered tabs with a glowing underline, a sub-tab strip, and glass dialogs, to match the visors.
 - **MFD, Missions, Activity and Hangar tabs and the Vehicle and Contracts drawers have a glass look, closer to the Flight and On foot visors:** gradient panes with a faint reflection, scanlines and corner brackets, spaced cyan captions with a fading rule, lit status tiles on the MFD, segmented vitals and fuel bars, mission cards with a segmented progress bar (one segment per objective), and Hangar cards with a glowing top edge.
 - **HUD: the contracts drawer has the visor look.** Glass panel with a faint reflection and scanlines, curved corner brackets, one card per contract with an accent edge, a segmented progress bar (one segment per objective) and the reputation tag, captioned Location and Server sections, and a tab handle with a count pill and an arrow. As many contract cards as fit are shown, then "+N more in the dashboard".
 ## [0.6.9] - 2026-12-20

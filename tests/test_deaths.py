@@ -124,6 +124,18 @@ def test_the_view_reaches_the_state_snapshot():
     assert st.snapshot()["deaths"] == {"recent": [], "count": 0}
 
 
+def test_clear_forgets_every_death_and_a_death_in_progress():
+    d = pathlib.Path(tempfile.mkdtemp()) / "deaths.json"
+    log = deaths.DeathLog(d)
+    log.feed(snap(100), now=10)
+    log.feed(snap(0, [ev(20, 2)]), now=20)
+    assert log.view()["count"] == 1 and log.open
+    v = log.clear()
+    assert v["count"] == 0 and v["recent"] == [] and log.open is None
+    assert json.loads(d.read_text(encoding="utf-8"))["deaths"] == []                          # saved empty, so a restart does not bring them back
+    assert deaths.DeathLog(d).view()["count"] == 0
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

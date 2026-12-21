@@ -24,10 +24,11 @@ import time
 from . import dcb, keydefaults, p4k
 
 CACHE_NAME = "shipnames.json"
-VERSION = 2                                   # bump when the cached shape changes
+VERSION = 3                                   # bump when the cached shape changes
 PREFIX = "vehicle_name"
 DCB_ENTRY = "Data/Game2.dcb"
 EXTRA = ("vehicle_class_", "vehicle_focus_")      # role and career texts
+ITEM = "item_name"                            # weapons, armour and gadgets: `item_NameBEHR_Rifle_Ballistic_01`
 MAX_INI = 64 * 1024 * 1024                    # the real file is about 12 MB
 _CLS = re.compile(r"^[A-Za-z0-9_]{3,80}$")
 _TAGS = re.compile(r"<[^>]*>")
@@ -72,7 +73,7 @@ def build(game_dir, archive=None):
     text = _ini_text(game_dir, archive)
     if not text:
         raise p4k.P4kError("the game's English text file was not found")
-    names, extra = {}, {}
+    names, extra, inames = {}, {}, {}
     for line in text.splitlines():
         k, sep, v = line.partition("=")
         if not sep:
@@ -81,16 +82,21 @@ def build(game_dir, archive=None):
         if k.endswith(",p"):
             k = k[:-2]
         is_extra = k.startswith(EXTRA)
-        if not (k.startswith(PREFIX) or is_extra):
+        is_item = k.startswith(ITEM)
+        if not (k.startswith(PREFIX) or is_extra or is_item):
             continue
         v = _TAGS.sub("", v.replace("\\n", " ")).strip()
+        if is_item:
+            if v:
+                inames[k] = v
+            continue
         if v and is_extra:
             extra[k] = v
         elif v and len(k) > len(PREFIX):
             names[k[len(PREFIX):]] = v
-    out = {"names": names, "ships": {}}
+    out = {"names": names, "ships": {}, "items": {}}
     try:
-        out["ships"] = _exact(archive, names, extra)
+        out["ships"] = _exact(archive, names, extra, inames, out["items"])
     except dcb.DcbError:                                             # a database this reader does not know: the text lookups still work (cached, it will not change until the next update)
         pass
     except Exception:                                                # a failed read (memory, a locked file): same fallback now, but not cached, so it is tried again
@@ -103,14 +109,19 @@ def _key(ref):
     return ref[1:].lower() if isinstance(ref, str) and ref.startswith("@") else None
 
 
-def _exact(archive, names, extra):
+def _exact(archive, names, extra, inames=None, items_out=None):
     """{class: {"name", "role"?, "career"?}} from the database's text keys and the English texts, for the ships whose name text exists."""
     entries = p4k.find_entries(archive, [DCB_ENTRY])
     if DCB_ENTRY not in entries:
         return {}
     core = dcb.DataCore(p4k.read_entry(archive, entries[DCB_ENTRY], limit=dcb.MAX_FILE))
-    out = {}
-    for cls, f in dcb.ship_facts(core).items():
+    out, raw = {}, ({} if items_out is not None else None)
+    ships = dcb.ship_facts(core, raw)
+    for cls, f in (raw or {}).items():                                 # item class -> English name, type, subtype
+        t = (inames or {}).get(_key(f["name"]) or "")
+        if t:
+            items_out[cls] = {"name": t, "type": f["type"], "sub": f["sub"]}
+    for cls, f in ships.items():
         k = _key(f.get("name"))
         name = names.get(k[len(PREFIX):]) if k and k.startswith(PREFIX) else None
         if not name:
@@ -211,13 +222,16 @@ class ShipNames:
             self._thread.start()
         return None, {"state": "building", "message": "Reading the ship names (once per game update)."}
 
-    def lookup(self, classes):
-        """GET /api/shipnames?c=A,B: {"state", "message", "names": {class: {"name", "approx"}}}; classes with no text are left out."""
+    def lookup(self, classes, items=False):
+        """GET /api/shipnames?c=A,B: {"state", "message", "names": {class: {"name", "approx"}}}; classes with no text are left out.
+        `items=True` (`&k=item`, the Loadout) answers from the weapon, armour and gadget names only: an item class is never given a ship's name."""
         data, st = self._get()
         out = {}
         if data:
+            known = data.get("items") or {}
             for c in list(classes or [])[:MAX_ASK]:
-                r = resolve(data["names"], c, data.get("ships"))
+                it = known.get(c.lower()) if isinstance(c, str) else None
+                r = dict(it, approx=False) if it else (None if items else resolve(data["names"], c, data.get("ships")))
                 if r:
                     out[c] = r
         return {"state": st["state"], "message": st["message"], "names": out}
