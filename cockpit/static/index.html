@@ -3123,8 +3123,8 @@ function osRender() {
       const row = el("div", "osrow"), nm = el("div", "onm", r.label);
       if (r.label_src !== "game" && r.label_src !== "list") nm.append(el("i", "", r.label_src === "close" ? "(close match)" : "(our guess)"));
       const meta = [r.name !== r.label ? r.name : "", r.cvar && r.cvar !== r.name ? r.cvar : ""].filter(Boolean).join("  \u00B7  ");
-      if (meta) nm.append(el("small", "", meta));
-      if (r.help) nm.title = r.help;
+      if (meta) nm.title = (r.help ? r.help + "\n\n" : "") + meta;                 // the file name and console variable: only on hover, not on screen
+      else if (r.help) nm.title = r.help;
       const vv = el("div", "ov");
       if (r.masked) vv.append(el("span", "osv-val hidden", "hidden"));
       else if (r.my) osMyCell(vv, r, canEdit);
