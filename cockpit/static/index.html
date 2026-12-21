@@ -3053,7 +3053,6 @@ function osMyCell(vv, r, canEdit) {                                             
     inp.onchange = () => { if (osBusy) return; inp.disabled = true; save(osFmt(Number(inp.value) / m.scale)); };
     vv.append(inp, out);
   }
-  if (m.note) { const q = el("span", "os-q", "?"); q.title = m.note; vv.append(q); }
   if (r.changed && dflt !== "") vv.append(el("small", "", "default " + dflt));
 }
 function osFar(def, v) {                                                    // "" when the value looks sane; else why it looks odd
@@ -3152,7 +3151,7 @@ function osRender() {
   $("os-count").textContent = shown + (shown === 1 ? " option" : " options");
   if (!d.error) {
     if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only what your own files hold for now."; }
-    else if (ready) note.textContent = "Showing the " + d.rows.filter(r => r.my).length + " options you chose (the game has " + d.total + "). A switch flips at once; a slider saves when you let go. A small ? beside a label means your list and your file disagreed: hover it.";
+    else if (ready) note.textContent = "Showing the " + d.rows.filter(r => r.my).length + " options you chose (the game has " + d.total + "). A switch flips at once; a slider saves when you let go.";
     else { note.classList.add("bad"); note.textContent = (df.message || "The game's option list could not be read.") + " Showing only your own files."; }
   }
 }
