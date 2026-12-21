@@ -3034,7 +3034,7 @@ async function osPost(body) {
 const osFmt = v => String(+Number(v).toFixed(6));
 function osMyCell(vv, r, canEdit) {                                              // one of the owner's options: a switch, a drop-down or a slider, by what the game's menu offers
   const m = r.my, save = v => osPost({ change: { file: "attributes", name: r.name, value: v } }), dis = !canEdit || osBusy;
-  const dflt = m.kind === "slider" ? osFmt(Number(r.default) * m.scale) : m.kind === "toggle" ? (m.labels[Number(r.default)] || "") : (m.labels[Number(r.default)] || "");
+  const dflt = m.kind === "slider" ? osFmt(Number(r.default) * m.scale) : (m.labels[m.values ? m.values.indexOf(Number(r.default)) : Number(r.default)] || "");
   if (m.kind === "toggle" && (r.value === "0" || r.value === "1")) {
     const on = r.value === "1", sw = el("button", "os-sw" + (on ? " on" : "")); sw.disabled = dis; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", on);
     sw.title = canEdit ? "Click to change to " + m.labels[on ? 0 : 1] : "Close the game to change it.";
@@ -3042,8 +3042,9 @@ function osMyCell(vv, r, canEdit) {                                             
     vv.append(sw, el("span", "os-onoff", m.labels[on ? 1 : 0]));
   } else if (m.kind === "choice" || m.kind === "toggle") {
     const sel = el("select", "os-sel"); sel.disabled = dis;
-    m.labels.forEach((t, i) => { const o = el("option", "", t); o.value = String(i); sel.append(o); });
-    if (!m.labels[Number(r.value)] || !/^\d+$/.test(r.value)) { const o = el("option", "", "(" + r.value + ")"); o.value = r.value; sel.append(o); }
+    const vals = m.values || m.labels.map((_, i) => i), pos = vals.indexOf(Number(r.value));
+    m.labels.forEach((t, i) => { const o = el("option", "", t); o.value = String(vals[i]); sel.append(o); });
+    if (pos < 0 || !/^\d+$/.test(r.value)) { const o = el("option", "", "(" + r.value + ")"); o.value = r.value; sel.append(o); }
     sel.value = r.value; sel.onchange = () => { if (osBusy) return; sel.disabled = true; save(sel.value); };
     vv.append(sel);
   } else if (m.kind === "slider") {

@@ -5,14 +5,15 @@ One line per option: `Menu label | AttributeName | spec | optional note`, and `#
         t:Off,On     a switch with its own two words (stored 0 / 1)
         c:A/B/C      a drop-down; the stored number is the position in the list (0, 1, 2)
         s:lo-hi/step slider; `*k` after the step shows stored x k (a menu 0-100 over a stored 0-1 is `*100`)
-  note  shown as a small "?" when the owner's list and the player's file disagreed when this list was made; it never blocks a change.
+        c:Name=2/Other=1   a drop-down whose stored numbers are given (an option where the game does not number its choices 0, 1, 2)
+  note  kept for the record where the owner's list and the player's file disagreed when this list was made; it is not shown and never blocks a change.
 Nothing here touches a file: cockpit/gamesettings.py attaches these rules to the rows, cockpit/optionedit.py enforces them on every change.
 """
 
 SOURCE = """
 # Game settings
 Cinematic Cameras | EnableCinematicCamera | t
-Vibration | Vibration | t | Your list says Yes; your file says No (0).
+Vibration | Vibration | t | Owner confirmed 2026-12-21: the file (No) was right.
 Camera Spring Movement | CameraSpringMovement | t
 Show Hints | ShowHints | t
 Control Hints | ControlHintsEnabled | t
@@ -30,7 +31,7 @@ Prone Toggle | ProneToggle | t | Your list calls it "Print Toggle"; I took it to
 Aim Down Sights Toggle | HoldToggleZoom | t | Matched by its value (No); the game calls it Hold Toggle Zoom.
 Interaction Mode Toggle | InteractionToggle | t
 Interaction Prompt: Display Input Icon | InputPromptDisplayInputIcon | t
-Highlighting Mode | InteractionHighlightMode | c:Interaction Mode/Always | Your list says Interaction Mode; your file stores 2, which is not one of the two choices.
+Highlighting Mode | InteractionHighlightMode | c:Interaction Mode=2/Always=1 | Menu order confirmed by the owner; the file stores 2 for Interaction Mode. Always = 1 is a guess.
 Lean Toggle | LeanToggle | t
 Crosshair Mode | CrosshairMode | t:Always Off,Always On
 Crosshair Opacity | CrosshairOpacity | s:0-100/1*100
@@ -57,9 +58,9 @@ Defaults - Light Amplification Enabled | FlightController_Setting_LightAmplifica
 Defaults - Lights - Enabled | LightGroupController_Setting_LightsEnabled | t
 Flight - HOTAS Thrust Invert Toggle | FlightThrustInvertToggle | t
 Pilot - Relative Throttle - Axis Crossing Trap Time (sec) | FlightRelativeThrottleTrapTime | s:0.1-1.0/0.1
-Pilot - Relative Throttle - Axis Crossing Trap Threshold | FlightRelativeThrottleTrapThreshold | s:0-100/1*100 | Your list says 40; your file stores 0.2, so I show it as 20.
+Pilot - Relative Throttle - Axis Crossing Trap Threshold | FlightRelativeThrottleTrapThreshold | s:0-100/1*200 | Owner: the in-game slider is 0-100 and shows 40 for the stored 0.2, so the scale is x200.
 Pilot - ESP - Assist Strength | PilotEspStrength | s:0.1-1.0/0.01
-Pilot - ESP - Dampening Amount | PilotEspDampening_DEPRECATED | s:0.1-1.0/0.01 | Matched by its value (0.4). The file also has PilotEspDampeningAmount (0.15).
+Pilot - ESP - Dampening Amount | PilotEspDampening_DEPRECATED | s:0.1-1.0/0.01 | Owner confirmed: 0.4 is right.
 # Virtual joystick and mouse
 VJoy - Visibility | VJoyVisibility | c:Disabled/Visible only with mouse input/Always visible
 VJoy - Show deadzone for mouse | VJoyShowDeadzone | t
@@ -67,8 +68,8 @@ VJoy - Pilots - Range (degrees) | VJoyAnglePilots | s:4.0-25.0/0.1
 VJoy - Pilots - Use Raw Input | VJoyUseRawInput | t
 Pilot - VJoy - Mouse Deadzone (% of the range) | VJoyCombinedDeadZone | s:0-20/0.01
 Pilot - Velocity Indicator | VelocityIndicatorDisplayType | c:Always Off/Fading/Always On
-VJoy - Drivers - Range (degrees) | VJoyMgvAngle | s:0-25/0.01 | Your list says 19.00; your file stores 19.5.
-Driver - VJoy - Mouse Deadzone (% of the range) | VJoyMgvCombinedDeadZone | s:0-20/0.01 | Your list says 10.02; your file stores 3.07.
+VJoy - Drivers - Range (degrees) | VJoyMgvAngle | s:0-25/0.01 | Owner confirmed: the file (19.5) is right.
+Driver - VJoy - Mouse Deadzone (% of the range) | VJoyMgvCombinedDeadZone | s:0-20/0.01 | Owner: no change needed, the file is right.
 VJoy - Turret Gunners - Range (degrees) | VJoyTurretAngle | s:4-25/0.01
 Turrets - VJoy - Mouse Deadzone (% of range) | VJoyTurretCombinedDeadZone | s:0-20/0.01
 # Turrets, salvage and tractor beam
@@ -98,8 +99,8 @@ Driver - Weapons - Manual Gimbal Mode - Default Slaving | ManualGimbalModeMgvDef
 Driver - Weapons - Manual Gimbal Mode - Freelook Slaving | ManualGimbalModeMgvFreeLook | c:Same as Default/Force Using VJoy/Force Using Look Direction
 Turret - Weapons - Manual Gimbals - Default Target | ManualGimbalModeTurretsDefault | c:Use VJoy/Use Look Direction
 Turret - Weapons - Manual Gimbals - Freelook Target | ManualGimbalModeTurretsFreeLook | c:Same as Default/Force Using VJoy/Force Using Look Direction
-Missiles - Armed Missile Count Can Loop | MissilesIncreaseCountLoop | t | Your list says No; your file says 1 (Yes).
-Bombs - Desired Impact Point Direction | BombsDesiredImpactPointDirection | c:Fixed Aim direction always/Look Direction always/Look Direction only in free look | Your list says the third choice; your file stores 0.
+Missiles - Armed Missile Count Can Loop | MissilesIncreaseCountLoop | t:Yes,No | Owner: the game shows No / Yes and No is selected while the file stores 1, so the stored number is inverted.
+Bombs - Desired Impact Point Direction | BombsDesiredImpactPointDirection | c:Fixed Aim direction always/Look Direction always/Look Direction only in free look | Menu order confirmed by the owner; the file stores 0 (Fixed Aim Direction Always).
 # Targeting
 Vehicles - Targeting - Locked - Show Heading | TargetingShowHeading | t
 Vehicles - Targeting - Locked - Show Distance | TargetingShowDistance | t
@@ -144,7 +145,7 @@ Vehicles - Exiting Combat Seats Requires Hold (250ms) | VehicleSeatExitNeedsHold
 Show party nameplate | ShowPartyNameplate | t
 Party nameplate distance | PartyNameplateDistance | s:0-100000/1
 Show friendly contact nameplate | ShowContactFriendlyNameplate | t
-Show neutral/hostile contact nameplate | ShowContactNeutralHostileNameplate | t | Your list says Yes; your file says 0 (No).
+Show neutral/hostile contact nameplate | ShowContactNeutralHostileNameplate | t | Owner: no change needed, the file is right.
 Show contact distance | ShowContactDistance | t
 Social - friend requests | FriendRequests | t:Disabled,Enabled
 Social - friend request notifications | FriendRequestsNotifications | t:Disabled,Enabled
@@ -181,7 +182,10 @@ def parse(source=SOURCE):
         elif spec.startswith("t:"):
             e.update(kind="toggle", labels=spec[2:].split(","))
         elif spec.startswith("c:"):
-            e.update(kind="choice", labels=spec[2:].split("/"))
+            items = spec[2:].split("/")
+            names = [i.rpartition("=")[0] if "=" in i else i for i in items]
+            vals = [int(i.rpartition("=")[2]) if "=" in i else n for n, i in enumerate(items)]
+            e.update(kind="choice", labels=names, values=vals)
         elif spec.startswith("s:"):
             rng, _, rest = spec[2:].partition("/")
             lo, _, hi = rng.partition("-")
@@ -209,7 +213,7 @@ def check(entry, value):
     if k == "toggle":
         return "" if f in (0.0, 1.0) and value.strip() in ("0", "1") else "That option is an on/off switch (0 or 1)."
     if k == "choice":
-        return "" if f == int(f) and 0 <= f < len(entry["labels"]) and "." not in value else "Pick one of the %d choices." % len(entry["labels"])
+        return "" if f == int(f) and int(f) in entry["values"] and "." not in value else "Pick one of the %d choices." % len(entry["labels"])
     shown = f * entry["scale"]
     eps = entry["step"] / 1000.0
     if shown < entry["min"] - eps or shown > entry["max"] + eps:
