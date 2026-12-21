@@ -124,7 +124,7 @@
   .osgrid.one { grid-template-columns:1fr; max-width:900px; } .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
   .osrow { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:6px 0; border-top:1px solid var(--edge); } .osrow:first-of-type { border-top:0; }
   .osrow .onm { min-width:0; overflow-wrap:anywhere; } .osrow .onm small { display:block; color:var(--dim); font-size:11px; font-family:ui-monospace,Consolas,monospace; } .osrow .onm i { font-style:normal; color:var(--amber); font-size:11px; margin-left:6px; }
-  .osrow .ov.my { width:330px; max-width:60%; } .ov.my .ovr { display:flex; align-items:center; gap:12px; } .ov.my .os-onoff { flex:1; margin:0; text-align:left; font-size:13px; color:var(--text); } .ov.my .os-rv { flex:1; margin:0; text-align:left; } .ov.my .os-sw, .ov.my .os-rng { flex:none; } .ov.my .os-rng { width:160px; } .ov.my .os-sel { width:100%; max-width:none; }
+  .osrow .ov.my { width:330px; max-width:60%; } .ov.my .ovr { display:flex; align-items:center; gap:12px; } .ov.my .os-onoff { flex:1; margin:0; text-align:left; font-size:13px; color:var(--text); } .ov.my .os-rv { flex:none; margin:0 auto 0 0; min-width:0; text-align:right; width:80px; max-width:96px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 8px; font:13px ui-monospace,Consolas,monospace; } .ov.my .os-rv:focus { border-color:var(--cyan); outline:0; } .ov.my .os-rv:disabled { opacity:.55; } .ov.my .os-sw, .ov.my .os-rng { flex:none; } .ov.my .os-rng { width:160px; } .ov.my .os-sel { width:100%; max-width:none; }
   .osrow .ov { flex:none; text-align:right; max-width:50%; overflow-wrap:anywhere; } .osrow .ov small { display:block; color:var(--dim); font-size:11px; }
   .osv-val { font-family:ui-monospace,Consolas,monospace; font-size:13px; border:1px solid var(--edge); border-radius:6px; padding:1px 8px; color:var(--dim); border-style:dashed; } .osv-val.yours { color:var(--cyan); border-style:solid; font-weight:700; } .osv-val.hidden { color:var(--dim); font-style:italic; border-style:solid; }
   /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
@@ -3021,7 +3021,7 @@ $("osq").oninput = () => osRender();
 async function osLoad() {
   if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
   try { const e = await fetch("/api/optionedit"); osEdit = e.ok ? await e.json() : null; } catch (e) { osEdit = null; }
-  try { const r = await fetch("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel")))) { osData = await r.json(); osRender(); } } catch (e) {}
+  try { const r = await fetch("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel") || ae.classList.contains("os-rv")))) { osData = await r.json(); osRender(); } } catch (e) {}
   clearTimeout(osTimer); osTimer = setTimeout(osLoad, osData && osData.defaults && osData.defaults.state === "building" ? 2000 : 10000);
 }
 async function osPost(body) {
@@ -3051,10 +3051,20 @@ function osMyCell(vv, r, canEdit) {                                             
     sel.value = r.value; sel.onchange = () => { if (osBusy) return; sel.disabled = true; save(sel.value); };
     rowEl.append(sel);
   } else if (m.kind === "slider") {
-    const shown = Number(r.value) * m.scale, inp = el("input", "os-rng"), out = el("span", "os-rv", osFmt(shown));
+    const shown = Number(r.value) * m.scale, inp = el("input", "os-rng"), out = el("input", "os-rv");
     inp.type = "range"; inp.min = m.min; inp.max = m.max; inp.step = m.step; inp.value = shown; inp.disabled = dis;
-    inp.oninput = () => { out.textContent = osFmt(inp.value); };
-    inp.onchange = () => { if (osBusy) return; inp.disabled = true; save(osFmt(Number(inp.value) / m.scale)); };
+    out.type = "text"; out.inputMode = "decimal"; out.value = osFmt(shown); out.disabled = dis; out.title = "Type an exact value (" + m.min + " to " + m.max + ") and press Enter";
+    inp.oninput = () => { out.value = osFmt(inp.value); };
+    inp.onchange = () => { if (osBusy) return; inp.disabled = out.disabled = true; save(osFmt(Number(inp.value) / m.scale)); };
+    const typed = () => {                                                           // an exact value: clamp into the menu's range, move the slider, save
+      if (osBusy) return; const t = out.value.trim().replace(",", "."), n = Number(t);
+      if (t === "" || !isFinite(n)) { out.value = osFmt(shown); return; }
+      const v = Math.min(m.max, Math.max(m.min, n)); out.value = osFmt(v); inp.value = v;
+      if (Math.abs(v - shown) < 1e-9) return;
+      inp.disabled = out.disabled = true; save(osFmt(v / m.scale));
+    };
+    out.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); typed(); out.blur(); } else if (e.key === "Escape") { out.value = osFmt(shown); out.blur(); } };
+    out.onchange = typed;
     rowEl.append(out, inp);
   }
   vv.classList.add("my"); vv.append(rowEl);
