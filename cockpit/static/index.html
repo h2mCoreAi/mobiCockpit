@@ -124,6 +124,7 @@
   .osgrid.one { grid-template-columns:1fr; max-width:900px; } .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
   .osrow { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:6px 0; border-top:1px solid var(--edge); } .osrow:first-of-type { border-top:0; }
   .osrow .onm { min-width:0; overflow-wrap:anywhere; } .osrow .onm small { display:block; color:var(--dim); font-size:11px; font-family:ui-monospace,Consolas,monospace; } .osrow .onm i { font-style:normal; color:var(--amber); font-size:11px; margin-left:6px; }
+  .osrow .ov.my { width:330px; max-width:60%; } .ov.my .ovr { display:flex; align-items:center; gap:12px; } .ov.my .os-onoff { flex:1; margin:0; text-align:left; font-size:13px; color:var(--text); } .ov.my .os-rv { flex:1; margin:0; text-align:left; } .ov.my .os-sw, .ov.my .os-rng { flex:none; } .ov.my .os-rng { width:160px; } .ov.my .os-sel { width:100%; max-width:none; }
   .osrow .ov { flex:none; text-align:right; max-width:50%; overflow-wrap:anywhere; } .osrow .ov small { display:block; color:var(--dim); font-size:11px; }
   .osv-val { font-family:ui-monospace,Consolas,monospace; font-size:13px; border:1px solid var(--edge); border-radius:6px; padding:1px 8px; color:var(--dim); border-style:dashed; } .osv-val.yours { color:var(--cyan); border-style:solid; font-weight:700; } .osv-val.hidden { color:var(--dim); font-style:italic; border-style:solid; }
   /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
@@ -3035,27 +3036,28 @@ async function osPost(body) {
 }
 const osFmt = v => String(+Number(v).toFixed(6));
 function osMyCell(vv, r, canEdit) {                                              // one of the owner's options: a switch, a drop-down or a slider, by what the game's menu offers
-  const m = r.my, save = v => osPost({ change: { file: "attributes", name: r.name, value: v } }), dis = !canEdit || osBusy;
+  const m = r.my, rowEl = el("div", "ovr"), save = v => osPost({ change: { file: "attributes", name: r.name, value: v } }), dis = !canEdit || osBusy;
   const dflt = m.kind === "slider" ? osFmt(Number(r.default) * m.scale) : (m.labels[m.values ? m.values.indexOf(Number(r.default)) : Number(r.default)] || "");
   if (m.kind === "toggle" && (r.value === "0" || r.value === "1")) {
     const on = r.value === "1", sw = el("button", "os-sw" + (on ? " on" : "")); sw.disabled = dis; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", on);
     sw.title = canEdit ? "Click to change to " + m.labels[on ? 0 : 1] : "Close the game to change it.";
     sw.append(el("i")); sw.onclick = () => { if (osBusy) return; sw.disabled = true; save(on ? "0" : "1"); };
-    vv.append(sw, el("span", "os-onoff", m.labels[on ? 1 : 0]));
+    rowEl.append(el("span", "os-onoff", m.labels[on ? 1 : 0]), sw);
   } else if (m.kind === "choice" || m.kind === "toggle") {
     const sel = el("select", "os-sel"); sel.disabled = dis;
     const vals = m.values || m.labels.map((_, i) => i), pos = vals.indexOf(Number(r.value));
     m.labels.forEach((t, i) => { const o = el("option", "", t); o.value = String(vals[i]); sel.append(o); });
     if (pos < 0 || !/^\d+$/.test(r.value)) { const o = el("option", "", "(" + r.value + ")"); o.value = r.value; sel.append(o); }
     sel.value = r.value; sel.onchange = () => { if (osBusy) return; sel.disabled = true; save(sel.value); };
-    vv.append(sel);
+    rowEl.append(sel);
   } else if (m.kind === "slider") {
     const shown = Number(r.value) * m.scale, inp = el("input", "os-rng"), out = el("span", "os-rv", osFmt(shown));
     inp.type = "range"; inp.min = m.min; inp.max = m.max; inp.step = m.step; inp.value = shown; inp.disabled = dis;
     inp.oninput = () => { out.textContent = osFmt(inp.value); };
     inp.onchange = () => { if (osBusy) return; inp.disabled = true; save(osFmt(Number(inp.value) / m.scale)); };
-    vv.append(inp, out);
+    rowEl.append(out, inp);
   }
+  vv.classList.add("my"); vv.append(rowEl);
   if (r.changed && dflt !== "") vv.append(el("small", "", "default " + dflt));
 }
 function osFar(def, v) {                                                    // "" when the value looks sane; else why it looks odd
