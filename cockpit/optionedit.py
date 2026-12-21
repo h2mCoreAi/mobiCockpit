@@ -17,7 +17,7 @@ import threading
 import time
 from xml.sax.saxutils import quoteattr
 
-from . import gamesettings as gs, starstrings
+from . import gamesettings as gs, optionlist, starstrings
 
 KEEP = 30                                          # backups kept per file; older ones of OURS are removed
 MAX_VALUE = 200
@@ -207,7 +207,11 @@ class OptionEditor:
             if tag == "attributes":
                 if not row or row.get("masked") or row["source"] == "user.cfg":
                     raise EditError("The game does not list that option.")
-                if row.get("default") not in ("", None) and _number(row["default"]) is not None and _number(value) is None:
+                if row.get("my"):                                                   # one of the owner's list: the real rules (on/off, the choices, the slider's range)
+                    why = optionlist.check(dict(row["my"]), value)
+                    if why:
+                        raise EditError(why)
+                elif row.get("default") not in ("", None) and _number(row["default"]) is not None and _number(value) is None:
                     raise EditError("That option takes a number.")
             else:
                 if name.lower() not in {r["cvar"].lower() for r in known.values() if r.get("cvar")} | {k.lower() for k in known}:

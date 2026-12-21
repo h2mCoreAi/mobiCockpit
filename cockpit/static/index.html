@@ -117,6 +117,8 @@
   .osv-val.edit { cursor:pointer; } .osv-val.edit:hover { border-color:var(--cyan); color:var(--text); } .os-in { width:auto; font:13px ui-monospace,Consolas,monospace; background:#050b12; color:var(--text); border:1px solid var(--cyan); border-radius:6px; padding:2px 8px; text-align:right; }
   .os-sw { position:relative; width:42px; height:22px; border-radius:11px; border:1px solid var(--line); background:#0a1621; cursor:pointer; padding:0; vertical-align:middle; } .os-sw i { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--dim); transition:left .12s; }
   .os-sw.on { border-color:var(--cyan); background:#58b0e033; } .os-sw.on i { left:22px; background:var(--cyan); } .os-sw:disabled { opacity:.55; cursor:default; } .os-onoff { margin:0 6px; font-size:12px; color:var(--dim); } .os-more { background:none; border:0; color:var(--dim); cursor:pointer; font-size:14px; padding:0 4px; } .os-more:hover { color:var(--cyan); }
+  .os-sel { background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 6px; font-size:13px; max-width:260px; } .os-sel:disabled, .os-rng:disabled { opacity:.55; }
+  .os-rng { width:150px; vertical-align:middle; accent-color:var(--cyan); } .os-rv { display:inline-block; min-width:56px; text-align:right; font:13px ui-monospace,Consolas,monospace; margin-left:8px; } .os-q { display:inline-block; margin-left:8px; width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%; border:1px solid var(--amber); color:var(--amber); font-size:11px; cursor:help; }
   .os-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:5px; } .os-btns button { font-size:12px; padding:2px 10px; }
   #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
   #os-cats { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } #os-cats button { font-size:12px; } #os-cats small { color:var(--dim); margin-left:6px; }
@@ -3016,7 +3018,7 @@ $("osq").oninput = () => osRender();
 async function osLoad() {
   if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
   try { const e = await fetch("/api/optionedit"); osEdit = e.ok ? await e.json() : null; } catch (e) { osEdit = null; }
-  try { const r = await fetch("/api/gamesettings"); if (r.ok && !osBusy) { osData = await r.json(); osRender(); } } catch (e) {}
+  try { const r = await fetch("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel")))) { osData = await r.json(); osRender(); } } catch (e) {}
   clearTimeout(osTimer); osTimer = setTimeout(osLoad, osData && osData.defaults && osData.defaults.state === "building" ? 2000 : 10000);
 }
 async function osPost(body) {
@@ -3028,6 +3030,31 @@ async function osPost(body) {
     osEdit = x.ok ? j : osEdit; return j;
   } catch (e) { $("os-note").className = "bad"; $("os-note").textContent = "No connection"; return { ok: false }; }
   finally { osBusy = false; setTimeout(osLoad, 300); }
+}
+const osFmt = v => String(+Number(v).toFixed(6));
+function osMyCell(vv, r, canEdit) {                                              // one of the owner's options: a switch, a drop-down or a slider, by what the game's menu offers
+  const m = r.my, save = v => osPost({ change: { file: "attributes", name: r.name, value: v } }), dis = !canEdit || osBusy;
+  const dflt = m.kind === "slider" ? osFmt(Number(r.default) * m.scale) : m.kind === "toggle" ? (m.labels[Number(r.default)] || "") : (m.labels[Number(r.default)] || "");
+  if (m.kind === "toggle" && (r.value === "0" || r.value === "1")) {
+    const on = r.value === "1", sw = el("button", "os-sw" + (on ? " on" : "")); sw.disabled = dis; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", on);
+    sw.title = canEdit ? "Click to change to " + m.labels[on ? 0 : 1] : "Close the game to change it.";
+    sw.append(el("i")); sw.onclick = () => { if (osBusy) return; sw.disabled = true; save(on ? "0" : "1"); };
+    vv.append(sw, el("span", "os-onoff", m.labels[on ? 1 : 0]));
+  } else if (m.kind === "choice" || m.kind === "toggle") {
+    const sel = el("select", "os-sel"); sel.disabled = dis;
+    m.labels.forEach((t, i) => { const o = el("option", "", t); o.value = String(i); sel.append(o); });
+    if (!m.labels[Number(r.value)] || !/^\d+$/.test(r.value)) { const o = el("option", "", "(" + r.value + ")"); o.value = r.value; sel.append(o); }
+    sel.value = r.value; sel.onchange = () => { if (osBusy) return; sel.disabled = true; save(sel.value); };
+    vv.append(sel);
+  } else if (m.kind === "slider") {
+    const shown = Number(r.value) * m.scale, inp = el("input", "os-rng"), out = el("span", "os-rv", osFmt(shown));
+    inp.type = "range"; inp.min = m.min; inp.max = m.max; inp.step = m.step; inp.value = shown; inp.disabled = dis;
+    inp.oninput = () => { out.textContent = osFmt(inp.value); };
+    inp.onchange = () => { if (osBusy) return; inp.disabled = true; save(osFmt(Number(inp.value) / m.scale)); };
+    vv.append(inp, out);
+  }
+  if (m.note) { const q = el("span", "os-q", "?"); q.title = m.note; vv.append(q); }
+  if (r.changed && dflt !== "") vv.append(el("small", "", "default " + dflt));
 }
 function osFar(def, v) {                                                    // "" when the value looks sane; else why it looks odd
   const d = Number(def), n = Number(v);
@@ -3075,6 +3102,7 @@ function osRender() {
   if (d.error) { note.classList.add("bad"); note.textContent = "Could not read one of your files: " + d.error; }
   const q = $("osq").value.toLowerCase().split(/\s+/).filter(Boolean), groups = new Map(); let shown = 0;
   for (const r of d.rows) {
+    if (!r.my) continue;                                                       // for now only the options the owner chose (cockpit/optionlist.py)
     if (osKind === "changed" ? !r.changed : osKind === "default" ? r.changed : osKind === "cfg" ? !(r.source === "user.cfg" || r.cfg !== undefined) : false) continue;
     const hay = (r.label + " " + r.name + " " + r.cvar + " " + r.group + " " + r.value + " " + r.default + " " + r.help + (r.changed ? " changed yours" : "")).toLowerCase();
     if (!q.every(w => hay.includes(w))) continue;
@@ -3083,7 +3111,7 @@ function osRender() {
   }
   const filtering = q.length > 0 || osKind !== "all", jump = $("os-cats"); jump.textContent = "";
   for (const [g, rows] of groups) {
-    const shut = !filtering && osShut[g] !== undefined ? osShut[g] : (!filtering && (g === "Other" || g.startsWith("Not in") || g.startsWith("Head tracking"))), sec = el("div", "kbcat" + (shut ? " shut" : "")), h = el("h3");
+    const shut = !filtering && osShut[g] !== undefined ? osShut[g] : false, sec = el("div", "kbcat" + (shut ? " shut" : "")), h = el("h3");
     const arrow = el("span", "arr", shut ? "\u25B8" : "\u25BE");
     h.append(arrow, document.createTextNode(g), el("small", "", rows.length + (rows.length === 1 ? " option" : " options")));
     h.onclick = () => { const x = sec.classList.toggle("shut"); arrow.textContent = x ? "\u25B8" : "\u25BE"; osShut[g] = x; lset("osshut", osShut); };
@@ -3093,12 +3121,13 @@ function osRender() {
     const grid = el("div", "osgrid"), box = grid;
     for (const r of rows) {
       const row = el("div", "osrow"), nm = el("div", "onm", r.label);
-      if (r.label_src !== "game") nm.append(el("i", "", r.label_src === "close" ? "(close match)" : "(our guess)"));
+      if (r.label_src !== "game" && r.label_src !== "list") nm.append(el("i", "", r.label_src === "close" ? "(close match)" : "(our guess)"));
       const meta = [r.name !== r.label ? r.name : "", r.cvar && r.cvar !== r.name ? r.cvar : ""].filter(Boolean).join("  \u00B7  ");
       if (meta) nm.append(el("small", "", meta));
       if (r.help) nm.title = r.help;
       const vv = el("div", "ov");
       if (r.masked) vv.append(el("span", "osv-val hidden", "hidden"));
+      else if (r.my) osMyCell(vv, r, canEdit);
       else {
         const pill = el("span", "osv-val" + (r.source !== "default" ? " yours" : ""), r.value === "" ? "(empty)" : r.value);
         const tag = r.source === "user.cfg" ? "cfg" : (r.group.startsWith("Not in") ? "" : "attributes");
@@ -3123,7 +3152,7 @@ function osRender() {
   $("os-count").textContent = shown + (shown === 1 ? " option" : " options");
   if (!d.error) {
     if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only what your own files hold for now."; }
-    else if (ready) note.textContent = d.total + " options. " + d.changed + " differ from the game's defaults. Where an option has no text in the game's language file the label is our guess from its name. The groups are ours.";
+    else if (ready) note.textContent = "Showing the " + d.rows.filter(r => r.my).length + " options you chose (the game has " + d.total + "). A switch flips at once; a slider saves when you let go. A small ? beside a label means your list and your file disagreed: hover it.";
     else { note.classList.add("bad"); note.textContent = (df.message || "The game's option list could not be read.") + " Showing only your own files."; }
   }
 }
