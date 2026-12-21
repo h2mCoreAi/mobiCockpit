@@ -747,6 +747,9 @@
   /* activity log rows */
   .lg { padding:4px 8px; margin:0 -8px; border-bottom:1px solid #0e1c28; border-radius:6px; } .lg:hover { background:#0c1a27; }
   .lg .t { font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+  /* Ops > Server */
+  body.tabbed #srvv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; } body.tabbed[data-tab="server"] #srvv { display:block; } body.tabbed[data-tab="server"] #dash { display:none; }
+  #srvv .card { max-width:980px; overflow:visible; } #srvv .card-b { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px,1fr)); gap:0 36px; align-content:start; } #srvv .card-b > .sv-verdict, #srvv .card-b > .sv-recent { grid-column:1 / -1; }
   /* ===== Loadout (owner, 2026-12-20): the drawer that replaced the Vehicle panel, and the same tiles in the middle of the On foot visor ===== */
   #r-legacy[hidden] { display:none; }
   #r-loadbox { min-height:0; } #r-load { display:block; }
@@ -901,7 +904,7 @@
     <div id="r-vitals"></div>
     </div>
     <div id="r-loadbox"><div id="r-load"></div></div>
-    <div class="r-note">What you carry, as Game.log noted it when you spawned. Names are the game's own, read from its files on this PC.</div>
+    
   </aside>
   <main id="center">
     <section class="view" data-view="flight"><div class="visor fv" id="v-flight"></div></section>
@@ -930,11 +933,12 @@
   <span id="clock"></span>
 </footer>
 
+<section id="srvv"><div id="dbg-srv"></div></section>
+
 <details id="dbg" open>
   <summary>Debug: raw stream and pins</summary>
   <div id="tstat"><b>Telemetry</b> <span id="tstat-st">connecting</span> <span id="tstat-fps"></span></div>
   <div id="dbgsplit">
-    <div id="dbg-srv"></div>
     <div id="dbg-raw">
       <div id="tiles"></div>
       <div id="hint" style="color:var(--dim)">Pin any value from the list to track it here. Click a pinned label to rename it.</div>
@@ -947,7 +951,6 @@
 <section id="hgv">
   <div id="hg-head"><select id="hg-maker" class="os-sel" title="Show the ships of one maker"></select><span id="hg-cols" class="mfdbar" title="Size: how wide each card is. Columns: how many sit side by side (Auto fits as many as the window allows)."></span><span id="hg-count"></span></div>
   <div id="hg-list"></div>
-  <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Star, notes and Remove work on the PC that runs mobiCockpit. Time and records count from when mobiCockpit first logged your flights; speed and G are only the highest the telemetry showed while you piloted.</div>
 </section>
 <div id="os-subbar"></div>
 <section id="osv">
@@ -1197,8 +1200,8 @@ function loLoadNames(lo) {
   need.forEach(c => { loAsked[c] = 1; });
   const undo = () => need.forEach(c => { delete loAsked[c]; });
   fetch("/api/shipnames?k=item&c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
-    if (d.state === "building") { undo(); clearTimeout(loTimer); loTimer = setTimeout(() => { railLoadKey = ""; vzS.kit = ""; }, 2500); return; }      // still reading the game's text (once per game update)
-    Object.assign(loNames, d.names || {}); railLoadKey = ""; vzS.kit = "";
+    if (d.state === "building") { undo(); clearTimeout(loTimer); loTimer = setTimeout(() => { railLoadKey = ""; }, 2500); return; }      // still reading the game's text (once per game update)
+    Object.assign(loNames, d.names || {}); railLoadKey = "";
   }).catch(undo);
 }
 function loadoutBuild(lo, kind) {                                       // the Loadout drawer (kind "lo-col") and the On foot centre (kind "lo-grid") draw the same thing
@@ -1951,11 +1954,11 @@ function connect() {
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
 // Per-device choices (tab, auto, lock, contracts) live in localStorage.
-const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["hangar", "Hangar"], ["opts", "Options"], ["debug", "Debug"]];
+const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["hangar", "Hangar"], ["server", "Server"], ["opts", "Options"], ["debug", "Debug"]];
 // the tab bar shows four tabs; Flight and Ops hold sub-tabs. Every sub-tab keeps the id the rest of the page and the pop-out windows use.
-const TGROUPS = [["flight", "Flight", [["flight", "Cockpit"], ["mfd", "MFD"]]], ["foot", "On foot", null], ["missions", "Missions", null], ["ops", "Ops", [["log", "Activity"], ["hangar", "Hangar"], ["opts", "Options"], ["debug", "Debug"]]]];
+const TGROUPS = [["flight", "Flight", [["flight", "Cockpit"], ["mfd", "MFD"]]], ["foot", "On foot", null], ["missions", "Missions", null], ["ops", "Ops", [["log", "Activity"], ["hangar", "Hangar"], ["server", "Server"], ["opts", "Options"], ["debug", "Debug"]]]];
 const grpOf = t => TGROUPS.find(g => g[2] ? g[2].some(x => x[0] === t) : g[0] === t) || TGROUPS[0];
-const NO_POPOUT = ["log", "debug", "opts", "hangar", "ops"];                      // tabs that cannot open in their own window (runner.POP_TABS)
+const NO_POPOUT = ["log", "debug", "opts", "hangar", "server", "ops"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
@@ -2076,7 +2079,6 @@ vcPilot.title = "Open the Loadout drawer"; vcPilot.onclick = () => $("r-toggle")
 const vMid = vz(vzIn, "div", "vz-mid");
 const vMt = vz(vMid, "div", "vz-mt"), vCt = vz(vMt, "div", "vz-ct none"), vCtH = vz(vCt, "div", "vz-cth"), vCtK = vz(vCtH, "span", "", "Tracked contract"), vCtL = vz(vCtH, "span", "vz-ctl"),
   vCtT = vz(vCt, "b", "vz-ctt", "No tracked contract"), vCtG = vz(vCt, "small", "vz-ctg"), vCtO = vz(vCt, "div", "vz-cto"), vCtB = vz(vCt, "div", "vz-ctb"), vCtBi = vz(vCtB, "i");
-const vLo = vz(vMid, "div", "vz-lo"), vLoBody = vz(vLo, "div", "vz-lob"), vQ = vz(vLo, "button", "vz-q", "?");      // the loadout, in the middle of the visor
 const vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vSt.hidden = true;
 // lower centre: the last 60 seconds of health, oxygen and heart rate (sampled twice a second; the very middle stays free)
 const vTr = vz(vMid, "div", "vz-tr"), vTrCv = vz(vTr, "canvas"), vTrL = vz(vTr, "div", "vz-trl");
@@ -2113,7 +2115,6 @@ const dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
 // bottom: the activity feed, the combat kit from Game.log, the money and the deaths
 const vFeed = vz(vMt, "div", "vz-feed");      // under the contract card, newest first, fading
 const vKit = vz(vzIn, "div", "vz-kit");
-const vNote = vz(vLo, "div", "vz-note", "Your loadout comes from Game.log. The pen and grenade counts are what you carried at spawn (the log does not say when you use one), not live counts. The game sends no ammo, magazine, weapon in hand, heat, stamina or armour values on foot, so none are shown."); vNote.hidden = true;
 const FOOT_BTNS = ["toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap"];      // the on-foot actions the game lists (cockpit/actions.py, group foot); none has a state in the telemetry, so none is ever drawn lit
 const FOOT_LBL = { toggleEquipHelmet: "Helmet", toggle_flashlight: "Flashlight", visor_wipe: "Visor wipe", mobiglas: "MobiGlas", v_starmap: "Star map" };
 const vAct = vz(vKit, "div", "vz-act"); vAct.hidden = true; const vzBtn = {};
@@ -2125,7 +2126,6 @@ for (const n of FOOT_BTNS) {
     tapSound(); const r = await actCall({ press: n }); if (!r.ok) tapFail(); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = FOOT_LBL[n]; e.classList.remove("bad"); }, 1300);
   };
 }
-vQ.title = "What this row can and cannot show"; vQ.onclick = () => { vNote.hidden = !vNote.hidden; };
 const vEco = vz(vzIn, "div", "vz-eco"); vz(vEco, "div", "k", "aUEC"); const vEcoN = vz(vEco, "div", "n", "--"), vEcoD = vz(vEco, "div", "d"), vDeath = vz(vEco, "div", "d");
 vDeath.title = "Deaths and downings since you joined this server (or since this page opened), from the death log";
 
@@ -2207,12 +2207,6 @@ const agoMs = ms => { const s = Math.max(0, ms / 1000); return s < 90 ? Math.rou
 const KIT_ARM = [["Armor_Helmet", "HLM", "Helmet"], ["Armor_Torso", "TRS", "Torso"], ["Armor_Arms", "ARM", "Arms"], ["Armor_Legs", "LEG", "Legs"], ["Armor_Undersuit", "SUT", "Undersuit"], ["backpack", "BAG", "Backpack"]];
 const gearName = c => cleanId(String(c)).replace(/_/g, " ");
 const vzS = {};                                   // what the visor last drew (so the page is only touched where something changed)
-function renderKit(lo) {                          // the loadout in the middle of the visor, with the game's own item names
-  const k = JSON.stringify(lo.map(r => r.port + "=" + r.cls)); if (vzS.kit === k) return; vzS.kit = k; loLoadNames(lo); vLoBody.textContent = "";
-  vLoBody.append(el("div", "vz-loh", "Loadout"));
-  if (!lo.length) { vLoBody.append(el("div", "empty", "No loadout read yet")); return; }
-  vLoBody.append(loadoutBuild(lo, "lo-grid"));
-}
 function renderFeed(now) {                        // the last few things the activity log noted, fading out after a minute
   const items = logItems.slice(0, 5).filter(it => now - it.d.getTime() < 180000), age = it => { const a = now - it.d.getTime(); return a < 30000 ? 0 : a < 90000 ? 1 : 2; };
   const k = items.map(it => it.d.getTime() + "|" + it.text + "|" + age(it)).join("\n"); if (vzS.feed === k) return; vzS.feed = k; vFeed.textContent = "";
@@ -2339,7 +2333,7 @@ function updateFootTab(g, s) {
   if (vzS.hm !== hm) { vzS.hm = hm; vzBtn.toggleEquipHelmet.classList.toggle("on", hm === "on"); vzBtn.toggleEquipHelmet.title = (hm ? "Helmet is " + hm.toUpperCase() + " (read from Game.log, so it can lag a moment). " : "Helmet state not known yet (read from Game.log). ") + "Removing your helmet in vacuum or a bad atmosphere is dangerous"; }
   if (vzS.act !== ak) { vzS.act = ak; vAct.hidden = !shown.length; for (const n of FOOT_BTNS) vzBtn[n].hidden = !actTap.has(n); }
   // ---- bottom
-  renderFeed(now); renderKit(g.loadout || []);
+  renderFeed(now);
   const bal = fields["6.2.4"]; setT(vEcoN, has(bal) ? Number(bal).toLocaleString() : "--");
   const dl = has(bal) && walBase !== null ? bal - walBase : null; setT(vEcoD, dl === null ? "" : "since page load " + (dl > 0 ? "+" : "") + dl.toLocaleString()); setC(vEcoD, "d " + (dl > 0 ? "up" : dl < 0 ? "down" : ""));
   const since = (g.server && g.server.connected && g.server.joined_at) || PAGE_T, mine = ((s.deaths || {}).recent || []).filter(r => r.t >= since), nd = mine.filter(r => r.kind !== "downed").length, nw = mine.length - nd;
@@ -2809,14 +2803,14 @@ function updateMfdPanels(ship, v, on) {
 // ---- Missions tab and contracts rail (from Game.log)
 const VM = $("v-missions");
 const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mDone = mkCard(VM, "done", "Finished");
-// ---- server card (Debug tab) and status-strip chip: everything comes from Game.log. The 5.0 stream also has ping, packet loss, server fps and the shard (game.debug, only with Game Telemetry Debug Info on) and is shown here when present. Player counts are never sent.
-const mSrv = mkCard($("dbg-srv"), "server", "Server", "c-server");       // lives in the left half of the Debug tab
+// ---- server card (Ops > Server) and status-strip chip: everything comes from Game.log. The 5.0 stream also has ping, packet loss, server fps and the shard (game.debug, only with Game Telemetry Debug Info on) and is shown here when present. Player counts are never sent.
+const mSrv = mkCard($("dbg-srv"), "server", "Server", "c-server");       // the Ops > Server sub-tab
 const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
 const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; mSrv.body.append(srvHint);
-const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"], ["ping", "Ping now"], ["loss", "Packet loss"], ["sfps", "Server fps now"]]
+const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"], ["ping", "Ping now"], ["loss", "Packet loss"], ["inb", "Data in"], ["outb", "Data out"], ["sfps", "Server fps now"], ["sft", "Server frame time (min to max)"], ["shit", "Server hitches"],
+  ["cfps", "Your fps now"], ["cft", "Your frame time"], ["cthr", "Main thread, render thread"], ["cgpu", "GPU time"], ["vram", "Video memory"], ["gst", "Game state"], ["gmode", "Game mode"], ["utime", "Universe time"], ["built", "Build date"], ["envs", "Session environment"]]
   .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
 const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
-const srvNote = el("div", "empty", "The game never reports player counts. Ping, packet loss, server fps and the shard name come from the game itself, and only while Game Telemetry Debug Info is on; the rest comes from Game.log. Region names are a guess from the shard code."); mSrv.body.append(srvNote);
 let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
 srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
@@ -2837,12 +2831,22 @@ function updateLive() {
   setT(srvKV.loss, net ? Number(fields["9.5.7.2"] ?? 0).toFixed(1) + " %" : "--");
   setT(srvKV.sfps, srv ? Math.round(fields["9.5.8.1"] ?? 0) + (fields["9.5.8.4"] ? "  (" + fields["9.5.8.4"] + " hitches)" : "") : "--");
   if (fields["9.5.11"]) setT(srvKV.shard, shardLabel(lastGame && lastGame.server));
+  const n = (p, d, u) => has(fields[p]) ? Number(fields[p]).toFixed(d) + (u || "") : "--", rate = p => has(fields[p]) ? (fields[p] >= 1e6 ? (fields[p] / 1e6).toFixed(2) + " Mbit/s" : (fields[p] / 1e3).toFixed(1) + " kbit/s") : "--";
+  const dbg = Object.keys(fields).some(k => k.startsWith("9.5."));
+  setT(srvKV.inb, net ? rate("9.5.7.3") : "--"); setT(srvKV.outb, net ? rate("9.5.7.4") : "--");
+  setT(srvKV.sft, srv ? n("9.5.8.2", 1) + " to " + n("9.5.8.3", 1) + " ms" : "--"); setT(srvKV.shit, srv ? String(fields["9.5.8.4"] ?? 0) : "--");
+  setT(srvKV.cfps, dbg ? n("9.5.1", 0) : "--"); setT(srvKV.cft, dbg ? n("9.5.2", 1, " ms") : "--");
+  setT(srvKV.cthr, dbg ? n("9.5.3", 1) + " / " + n("9.5.4", 1) + " ms" : "--"); setT(srvKV.cgpu, has(fields["9.5.5"]) ? n("9.5.5", 1, " ms") : "--");
+  setT(srvKV.vram, has(fields["9.5.6.1"]) ? Math.round(fields["9.5.6.1"]) + " of " + Math.round(fields["9.5.6.2"] ?? 0) + " MiB" : "--");
+  setT(srvKV.gst, { 1: "Main menu", 2: "Loading", 3: "In game" }[fields["9.1"]] || "--" ); setT(srvKV.gmode, fields["9.3"] ? String(fields["9.3"]) : "--");
+  setT(srvKV.utime, has(fields["9.5.9"]) && fields["9.5.9"] > 0 ? new Date(Number(fields["9.5.9"])).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "--");
 }
 function updateServer(g) {
   lastGame = g; const sv = (g && g.server) || {};
   setT(srvKV.region, sv.region_code ? (sv.region_name ? sv.region_name + " (" : "(") + (sv.region_code + (sv.zone || "")).toUpperCase() + ")" : "--");
   setT(srvKV.shard, shardLabel(sv));
   setT(srvKV.build, sv.build ? sv.build + (sv.environment ? "  " + sv.environment : "") : "--");
+  setT(srvKV.built, sv.built || "--"); setT(srvKV.envs, sv.env_session || "--");
   setT(srvKV.up, sv.connected && sv.joined_at ? fmtDur(Date.now() / 1000 - sv.joined_at) : sv.shard ? "Not connected" : "--");
   setT(srvKV.addr, sv.address ? (showIp ? sv.address + ":" + sv.port : "hidden (click to show)") : "--");
   const d = (sv.disconnects || []).filter(x => x.gamerules !== "SC_Frontend"), last = d[d.length - 1];
@@ -3014,6 +3018,7 @@ function setTab(t, fromUser) {
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.g === grp[0]);
   subtabsPaint(grp, t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
+  if (t === "server" && lastGame) updateServer(lastGame);
   if (t === "opts") osSubApply();
   if (t === "hangar") updateHangar(lastState && lastState.hangar);
   if (fromUser) { $("center").scrollTop = 0; if (lastState) onState(lastState); }      // fill the tab now, not on the next frame
@@ -3021,15 +3026,16 @@ function setTab(t, fromUser) {
 // ---- Help: short on purpose. The first block is about the tab you are on; "?" or the Help button opens it.
 const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: a helmet-visor view of your vitals, health, damage, loadout and surroundings.",
   mfd: "Flight, MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
-  hangar: "Ops, Hangar: the ships you have piloted.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
+  hangar: "Ops, Hangar: the ships you have piloted.", server: "Ops, Server: everything the game tells us about the server you are on.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "The view through a pilot's visor. PULL UP flashes (with a repeating alarm) when a fast descent is under 4 s from the ground with the gear up, and an RRR reminder shows after you settle on a pad in an armistice zone; the two switches at the top left turn them off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, your loadout (from Game.log), aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
-  missions: "Active and finished contracts with every objective, this session's counts, and the Server card: region (a guess from the shard code), shard, build, time connected, the last disconnect and how it ended.",
+  missions: "Active and finished contracts with every objective, this session's counts.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card is titled with the game's own name for the ship (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), plus the ship's role and career and wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
   opts: "The game's own Options menu, with the same six sub-tabs. Game Settings: the options you chose, in the game's own order (or grouped); switches flip at once, sliders save when you let go or when you type an exact value and press Enter. Changing needs the switch in Settings and only works while Star Citizen is closed; a dated backup is made first and Restore undoes the last change. Passwords, tokens and account ids are never shown. Keybindings: every game action with its default keys (dashed) and your own changes (solid), read-only; click a heading to fold it, search by action, key or device. Graphics, Audio, Controls and Comms, FOIP, VR & Head Tracking are not in the app yet.",
+  server: "Everything the game tells us about the server you are on: region, shard and build (from Game.log), the connection (ping, packet loss, data rates), the server's frame rate and hitches, your own frame rate, frame times and video memory (the game sends these only while Game Telemetry Debug Info is on), the game state and mode, the last drops and the servers you have used. The game never says how many players are on a server.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
 const HELP_SECTIONS = [
@@ -3041,7 +3047,7 @@ const HELP_SECTIONS = [
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
     ["Settings", "game folder, window opacity and Pin, HUD, Throttle bar, StarStrings, your own text pack and update options."]]],
   ["Windows and tablet", [
-    ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Ops holds Activity, Hangar, Options and Debug."],
+    ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Ops holds Activity, Hangar, Server, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
     ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust."]]],
   ["If something is wrong", [
