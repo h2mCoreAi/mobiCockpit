@@ -121,7 +121,7 @@
   .os-rng { width:150px; vertical-align:middle; accent-color:var(--cyan); } .os-rv { display:inline-block; min-width:56px; text-align:right; font:13px ui-monospace,Consolas,monospace; margin-left:8px; } .os-q { display:inline-block; margin-left:8px; width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%; border:1px solid var(--amber); color:var(--amber); font-size:11px; cursor:help; }
   .os-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:5px; } .os-btns button { font-size:12px; padding:2px 10px; }
   #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
-  .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
+  .osgrid.one { grid-template-columns:1fr; max-width:900px; } .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
   .osrow { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:6px 0; border-top:1px solid var(--edge); } .osrow:first-of-type { border-top:0; }
   .osrow .onm { min-width:0; overflow-wrap:anywhere; } .osrow .onm small { display:block; color:var(--dim); font-size:11px; font-family:ui-monospace,Consolas,monospace; } .osrow .onm i { font-style:normal; color:var(--amber); font-size:11px; margin-left:6px; }
   .osrow .ov { flex:none; text-align:right; max-width:50%; overflow-wrap:anywhere; } .osrow .ov small { display:block; color:var(--dim); font-size:11px; }
@@ -3124,7 +3124,7 @@ function osRender() {
       h.onclick = () => { const x = sec.classList.toggle("shut"); arrow.textContent = x ? "\u25B8" : "\u25BE"; osShut[g] = x; lset("osshut", osShut); };
       sec.append(h);
     }
-    const grid = el("div", "osgrid"), box = grid;
+    const grid = el("div", "osgrid" + (flat ? " one" : "")), box = grid;
     for (const r of rows) {
       const row = el("div", "osrow"), nm = el("div", "onm", r.label);
       if (r.label_src !== "game" && r.label_src !== "list") nm.append(el("i", "", r.label_src === "close" ? "(close match)" : "(our guess)"));
