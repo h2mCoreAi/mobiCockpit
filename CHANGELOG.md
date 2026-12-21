@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **MFD, Missions, Activity and Hangar tabs and the Vehicle and Contracts drawers have a glass look, closer to the Flight and On foot visors:** gradient panes with a faint reflection, scanlines and corner brackets, spaced cyan captions with a fading rule, lit status tiles on the MFD, segmented vitals and fuel bars, mission cards with a segmented progress bar (one segment per objective), and Hangar cards with a glowing top edge.
 - **HUD: the contracts drawer has the visor look.** Glass panel with a faint reflection and scanlines, curved corner brackets, one card per contract with an accent edge, a segmented progress bar (one segment per objective) and the reputation tag, captioned Location and Server sections, and a tab handle with a count pill and an arrow. As many contract cards as fit are shown, then "+N more in the dashboard".
 ## [0.6.9] - 2026-12-20
 
