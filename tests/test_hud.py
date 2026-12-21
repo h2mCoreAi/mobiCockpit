@@ -290,6 +290,19 @@ def test_drawer_handle_and_expansion():
     assert big.size[1] <= 520 + 2                                                   # capped; the rest is "+N more"
 
 
+def test_drawer_layout_fits_its_cap_and_counts_what_it_hides():
+    items = [{"title": "Contract %d with a rather long title that has to wrap" % i, "rep": "+10 Rep", "done": 1, "total": 3,
+              "open": ["Objective one is long enough to need a second line to fit"] * 4} for i in range(9)]
+    ops, h, cards = hud._drawer_plan(items, 1.0, hud.DRAWER_W, hud.ACCENT, "Somewhere", ("Europe West (EUW1B)", "connected 3 min"), "", None)
+    assert h <= hud.DRAWER_MAX_H and 0 < len(cards) < 9                                   # as many cards as fit under the cap
+    texts = [o[4] for o in ops if o[0] == "text"]
+    assert "+%d more in the dashboard" % (9 - len(cards)) in texts and "LOCATION" in texts and "SERVER" in texts
+    assert any(o[0] == "bar" and o[5:7] == (1, 3) for o in ops) and "+10 Rep" in texts    # the progress bar and the reputation tag
+    assert all(c[3] <= h for c in cards)
+    one, h1, c1 = hud._drawer_plan(items[:1], 2.0, int(hud.DRAWER_W * 2), hud.ACCENT, "", None, "", None)
+    assert len(c1) == 1 and h1 > 0
+
+
 def test_server_lines_in_the_drawer():
     import time as tm
     sv = {"connected": True, "shard": "pub_euw1b_1_440", "region_code": "euw1", "zone": "b", "region_name": "Europe West", "number": 440, "joined_at": 1000.0}
