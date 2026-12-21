@@ -1984,7 +1984,7 @@ vDeath.title = "Deaths and downings since you joined this server (or since this 
 
 // damage taken, worked out from the health gauge (the game sends no damage events). Called from onState for every frame, shown or not, like cmTrack.
 // A drop is health lost; drops within 600 ms of each other are one hit. A rise never counts: a refill, a respawn or the first frame after a gap is a fresh start, not a hit.
-// drug level, the way Spooner Systems does it: the one telemetry field (6.1.10, 0 to 3) as a three-step meter with plain advice, and every change noted. Called for every frame, shown or not.
+// drug level, the way another dashboard does it: the one telemetry field (6.1.10, 0 to 3) as a three-step meter with plain advice, and every change noted. Called for every frame, shown or not.
 // The game sends no drug names or timers, so how long a level has lasted is counted here, from when this page saw it change.
 const DRUG = ["Sober", "Mildly intoxicated", "Intoxicated", "Overdosed"], DRUG_TIP = ["", "Over the safe level: go easy on med pens", "Stop healing with med pens until it drops", "Maxed out: stop healing and wait for it to clear"];
 const dr = { lvl: null, since: 0, peak: 0, log: [], clearAt: 0 };

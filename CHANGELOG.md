@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-20
+
 - **HUD: RRR reminder above the HUD.** After you land in an armistice zone, a blue strip above the in-game HUD reminds you to repair, rearm and refuel (about 15 seconds, once per landing). Switch: Settings, HUD, or the tray HUD menu.
 - **Options > Comms, FOIP, VR & Head Tracking** now lists your 69 chosen options (microphone and voice, head tracking, Tobii, Faceware, local services and telemetry) with the same switches, drop-downs and sliders.
 - **Options now has the game's six sub-tabs** (Game Settings, Graphics, Audio, Controls, Keybindings, Comms, FOIP, VR & Head Tracking). Keybinds moved inside it as Keybindings. Graphics, Audio, Controls and Comms are placeholders until you pick the options you want.
@@ -328,6 +330,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.9
 [0.6.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.8
 [0.6.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.7
 [0.6.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.6
