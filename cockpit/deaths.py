@@ -157,6 +157,13 @@ class DeathLog:
                 self._save()
         return changed
 
+    def clear(self):
+        """Forget every recorded death (the player asked, the page confirmed). A death in progress is dropped too, so it is not written back."""
+        with self.lock:
+            self.recs, self.open, self.prev = [], None, None
+            self._save()
+        return self.view()
+
     def view(self):
         with self.lock:
             recs = list(self.recs)

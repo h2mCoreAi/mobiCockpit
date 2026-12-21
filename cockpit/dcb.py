@@ -226,9 +226,10 @@ class DataCore:
         return self.struct_name(ptr[1]), self.read(ptr[1], self.inst_off(ptr[1], ptr[2]))
 
 
-def ship_facts(dc):
+def ship_facts(dc, items=None):
     """{class name: {"name": key, "desc": key, "role": key, "career": key}} for every ship (an entity with vehicle parameters, or an attachable
-    named `@vehicle_...`), the values being the game's text keys (`@vehicle_NameAEGS_Gladius`), not text."""
+    named `@vehicle_...`), the values being the game's text keys (`@vehicle_NameAEGS_Gladius`), not text.
+    When `items` is a dict it also gets {lowercase class: {"name": text key, "type", "sub"}} for every other entity that has an `@item_Name...` text (weapons, armour, gadgets)."""
     ecd = dc.struct_index("EntityClassDefinition")
     if ecd is None:
         raise DcbError("DataCore has no EntityClassDefinition")
@@ -248,7 +249,10 @@ def ship_facts(dc):
             if kind == "VehicleComponentParams":
                 facts = {"name": props.get("vehicleName"), "desc": props.get("vehicleDescription"), "role": props.get("vehicleRole"), "career": props.get("vehicleCareer")}
             elif kind == "SAttachableComponentParams":
-                attach = ((props.get("AttachDef") or {}).get("Localization") or {}).get("Name")
+                ad = props.get("AttachDef") or {}
+                attach = (ad.get("Localization") or {}).get("Name")
+                if items is not None and isinstance(attach, str) and attach.lower().startswith("@item_name"):
+                    items[cls.lower()] = {"name": attach, "type": str(ad.get("Type") or "").replace("enum:", ""), "sub": str(ad.get("SubType") or "").replace("enum:", "")}
         if facts is not None and not facts["name"] and isinstance(attach, str) and attach.startswith("@vehicle_"):
             facts["name"] = attach
         elif facts is None and isinstance(attach, str) and attach.lower().startswith("@vehicle_name"):

@@ -206,6 +206,17 @@ def test_endpoint_is_get_only_and_answers_for_the_classes_asked():
         srv2.server_close()
 
 
+def test_item_lookup_answers_from_item_names_only_and_never_with_a_ship_name():
+    data = {"names": {"aegs_gladius": "Aegis Gladius"}, "ships": {}, "items": {"klwe_pistol_energy_01": {"name": "Arclight Pistol", "type": "WeaponPersonal", "sub": "Small"}}}
+    root = game_with(INI)
+    sn = shipnames.ShipNames(lambda: str(root), None, lambda g, a: dict(data))
+    r = wait_ready(sn)
+    r = sn.lookup(["KLWE_Pistol_Energy_01", "AEGS_Gladius_Special", "grin_unknown_item"], items=True)
+    assert r["names"] == {"KLWE_Pistol_Energy_01": {"name": "Arclight Pistol", "type": "WeaponPersonal", "sub": "Small", "approx": False}}, r      # case-insensitive; no ship prefix guess
+    r = sn.lookup(["AEGS_Gladius_Special"])
+    assert r["names"]["AEGS_Gladius_Special"]["approx"] is True                                                                                        # the ship lookup is unchanged
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

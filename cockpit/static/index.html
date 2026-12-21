@@ -747,6 +747,78 @@
   /* activity log rows */
   .lg { padding:4px 8px; margin:0 -8px; border-bottom:1px solid #0e1c28; border-radius:6px; } .lg:hover { background:#0c1a27; }
   .lg .t { font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+  /* ===== Loadout (owner, 2026-12-20): the drawer that replaced the Vehicle panel, and the same tiles in the middle of the On foot visor ===== */
+  #r-legacy[hidden] { display:none; }
+  #r-loadbox { min-height:0; } #r-load { display:block; }
+  .lo { display:flex; flex-direction:column; gap:14px; min-width:0; } .lo-g { min-width:0; }
+  .lo-h { font-size:10px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:color-mix(in srgb, var(--cyan) 80%, #fff); margin:0 0 7px; padding-bottom:5px; background:linear-gradient(90deg, var(--rim,#1d3549), transparent 90%) left bottom/100% 1px no-repeat; }
+  .lo-b { display:grid; gap:6px; grid-template-columns:minmax(0,1fr); }
+  .lo-s { min-width:0; padding:7px 11px 8px; border-radius:10px; border:1px solid #1b3348; background:linear-gradient(180deg,#0d1c2a,#07111a); box-shadow:inset 0 1px 0 rgba(150,215,255,.07), inset 0 0 16px #0006; }
+  .lo-s small { display:block; font-size:9.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--dim); }
+  .lo-s b { display:block; font:600 14px/1.25 var(--ui); color:var(--text); overflow-wrap:anywhere; margin-top:2px; }
+  .lo-s.none { background:none; border-style:dashed; box-shadow:none; } .lo-s.none b { color:#2f4556; font-weight:400; }
+  .lo-s.cnt { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:10px; align-items:center; } .lo-s.cnt small { grid-column:1 / -1; }
+  .lo-s.cnt b { font:600 26px/1 var(--num); color:var(--cyan); text-shadow:0 0 12px color-mix(in srgb, var(--cyan) 55%, transparent); margin:0; } .lo-s.cnt em { font-style:normal; font-size:12px; color:var(--dim); overflow-wrap:anywhere; }
+  .lo-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } .lo-grid .lo-g, .lo-grid .lo-b { display:contents; } .lo-grid .lo-h { display:none; }       /* the centre: one flat grid of tiles, each wearing its slot name */
+  .lo-grid .lo-s { padding:5px 9px 6px; } .lo-grid .lo-s b { font-size:12.5px; } .lo-grid .lo-s small { font-size:9px; letter-spacing:.18em; } .lo-grid .lo-s.cnt { grid-column:span 1; } .lo-grid .lo-s.cnt b { font-size:20px; }
+  .vz-mt { order:0; } .vz-st { order:1; } .vz-lo { order:2; } .vz-tr { order:3; }          /* a warning word stays above the loadout */
+  @container (max-width:620px) { .lo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @container (min-width:900px) { .vz-mid { overflow-y:auto; scrollbar-width:none; } .vz-mid::-webkit-scrollbar { display:none; } }
+  .vz-lo { position:relative; align-self:center; width:min(100%,640px); padding:10px 34px 12px 14px; border:1px solid var(--edge); border-radius:14px; background:#05101ab3; text-align:left; min-width:0; }
+  .vz-loh { text-align:center; font-size:10px; font-weight:600; letter-spacing:.3em; text-transform:uppercase; color:color-mix(in srgb, var(--cyan) 85%, #fff); margin-bottom:8px; }
+  .vz-lo .empty { text-align:center; } .vz-lo .vz-note { padding:8px 0 0; }
+  .vz-kit:not(:has(.vz-act:not([hidden]))) { display:none; }
+  /* Activity: Clear all */
+  .card-h .dclr { margin-left:12px; padding:1px 10px; font-size:10px; letter-spacing:.14em; } .card-h .dclr:hover:not(:disabled) { color:var(--red); border-color:var(--red); } .card-h .dclr:disabled { opacity:.4; cursor:default; }
+  /* Hangar: size and columns */
+  #hg-cols { display:flex; margin:0; } #hg-cols .hbtn.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
+  #hg-list[data-size="s"] { grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); } #hg-list[data-size="l"] { grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); }
+  #hg-list[data-cols="1"] { grid-template-columns:minmax(0,1fr); } #hg-list[data-cols="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); } #hg-list[data-cols="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); } #hg-list[data-cols="4"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #hg-list[data-size="l"] .hg-n { font-size:22px; } #hg-list[data-size="s"] .hg-n { font-size:15px; }
+
+  /* ===== Visor shell (owner, 2026-12-20): the whole dashboard looks out through the visor: a glass vignette with faint scanlines, corner brackets on the window,
+     a lit header, chamfered tabs with a glowing underline, a sub-tab strip, glass dialogs and footer ===== */
+  body.tabbed::before { content:""; position:fixed; inset:0; z-index:90; pointer-events:none;
+    background:radial-gradient(135% 125% at 50% 50%, transparent 62%, #0009 100%), repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0 1px, transparent 1px 3px); }
+  body.tabbed::after { content:""; position:fixed; inset:0; z-index:91; pointer-events:none;
+    background:
+      linear-gradient(var(--brk),var(--brk)) left 6px top 6px/26px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 6px top 6px/2px 26px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) right 6px top 6px/26px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) right 6px top 6px/2px 26px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) left 6px bottom 6px/26px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 6px bottom 6px/2px 26px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) right 6px bottom 6px/26px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) right 6px bottom 6px/2px 26px no-repeat; }
+  body.bare::before, body.bare::after { display:none; }
+  body.tabbed { background:radial-gradient(1500px 700px at 50% -260px, #12304a 0%, #07121c 55%, var(--bg) 100%) var(--bg); }
+  body.tabbed > header { position:relative; background:linear-gradient(180deg,#0c2033 0%,#07131f 62%,#050c14 100%); border-bottom:1px solid #1d3549; box-shadow:0 10px 30px -16px color-mix(in srgb, var(--cyan) 45%, transparent); }
+  body.tabbed > header::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:linear-gradient(90deg, transparent, var(--cyan) 30%, var(--cyan) 70%, transparent); opacity:.5; pointer-events:none; }
+  h1 { text-shadow:0 0 18px #6ec8ff66; }
+  #tabs { gap:2px; }
+  #tabs button { position:relative; border:0; border-radius:0; clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%); padding:0 28px; letter-spacing:.24em; font-size:13px; background:linear-gradient(180deg,#0b1824,#07111a); }
+  #tabs button:hover { background:linear-gradient(180deg,#112334,#0a1620); color:var(--text); }
+  #tabs button.on { color:#e4f6ff; text-shadow:0 0 14px var(--cyan); background:linear-gradient(180deg, color-mix(in srgb, var(--cyan) 30%, #0a1824), color-mix(in srgb, var(--cyan) 7%, #07111a)); box-shadow:inset 0 -3px 0 var(--cyan), inset 0 0 22px color-mix(in srgb, var(--cyan) 22%, transparent); }
+  body.tabbed #tabs button { padding:0 26px; }
+  #subtabs { display:none; }
+  body.tabbed #subtabs:not([hidden]) { display:flex; gap:2px; flex:none; padding:0 18px; background:linear-gradient(180deg,#07121d,#050c14); border-bottom:1px solid #16293b; }
+  #subtabs button { position:relative; padding:10px 26px 9px; border:0; background:none; color:var(--dim); font:600 12px var(--ui); letter-spacing:.26em; text-transform:uppercase; cursor:pointer; }
+  #subtabs button:hover { color:var(--text); }
+  #subtabs button.on { color:var(--cyan); text-shadow:0 0 12px color-mix(in srgb, var(--cyan) 70%, transparent); background:linear-gradient(180deg, transparent, color-mix(in srgb, var(--cyan) 12%, transparent)); }
+  #subtabs button.on::after { content:""; position:absolute; left:14px; right:14px; bottom:0; height:2px; background:var(--cyan); box-shadow:0 0 10px var(--cyan); }
+  body.bare #subtabs { display:none !important; }
+  .hbtn { border-radius:6px; transition:box-shadow .15s, color .15s, border-color .15s; } .hbtn:hover { box-shadow:0 0 14px -3px var(--cyan); }
+  #bottom { background:linear-gradient(0deg,#07131f,#050c14); border-top:1px solid #1d3549; box-shadow:0 -10px 30px -20px color-mix(in srgb, var(--cyan) 45%, transparent); }
+  dialog { border-color:#1d3549; border-radius:16px; box-shadow:0 0 0 1px #04080d, 0 0 50px -12px color-mix(in srgb, var(--cyan) 55%, transparent), inset 0 0 40px #000b;
+    background:
+      linear-gradient(var(--brk),var(--brk)) left 9px top 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 9px top 9px/2px 16px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) right 9px top 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) right 9px top 9px/2px 16px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) left 9px bottom 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 9px bottom 9px/2px 16px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) right 9px bottom 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) right 9px bottom 9px/2px 16px no-repeat,
+      linear-gradient(112deg, rgba(150,215,255,.05) 0 12%, transparent 12.3% 100%), radial-gradient(125% 100% at 50% 22%, #0e2030 0%, #08121c 60%, #04080d 100%); padding:22px 26px; }
+  dialog h3 { letter-spacing:.26em; text-shadow:0 0 14px color-mix(in srgb, var(--cyan) 55%, transparent); }
+  /* Ops and Flight panels the glass block did not reach */
+  body.tabbed[data-tab="debug"] .card, #dbg-raw, #dbg > summary { border-radius:16px; }
+  body.tabbed[data-tab="debug"] .card, #dbg-raw { border:1px solid var(--rim); box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c, 0 0 0 1px #0a1520; background:linear-gradient(112deg, rgba(150,215,255,.05) 0 12%, transparent 12.3% 100%), radial-gradient(125% 100% at 50% 22%, #0c1b28 0%, #07111a 58%, #03070b 100%); }
+  #os-subbar button.on, #hg-cols .hbtn.on, #kb-cols .hbtn.on { box-shadow:0 0 14px -2px var(--cyan); }
+  .osgrid, .kbgrid { border-radius:16px; box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c; }
+  @media (max-width:899px) { #tabs button { padding:0 14px; letter-spacing:.14em; } #subtabs { overflow-x:auto; } #subtabs button { padding:10px 16px 9px; letter-spacing:.16em; white-space:nowrap; } body.tabbed::after { display:none; } }
 </style>
 </head>
 <body class="tabbed">
@@ -766,6 +838,7 @@
   <button id="helpbtn" class="hbtn" title="Short help for this tab and the buttons (or press ?)">Help</button>
   <button id="setbtn" class="hbtn" title="Settings">Settings</button>
 </header>
+<nav id="subtabs" hidden></nav>
 <div id="ctxmenu" hidden></div>
 <dialog id="setdlg"><h3>Settings</h3>
   <div class="stabs"><button class="hbtn" data-stab="general">General</button><button class="hbtn" id="stabhud" data-stab="hud" hidden>HUD</button><button class="hbtn" id="stabthr" data-stab="throttle" hidden>Throttle</button><span class="sp"></span><button class="hbtn" id="sethelp" title="Show or hide the explanations">? Help</button></div>
@@ -795,6 +868,8 @@
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <button id="setclose" class="hbtn">Close</button></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+<dialog id="clrdlg"><h3>Clear all deaths?</h3><div id="clrmsg" class="note"></div>
+  <div class="row" style="justify-content:flex-end"><button id="clrno" class="hbtn">Cancel</button> <button id="clrgo" class="hbtn on">Clear all</button></div></dialog>
 <dialog id="helpdlg"><h3>Help</h3><div id="helpbody"></div>
   <div class="row" style="justify-content:space-between"><span class="note">Press ? any time to open this.</span><button id="helpclose" class="hbtn on">Close</button></div></dialog>
 <dialog id="thrdlg"><h3>Throttle setup</h3><div id="thrbody"></div>
@@ -811,7 +886,8 @@
 
 <div id="dash">
   <aside id="rail">
-    <button id="r-toggle" title="Fold the vehicle panel away or open it again"><span class="v">Vehicle</span><span class="sp"></span><span class="ch"></span></button>
+    <button id="r-toggle" title="Fold the loadout panel away or open it again"><span class="v">Loadout</span><span class="sp"></span><span class="ch"></span></button>
+    <div id="r-legacy" hidden>
     <div>
       <div class="r-kicker" id="r-kicker">On foot</div>
       <span class="r-mf" id="r-mf"></span>
@@ -823,11 +899,9 @@
       <div><div class="r-kicker">Heart rate</div><div class="r-big"><span id="r-hr">--</span><small>bpm</small></div><canvas id="r-hrcv"></canvas><div class="r-sub" id="r-bt"></div></div>
     </div>
     <div id="r-vitals"></div>
-    <div id="r-loadbox">
-      <div class="r-h">Loadout</div>
-      <div id="r-load" style="margin-top:10px"></div>
     </div>
-    <div class="r-note">Item names are the game's raw class names, tidied.</div>
+    <div id="r-loadbox"><div id="r-load"></div></div>
+    <div class="r-note">What you carry, as Game.log noted it when you spawned. Names are the game's own, read from its files on this PC.</div>
   </aside>
   <main id="center">
     <section class="view" data-view="flight"><div class="visor fv" id="v-flight"></div></section>
@@ -871,7 +945,7 @@
 </details>
 
 <section id="hgv">
-  <div id="hg-head"><div id="hg-chips"></div><span id="hg-count"></span></div>
+  <div id="hg-head"><select id="hg-maker" class="os-sel" title="Show the ships of one maker"></select><span id="hg-cols" class="mfdbar" title="Size: how wide each card is. Columns: how many sit side by side (Auto fits as many as the window allows)."></span><span id="hg-count"></span></div>
   <div id="hg-list"></div>
   <div id="hg-note">Ships you have piloted, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count). The game has no list of the ships you own, so history starts when this app first logged your flights. Star, notes and Remove work on the PC that runs mobiCockpit. Time and records count from when mobiCockpit first logged your flights; speed and G are only the highest the telemetry showed while you piloted.</div>
 </section>
@@ -1114,9 +1188,35 @@ function updateMissions(g) {
   }
 }
 
-// ---------- loadout slot names (the left rail shows them; item names are the raw class names from Game.log, only tidied)
-const LSLOTS = [["Armor_Helmet", "Helmet"], ["Armor_Torso", "Torso"], ["Armor_Arms", "Arms"], ["Armor_Legs", "Legs"], ["Armor_Undersuit", "Undersuit"], ["backpack", "Backpack"], ["wep_sidearm", "Sidearm"]];
-const LOTHER = [[/^wep_stocked_(\d+)$/, "Weapon "], [/^utility_attach_(\d+)$/, "Utility "], [/^grenade_attach_(\d+)$/, "Grenade "], [/^medPen_attach_(\d+)$/, "Med pen "], [/^oxyPen_attach_(\d+)$/, "Oxy pen "]];
+// ---------- loadout: slot names and the game's own item names (the Loadout drawer and the On foot centre)
+const LO_ARM = [["Armor_Helmet", "Helmet"], ["Armor_Torso", "Torso"], ["Armor_Arms", "Arms"], ["Armor_Legs", "Legs"], ["Armor_Undersuit", "Undersuit"], ["backpack", "Backpack"]];
+const loNames = {}, loAsked = {}; let loTimer = null;                    // item names from the game's own files on this PC (/api/shipnames?k=item, cockpit/shipnames.py); the tidied class stays as the fallback
+const itemNm = c => (loNames[c] && loNames[c].name) || cleanId(String(c)).replace(/_/g, " ");
+function loLoadNames(lo) {
+  const need = [...new Set(lo.map(r => r.cls))].filter(c => !(c in loAsked)); if (!need.length) return;
+  need.forEach(c => { loAsked[c] = 1; });
+  const undo = () => need.forEach(c => { delete loAsked[c]; });
+  fetch("/api/shipnames?k=item&c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+    if (d.state === "building") { undo(); clearTimeout(loTimer); loTimer = setTimeout(() => { railLoadKey = ""; vzS.kit = ""; }, 2500); return; }      // still reading the game's text (once per game update)
+    Object.assign(loNames, d.names || {}); railLoadKey = ""; vzS.kit = "";
+  }).catch(undo);
+}
+function loadoutBuild(lo, kind) {                                       // the Loadout drawer (kind "lo-col") and the On foot centre (kind "lo-grid") draw the same thing
+  const box = el("div", "lo " + kind), by = {}; for (const r of lo) if (!(r.port in by)) by[r.port] = r.cls;
+  const slot = (label, c) => { const t = el("div", "lo-s" + (c ? "" : " none")); t.append(el("small", "", label), el("b", "", c ? itemNm(c) : "Empty")); if (c) t.title = itemNm(c) + " (" + c + ")"; return t; };
+  const sec = (title, tiles) => { const g = el("div", "lo-g"), b = el("div", "lo-b"); g.append(el("div", "lo-h", title)); tiles.forEach(t => b.append(t)); g.append(b); box.append(g); };
+  const of = re => lo.filter(r => re.test(r.port)), many = (label, rows) => rows.map((r, i) => slot(rows.length > 1 ? label + " " + (i + 1) : label, r.cls));
+  sec("Armour", LO_ARM.map(([p, l]) => slot(l, by[p])));
+  const wp = of(/^wep_stocked_\d+$/), ut = of(/^utility_attach_\d+$/);
+  sec("Weapons and tools", [slot("Sidearm", by.wep_sidearm), ...(wp.length ? many("Weapon", wp) : [slot("Weapon", "")]), ...many("Utility", ut)]);
+  const cnt = [];
+  for (const [label, re] of [["Med pens", /^medPen_attach/], ["Oxy pens", /^oxyPen_attach/], ["Grenades", /^grenade_attach/]]) {
+    const rows = of(re); if (!rows.length) continue;
+    const t = el("div", "lo-s cnt"); t.append(el("small", "", label), el("b", "", String(rows.length)), el("em", "", [...new Set(rows.map(r => itemNm(r.cls)))].join(", "))); t.title = "Carried at spawn, from Game.log. The log does not say when you use one, so this is not a live count."; cnt.push(t);
+  }
+  if (cnt.length) sec("Carried", cnt);
+  return box;
+}
 
 // ---------- alerts (vitals + ship warnings), optional sound
 // Sound is on by default. Browsers only allow audio after one click/keypress on the page, so the
@@ -1852,7 +1952,10 @@ const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
 // Per-device choices (tab, auto, lock, contracts) live in localStorage.
 const TABS = [["flight", "Flight"], ["foot", "On foot"], ["mfd", "MFD"], ["missions", "Missions"], ["log", "Activity"], ["hangar", "Hangar"], ["opts", "Options"], ["debug", "Debug"]];
-const NO_POPOUT = ["log", "debug", "opts", "hangar"];                      // tabs that cannot open in their own window (runner.POP_TABS)
+// the tab bar shows four tabs; Flight and Ops hold sub-tabs. Every sub-tab keeps the id the rest of the page and the pop-out windows use.
+const TGROUPS = [["flight", "Flight", [["flight", "Cockpit"], ["mfd", "MFD"]]], ["foot", "On foot", null], ["missions", "Missions", null], ["ops", "Ops", [["log", "Activity"], ["hangar", "Hangar"], ["opts", "Options"], ["debug", "Debug"]]]];
+const grpOf = t => TGROUPS.find(g => g[2] ? g[2].some(x => x[0] === t) : g[0] === t) || TGROUPS[0];
+const NO_POPOUT = ["log", "debug", "opts", "hangar", "ops"];                      // tabs that cannot open in their own window (runner.POP_TABS)
 const lget = (k, d) => { try { const v = localStorage.getItem("dash-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem("dash-" + k, JSON.stringify(v)); } catch (e) {} };
 const qp = new URLSearchParams(location.search);
@@ -1945,18 +2048,11 @@ function updateRail(g) {
     if (f === null) { v.n.textContent = "--"; v.bi.style.width = "0"; continue; }
     const [, col] = vlevel(f); v.n.textContent = Math.round(f * 100) + "%"; v.bi.style.width = f * 100 + "%"; v.d.style.setProperty("--accent", col);
   }
-  const lo = (g && g.loadout) || [], k = JSON.stringify(lo);
+  const lo = (g && g.loadout) || [], k = JSON.stringify(lo.map(r => r.port + "=" + r.cls));
   if (k !== railLoadKey) {
-    railLoadKey = k; const box = $("r-load"); box.textContent = "";
-    if (!lo.length) box.append(el("span", "k", "No data yet"), el("span"));
-    else {
-      const by = {}; for (const r of lo) by[r.port] = r.cls;
-      const row = (l, c) => { const v = el("span", "v" + (c ? "" : " none"), c ? c.replace(/_/g, " ") : "none"); if (c) v.title = c; box.append(el("span", "k", l), v); };
-      for (const [p, l] of LSLOTS) row(l, by[p]);
-      for (const r of lo) for (const [re, l] of LOTHER) { const m = re.exec(r.port); if (m && !/^(grenade|medPen|oxyPen)/.test(r.port)) row(l + m[1], r.cls); }
-      const pens = lo.filter(r => /^(medPen|oxyPen)_attach/.test(r.port)).length, nades = lo.filter(r => /^grenade_attach/.test(r.port)).length;
-      if (pens || nades) row("Carried", [nades ? nades + " grenade" + (nades > 1 ? "s" : "") : "", pens ? pens + " pen" + (pens > 1 ? "s" : "") : ""].filter(Boolean).join(", "));
-    }
+    railLoadKey = k; loLoadNames(lo); const box = $("r-load"); box.textContent = "";
+    if (!lo.length) box.append(el("div", "empty", "No loadout read yet. It appears once the game logs you spawning."));
+    else box.append(loadoutBuild(lo, "lo-col"));
   }
 }
 
@@ -1975,11 +2071,12 @@ const vcMode = vz(vR1, "span", "chip"), vLink = vz(vR1, "div", "fv-link"), vLc =
 for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode]) c.style.display = "none"; vLink.style.display = "none";
 vcCrime.title = "CrimeStat rating in the jurisdiction you are in, as the game's HUD shows it";
 const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
-vcPilot.title = "Open the pilot panel (health ring, heart rate, loadout)"; vcPilot.onclick = () => $("r-toggle").click();
+vcPilot.title = "Open the Loadout drawer"; vcPilot.onclick = () => $("r-toggle").click();
 // centre: the tracked contract as a card at the top (the objective wraps), then a word only when something matters, the trace at the bottom
 const vMid = vz(vzIn, "div", "vz-mid");
 const vMt = vz(vMid, "div", "vz-mt"), vCt = vz(vMt, "div", "vz-ct none"), vCtH = vz(vCt, "div", "vz-cth"), vCtK = vz(vCtH, "span", "", "Tracked contract"), vCtL = vz(vCtH, "span", "vz-ctl"),
   vCtT = vz(vCt, "b", "vz-ctt", "No tracked contract"), vCtG = vz(vCt, "small", "vz-ctg"), vCtO = vz(vCt, "div", "vz-cto"), vCtB = vz(vCt, "div", "vz-ctb"), vCtBi = vz(vCtB, "i");
+const vLo = vz(vMid, "div", "vz-lo"), vLoBody = vz(vLo, "div", "vz-lob"), vQ = vz(vLo, "button", "vz-q", "?");      // the loadout, in the middle of the visor
 const vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vSt.hidden = true;
 // lower centre: the last 60 seconds of health, oxygen and heart rate (sampled twice a second; the very middle stays free)
 const vTr = vz(vMid, "div", "vz-tr"), vTrCv = vz(vTr, "canvas"), vTrL = vz(vTr, "div", "vz-trl");
@@ -2015,8 +2112,8 @@ const dmHits = []; for (let i = 0; i < 5; i++) { const r = vz(vDmg, "div", "kv h
 const dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
 // bottom: the activity feed, the combat kit from Game.log, the money and the deaths
 const vFeed = vz(vMt, "div", "vz-feed");      // under the contract card, newest first, fading
-const vKit = vz(vzIn, "div", "vz-kit"), vKitBody = vz(vKit, "div", "vz-kitrows"), vQ = vz(vKit, "button", "vz-q", "?");
-const vNote = vz(vKit, "div", "vz-note", "Your loadout comes from Game.log. The pen and grenade counts are what you carried at spawn (the log does not say when you use one), not live counts. The game sends no ammo, magazine, weapon in hand, heat, stamina or armour values on foot, so none are shown."); vNote.hidden = true;
+const vKit = vz(vzIn, "div", "vz-kit");
+const vNote = vz(vLo, "div", "vz-note", "Your loadout comes from Game.log. The pen and grenade counts are what you carried at spawn (the log does not say when you use one), not live counts. The game sends no ammo, magazine, weapon in hand, heat, stamina or armour values on foot, so none are shown."); vNote.hidden = true;
 const FOOT_BTNS = ["toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap"];      // the on-foot actions the game lists (cockpit/actions.py, group foot); none has a state in the telemetry, so none is ever drawn lit
 const FOOT_LBL = { toggleEquipHelmet: "Helmet", toggle_flashlight: "Flashlight", visor_wipe: "Visor wipe", mobiglas: "MobiGlas", v_starmap: "Star map" };
 const vAct = vz(vKit, "div", "vz-act"); vAct.hidden = true; const vzBtn = {};
@@ -2067,9 +2164,20 @@ const VLOG = $("v-log"), lLog = mkCard(VLOG, "log", "Activity", "c-log");      /
 lLog.body.classList.add("logsink");
 const lDeaths = mkCard(VLOG, "deaths", "Deaths", "c-deaths");
 const LOCO = { 1: "On foot", 2: "In space (EVA)", 3: "Seated" };
+const dClr = el("button", "hbtn dclr", "Clear all"); lDeaths.c.querySelector(".card-h").append(dClr); let dCount = 0;
+dClr.title = "Forget every recorded death (asks first)"; dClr.onclick = () => { $("clrmsg").className = "note"; $("clrmsg").textContent = "This removes all " + dCount + " recorded death" + (dCount === 1 ? "" : "s") + " from the list. It cannot be undone."; $("clrgo").disabled = false; $("clrdlg").showModal(); };
+$("clrno").onclick = () => $("clrdlg").close();
+$("clrgo").onclick = async () => {
+  $("clrgo").disabled = true;
+  try {
+    const r = await fetch("/api/deaths", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: true }) });
+    if (!r.ok) throw 0;
+    lDeaths.body.dataset.k = ""; updateDeaths({ recent: [], count: 0 }); $("clrdlg").close();
+  } catch (e) { $("clrmsg").className = "note err"; $("clrmsg").textContent = "Clearing only works on the PC that runs mobiCockpit."; $("clrgo").disabled = false; }
+};
 function updateDeaths(d) {                 // the death log (cockpit/deaths.py): what the telemetry read just before, never a guessed cause
   d = d || {}; const list = d.recent || [], k = JSON.stringify(list.map(r => [r.id, r.kind, r.back_at, Math.floor(Date.now() / 60000)]));
-  if (lDeaths.body.dataset.k === k) return; lDeaths.body.dataset.k = k; lDeaths.body.textContent = ""; lDeaths.r.textContent = d.count ? String(d.count) : "";
+  if (lDeaths.body.dataset.k === k) return; lDeaths.body.dataset.k = k; lDeaths.body.textContent = ""; lDeaths.r.textContent = d.count ? String(d.count) : ""; dCount = d.count || 0; dClr.disabled = !dCount;
   if (!list.length) { lDeaths.body.append(el("div", "empty", "No deaths recorded yet")); }
   for (const r of list) {
     const b = r.before || {}, row = el("div", "dth " + (r.kind === "health zero" ? "" : r.kind));
@@ -2099,24 +2207,11 @@ const agoMs = ms => { const s = Math.max(0, ms / 1000); return s < 90 ? Math.rou
 const KIT_ARM = [["Armor_Helmet", "HLM", "Helmet"], ["Armor_Torso", "TRS", "Torso"], ["Armor_Arms", "ARM", "Arms"], ["Armor_Legs", "LEG", "Legs"], ["Armor_Undersuit", "SUT", "Undersuit"], ["backpack", "BAG", "Backpack"]];
 const gearName = c => cleanId(String(c)).replace(/_/g, " ");
 const vzS = {};                                   // what the visor last drew (so the page is only touched where something changed)
-function renderKit(lo) {
-  const k = JSON.stringify(lo.map(r => r.port + "=" + r.cls)); if (vzS.kit === k) return; vzS.kit = k; vKitBody.textContent = "";
-  if (!lo.length) { vKitBody.append(el("div", "empty", "No loadout read yet")); return; }
-  const by = {}, of = re => lo.filter(r => re.test(r.port));
-  for (const r of lo) if (!(r.port in by)) by[r.port] = r.cls;
-  const r1 = el("div", "vz-kr"), r2 = el("div", "vz-kr"); vKitBody.append(r1, r2);
-  const gear = (label, c) => { const t = el("div", "kt"), b = el("b", c ? "" : "none", c ? gearName(c) : "none"); if (c) b.title = c; t.append(el("small", "", label), b); r1.append(t); };
-  gear("Sidearm", by.wep_sidearm);
-  const wp = of(/^wep_stocked_\d+$/); if (!wp.length) gear("Weapon", ""); else wp.forEach((r, i) => gear(wp.length > 1 ? "Weapon " + (i + 1) : "Weapon", r.cls));
-  for (const [label, re] of [["Med pens", /^medPen_attach/], ["Oxy pens", /^oxyPen_attach/], ["Grenades", /^grenade_attach/]]) {
-    const n = of(re).length, t = el("div", "kt cnt"), pips = el("div", "pips");
-    for (let i = 0; i < Math.min(n, 8); i++) pips.append(el("i"));
-    t.append(el("small", "", label), el("b", n ? "" : "none", String(n)), pips); t.title = "Carried at spawn, from Game.log. The log does not say when you use one, so this is not a live count."; r2.append(t);
-  }
-  const ut = of(/^utility_attach/); if (ut.length) gear("Utility", ut.map(r => gearName(r.cls)).join(", "));
-  const t = el("div", "kt"), row = el("div", "armr"); t.append(el("small", "", "Armour"), row);
-  for (const [port, ab, full] of KIT_ARM) { const i = el("i", by[port] ? "on" : "", ab); i.title = full + ": " + (by[port] ? gearName(by[port]) : "none"); row.append(i); }
-  r2.append(t);
+function renderKit(lo) {                          // the loadout in the middle of the visor, with the game's own item names
+  const k = JSON.stringify(lo.map(r => r.port + "=" + r.cls)); if (vzS.kit === k) return; vzS.kit = k; loLoadNames(lo); vLoBody.textContent = "";
+  vLoBody.append(el("div", "vz-loh", "Loadout"));
+  if (!lo.length) { vLoBody.append(el("div", "empty", "No loadout read yet")); return; }
+  vLoBody.append(loadoutBuild(lo, "lo-grid"));
 }
 function renderFeed(now) {                        // the last few things the activity log noted, fading out after a minute
   const items = logItems.slice(0, 5).filter(it => now - it.d.getTime() < 180000), age = it => { const a = now - it.d.getTime(); return a < 30000 ? 0 : a < 90000 ? 1 : 2; };
@@ -2310,7 +2405,7 @@ const cFly = vz(fSl, "span", "chip"), cMode = vz(fSl, "span", "chip"), cSeat = v
 const fPlace = vz(fLoc, "b", "", "--"), fJur = vz(fLoc, "small");
 const fLink = vz(fSr, "div", "fv-link"), fLc = [0, 1, 2].map(() => vz(fLink, "span"));
 const cPilot = vz(fSr, "button", "chip fv-pilot", "Pilot --"), fClock = vz(fSr, "span", "fv-clock");
-cPilot.title = "Open the pilot drawer (health, vitals, loadout)"; cPilot.onclick = () => $("r-toggle").click();
+cPilot.title = "Your health. Click to open the Loadout drawer"; cPilot.onclick = () => $("r-toggle").click();
 for (const c of [cFly, cMode, cSeat]) c.style.display = "none";
 const fLampRow = vz(fTop, "div", "fv-lampsrow"), lampBox = vz(fLampRow, "div", "lamps"), lamps = ANNUN.map(([l]) => el("span", "lamp", l)), cTap = vz(fLampRow, "span", "chip");
 lampBox.append(...lamps);
@@ -2909,9 +3004,15 @@ function updateDash(s) {
 setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("clock").textContent = hhmmss(new Date());
 
 // ---- tabs, auto-switch, cockpit lock
+function subtabsPaint(grp, t) {
+  const box = $("subtabs"); box.hidden = !grp[2]; if (!grp[2]) return; box.textContent = "";
+  for (const [id, label] of grp[2]) { const b = el("button", id === t ? "on" : "", label); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
+}
 function setTab(t, fromUser) {
   curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if (!qp.get("tab")) lset("tab", t);
-  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === t);
+  const grp = grpOf(t); document.body.dataset.grp = grp[0]; if (grp[2]) lset("sub-" + grp[0], t);
+  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.g === grp[0]);
+  subtabsPaint(grp, t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (t === "opts") osSubApply();
   if (t === "hangar") updateHangar(lastState && lastState.hangar);
@@ -2919,8 +3020,8 @@ function setTab(t, fromUser) {
 }
 // ---- Help: short on purpose. The first block is about the tab you are on; "?" or the Help button opens it.
 const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state, power and weapons.", foot: "On foot: a helmet-visor view of your vitals, health, damage, loadout and surroundings.",
-  mfd: "MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
-  hangar: "Hangar: the ships you have piloted.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
+  mfd: "Flight, MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
+  hangar: "Ops, Hangar: the ships you have piloted.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "The view through a pilot's visor. PULL UP flashes (with a repeating alarm) when a fast descent is under 4 s from the ground with the gear up, and an RRR reminder shows after you settle on a pad in an armistice zone; the two switches at the top left turn them off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, your loadout (from Game.log), aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
@@ -2940,6 +3041,7 @@ const HELP_SECTIONS = [
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
     ["Settings", "game folder, window opacity and Pin, HUD, Throttle bar, StarStrings, your own text pack and update options."]]],
   ["Windows and tablet", [
+    ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Ops holds Activity, Hangar, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
     ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust."]]],
   ["If something is wrong", [
@@ -2960,11 +3062,12 @@ function openHelp() {
 }
 $("helpbtn").onclick = openHelp; $("helpclose").onclick = () => $("helpdlg").close();
 addEventListener("keydown", e => { if (e.key === "?" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") && !document.querySelector("dialog[open]")) { e.preventDefault(); openHelp(); } });
-for (const [id, label] of TABS) {
-  const b = el("button", "", label); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); $("tabs").append(b);
-  b.addEventListener("contextmenu", e => showTabMenu(e, id));                                          // right-click: pop out or HUD
+for (const [gid, label, subs] of TGROUPS) {
+  const b = el("button", "", label); b.dataset.t = gid; b.dataset.g = gid; b.title = subs ? subs.map(x => x[1]).join(", ") + "." : (TAB_TIP[gid] || "");
+  b.onclick = () => { const last = lget("sub-" + gid, null); setTab(subs ? (subs.some(x => x[0] === last) ? last : subs[0][0]) : gid, true); }; $("tabs").append(b);
+  b.addEventListener("contextmenu", e => showTabMenu(e, subs ? subs[0][0] : gid));                     // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (TAB_TIP[b.dataset.t] || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll);
+loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll);
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
@@ -3014,7 +3117,15 @@ $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); do
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 // ---- Hangar tab: ships the player has piloted (cockpit/hangar.py, from Game.log; no CIG art, the colours are the maker's)
-let hgMaker = "all";
+let hgMaker = "all", hgSize = lget("hgsize", "m"), hgCols = String(lget("hgcols", "auto"));
+if (!["s", "m", "l"].includes(hgSize)) hgSize = "m"; if (!["auto", "1", "2", "3", "4"].includes(hgCols)) hgCols = "auto";
+function hgBarPaint() {                                                            // Size and Columns, the way the MFD tab does it
+  const bar = $("hg-cols"); bar.textContent = ""; $("hg-list").dataset.size = hgSize; $("hg-list").dataset.cols = hgCols;
+  const group = (label, opts, cur, set) => { const g = el("span", "g"); g.append(el("span", "l", label));
+    for (const [id, text] of opts) { const b = el("button", "hbtn" + (cur === id ? " on" : ""), text); b.onclick = () => { set(id); hgBarPaint(); }; g.append(b); } bar.append(g); };
+  group("Size", [["s", "S"], ["m", "M"], ["l", "L"]], hgSize, id => { hgSize = id; lset("hgsize", id); });
+  group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], hgCols, id => { hgCols = id; lset("hgcols", id); });
+}
 function hgPost(body) {
   fetch("/api/hangar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     .then(r => r.ok ? r.json() : Promise.reject()).then(d => { $("hg-list").dataset.k = ""; updateHangar(d); })
@@ -3022,6 +3133,7 @@ function hgPost(body) {
 }
 const hgDur = s => s < 60 ? "under a minute" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600 >= 10 ? Math.round(s / 3600) + " h" : Math.floor(s / 3600) + " h " + String(Math.round(s % 3600 / 60)).padStart(2, "0") + " min");
 let hgNames = {}, hgAsked = {}, hgNamesTimer = null;     // ship names from the game's own text file on this PC (/api/shipnames, cockpit/shipnames.py); the class stays as the fallback
+hgBarPaint();
 function hgLoadNames(classes) {
   const need = classes.filter(c => !(c in hgAsked));
   if (!need.length) return;
@@ -3040,8 +3152,9 @@ function updateHangar(h) {
   hgLoadNames(ships.map(s => s.cls));
   const makerOf = cls => cls.split("_")[0].toUpperCase(), seen = [...new Set(ships.map(s => makerOf(s.cls)))].sort((a, b) => ((MFR[a] || [a])[0]).localeCompare((MFR[b] || [b])[0]));
   if (hgMaker !== "all" && !seen.includes(hgMaker)) hgMaker = "all";
-  const chips = $("hg-chips"); chips.textContent = "";
-  if (seen.length > 1) for (const m of ["all", ...seen]) { const b = el("button", "hbtn" + (m === hgMaker ? " on" : ""), m === "all" ? "All" : (MFR[m] || [m])[0]); b.onclick = () => { hgMaker = m; updateHangar(lastState && lastState.hangar); }; chips.append(b); }
+  const sel = $("hg-maker"); sel.textContent = ""; sel.hidden = seen.length < 2;
+  for (const m of ["all", ...seen]) { const o = el("option", "", m === "all" ? "All makers" : (MFR[m] || [m])[0]); o.value = m; sel.append(o); }
+  sel.value = hgMaker; sel.onchange = () => { hgMaker = sel.value; updateHangar(lastState && lastState.hangar); };
   const shown = ships.filter(s => hgMaker === "all" || makerOf(s.cls) === hgMaker), total = h.total_secs || 0;
   $("hg-count").textContent = ships.length ? shown.length + " of " + ships.length + " ship" + (ships.length === 1 ? "" : "s") + (total >= 60 ? " \u00B7 " + hgDur(total) + " piloted" : "") : "";
   list.textContent = "";
