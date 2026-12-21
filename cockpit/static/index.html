@@ -697,6 +697,56 @@
     .vz-st.crit, .vg.flashing, .vz-hp.flashing, .vz-dr.od { animation:none; } .vg.flashing, .vz-hp.flashing { outline:2px dashed var(--red); }
   }
 
+  /* ===== Glass panels (owner, 2026-12-20): MFD, Missions, Activity, Hangar and the Vehicle and Contracts drawers wear the visor's glass in a lighter form: a gradient pane, a faint diagonal
+     reflection, scanlines, corner brackets, an inset rim, spaced cyan captions with a fading rule, lit tiles and segmented bars. Not identical to the visors (no big curved shell). ===== */
+  :root { --brk:color-mix(in srgb, var(--cyan) 56%, transparent); --rim:#1d3549; }
+  #rail, #contracts, body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) :is(.card,.tl), .hgc {
+    border:1px solid var(--rim); border-radius:16px;
+    background:
+      linear-gradient(var(--brk),var(--brk)) left 9px top 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 9px top 9px/2px 16px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) right 9px top 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) right 9px top 9px/2px 16px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) left 9px bottom 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 9px bottom 9px/2px 16px no-repeat,
+      linear-gradient(var(--brk),var(--brk)) right 9px bottom 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) right 9px bottom 9px/2px 16px no-repeat,
+      repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px),
+      linear-gradient(112deg, rgba(150,215,255,.05) 0 12%, transparent 12.3% 100%),
+      radial-gradient(125% 100% at 50% 22%, #0c1b28 0%, #07111a 58%, #03070b 100%);
+    box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c, 0 0 0 1px #0a1520; }
+  body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) .card, #contracts { padding-left:20px; padding-right:20px; }
+  #rail { padding:20px; }
+  .hgc { padding:16px 18px; border-top:1px solid var(--rim); }
+  .hgc::before { content:""; position:absolute; left:18px; right:18px; top:0; height:2px; background:linear-gradient(90deg, transparent, var(--cyan), transparent); }
+  .hgc.fav { box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c, 0 0 0 1px color-mix(in srgb, var(--cyan) 55%, transparent), 0 0 18px -4px color-mix(in srgb, var(--cyan) 50%, transparent); }
+  .hgc .hg-badge { border-radius:6px; box-shadow:inset 0 -3px 0 var(--cyan2), inset 0 1px 0 #fff5, 0 0 10px -2px var(--cyan); letter-spacing:.14em; }
+  .hgc .hg-bar, .tl-bar, .bar { position:relative; }
+  .hgc .hg-bar::after, .bar::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #04080dcc calc(10% - 1px) 10%); }
+  .hgc .hg-bar i, .bar > i { box-shadow:0 0 8px var(--accent, var(--cyan)); }
+  .hgc .hg-note { background:#050b12cc; border-radius:8px; }
+  /* captions: spaced cyan with a rule that fades out (the visor's section headings) */
+  .card-h, .r-h { display:flex; align-items:center; gap:12px; font-size:11px; font-weight:600; letter-spacing:.22em; color:color-mix(in srgb, var(--cyan) 85%, #fff); border-bottom:none; padding-bottom:9px; margin-bottom:12px;
+    background:linear-gradient(90deg, var(--rim), transparent 85%) left bottom/100% 1px no-repeat; }
+  .r-h { display:block; margin-bottom:0; }
+  .card-h .card-r { margin-left:auto; color:var(--text); letter-spacing:.1em; font-weight:500; }
+  .r-kicker, .tl-l { letter-spacing:.24em; }
+  #c-toggle, #r-toggle { letter-spacing:.24em; text-shadow:0 0 12px color-mix(in srgb, var(--cyan) 60%, transparent); border-bottom-color:var(--rim); }
+  #c-toggle { padding:16px 20px 14px; }
+  .r-ship, .ct-t { text-shadow:0 0 14px color-mix(in srgb, var(--cyan) 18%, transparent); }
+  .r-ring svg { filter:drop-shadow(0 0 6px color-mix(in srgb, var(--green) 45%, transparent)); }
+  /* tiles on the MFD: lit glass, tinted by state */
+  .mc { border-radius:12px; border-color:#1b3348; background:linear-gradient(180deg, #0d1c2a, #07111a); box-shadow:inset 0 1px 0 rgba(150,215,255,.07), inset 0 0 18px #0006; }
+  .mc.on { border-color:color-mix(in srgb, var(--cyan) 35%, #1b3348); box-shadow:inset 0 1px 0 rgba(150,215,255,.1), inset 0 0 18px color-mix(in srgb, var(--cyan) 9%, transparent); }
+  .mc.ok { border-color:#2a6b5266; background:linear-gradient(180deg, #0c2220, #07111a); box-shadow:inset 0 1px 0 #4be3a014, inset 0 0 18px #4be3a010; }
+  .mc.warn { background:linear-gradient(180deg, #241a0a, #0a0e12); box-shadow:inset 0 0 18px #ffb54a14; }
+  .mc.crit { background:linear-gradient(180deg, #2a0e10, #0a0e12); box-shadow:inset 0 0 18px #ff5c5c1c; }
+  .mc span { letter-spacing:.18em; font-size:10px; }
+  /* mission cards */
+  .ct { border-radius:14px; border-color:#1d3549; border-left:3px solid var(--cyan); background:linear-gradient(180deg, #0d1c2a, #07111a); box-shadow:inset 10px 0 16px -12px var(--cyan), inset 0 1px 0 rgba(150,215,255,.07); padding:14px 16px; }
+  .ct-k { letter-spacing:.26em; }
+  .ct-bar { display:flex; gap:3px; margin-top:12px; } .ct-bar i { flex:1; height:4px; border-radius:1px; background:#1a2b3a; } .ct-bar i.on { background:var(--cyan); box-shadow:0 0 7px color-mix(in srgb, var(--cyan) 70%, transparent); }
+  .ct-o::before { box-shadow:0 0 6px color-mix(in srgb, var(--cyan) 50%, transparent); } .ct-o.done::before { box-shadow:none; }
+  .ct-f { margin-top:6px; }
+  /* activity log rows */
+  .lg { padding:4px 8px; margin:0 -8px; border-bottom:1px solid #0e1c28; border-radius:6px; } .lg:hover { background:#0c1a27; }
+  .lg .t { font-variant-numeric:tabular-nums; letter-spacing:.04em; }
 </style>
 </head>
 <body class="tabbed">
@@ -2770,6 +2820,12 @@ function ctInfoLine(s) {
   if (s.rank && s.rank.length) p.push("rank " + s.rank.join(" / ") + "+");
   return p.join("  \u00B7  ");
 }
+function ctBar(done, total) {                                             // one segment per objective, lit for the ones done (up to 12 segments; more show as one bar)
+  const b = el("div", "ct-bar"), n = Math.min(total, 12);
+  const lit = Math.round(n * done / total);
+  for (let i = 0; i < n; i++) b.append(el("i", i < lit ? "on" : ""));
+  return b;
+}
 function contractCard(m, i, full) {
   const c = el("div", "ct"), k = el("div", "ct-k", String(i + 1).padStart(2, "0") + (m.rep ? "  ·  " + m.rep : ""));
   if ((m.flags || []).includes("BP")) { const bp = el("span", "bp", "  BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; k.append(bp); }
@@ -2780,6 +2836,7 @@ function contractCard(m, i, full) {
   for (const o of (m.objectives || []).filter(o => o.text && !o.hidden)) { const p = byText.get(o.text); if (!p || (p.state === "completed" && o.state !== "completed")) byText.set(o.text, o); }
   const obs = [...byText.values()], done = obs.filter(o => o.state === "completed").length;
   for (const o of obs) if (full || o.state !== "completed") c.append(el("div", "ct-o" + (o.state === "completed" ? " done" : o.state === "failed" ? " fail" : ""), o.text));
+  if (obs.length) c.append(ctBar(done, obs.length));
   const f = el("div", "ct-f"); f.append(el("span", "", obs.length ? done + " of " + obs.length + " done" : ""), el("span", "", m.accepted_at ? "Accepted " + ago(m.accepted_at) : ""));
   c.append(f); return c;
 }
@@ -2791,6 +2848,7 @@ function trackedCard(c) {
   if (c.giver) d.append(el("div", "ct-o", "From " + c.giver));
   if (c.objective) d.append(el("div", "ct-o", c.objective));
   const left = c.ends_ms ? Math.round((c.ends_ms - Date.now()) / 60000) : null;
+  if (c.total) d.append(ctBar(c.done || 0, c.total));
   const f = el("div", "ct-f"); d.append(f);
   f.append(el("span", "", c.total ? (c.done || 0) + " of " + c.total + " objectives" : ""), el("span", "", left === null ? "" : left > 0 ? "Ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "Time is up"));
   return d;
