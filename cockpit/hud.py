@@ -412,7 +412,7 @@ def card8(h):
 @lru_cache(maxsize=64)
 def _font(kind, px):
     px = max(6, int(px))
-    names = {"num": [str(ASSETS / "Orbitron-Bold.ttf")], "ui": ["segoeui.ttf", "arial.ttf"], "mono": ["consola.ttf", "cour.ttf"]}[kind]
+    names = {"num": [str(ASSETS / "Orbitron-Bold.ttf")], "ui": ["segoeui.ttf", "arial.ttf"], "semi": ["seguisb.ttf", "segoeuib.ttf", "arialbd.ttf", "arial.ttf"], "mono": ["consola.ttf", "cour.ttf"]}[kind]
     for n in names:
         try:
             return ImageFont.truetype(n, px)
@@ -883,87 +883,251 @@ def render_throttle(value, look=None, k=1.0, connected=True, flash=False, fade=1
 
 
 # ------------------------------------------------------------------ contracts drawer
-HANDLE_W, HANDLE_H, DRAWER_W = 28, 132, 352
+# Visor look (owner, 2026-12-20): glass panel with a faint reflection and scanlines, curved corner brackets, one bordered card per contract
+# with an accent edge and a segmented progress bar, captioned sections with a fading rule, and a handle that is a proper tab.
+HANDLE_W, HANDLE_H, DRAWER_W, DRAWER_MAX_H = 28, 132, 352, 520
+CARD_EDGE, CARD_FILL, TRACK = (34, 62, 86), (14, 30, 46), (26, 43, 58)
 
 
-def drawer_content_size(items, k, extra=0):
-    lines = 0
-    for c in items[:6]:
-        lines += 2 + min(len(c["open"]), 3) + 1
-    h = 44 + (lines * 15 + 12 * min(len(items), 6) if items else 34) + (16 if len(items) > 6 else 0) + extra
-    return int(DRAWER_W * k), int(min(max(h, HANDLE_H), 520) * k)
+def _spaced(d, xy, s, kind, px, fill, gap):
+    """Text with extra space between the letters (the visor's captions)."""
+    x, y = xy
+    f = _font(kind, px)
+    for ch in s:
+        d.text((x, y), ch, font=f, fill=fill + (255,), anchor="ls")
+        x += f.getlength(ch) + gap
+
+
+def _drawer_shape(w, h, k, hw, edge, accent, accent2):
+    """The drawer's glass: a gradient panel with a faint diagonal reflection and scanlines, a tab for the handle, the outline in the secondary
+    colour and curved corner brackets in the primary (like the pilot visor). Drawn at 3x and scaled down."""
+    ss = 3
+    r = int(12 * k * ss)
+    big = (w * ss, h * ss)
+    box = (1, 1, w * ss - 2, h * ss - 2)
+    mask = Image.new("L", big, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(box, radius=r, fill=255)
+    grad = Image.linear_gradient("L").resize(big)                                   # black at the top, white at the bottom
+    top, bot = Image.new("RGBA", big, (17, 34, 50, 255)), Image.new("RGBA", big, PANEL + (255,))
+    panel = Image.composite(bot, top, grad)
+    glare = Image.new("RGBA", big, (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glare)
+    gd.polygon([(0, int(h * ss * .08)), (int(w * ss * .55), 0), (int(w * ss * .72), 0), (0, int(h * ss * .5))], fill=(190, 225, 255, 20))
+    for y in range(0, h * ss, 3 * ss):                                              # scanlines
+        gd.line([(0, y), (w * ss, y)], fill=(0, 0, 0, 34), width=ss)
+    hx0 = (w - hw) * ss if edge == "right" else 0
+    gd.rectangle((hx0, 0, hx0 + hw * ss, h * ss), fill=(150, 205, 240, 14))         # the tab is a touch lighter
+    panel = Image.alpha_composite(panel, glare)
+    panel.putalpha(mask)
+    frame = Image.new("RGBA", big, (0, 0, 0, 0))
+    fd = ImageDraw.Draw(frame)
+    fd.rounded_rectangle(box, radius=r, outline=frame_color(accent, accent2) + (190,), width=max(1, int(k * ss * 1.1)))
+    sx = hx0 if edge == "left" else hx0
+    sx = (hx0 + hw * ss) if edge == "left" else hx0                                 # the line between the handle and the list
+    fd.line([(sx, int(r * .9)), (sx, h * ss - int(r * .9))], fill=frame_color(accent, accent2) + (120,), width=max(1, int(k * ss)))
+    lw, leg = max(2, int(k * ss * 1.8)), int(16 * k * ss)
+    a = accent + (255,)
+    x0, y0, x1, y1 = box
+    for cx, cy, a0, dx, dy in ((x0, y0, 180, 1, 1), (x1, y0, 270, -1, 1), (x1, y1, 0, -1, -1), (x0, y1, 90, 1, -1)):
+        ex, ey = cx + dx * 2 * r, cy + dy * 2 * r                                   # the corner circle's opposite corner
+        fd.arc((min(cx, ex), min(cy, ey), max(cx, ex), max(cy, ey)), a0, a0 + 90, fill=a, width=lw)
+        fd.line([(cx, cy + dy * r), (cx, cy + dy * (r + leg))], fill=a, width=lw)
+        fd.line([(cx + dx * r, cy), (cx + dx * (r + leg), cy)], fill=a, width=lw)
+    return panel.resize((w, h), Image.LANCZOS), frame.resize((w, h), Image.LANCZOS)
+
+
+_card_cache = {}
+
+
+def _card_layers(w, h, rects, k, accent):
+    """Fills (panel layer) and borders with the accent edge (frame layer) for the contract cards, drawn at 3x. Cached: the rectangles
+    only change when the contracts do."""
+    key = (w, h, tuple(rects), round(k, 3), accent)
+    hit = _card_cache.get(key)
+    if hit is None:
+        if len(_card_cache) > 12:
+            _card_cache.clear()
+        ss = 3
+        fill, line = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0)), Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+        fd, ld = ImageDraw.Draw(fill), ImageDraw.Draw(line)
+        r = int(7 * k * ss)
+        for (x0, y0, x1, y1) in rects:
+            b = (x0 * ss, y0 * ss, x1 * ss - 1, y1 * ss - 1)
+            fd.rounded_rectangle(b, radius=r, fill=CARD_FILL + (200,))
+            ld.rounded_rectangle(b, radius=r, outline=CARD_EDGE + (255,), width=max(1, int(k * ss)))
+            ld.rounded_rectangle((b[0], b[1], b[0] + int(5 * k * ss), b[3]), radius=r, fill=accent + (255,))        # the accent edge ...
+            fd.rectangle((b[0] + int(3 * k * ss), b[1] + 1, b[0] + int(8 * k * ss), b[3] - 1), fill=CARD_FILL + (200,))   # ... only 3 px of it shows
+            ld.rectangle((b[0] + int(3 * k * ss), b[1] + 1, b[0] + int(5 * k * ss), b[3] - 1), fill=(0, 0, 0, 0))
+        hit = _card_cache[key] = (fill.resize((w, h), Image.LANCZOS), line.resize((w, h), Image.LANCZOS))
+    return hit
+
+
+def _drawer_plan(items, k, chw, acc, loc, srv, live, drop):
+    """Lay the drawer out once, for measuring and drawing alike: returns (ops, height, card rectangles). All numbers are device pixels."""
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    ops, cards = [], []
+    px, iw = u(PAD), chw - u(2 * PAD)
+    F = lambda kind, p: _font(kind, u(p))                                # noqa: E731
+
+    def T(layer, x, y, s, kind, p, fill, anchor="ls", gap=0):
+        ops.append(("text", layer, x, y, s, kind, p, fill, anchor, gap))
+
+    def caption(y, s, color=None):                                       # CAPTION with a rule fading out to the right
+        T("labels", px, y + u(9), s, "semi", 10, color or acc, "ls", u(1.6) if k else 1)
+        ops.append(("rule", "frame", px + int(F("semi", 10).getlength(s) + u(1.6) * len(s)) + u(8), y + u(5), px + iw, CARD_EDGE))
+
+    # footer first: its height decides how many cards fit
+    foot, fy = [], 0
+    if loc:
+        fy += u(8)
+        foot.append(("cap", fy, "LOCATION"))
+        foot.append(("txt", fy + u(26), loc, "semi", 12, WHITE))
+        fy += u(34)
+    if srv:
+        fy += u(8)
+        foot.append(("cap", fy, "SERVER"))
+        foot.append(("txt", fy + u(26), srv[0], "semi", 12, WHITE))
+        foot.append(("dim", fy + u(42), srv[1], "ui", 11, DIM))
+        fy += u(48)
+        if live:
+            foot.append(("txt", fy + u(9), live, "ui", 11, WHITE))
+            fy += u(15)
+        if drop:
+            foot.append(("dot", fy + u(9), drop[0], "ui", 11, AMBER if drop[1] == "warn" else GREEN))
+            fy += u(15)
+    cap_h = u(DRAWER_MAX_H)
+    y = u(16)
+    T("values", px, y + u(10), "ACTIVE CONTRACTS", "semi", 11, WHITE, "ls", u(1.8))
+    ops.append(("rule", "frame", px, y + u(18), px + iw, CARD_EDGE))
+    y += u(30)
+    if not items:
+        cards.append((px, y, px + iw, y + u(36)))
+        T("labels", px + u(16), y + u(23), "No active contracts", "ui", 13, DIM)
+        y += u(46)
+    shown, more = 0, 0
+    for idx, c in enumerate(items[:12]):
+        x0, inner = px, px + u(16)
+        tw = iw - u(16 + 12)
+        tl = _wrap(c["title"], F("semi", 13), tw, 2)
+        obs = []
+        for o in c["open"][:3]:
+            obs += [(ln, j == 0) for j, ln in enumerate(_wrap(o, F("ui", 11), tw - u(14), 2))]
+        hidden = max(0, len(c["open"]) - 3)
+        h = u(12) + len(tl) * u(16) + (u(6) + len(obs) * u(15) if obs else 0) + (u(14) if hidden else 0) + (u(10) + u(4) + u(15) if c["total"] else 0) + u(8)
+        if idx and y + h + u(8) + fy + u(30) > cap_h:
+            more = len(items) - idx
+            break
+        cy = y + u(12)
+        for ln in tl:
+            cy += u(16)
+            T("values", inner, cy - u(4), ln, "semi", 13, WHITE)
+        cy += u(-4) if not obs else u(2)
+        first = True
+        for ln, head in obs:
+            cy += u(15)
+            T("values", inner + u(14), cy - u(3), ln, "ui", 11, _mix(acc, WHITE, .4))
+            if head:
+                ops.append(("marker", inner + u(4), cy - u(8), u(3), acc, first))
+                first = False
+        if hidden:
+            cy += u(14)
+            T("labels", inner + u(14), cy - u(3), "+%d more steps" % hidden, "ui", 10, DIM)
+        if c["total"]:
+            cy += u(10)
+            ops.append(("bar", inner, cy, iw - u(16 + 12), u(4), c["done"], c["total"], acc))
+            cy += u(4) + u(15)
+            T("labels", inner, cy - u(3), "%d of %d done" % (c["done"], c["total"]), "ui", 10, DIM)
+            if c.get("rep"):
+                T("values", inner + iw - u(16 + 12), cy - u(3), str(c["rep"]), "semi", 10, acc, "rs")
+        cards.append((x0, y, x0 + iw, y + h))
+        y += h + u(8)
+        shown += 1
+    if more:
+        T("labels", px, y + u(10), "+%d more in the dashboard" % more, "ui", 10, DIM)
+        y += u(22)
+    for kind, fy0, *a in foot:
+        yy = y + fy0
+        if kind == "cap":
+            caption(yy, a[0])
+        elif kind == "txt":
+            T("values", px, yy, a[0], a[1], a[2], a[3])
+        elif kind == "dim":
+            T("labels", px, yy, a[0], a[1], a[2], a[3])
+        elif kind == "dot":
+            ops.append(("dot", px + u(3), yy - u(4), u(3), a[3]))
+            T("values", px + u(12), yy, a[0], a[1], a[2], a[3])
+    y += fy + u(14)
+    return ops, min(y, cap_h), cards
 
 
 def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     """The contracts drawer. Returns (image, handle_width): the image already holds the handle on the screen-edge side and
     is cropped to the current openness (0 = handle only, 1 = fully out)."""
     items = contracts(snap)
-    acc = accent_for(snap)
+    acc, acc2 = accent_for(snap), accent2_for(snap)
     edge = cfg.get("drawer_edge", "right")
     u = lambda v: int(round(v * k))                                      # noqa: E731
-    hw, cw_full = u(HANDLE_W), int(DRAWER_W * k)
+    hw, chw = u(HANDLE_W), int(DRAWER_W * k)
     srv = server_lines(snap, now)
     drop = drop_line(snap) if srv else None
     loc, live = place_line(snap), (live_line(snap) if srv else "")
-    chw, ch = drawer_content_size(items, k, ((46 + (15 if live else 0) + (15 if drop else 0)) if srv else 0) + (32 if loc else 0))
+    ops, ch, cards = _drawer_plan(items, k, chw, acc, loc, srv, live, drop)
     H = max(u(HANDLE_H), ch)
     W = hw + chw
 
-    def static_labels(img):                                              # the handle's caption, drawn rotated
-        tl = int(_font("ui", u(11)).getlength("CONTRACTS")) + u(6)           # just as long as the word, so it sits right under the count and never runs past the bottom
-        tag = Image.new("RGBA", (tl, hw), (0, 0, 0, 0))
-        _text(ImageDraw.Draw(tag), (tl // 2, hw // 2 + u(1)), "CONTRACTS", "ui", u(11), DIM, "mm")
+    def static_labels(img):                                              # the handle's caption, drawn rotated, and its chevron
+        tl = int(_font("semi", u(10)).getlength("CONTRACTS")) + u(6) + u(1.5) * 9
+        tag = Image.new("RGBA", (int(tl), hw), (0, 0, 0, 0))
+        _spaced(ImageDraw.Draw(tag), (u(3), hw // 2 + u(4)), "CONTRACTS", "semi", u(10), DIM, u(1.5))
         rot = tag.rotate(90 if edge == "left" else -90, expand=True)
-        img.paste(rot, ((W - hw) if edge == "right" else 0, u(38)), rot)
-    st = _static("drawer-" + edge, W, H, k, 0, static_labels, acc, accent2_for(snap))                 # shape + caption only; the list is drawn per frame
+        img.paste(rot, ((W - hw) if edge == "right" else 0, u(40)), rot)
+        d = ImageDraw.Draw(img)
+        cx, cy, s = ((W - hw // 2) if edge == "right" else hw // 2), H - u(20), u(4)
+        sgn = -1 if edge == "right" else 1                               # points toward where the list opens
+        d.line([(cx - sgn * s // 2, cy - s), (cx + sgn * s // 2, cy), (cx - sgn * s // 2, cy + s)], fill=DIM + (255,), width=max(1, u(1.5)), joint="curve")
+    st = _static("drawer2-" + edge, W, H, k, 0, static_labels, acc, acc2)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"].copy()})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    vd, ld = ImageDraw.Draw(cv.im["values"]), ImageDraw.Draw(cv.im["labels"])
     hx = (W - hw) if edge == "right" else 0
     cx = 0 if edge == "right" else hw
+    if openness > 0.01 and cards:
+        fl, ln = _card_layers(W, H, [(cx + a, b, cx + c, d) for a, b, c, d in cards], k, acc)
+        cv.im["panel"] = Image.alpha_composite(cv.im["panel"], fl)
+        cv.im["frame"] = Image.alpha_composite(cv.im["frame"], ln)
+    lay = {n: ImageDraw.Draw(cv.im[n]) for n in ("panel", "frame", "labels", "values")}
     n = len(items)
     badge = acc if n else DIM
-    _text(vd, (hx + hw // 2, u(26)), str(n), "num", u(15), badge, "mm")
+    pill = (hx + u(4), u(12), hx + hw - u(5), u(36))                     # the count sits in a pill
+    lay["frame"].rounded_rectangle(pill, radius=u(7), outline=badge + (200,), width=max(1, u(1)))
+    _text(lay["values"], (hx + hw // 2, u(24)), str(n), "num", u(12), badge, "mm")
     if hover:
-        vd.rectangle((hx + u(3), u(8), hx + hw - u(4), u(10)), fill=acc + (255,))
+        lay["values"].rectangle((hx + u(3), u(6), hx + hw - u(4), u(8)), fill=acc + (255,))
     if openness > 0.01:
-        fl, fb = _font("ui", u(12)), _font("ui", u(11))
-        y = u(18)
-        _text(ld, (cx + u(PAD), y + u(2)), "ACTIVE CONTRACTS", "ui", u(10), DIM)
-        y += u(20)
-        if not items:
-            _text(vd, (cx + u(PAD), y + u(12)), "No active contracts", "ui", u(13), DIM)
-            y += u(34)                                                   # the space drawer_content_size reserves: the server block starts below it
-        for c in items[:6]:
-            for line in _wrap(c["title"], _font("ui", u(13)), chw - u(2 * PAD), 2):
-                y += u(15)
-                _text(vd, (cx + u(PAD), y), line, "ui", u(13), WHITE)
-            for o in c["open"][:3]:
-                for line in _wrap(o, fb, chw - u(2 * PAD + 12), 1):
-                    y += u(15)
-                    _text(vd, (cx + u(PAD + 12), y), line, "ui", u(11), acc)
-                    vd.ellipse((cx + u(PAD + 2), y - u(8), cx + u(PAD + 7), y - u(3)), outline=acc + (255,))
-            if c["total"]:
-                y += u(15)
-                _text(ld, (cx + u(PAD + 12), y), "%d of %d done%s" % (c["done"], c["total"], ("  -  " + c["rep"]) if c.get("rep") else ""), "ui", u(10), DIM)
-            y += u(12)
-        if len(items) > 6:
-            _text(ld, (cx + u(PAD), y + u(4)), "+%d more in the dashboard" % (len(items) - 6), "ui", u(10), DIM)
-            y += u(16)
-        if loc:
-            y += u(10)
-            _text(ld, (cx + u(PAD), y + u(4)), "LOCATION", "ui", u(10), DIM)
-            _text(vd, (cx + u(PAD), y + u(20)), loc, "ui", u(12), WHITE)
-            y += u(22)
-        if srv:
-            y += u(10)
-            _text(ld, (cx + u(PAD), y + u(4)), "SERVER", "ui", u(10), DIM)
-            _text(vd, (cx + u(PAD), y + u(20)), srv[0], "ui", u(12), WHITE)
-            _text(ld, (cx + u(PAD), y + u(35)), srv[1], "ui", u(11), DIM)
-            if live:
-                _text(vd, (cx + u(PAD), y + u(50)), live, "ui", u(11), WHITE)
-            if drop:                                                     # amber = a different server than where you last dropped
-                _text(vd, (cx + u(PAD), y + u(50 + (15 if live else 0))), drop[0], "ui", u(11), AMBER if drop[1] == "warn" else GREEN)
+        for op in ops:
+            d = lay[op[1]] if op[0] in ("text", "rule") else lay["values"]
+            if op[0] == "text":
+                _, _, x, y, s, kind, p, fill, anchor, gap = op
+                if gap:
+                    _spaced(d, (cx + x, y), s, kind, u(p), fill, gap)
+                else:
+                    d.text((cx + x, y), s, font=_font(kind, u(p)), fill=fill + (255,), anchor=anchor)
+            elif op[0] == "rule":
+                _, _, x0, y, x1, col = op
+                for x in range(x0, x1):
+                    d.point((cx + x, y), fill=col + (int(230 * (1 - (x - x0) / max(1, x1 - x0))),))
+            elif op[0] == "marker":
+                _, x, y, r, col, cur = op
+                d.ellipse((cx + x - r, y + 0 - r + r, cx + x + r, y + r + r), outline=col + (255,), width=max(1, u(1)), fill=(col + (255,)) if cur else None)
+            elif op[0] == "bar":
+                _, x, y, w, hh, done, total, col = op
+                gap = u(3) if total <= 10 else 0
+                seg = (w - gap * (total - 1)) / float(total)
+                for i in range(total):
+                    sx = x + i * (seg + gap)
+                    d.rectangle((cx + int(sx), y, cx + int(sx + seg) - (0 if gap else 0), y + hh), fill=(col if i < done else TRACK) + (255,))
+            elif op[0] == "dot":
+                _, x, y, r, col = op
+                d.ellipse((cx + x - r, y - r, cx + x + r, y + r), fill=col + (255,))
     full = cv.compose(cfg.get("layers", {}), 1.0 if hover else fade)
     cur_w = hw + int((W - hw) * max(0.0, min(1.0, openness)))
     box = (W - cur_w, 0, W, H) if edge == "right" else (0, 0, cur_w, H)

@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **HUD: the contracts drawer has the visor look.** Glass panel with a faint reflection and scanlines, curved corner brackets, one card per contract with an accent edge, a segmented progress bar (one segment per objective) and the reputation tag, captioned Location and Server sections, and a tab handle with a count pill and an arrow. As many contract cards as fit are shown, then "+N more in the dashboard".
 ## [0.6.9] - 2026-12-20
 
 - **HUD: RRR reminder above the HUD.** After you land in an armistice zone, a blue strip above the in-game HUD reminds you to repair, rearm and refuel (about 15 seconds, once per landing). Switch: Settings, HUD, or the tray HUD menu.
