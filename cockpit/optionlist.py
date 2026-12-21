@@ -1,6 +1,6 @@
 """The owner's chosen list of game options (2026-12-21): the only ones the Options tab shows for now. The wording is the game's own menu wording.
 
-One line per option: `Menu label | AttributeName | spec | optional note`, and `# Group title` lines.
+One line per option: `Menu label | AttributeName | spec | optional note`, `# Group title` lines, and `@ tab` lines (game, comms) that say which Options sub-tab the lines below belong to.
   spec  t            Yes / No switch (stored 1 / 0)
         t:Off,On     a switch with its own two words (stored 0 / 1)
         c:A/B/C      a drop-down; the stored number is the position in the list (0, 1, 2)
@@ -11,6 +11,7 @@ Nothing here touches a file: cockpit/gamesettings.py attaches these rules to the
 """
 
 SOURCE = """
+@ game
 # Game settings
 Cinematic Cameras | EnableCinematicCamera | t
 Vibration | Vibration | t | Owner confirmed 2026-12-21: the file (No) was right.
@@ -156,7 +157,87 @@ Emissions HUD - display signature values | ShowEmissionsText | t
 Lock ping controls to scanning mode | LockVehiclePingToScanMode | t
 Show scan wave highlights on vehicle contacts | ShowScanWaveHighlightsVehicle | t
 Show scan wave highlights on FPS contacts | ShowScanWaveHighlightsFPS | t
+@ comms
+# Microphone and voice
+Mute microphone | MuteMicrophoneVoIP | t
+Microphone volume | MicrophoneVolume | s:0-100/1
+VOIP audio volume | AudioVOIPVolume | s:0-100/1*100
+Enable level-activated voice transmission | EnableLevelActivatedVoiceTransmission | t
+Voice level on threshold (dB) | VoiceLevelOnThreshold | s:-96-0/1
+# Head tracking - general
+Head tracking - General - Source | HeadtrackingSource | c:Disabled - no source=0/TrackIR or Faceware (FOIP must be enabled)=1/Tobii=3/HMD=2 | Your file stores 3 for Tobii (confirmed). The numbers for TrackIR / Faceware (1) and HMD (2) are a guess.
+Head tracking - General - Toggle - Enabled | HeadtrackingToggle | t
+Head tracking - General - Use position offsets in cockpits | HeadtrackingEnableSeatPositionOffset | t
+Head tracking - General - Toggle - Auto Recalibrate | HeadtrackingToggleAutoCalibrate | t
+Head tracking - General - Global Smoothing - Position | HeadtrackingGlobalSmoothingPosition | s:0-100/1
+Head tracking - General - Global Smoothing - Rotation | HeadtrackingGlobalSmoothingRotation | s:0-100/1
+Head tracking - General - Toggle - Disable while seated | HeadtrackingDisableDuringSeat | t
+Head tracking - General - Toggle - Disable during interaction mode | HeadtrackingDisableDuringIM | t
+Head tracking - General - Toggle - Disable during FPS | HeadtrackingDisableDuringWalking | t
+Head tracking - General - Disable during ADS | HeadtrackingDisableDuringADS | t
+Head tracking - General - Toggle - Disable during MobiGlas | HeadtrackingDisableDuringMobiGlas | t
+Head tracking - General - Toggle - Disable during precision target | HeadtrackingDisableDuringVehicleAds | t
+Head tracking - General - Enable roll in seats | HeadtrackingEnableRollSeat | t
+Head tracking - General - Enable roll in FPS | HeadtrackingEnableRollFPS | t
+Head tracking - General - External view toggle enabled | HeadtrackingThirdPersonCameraToggle | t
+Head tracking - General - External view - Disabled in inventory | HeadtrackingThirdPersonDisableDuringInventory | t
+Head tracking - General - Hold - Use device offset | HeadtrackingHoldUseRawDuringHold | t
+Head tracking - General - Disable after x seconds of missing input | HeadtrackingInactivityTime | s:0.1-10/0.01
+# Head tracking - Tobii (general)
+Head tracking - Tobii - Position - Input scale | TobiiHeadPositionScale | s:1-10/0.01
+Head tracking - Tobii - Position - Dead zone left/right | TobiiHeadPositionDeadZoneX | s:0-1/0.01
+Head tracking - Tobii - Position - Dead zone forward/back | TobiiHeadPositionDeadZoneY | s:0-1/0.01
+Head tracking - Tobii - Position - Dead zone up/down | TobiiHeadPositionDeadZoneZ | s:0-1/0.01
+Head tracking - Tobii - Position offset based on rotation | TobiiCouplePositionOffsetToOrientation | t
+Head tracking - Tobii - Gaze based target selection | TobiiGazeBasedTargetSelection | t
+Head tracking - Tobii - Gaze based missile lock | TobiiGazeBasedMissileLock | t
+Head tracking - Tobii - Gaze based desired impact point | TobiiGazeBasedBombDesiredImpactPoint | t
+# Head tracking - Tobii (seated)
+Head tracking - Tobii - Seat - Input gaze method | TobiiGazeInputMethod_Profile0 | c:Camera boost (disables Input Mix)/Input Mix (disables Camera boost)
+Head tracking - Tobii - Seat - Camera boost value | TobiiCameraBoostValue_Profile0 | s:0-2/0.01
+Head tracking - Tobii - Camera boost deadzone | TobiiCameraBoostGazeDeadzone_Profile0 | s:0-1/0.01
+Head tracking - Tobii - Seated - Input mix (0: Gaze, 1: Head) | TobiiInputMixEyeHeadTrackingRatio_Profile0 | s:0-1/0.01
+Head tracking - Tobii - Seated - Gaze responsiveness | TobiiInputMixGazeResponsiveness_Profile0 | s:0-1/0.01
+Head tracking - Tobii - Seated - Head sensitivity yaw | TobiiHeadSensitivityYaw_Profile0 | s:0-5/0.01
+Head tracking - Tobii - Seated - Head sensitivity pitch | TobiiHeadSensitivityPitch_Profile0 | s:0-5/0.01
+Head tracking - Tobii - Seated - Head sensitivity roll | TobiiHeadSensitivityRoll_Profile0 | s:0-5/0.01
+Head tracking - Tobii - Seated - Center stabilization | TobiiHeadCenterStabilization_Profile0 | s:0-1/0.01
+Head tracking - Tobii - Seated - Auto center enabled | TobiiHeadViewAutoCenter_Profile0 | t
+# Head tracking - Tobii (on foot)
+Head tracking - Tobii - FPS - Input gaze method | TobiiGazeInputMethod_Profile1 | c:Camera boost (disables Input Mix)/Input Mix (disables Camera boost)
+Head tracking - Tobii - FPS - Camera boost value | TobiiCameraBoostValue_Profile1 | s:0-2/0.01
+Head tracking - Tobii - FPS - Camera boost deadzone | TobiiCameraBoostGazeDeadzone_Profile1 | s:0-1/0.01
+Head tracking - Tobii - FPS - Input mix (0: Gaze, 1: Head) | TobiiInputMixEyeHeadTrackingRatio_Profile1 | s:0-1/0.01
+Head tracking - Tobii - FPS - Gaze responsiveness | TobiiInputMixGazeResponsiveness_Profile1 | s:0-1/0.01 | Your list says 0.50; your file stores 0.75.
+Head tracking - Tobii - FPS - Head sensitivity yaw | TobiiHeadSensitivityYaw_Profile1 | s:0-5/0.01
+Head tracking - Tobii - FPS - Head sensitivity pitch | TobiiHeadSensitivityPitch_Profile1 | s:0-5/0.01
+Head tracking - Tobii - FPS - Head sensitivity roll | TobiiHeadSensitivityRoll_Profile1 | s:0-5/0.01
+Head tracking - Tobii - FPS - Center stabilization | TobiiHeadCenterStabilization_Profile1 | s:0-1/0.01
+Head tracking - Tobii - FPS - Auto center enabled | TobiiHeadViewAutoCenter_Profile1 | t
+# Faceware
+Faceware - Camera rotation | FoIPCameraRotation | c:No rotation/90 degrees/180 degrees/270 degrees
+Faceware - Enable FOIP (facial tracking) | EnableFacewareSystemLive | t | Your file stores -1 (the game's default); your list says Yes. Shown as (-1) until you pick Yes or No.
+Head tracking - Faceware - Sensitivity - Pitch | HeadTrackingFacewarePitchMultiplier | s:0-15/0.01
+Head tracking - Faceware - Sensitivity - Yaw | HeadTrackingFacewareYawMultiplier | s:0-15/0.01
+Head tracking - Faceware - Sensitivity - Roll | HeadTrackingFacewareRollMultiplier | s:0-15/0.01
+Head tracking - Faceware - Tracking threshold (degrees) | HeadTrackingFaceWareDeadzoneOffset | s:0-10/0.01
+Head tracking - Faceware - Dead zone - Yaw | HeadTrackingFaceWareDeadzoneRotationYaw | s:0-179/0.1 | Your list says 25.1; your file stores 10.
+Head tracking - Faceware - Deadzone - Pitch | HeadTrackingFaceWareDeadzoneRotationPitch | s:0-89/0.1
+Head tracking - Faceware - Deadzone - Roll | HeadTrackingFaceWareDeadzoneRotationRoll | s:0-89/0.1
+Head tracking - Faceware - Smoothing speed | HeadTrackingFaceWareSmoothing | s:0.01-1/0.01 | Your list says 1.00; your file stores 0.05. The menu may use a different scale.
+Head tracking - Faceware - Position - Input scale | HeadTrackingFaceWarePositionScale | s:0-100/1 | Your list says 11; your file stores 0.03. The menu may use a different scale.
+Head tracking - Faceware - Position - Dead zone left/right | HeadTrackingFaceWarePositionDeadZoneLeftRight | s:0-1/0.01
+Head tracking - Faceware - Position - Dead zone up/down | HeadTrackingFaceWarePositionDeadZoneUpDown | s:0-1/0.01
+Head tracking - Faceware - Position - Dead zone forward/back | HeadTrackingFaceWarePositionDeadZoneForwardBack | s:0-1/0.01
+Head tracking - Faceware - Position offset based on rotation | HeadTrackingFaceWareCouplePositionOffsetToOrientation | t
+# Services and telemetry
+Local services access | LocalServicesExternal | c:Local only/External
+Game telemetry | GameTelemetryEnabled | t | mobiCockpit needs this on.
+Game telemetry debug info | GameTelemetryDebugInfo | t
 """
+
+
+import re  # noqa: E402
 
 
 def _num(text):
@@ -166,17 +247,20 @@ def _num(text):
 
 def parse(source=SOURCE):
     """[{name, label, group, order, kind, ...}] in the owner's order. kind: toggle (labels [off, on]), choice (labels), slider (min, max, step, scale)."""
-    out, group = [], ""
+    out, group, tab = [], "", "game"
     for line in source.strip().splitlines():
         line = line.strip()
         if not line:
+            continue
+        if line.startswith("@"):
+            tab = line[1:].strip()
             continue
         if line.startswith("#"):
             group = line[1:].strip()
             continue
         parts = [p.strip() for p in line.split("|")]
         label, name, spec = parts[0], parts[1], parts[2]
-        e = {"name": name, "label": label, "group": group, "order": len(out), "note": parts[3] if len(parts) > 3 else ""}
+        e = {"name": name, "label": label, "group": group, "tab": tab, "order": len(out), "note": parts[3] if len(parts) > 3 else ""}
         if spec == "t":
             e.update(kind="toggle", labels=["No", "Yes"])
         elif spec.startswith("t:"):
@@ -188,7 +272,8 @@ def parse(source=SOURCE):
             e.update(kind="choice", labels=names, values=vals)
         elif spec.startswith("s:"):
             rng, _, rest = spec[2:].partition("/")
-            lo, _, hi = rng.partition("-")
+            m = re.match(r"^(-?[\d.]+)-(-?[\d.]+)$", rng)
+            lo, hi = m.group(1), m.group(2)
             step, _, scale = rest.partition("*")
             e.update(kind="slider", min=_num(lo), max=_num(hi), step=float(step), scale=float(scale) if scale else 1.0)
         else:
