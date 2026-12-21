@@ -17,7 +17,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-from . import cryxml, keydefaults, p4k, starstrings
+from . import cryxml, keydefaults, optionlist, p4k, starstrings
 
 DEFAULTS_ENTRY = "Data/Libs/Config/Profiles/default/attributes.xml"
 CACHE_NAME = "gamesettings_defaults.json"
@@ -233,7 +233,12 @@ def merge(defaults, mine, cfg):
         if secret_name(r["name"]) or secret_name(r["cvar"]) or str(r["value"]).lower().startswith("urn:"):
             r["value"], r["default"], r["masked"] = "", "", True
             r.pop("cfg", None)
-    rows.sort(key=lambda r: (r["group"] == "Other", r["group"].startswith(("Not in", "user.cfg")), r["group"].lower(), r["label"].lower()))
+    for r in rows:                                                              # the owner's chosen list (cockpit/optionlist.py): their wording, their order, real value rules
+        e = optionlist.BY_NAME.get(r["name"])
+        if e and not r.get("masked") and r["source"] != "user.cfg":
+            r["my"] = {k: v for k, v in e.items() if k != "name"}
+            r["label"], r["label_src"], r["group"] = e["label"], "list", e["group"]
+    rows.sort(key=lambda r: (("my" not in r), r["my"]["order"] if "my" in r else 0, r["group"] == "Other", r["group"].startswith(("Not in", "user.cfg")), r["group"].lower(), r["label"].lower()))
     return rows
 
 
