@@ -3158,7 +3158,7 @@ function osRender() {
   $("os-count").textContent = shown + (shown === 1 ? " option" : " options");
   if (!d.error) {
     if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only what your own files hold for now."; }
-    else if (ready) note.textContent = "Showing the " + d.rows.filter(r => r.my).length + " options you chose (the game has " + d.total + "). A switch flips at once; a slider saves when you let go.";
+    else if (ready) note.textContent = "";
     else { note.classList.add("bad"); note.textContent = (df.message || "The game's option list could not be read.") + " Showing only your own files."; }
   }
 }
