@@ -39,6 +39,16 @@ def test_explicit_choice_numbers_and_inverted_switch():
     assert ol.BY_NAME["FlightRelativeThrottleTrapThreshold"]["scale"] == 200
 
 
+def test_comms_tab_and_negative_ranges():
+    tabs = {e["tab"] for e in ol.LIST}
+    assert tabs == {"game", "comms"} and sum(1 for e in ol.LIST if e["tab"] == "comms") > 50
+    v = ol.BY_NAME["VoiceLevelOnThreshold"]
+    assert (v["min"], v["max"]) == (-96, 0) and ol.check(v, "-96") == "" and ol.check(v, "-18") == "" and ol.check(v, "0") == "" and ol.check(v, "1") and ol.check(v, "-97")
+    h = ol.BY_NAME["HeadtrackingSource"]
+    assert h["labels"][2] == "Tobii" and h["values"][2] == 3 and ol.check(h, "3") == "" and ol.check(h, "4")       # Tobii is stored as 3 (from the owner's file)
+    assert ol.BY_NAME["AudioVOIPVolume"]["scale"] == 100 and ol.check(ol.BY_NAME["AudioVOIPVolume"], "1") == ""
+
+
 def test_rows_carry_the_rules_and_the_editor_enforces_them():
     import test_optionedit as to
     r = to.Rig()

@@ -108,10 +108,10 @@
   body.tabbed[data-tab="opts"][data-sub="keys"] #kbv { display:block; }
   /* Options tab: the game's own options, read-only and searchable (cockpit/gamesettings.py) */
   body.tabbed #osv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
-  body.tabbed[data-tab="opts"][data-sub="game"] #osv { display:block; }
+  body.tabbed[data-tab="opts"][data-sub="game"] #osv, body.tabbed[data-tab="opts"][data-sub="comms"] #osv { display:block; }
   body.tabbed #os-subbar { display:none; gap:8px; flex-wrap:wrap; margin:12px 14px 0; } body.tabbed[data-tab="opts"] #os-subbar { display:flex; }
   #os-subbar button { background:transparent; border:1px solid var(--edge); border-radius:8px; color:var(--dim); font:inherit; font-size:13px; letter-spacing:.06em; text-transform:uppercase; padding:8px 14px; cursor:pointer; } #os-subbar button:hover { color:var(--text); border-color:var(--cyan); } #os-subbar button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
-  body.tabbed #oss { display:none; margin:12px 14px; padding:24px; border:1px dashed var(--edge); border-radius:12px; color:var(--dim); } body.tabbed[data-tab="opts"]:not([data-sub="game"]):not([data-sub="keys"]) #oss { display:block; }
+  body.tabbed #oss { display:none; margin:12px 14px; padding:24px; border:1px dashed var(--edge); border-radius:12px; color:var(--dim); } body.tabbed[data-tab="opts"]:not([data-sub="game"]):not([data-sub="comms"]):not([data-sub="keys"]) #oss { display:block; }
   #os-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
   #osq { flex:1 1 260px; min-width:200px; } #os-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #os-chips { display:flex; flex-wrap:wrap; gap:6px; } #os-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
@@ -3102,7 +3102,7 @@ function osEditRow(cell, r, tag) {
 function osSubApply() {                                                           // which sub-tab of Options shows: the game's own six
   document.body.dataset.sub = osSub; lset("ossub", osSub);
   for (const b of $("os-subbar").children) b.classList.toggle("on", b.dataset.s === osSub);
-  if (osSub === "game") osLoad(); else if (osSub === "keys") kbLoad();
+  if (osSub === "game" || osSub === "comms") { osGroup = ""; osRender(); osLoad(); } else if (osSub === "keys") kbLoad();
   else { $("oss-t").textContent = (OS_SUBS.find(x => x[0] === osSub) || [0, ""])[1]; $("oss-b").textContent = "Not in the app yet. Tell me which options in this tab you care about and I will add them, in the game's own order."; }
 }
 for (const [id, label] of OS_SUBS) { const b = el("button", "", label); b.dataset.s = id; b.onclick = () => { osSub = id; osSubApply(); }; $("os-subbar").append(b); }
@@ -3129,7 +3129,7 @@ function osRender() {
   if (d.error) { note.classList.add("bad"); note.textContent = "Could not read one of your files: " + d.error; }
   const q = $("osq").value.toLowerCase().split(/\s+/).filter(Boolean), groups = new Map(); let shown = 0;
   for (const r of d.rows) {
-    if (!r.my) continue;                                                       // for now only the options the owner chose (cockpit/optionlist.py)
+    if (!r.my || r.my.tab !== osSub) continue;                                 // only the options the owner chose for this sub-tab (cockpit/optionlist.py)
     if (osGroup && r.group !== osGroup) continue;
     if (osKind === "changed" ? !r.changed : osKind === "default" ? r.changed : osKind === "cfg" ? !(r.source === "user.cfg" || r.cfg !== undefined) : false) continue;
     const hay = (r.label + " " + r.name + " " + r.cvar + " " + r.group + " " + r.value + " " + r.default + " " + r.help + (r.changed ? " changed yours" : "")).toLowerCase();
@@ -3137,8 +3137,8 @@ function osRender() {
     if (!groups.has(r.group)) groups.set(r.group, []);
     groups.get(r.group).push(r); shown++;
   }
-  const gsel = $("os-grp"), allG = [...new Set(d.rows.filter(r => r.my).map(r => r.group))];
-  if (gsel.options.length !== allG.length + 1) { gsel.textContent = ""; const o0 = el("option", "", "All groups"); o0.value = ""; gsel.append(o0); for (const g of allG) { const o = el("option", "", g); o.value = g; gsel.append(o); } }
+  const gsel = $("os-grp"), allG = [...new Set(d.rows.filter(r => r.my && r.my.tab === osSub).map(r => r.group))];
+  if (gsel.dataset.k !== osSub + "|" + allG.join("|")) { gsel.dataset.k = osSub + "|" + allG.join("|"); gsel.textContent = ""; const o0 = el("option", "", "All groups"); o0.value = ""; gsel.append(o0); for (const g of allG) { const o = el("option", "", g); o.value = g; gsel.append(o); } }
   gsel.value = allG.includes(osGroup) ? osGroup : ""; if (gsel.value !== osGroup) osGroup = "";
   const flat = osOrder === "game", sections = flat ? new Map([["", [...groups.values()].flat().sort((x, y) => x.my.order - y.my.order)]]) : groups;
   for (const [g, rows] of sections) {
