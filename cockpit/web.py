@@ -260,7 +260,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if not is_loopback(self.client_address[0]) and isinstance(changes, dict) and isinstance(changes.get("altitude"), dict):
                     # a tablet may set the altitudes and switch the alerts, never what appears over the game on the PC
                     stored = altitude.clean(settings.get().get("altitude"))
-                    changes = dict(changes, altitude=dict(altitude.clean(changes["altitude"]), **{k: stored[k] for k in ("hud", "overlay", "move")}))
+                    changes = dict(changes, altitude=dict(altitude.clean(changes["altitude"]), **{k: stored[k] for k in ("hud", "overlay", "move", "opacity")}))
                 self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
