@@ -104,6 +104,8 @@ the foreground, edit (drag to move) and lock.
 
 ## Standard for HUD elements and their settings (owner, 2026-12-22)
 
+**The checklist to work from is [UI_STANDARD.md](UI_STANDARD.md).** The text below is how it was first written down.
+
 The owner settled these on the altitude warning and wants them applied to future HUD elements, overlays and settings windows. Reference build: the Altitude box, `#altdlg`,
 `cockpit/altitude.py` and the altitude window in `cockpit/hudwin.py`.
 
