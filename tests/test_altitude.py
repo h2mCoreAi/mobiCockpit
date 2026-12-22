@@ -25,8 +25,8 @@ def test_settings_are_made_safe():
     d = altitude.DEFAULTS
     for bad in (None, 1, "x", [], {}, {"on": "false", "warn": "200", "emergency": True, "junk": 1}, {"warn": float("nan")}):
         assert altitude.clean(bad) == d, bad
-    c = altitude.clean({"on": False, "hud": True, "overlay": True, "move": True, "warn": 200.6, "emergency": 3})
-    assert c == {"on": False, "hud": True, "overlay": True, "move": True, "warn": 201, "emergency": 10, "opacity": 100}
+    c = altitude.clean({"on": False, "hud": True, "overlay": True, "warn": 200.6, "emergency": 3})
+    assert c == {"on": False, "hud": True, "overlay": True, "warn": 201, "emergency": 10, "opacity": 100}
     assert altitude.clean({"warn": float("inf"), "emergency": 10 ** 400})["emergency"] == 5000
     assert altitude.clean({"warn": 40, "emergency": 90})["emergency"] == 40          # never above the warning
     assert altitude.clean_spot({"x": -1900, "y": 20.5}) == (-1900, 20)
@@ -90,13 +90,13 @@ def test_overlay_position():
 
 
 class Window:
-    shown, drag, through, at = False, False, None, "none"
+    shown, drag, through, at, sizing, wide = False, False, None, "none", None, 0
 
     def click_through(self, on):
         self.through = on
 
     def present(self, img, x=None, y=None, alpha=255):
-        self.shown, self.at = True, None if x is None else (x, y)
+        self.shown, self.at, self.wide = True, None if x is None else (x, y), img.size[0]
 
     def hide(self):
         self.shown = False
@@ -109,12 +109,13 @@ def test_overlay_window_follows_the_settings():
     if sys.platform != "win32":
         return
     from cockpit import hudwin
-    box = {"snap": snap(300), "alt": None, "spot": None}
+    box = {"snap": snap(300), "alt": None, "spot": None, "size": None}
 
     def set_spot(x, y):
         box["spot"] = (x, y)
 
-    h = hudwin.Hud(lambda: box["snap"], lambda: None, lambda d: None, get_altitude=lambda: box["alt"], get_spot=lambda: box["spot"], set_spot=set_spot)
+    h = hudwin.Hud(lambda: box["snap"], lambda: None, lambda d: None, get_altitude=lambda: box["alt"], get_spot=lambda: box["spot"], set_spot=set_spot,
+                   get_size=lambda: box["size"], set_size=lambda v: box.update(size=v))
     h.alt = w = Window()
     cfg, mons = hud.clean_config({"game_only": True}), [(0, 0, 1920, 1080)]             # the HUD off and game_only: neither matters here
     frame = lambda: h._altitude_frame(cfg, 0.0, mons, 1.0)          # noqa: E731
@@ -127,25 +128,41 @@ def test_overlay_window_follows_the_settings():
         box["snap"] = s
         frame()
         assert not w.shown
-    box["alt"] = {"overlay": True, "move": True}                                        # to place it outside a ship
+    box["alt"] = {"overlay": True}
+    h.place_altitude(True)                                                              # the dialog is open: place it, also outside a ship
     frame()
     assert w.shown and w.drag is True and w.through is False and w.at is not None
     frame()
     assert w.at is None                                                                 # not repositioned while it can be dragged
     h._alt_moved()
     assert box["spot"] == (300, 400)
-    box["snap"], box["alt"] = snap(300), {"overlay": True}
+    normal = w.wide
+    h._alt_sizing(normal * 2)                                                           # the corner dragged out
     frame()
-    assert w.at == (300, 400) and w.through is True
-    box["alt"] = {"overlay": False, "move": True}
+    assert w.wide == normal * 2 and box["size"] is None
+    h._alt_sized()
+    assert box["size"] == 2.0 and box["spot"] == (300, 400)
+    h._alt_sizing(10)                                                                   # never too small to find
+    assert h._alt_size == altitude.SIZE_RANGE[0]
+    h._alt_size = None
+    h.place_altitude(False)
+    box["snap"] = snap(300)
+    frame()
+    assert w.at == (300, 400) and w.through is True and w.drag is False and w.wide == normal * 2
+    h.place_altitude(True)
+    h.move_until -= altitude.MOVE_LEASE + 1                                             # the page stopped asking
+    frame()
+    assert w.through is True
+    box["alt"] = {"overlay": False}
+    h.place_altitude(True)
     frame()
     assert not w.shown
 
 
-def test_saved_keys_and_move_after_a_restart():
+def test_saved_keys():
     with tempfile.TemporaryDirectory() as d:
         s = Settings(d)
-        s.update({"altitude": {"overlay": True, "move": True, "warn": 300}})            # the page may write this one
+        s.update({"altitude": {"overlay": True, "warn": 300}})            # the page may write this one
         try:
             s.update({"altitude_spot": {"x": 1, "y": 2}})
             raise AssertionError("the page could set the spot")
@@ -153,13 +170,6 @@ def test_saved_keys_and_move_after_a_restart():
             pass
         s.update({"altitude_spot": {"x": 1, "y": 2}}, trusted=True)
         again = Settings(d)
-        altitude.forget_move(again)
-        got = Settings(d).get()
-        assert got["altitude"]["move"] is False and got["altitude"]["overlay"] is True and got["altitude"]["warn"] == 300
-        assert got["altitude_spot"] == {"x": 1, "y": 2}
-        empty = Settings(pathlib.Path(d) / "none")
-        altitude.forget_move(empty)
-        assert empty.get() == {}
 
 
 def test_the_page_stays_quiet_in_the_same_quantum_states():
@@ -206,10 +216,10 @@ def test_a_tablet_cannot_change_what_shows_over_the_game():
         return store.get()["altitude"]
     try:
         web.is_loopback = lambda host: False                             # as a device on the network would be seen
-        got = post({"warn": 300, "move": True, "overlay": False, "hud": True, "on": False, "opacity": 25})
-        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is True and got["move"] is False and got["hud"] is False and got["opacity"] == 100
+        got = post({"warn": 300, "overlay": False, "hud": True, "on": False, "opacity": 25})
+        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is True and got["hud"] is False and got["opacity"] == 100
         web.is_loopback = real
-        assert post({"move": True, "overlay": True})["move"] is True     # the PC itself may
+        assert post({"overlay": False})["overlay"] is False     # the PC itself may
     finally:
         web.is_loopback = real
         srv.shutdown()
@@ -240,6 +250,25 @@ def test_the_page_script_parses():
         f.write_text(js, encoding="utf-8")
         r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_the_page_reads_the_same_settings_as_the_app():
+    """The page's altCfg() runs for real: a slip there silently lost the warning altitude once."""
+    import json
+    import re
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        print("   (node not found: page settings not checked)")
+        return
+    page = (pathlib.Path(__file__).resolve().parent.parent / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    fn = re.search(r"const altCfg = .*?\n};\n", page, re.S).group(0)
+    for stored in ({}, {"warn": 2500, "emergency": 150, "opacity": 55, "hud": True}, {"warn": 40, "emergency": 90, "opacity": 3, "on": False}):
+        js = "const load = () => (%s);\n%sconsole.log(JSON.stringify(altCfg()))" % (json.dumps(stored), fn)
+        r = subprocess.run([node, "-e", js], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-500:]
+        assert json.loads(r.stdout) == altitude.clean(stored), stored
 
 
 

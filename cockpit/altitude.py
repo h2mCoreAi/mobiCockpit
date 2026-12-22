@@ -9,10 +9,11 @@ connected, not in a ship, landed, with the gear down or coming down, in quantum 
 DEFAULTS = {"on": True,            # the alerts only; the overlay still shows the altitude while off
             "hud": False,          # the warning in the HUD's alert strip
             "overlay": False,      # the separate altitude window
-            "move": False,         # the window can be dragged (otherwise click-through); not kept over a restart
             "warn": 150, "emergency": 50,         # radar altitude in metres
             "opacity": 100}                      # the overlay window, percent
 RANGE = (10, 5000)
+SIZE_RANGE = (0.6, 3.0)                 # the overlay's size, times normal
+MOVE_LEASE = 4.0                        # seconds: it takes clicks only while the settings dialog keeps asking for it
 OPACITY_RANGE = (25, 100)               # percent; never so faint the overlay is lost
 RADAR, LANDED, GEAR, QUANTUM = "3.2.8.3.7", "3.2.8.1.1", "3.2.8.1.2", "3.2.13.1"
 GEAR_DOWN = ("deployed", "deploying")
@@ -30,7 +31,7 @@ def _number(v):
 def clean(raw):
     """Saved or posted settings made safe: unknown keys dropped, whole metres clamped, emergency never above warn."""
     raw = raw if isinstance(raw, dict) else {}
-    out = {k: raw[k] if isinstance(raw.get(k), bool) else DEFAULTS[k] for k in ("on", "hud", "overlay", "move")}
+    out = {k: raw[k] if isinstance(raw.get(k), bool) else DEFAULTS[k] for k in ("on", "hud", "overlay")}
     for k in ("warn", "emergency"):
         v = raw.get(k)
         out[k] = int(round(min(RANGE[1], max(RANGE[0], v)))) if _number(v) else DEFAULTS[k]
@@ -84,11 +85,6 @@ def level(snap, cfg, gear_name, qt_name=""):
     return (2 if radar < c["emergency"] else 1 if radar < c["warn"] else 0), radar
 
 
-def forget_move(settings):
-    """At start: "move" never survives a restart, or the overlay would sit over the game taking clicks."""
-    saved = settings.get().get("altitude")
-    if isinstance(saved, dict) and saved.get("move"):
-        try:
-            settings.update({"altitude": dict(clean(saved), move=False)}, trusted=True)
-        except (OSError, ValueError):
-            pass
+def clean_size(raw):
+    """The overlay's saved size (settings key "altitude_size") as a multiple of its normal size."""
+    return float(min(SIZE_RANGE[1], max(SIZE_RANGE[0], raw))) if _number(raw) else 1.0

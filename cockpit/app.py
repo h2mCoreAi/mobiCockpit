@@ -143,7 +143,6 @@ def main():
     _splash.status("Opening the window...")
     settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
     holder, lan = {"srv": srv}, {"on": info["lan"]}
-    altitude.forget_move(settings)                  # before the page can read it
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     t_server = time.perf_counter() - T0
 
@@ -468,9 +467,16 @@ def main():
         except (OSError, ValueError):                      # not saved: it goes back to the last saved spot
             pass
 
+    def save_altitude_size(v):
+        try:
+            settings.update({"altitude_size": v}, trusted=True)
+        except (OSError, ValueError):
+            pass
+
     hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
                          get_altitude=lambda: settings.get().get("altitude"), set_spot=save_altitude_spot,
-                         get_spot=lambda: altitude.clean_spot(settings.get().get("altitude_spot")))
+                         get_spot=lambda: altitude.clean_spot(settings.get().get("altitude_spot")),
+                         get_size=lambda: settings.get().get("altitude_size"), set_size=save_altitude_size)
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
@@ -565,6 +571,8 @@ def main():
         if want:
             if "drawer_open" in want:
                 hud_ctl.toggle_drawer(bool(want["drawer_open"]))
+            if "altitude_move" in want:                      # the altitude dialog is open (asked again every second) or was closed
+                hud_ctl.place_altitude(bool(want["altitude_move"]))
             if want.get("restart_admin"):
                 return {"restart_admin": restart_elevated(), **dict(st["hud"]), **hud_ctl.info}
             if isinstance(want.get("throttle_save"), int) and not isinstance(want.get("throttle_save"), bool):   # remember where the bar is now
@@ -578,7 +586,7 @@ def main():
                 hud_ctl.toggle_throttle_spot(g if g in (1, 2) else None)
             if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
-            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test")})
+            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test", "altitude_move")})
         out = dict(st["hud"])
         out.update(hud_ctl.info, throttle_status=throttle_svc.engine.detail(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
@@ -763,6 +771,7 @@ def main():
                 if state["quitting"]:
                     return True
                 win.hide()
+                threading.Thread(target=lambda: win.evaluate_js("document.getElementById('altdlg').close()"), daemon=True).start()   # the overlay locks again
                 state["hidden"] = True       # keep the tray toggle in step with the close button
                 return False
 

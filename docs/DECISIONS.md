@@ -558,3 +558,8 @@ continues until alerts are off. Owner's choices: quiet when landed or gear down;
 reached the Warning height since it last stood on the ground, with a safety net (sinking over 12 m/s with the ground under 4 s away arms it); also quiet in
 quantum and when disconnected. It replaces the descent-rate pull-up rule. Added by us: "Move overlay" does not survive a restart, and a tablet may change the
 heights and switch alerts but not what appears over the game. The overlay is one more passive window under rule 11.
+
+## 2026-12-22: the overlay moves and resizes while its settings are open (owner)
+
+Replaces the "Move overlay" switch from the entry above. Opening the altitude dialog makes the overlay draggable and resizable (bottom right grip, shape kept);
+closing it makes it click-through. So that it can never stay clickable over the game, this is a lease the open dialog renews every second (4 s), not a setting.
