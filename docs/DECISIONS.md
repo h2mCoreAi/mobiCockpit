@@ -550,3 +550,11 @@ Rejected: deleting or restoring that file automatically at start (a game-folder 
 The entry above retired the StarStrings updater. Owner: leave the history, note explicitly that mobiCockpit no longer uses StarStrings, and keep a reference to its
 repository for later: https://github.com/MrKraken/StarStrings. That link and the note live in `docs/TEXTPACK_PLAN.md`. Nothing in the app, its build or its player
 documents refers to the repository. Earlier entries naming StarStrings are history, not current behaviour.
+
+## 2026-12-22: the altitude warning is rebuilt around two radar altitudes (owner)
+
+Owner's specification: tap the Altitude box; alerts on/off, HUD line, overlay window, move overlay, Warning and Emergency heights; below Emergency the alert
+continues until alerts are off. Owner's choices: quiet when landed or gear down; do not warn straight after take-off. How: the warning arms once the ship has
+reached the Warning height since it last stood on the ground, with a safety net (sinking over 12 m/s with the ground under 4 s away arms it); also quiet in
+quantum and when disconnected. It replaces the descent-rate pull-up rule. Added by us: "Move overlay" does not survive a restart, and a tablet may change the
+heights and switch alerts but not what appears over the game. The overlay is one more passive window under rule 11.

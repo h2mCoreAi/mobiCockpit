@@ -1,10 +1,10 @@
 """The HUD's windows: layered, always-on-top, never-activating Win32 windows with per-pixel alpha, driven by one thread.
 
-Two windows (several small overlays beat one big transparent one):
+The windows (several small overlays beat one big transparent one; also the throttle bar, the clock and the altitude overlay):
   main     the context panel (flight / on foot) with the alert strip; click-through while locked, draggable in edit mode
   drawer   the contracts drawer at a screen edge: a slim tab that expands on click; the only clickable part when locked
 
-Neither window takes focus (WS_EX_NOACTIVATE, MA_NOACTIVATE), so the game keeps keyboard and mouse. The thread only reads
+No window takes focus (WS_EX_NOACTIVATE, MA_NOACTIVATE), so the game keeps keyboard and mouse. The thread only reads
 this app's own state and the cursor position; it sends no input and touches no other process. Windows only.
 """
 import datetime
@@ -14,7 +14,7 @@ import time
 
 from PIL import Image, ImageChops
 
-from . import BRAND, hud
+from . import BRAND, altitude, hud
 
 FPS = 15
 DRAWER_SECONDS = 0.18
@@ -358,6 +358,21 @@ def drawer_position(cfg, mon, size):
     return (mr - w) if cfg.get("drawer_edge") == "right" else ml, max(mt, min(y, mb - h))
 
 
+def altitude_position(spot, mons, work, size):
+    """Where the altitude overlay goes. Nothing saved: centred on the primary monitor's work area, about 15% down. A saved spot whose
+    centre is on no monitor is brought fully back onto the nearest one."""
+    w, h = size
+    if spot is None:
+        wl, wt, wr, wb = work[0]
+        return wl + (wr - wl - w) // 2, wt + int((wb - wt) * 0.15)
+    x, y = spot
+    cx, cy = x + w // 2, y + h // 2
+    if any(inside((cx, cy), m) for m in mons):
+        return x, y
+    ml, mt, mr, mb = min(mons, key=lambda m: (cx - min(max(cx, m[0]), m[2])) ** 2 + (cy - min(max(cy, m[1]), m[3])) ** 2)
+    return max(ml, min(x, mr - w)), max(mt, min(y, mb - h))
+
+
 def is_admin():
     """True when this app runs elevated (as administrator). Windows lets a normal program neither receive hotkeys nor read key
     state while an elevated window, such as a game started as administrator, has the keyboard."""
@@ -388,17 +403,20 @@ class HotkeyPoller:
 
 
 class Hud:
-    """Owns the two windows and the 15 fps loop. Everything it needs comes through callables so the app stays in charge of
+    """Owns the windows and the 15 fps loop. Everything it needs comes through callables so the app stays in charge of
     configuration and state:
         get_snapshot()   latest State.snapshot()         get_cfg()  live HUD settings (hud.clean_config)
-        get_labels()     schema labels (enum names)      set_cfg(d) persist a change (position)"""
+        get_labels()     schema labels (enum names)      set_cfg(d) persist a change (position)
+        get_altitude()   altitude warning settings       get_spot() / set_spot(x, y)  the altitude overlay's saved position"""
 
-    def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None):
+    def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None,
+                 get_altitude=lambda: None, get_spot=lambda: None, set_spot=lambda x, y: None):
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
+        self.get_altitude, self.get_spot, self.set_spot = get_altitude, get_spot, set_spot
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = self.thr = self.clk = None
+        self.main = self.drawer = self.thr = self.clk = self.alt = None
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
         self.hotkey_paused = False                      # True while the page records a new combination
@@ -436,6 +454,7 @@ class Hud:
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
+            self.alt = Overlay(on_moved=self._alt_moved).create()      # the altitude warning's own window
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -466,7 +485,7 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in (self.main, self.drawer, self.thr, self.clk):
+            for o in (self.main, self.drawer, self.thr, self.clk, self.alt):
                 try:
                     o and o.destroy()
                 except Exception:
@@ -641,6 +660,32 @@ class Hud:
         else:
             self.thr.present(img, max(mon[0] - img.size[0] + 40, min(x, mon[2] - 40)), max(mon[1] - 10, min(y, mon[3] - 40)))
 
+    # ---- altitude overlay
+    def _alt_moved(self):
+        """The user dropped the altitude overlay (Move on): remember the spot."""
+        r = self.alt.rect()
+        self.set_spot(r[0], r[1])
+
+    def _altitude_frame(self, cfg, now, mons, k):
+        """Independent of the HUD being on and of "only while the game is in front": shown in a ship seat, or while it is being placed."""
+        raw = self.get_altitude()
+        a = altitude.clean(raw)
+        if not a["move"]:                                # first: nothing that fails below may leave it taking clicks over the game
+            self.alt.drag = False
+            self.alt.click_through(True)
+        snap = self.get_snapshot()
+        lv, metres = hud.altitude_level(snap, a, self.get_labels())      # every frame, shown or not: the take-off rule follows the whole flight
+        if not (a["overlay"] and (a["move"] or (snap.get("connected") and hud.in_ship(snap.get("fields") or {})))):
+            self.alt.hide()
+            return
+        img = hud.render_altitude(snap, lv, metres, a, k, now, cfg["layers"])
+        self.alt.drag = a["move"]
+        self.alt.click_through(not a["move"])
+        if a["move"] and self.alt.shown:
+            self.alt.present(img)                           # the system is moving it: do not fight the position
+        else:
+            self.alt.present(img, *altitude_position(self.get_spot(), mons, monitors(work=True), img.size))
+
     def _drawer_step(self, now, snap, cfg, k, mon, over_drawer):
         """Move the drawer toward open or shut by the real time since its last step, draw it, and remember what is needed to draw it
         again between the HUD's frames (`_drawer_fast`). Eased, so it starts and ends gently."""
@@ -685,6 +730,7 @@ class Hud:
         self._thr_ctx = (mons, k)
         self._sync_thr_hotkeys(cfg)
         self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
+        self._altitude_frame(cfg, now, mons, k)             # and so is the altitude overlay
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:
@@ -698,11 +744,13 @@ class Hud:
         snapped = cfg["snap_bottom"]
         snap = self.get_snapshot()
         pt = cursor()
-        al = hud.alerts(snap, cfg)
+        labels = self.get_labels()
+        shown_cfg = dict(cfg, altitude=self.get_altitude(), labels=labels)      # what the alert strip also needs
+        al = hud.alerts(snap, shown_cfg)
         ctx = hud.context(snap, cfg)
 
         # main panel
-        img = hud.render_main(snap, cfg, k, now, self.fade, self.get_labels())
+        img = hud.render_main(snap, shown_cfg, k, now, self.fade, labels)
         self.main.drag = cfg["edit"] and not snapped        # snapped to the bottom middle: there is nothing to drag
         self.main.click_through(cfg["locked"] and not (cfg["edit"] and not snapped))
         over_main = inside(pt, self.main.rect()) if self.main.shown else False

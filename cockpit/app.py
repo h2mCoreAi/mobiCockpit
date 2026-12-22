@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from . import BRAND, __version__, altitude, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -143,6 +143,7 @@ def main():
     _splash.status("Opening the window...")
     settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
     holder, lan = {"srv": srv}, {"on": info["lan"]}
+    altitude.forget_move(settings)                  # before the page can read it
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     t_server = time.perf_counter() - T0
 
@@ -454,7 +455,15 @@ def main():
 
     throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
     throttle_svc.start()
-    hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine)
+    def save_altitude_spot(x, y):
+        try:
+            settings.update({"altitude_spot": {"x": x, "y": y}}, trusted=True)
+        except (OSError, ValueError):                      # not saved: it goes back to the last saved spot
+            pass
+
+    hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
+                         get_altitude=lambda: settings.get().get("altitude"), set_spot=save_altitude_spot,
+                         get_spot=lambda: altitude.clean_spot(settings.get().get("altitude_spot")))
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as

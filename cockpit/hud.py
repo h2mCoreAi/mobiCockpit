@@ -17,7 +17,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from . import gamelog, joy, makers
+from . import altitude, gamelog, joy, makers
 
 LAYERS = ("panel", "frame", "labels", "values")
 LAYER_TITLES = {"panel": "Backdrop", "frame": "Outline", "labels": "Labels", "values": "Values"}
@@ -302,9 +302,18 @@ class RrrReminder:
 _RRR = RrrReminder()
 
 
+def altitude_level(snap, acfg, labels=None):
+    """altitude.level with the gear and quantum names read from the telemetry: (level, radar metres or None)."""
+    f = (snap or {}).get("fields") or {}
+    gear = enum_name(labels, altitude.GEAR, f.get(altitude.GEAR, 0))
+    qt = enum_name(labels, altitude.QUANTUM, f[altitude.QUANTUM]) if altitude.QUANTUM in f else ""
+    return altitude.level(snap, acfg, gear, qt)
+
+
 def alerts(snap, cfg=None, now=None):
     """[(level, text)] worst first. Level 2 = flashing red, 1 = amber, 0 = a calm blue note (the RRR reminder, unless cfg["rrr"] is off).
-    Same rules as the dashboard, plus critical vitals (the HUD has no separate alarm card)."""
+    Same rules as the dashboard, plus critical vitals (the HUD has no separate alarm card). The altitude warning is added when the caller
+    puts its settings in cfg["altitude"] (with "hud" on) and the schema labels in cfg["labels"]."""
     f = snap.get("fields") or {}
     out = []
     if in_ship(f):
@@ -322,6 +331,11 @@ def alerts(snap, cfg=None, now=None):
     note = _RRR.update(snap, time.time() if now is None else now)
     if note and (cfg or {}).get("rrr", True):
         out.append((0, note))
+    acfg = (cfg or {}).get("altitude")
+    if acfg and altitude.clean(acfg)["hud"]:
+        lv, m = altitude_level(snap, acfg, cfg.get("labels"))
+        if lv:                                               # in front: first among the alerts of its level
+            out.insert(0, (lv, "%s  -  %d m" % ("PULL UP" if lv == 2 else "LOW ALTITUDE", round(m))))
     return sorted(out, key=lambda a: -a[0])
 
 
@@ -776,6 +790,39 @@ def render_clock(now, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
     _text(vd, (u(42), mid - u(7)), clock_text(now, cfg.get("clock24", True)), "num", u(12), WHITE, "lm")
     _text(vd, (u(42), mid + u(9)), "LOCAL TIME", "ui", u(9), DIM, "lm")
     return cv.compose(cfg.get("layers", {}), fade)
+
+
+# ------------------------------------------------------------------ altitude overlay
+ALT_SIZE = (190, 104)                                    # logical px
+
+
+def altitude_size(k):
+    return int(ALT_SIZE[0] * k), int(ALT_SIZE[1] * k)
+
+
+def render_altitude(snap, level, metres, acfg, k=1.0, t=0.0, layers=None):
+    """The altitude overlay: a caption, the radar altitude large ("-- m" without a reading) and a state line. `t` drives the flashing."""
+    W, H = altitude_size(k)
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    acc, acc2 = accent_for(snap), accent2_for(snap)
+
+    def caption(img):
+        _text(ImageDraw.Draw(img), (W // 2, u(18)), "ALTITUDE", "semi", u(11), DIM, "mm")
+    st = _static("altitude", W, H, k, 0, caption, acc, acc2)
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
+    color = RED if level == 2 else AMBER if level == 1 else WHITE
+    _text(cv.dr["values"], (W // 2, u(48)), "%d m" % round(metres) if metres is not None else "-- m", "num", u(28), color, "mm")
+    box = (u(10), u(72), W - u(11), u(94))
+    if level:
+        if level < 2 or int(t * 2.5) % 2 == 0:                           # the same flashing as the HUD's alert strip
+            cv.dr["alert"].rounded_rectangle(box, radius=u(6), fill=color + (235,))
+            _text(cv.dr["alert"], (W // 2, u(83)), "PULL UP" if level == 2 else "LOW ALTITUDE", "num", u(11), (20, 8, 8), "mm")
+    else:
+        c = altitude.clean(acfg)
+        word = "DRAG TO MOVE" if c["move"] else "ALERTS OFF" if not c["on"] else ""
+        if word:
+            _text(cv.dr["alert"], (W // 2, u(83)), word, "semi", u(11), acc if c["move"] else DIM, "mm")
+    return cv.compose(layers or DEFAULTS["layers"])
 
 
 # ------------------------------------------------------------------ throttle bar (ported from mobiThrottle's bar.py)
