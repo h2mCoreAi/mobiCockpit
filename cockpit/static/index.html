@@ -386,7 +386,8 @@
   /* the "you can tap this" mark (UI_STANDARD 20): a small corner notch on everything clickable that does not already look like a button */
   :where([data-tap], button.chip, button.cb.tap, .osv-val.edit, .fv-opt, .cue, .tl.flashing, .vg.flashing, .vz-hp.flashing) { position:relative; }
   :is([data-tap], button.chip, button.cb.tap:not(.tg), .osv-val.edit, .fv-opt, .cue, .tl.flashing, .vg.flashing, .vz-hp.flashing)::after {
-    content:""; position:absolute; top:2px; right:2px; border-top:7px solid var(--cyan); border-left:7px solid transparent; opacity:.85; pointer-events:none; }
+    content:""; position:absolute; top:4px; right:4px; border-top:11px solid #fff; border-left:11px solid transparent; filter:drop-shadow(0 0 3px var(--cyan)); pointer-events:none; }
+  :is(button.chip, button.cb.tap:not(.tg), .osv-val.edit, .fv-opt, .cue, span[data-tap], .lamp[data-tap])::after { top:1px; right:1px; border-top-width:8px; border-left-width:8px; }   /* small things: a smaller one */
   body.locked :is([data-tap]:not(#c-cm), .fv-opt, .fv-in button.cb)::after { display:none; }
   [data-al="1"] { box-shadow:0 0 0 2px var(--amber) !important; } [data-al="2"] { box-shadow:0 0 0 2px var(--red), 0 0 14px var(--red) !important; }
   #silence { position:fixed; left:50%; transform:translateX(-50%); bottom:56px; z-index:95; min-height:44px; padding:8px 20px; color:var(--red); border-color:var(--red); background:#0a1420; } #silence[hidden] { display:none; }
