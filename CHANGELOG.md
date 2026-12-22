@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **The downloaded community text file is retired:** the app no longer fetches or updates any game text; your own text pack is the only one. If an earlier version put a text file in your game folder it stays there but is no longer kept current, so after a game patch it can have missing text: open Settings, General, Text pack and press Apply (your own pack) or "Use the game's own text". The "Use my own text pack instead" tick is gone.
+- **StarStrings is no longer used:** the app no longer fetches or updates any game text; your own text pack is the only one. If an earlier version put a text file in your game folder it stays there but is no longer kept current, so after a game patch it can have missing text: open Settings, General, Text pack and press Apply (your own pack) or "Use the game's own text". The "Use my own text pack instead" tick is gone.
 - **Text pack, more in it:** `[!]` before illegal goods, "Silicon (Raw)" instead of "Raw Silicon", and in contract descriptions the ace pilot chance and the scan signature of the ores asked for. Apply again to get them.
 - **Text pack, fixed and faster:** building takes about 5 seconds instead of 13; an empty PTU folder no longer makes Apply report a failure; one channel failing no longer hides that the other was written; a different `g_language` in `user.cfg` is pointed out; new button "Use the game's own text".
 - **Server:** Bad figures on the Server tab are colored: green is fine, amber is poor, red is bad (server fps under 20 amber, under 10 red). Ping, packet loss and frame times are colored the same way, as are your own fps and video memory.

@@ -544,3 +544,9 @@ text" renames whatever `global.ini` is in the game folder (ours or not) to `glob
 Why: players who had the downloaded file keep it, now frozen, and "Restore" only touches our own file (and its backup may itself be an old third-party file).
 Rejected: deleting or restoring that file automatically at start (a game-folder write nobody asked for). Not copied from the other project: any text, table or rule
 (rule 9). Past entries of this file, the changelog and the progress archive were left as they were written, pending the owner's answer.
+
+## 2026-12-22: StarStrings is no longer used; history stays as written (owner)
+
+The entry above retired the StarStrings updater. Owner: leave the history, note explicitly that mobiCockpit no longer uses StarStrings, and keep a reference to its
+repository for later: https://github.com/MrKraken/StarStrings. That link and the note live in `docs/TEXTPACK_PLAN.md`. Nothing in the app, its build or its player
+documents refers to the repository. Earlier entries naming StarStrings are history, not current behaviour.
