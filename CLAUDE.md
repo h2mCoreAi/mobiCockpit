@@ -1,24 +1,42 @@
 # mobiCockpit
 
-**Read `AGENTS.md` first and in full.** It is the single handover file: what this is, the rules and guidelines, current state, roadmap, architecture, commands, gotchas and owner preferences. Then read
-`docs/PROGRESS.md`. This file is only a pointer; if it disagrees with `AGENTS.md`, `AGENTS.md` wins.
+**`AGENTS.md` is the handover file and wins over this one.** At the start of a session read its sections 0 to 3, 10 and 12, then `docs/PROGRESS.md`:
+`.venv/Scripts/python.exe tools/dev.py doc 0,1,3,10,12` and `... doc 2` (two calls: one would be cut off). Read the rest when a task touches it (`tools/dev.py doc 8,11 <word>` before any edit; 3b before a release).
 
 In one line: a Star Citizen dashboard (telemetry stream + `Game.log`, LIVE 4.10), served as
 a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tablet. Read-only by default. Released as v0.6.9 (MIT).
 
 ## Director workflow (the main session is the Director)
 
-The main session directs; it does not need to delegate everything. Subagents (`.claude/agents/`): `implementer`, `verifier`, `reviewer`; for read-only searching use the built-in `Explore`. Default is **autonomous: do the work, report at the end.** `AGENTS.md` still wins on any conflict, and subagents obey H1 to H4 and the guidelines.
+Default is **autonomous: do the work, report at the end.** What costs most is not the subagents but this session's own context, which is re-read on every turn (measured 2026-12-22: about 80% of all tokens; `docs/DECISIONS.md`). So: few turns, small outputs, and get it right the first time.
 
-**1. Triage first.** Open the reply with one line, `Tier: Quick|Standard|Full (reason)`. The owner may force a tier by starting the message with `quick:`, `standard:` or `full:`; then do not re-triage. When unsure between two tiers, take the higher.
-- **Quick:** one file, no new files, no `snapshot()`/schema/`State` change, nothing in a hard-rule area (H1 to H4, game files, network, input, `hud*.py`/`winfx.py`/`app.py` Win32 code). Examples: a `cockpit/makers.py` entry, a docs fix, a one-line `index.html` fix. Do it yourself, no subagents; run the one relevant test file plus `tests/test_docs.py`.
-- **Standard:** a few files in one lane. One `implementer`, then `verifier` and `reviewer` (in parallel).
-- **Full:** several lanes, HUD or window code, `State`/`snapshot()` changes, anything touching a numbered guideline's code. Optional `Explore` first; `implementer`s in separate worktrees by lane (backend / page / HUD+window / tools); `index.html` has ONE writer at a time; fix the `snapshot()` contract before parallel backend and page work; then `verifier`, `reviewer`.
-- **Escalate** (say so in one line) if a Quick or Standard task grows past its tier.
+**1. Understand first.** Turn the request into 2 to 6 acceptance criteria you can check. If an item could mean opposite things (no verb, "the X shown in the Y": keep, change or remove it?), ask one short question before building it, and carry on with the rest.
 
-**2. Checkpoints are the Director's call, and rare.** Do not ask for a plan OK. Stop and ask the owner only when: the choice is genuinely theirs (look and feel, scope, anything outward-facing); a guideline would be exceeded (then log it in `docs/DECISIONS.md`, per the rules); the change is hard to undo; or the reviewer or verifier found something the Director cannot settle from `AGENTS.md`. Then ask one short question with a recommendation, and continue with everything that does not depend on the answer. Never ask before committing-prep, tests, reviews or doc updates.
+**2. Triage.** Open the reply with one line, `Tier: Quick|Standard|Full (reason)`. The owner may force a tier with `quick:`, `standard:` or `full:` at the start of the message. When unsure, take the higher; say so in one line if a task outgrows its tier.
 
-**3. Finish.** Tests pass (all twenty-seven for Standard and Full), docs per the Handover protocol (Quick: `[Unreleased]` bullet if a player would notice, plus a `PROGRESS.md` line), `tools/release_check.py` run, then 3-4 lines to the owner saying what was verified and what was not. Commit after each verified task (owner, 2026-12-21); push, tag and release only on the owner's word (H4); subagents never do any of these, never build into `dist\`, never touch port 8750 (tests use 8751, stopped by port afterwards).
+| Tier | When | Who |
+|---|---|---|
+| **Quick** | A small change in one or two files; no `snapshot()`/schema/`State` change; no hard-rule area (H1 to H4, game files, network, input, `hud*.py`/`winfx.py`/`app.py` Win32 code) | You alone. A visible change: look at it once in the mock |
+| **Standard** | One lane, more than that | You write it if you already have the code in context and it takes about ten steps or fewer; otherwise one `implementer`. Then `reviewer`, and `verifier` in parallel only if the page changed visibly |
+| **Full** | Several lanes, HUD or window code, `State`/`snapshot()` changes, code behind a numbered guideline | Fix the contract between the lanes first (names, shapes), then one `implementer` per lane, then `reviewer` and `verifier` as above |
+
+Lanes (backend / page / HUD and window / tools) own disjoint files in this same checkout. Do not use worktrees for them: a worktree starts from the default branch, without the uncommitted work, unpushed commits or `.venv`. `index.html` has one writer at a time.
+
+**3. The brief.** A subagent sees only its prompt. Give: the goal in one sentence; the acceptance criteria; the files it owns; where to look (line ranges from `tools/dev.py map <word>`); what is out of scope; the owner's own words where the look matters. Never tell it to read a whole file or all of `AGENTS.md`: its own file says how it finds the rules. One new task = one new implementer; do not feed a second task to one that has already done a big one.
+
+**4. Fix loop.** Wait for `reviewer` and `verifier`, check each finding against the code, and make one list. Fix small things yourself; send larger ones once to the same implementer (`SendMessage`). Then ask the same verifier to re-check only what failed; a new review only if the fix changed the design. After two rounds without a pass, stop patching and find the cause yourself.
+
+**5. Models.** The agents are pinned in `.claude/agents/` (`sonnet`; `Explore` on `haiku`). Never raise one, or pass a higher `model`, without the owner's OK. `general-purpose`, `Plan` and forks run on this session's model: pass `model: "sonnet"` (a fork cannot be lowered, so do not fork). Research that needs real tracing (game files, protos, logs): `general-purpose` on `sonnet`, with the question, the known facts and a stopping point.
+
+**6. Keep this session small.**
+- `tools/dev.py test` for tests (all of them, about 20 s, one line when they pass), `mock start|stop`, `map`, `doc`. No hand-written loops or server starts.
+- `index.html` (about 100k tokens): `map <word>`, then read that range; never whole. Cut long output (`head`, `cut -c1-200`). Searches across many files or long logs: `Explore`.
+- Batch: independent calls in one message, browser steps in one `browser_batch`.
+- When a task is committed and the next one is unrelated, tell the owner in one line that a new session would be cheaper; `docs/PROGRESS.md` carries the state over.
+
+**7. Ask the owner only when** the choice is genuinely theirs (look and feel, scope, anything outward-facing), a guideline would be exceeded (then log it in `docs/DECISIONS.md`), the change is hard to undo, or review left something `AGENTS.md` does not settle. One short question with a recommendation; go on with what does not depend on it. Never ask before tests, reviews, doc updates or preparing a commit.
+
+**8. Finish (every tier).** `tools/dev.py test` passes; go through the acceptance criteria one by one; docs per the Handover protocol (`docs/PROGRESS.md` always, an `[Unreleased]` bullet if a player would notice); `tools/release_check.py`; commit (owner, 2026-12-21); then 3-4 lines to the owner: what was verified and what was not. Push, tag and release only on the owner's word (H4). Subagents never do any of these, never build into `dist\`, never touch port 8750.
 
 ## Hard rules and guidelines (full text in AGENTS.md section 2; owner decision 2026-12-09)
 

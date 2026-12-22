@@ -1,8 +1,8 @@
 # mobiCockpit: handover and agent guide
 
 **This is the one file to read first.** It is written so that any agent or AI (Claude, GPT, Cursor,
-a human) can take over the project from zero. Read it fully, then `docs/PROGRESS.md` (status and
-open work). Everything else is reference, linked from "Where to read next". If another file
+a human) can take over the project from zero. Read sections 0 to 3, 10 and 12, then `docs/PROGRESS.md` (status and
+open work); read the other sections when a task touches them (section 0 says how). Everything else is reference, linked from "Where to read next". If another file
 disagrees with this one, this one wins.
 
 **Maintenance rule (applies to every agent, every commit): see "Handover protocol" below.
@@ -15,9 +15,9 @@ Last full review: 2026-12-20, after release `v0.6.9` (the Options tab with editi
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
-1. **Orient.** Read this file fully, then `docs/PROGRESS.md`. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run the twenty-seven test
-   files (section 7) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
+1. **Orient.** Read sections 0 to 3, 10 and 12 of this file (`tools\dev.py doc 0,1,3,10,12`, then `doc 2`), then `docs/PROGRESS.md`. The rest is for the task at hand: before you edit anything, read what sections 8 (page) and 11 (traps) say about it (`tools\dev.py doc 8,11 hangar` prints only the parts with that word), and all of section 3b before a release. The whole file is over one Read and costs about 20k tokens on every later turn. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
+2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run `tools\dev.py test`
+   (every test file, about 20 s) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
    - If the owner's message names a task, do that.
@@ -30,7 +30,7 @@ Last full review: 2026-12-20, after release `v0.6.9` (the Options tab with editi
    push, tag and release still need their word). After the commit, **rewrite the Next action** so the following
    session starts at the right place.
 
-**Director workflow (Claude Code, owner 2026-12-19; decision entry in `docs/DECISIONS.md`).** In Claude Code the main session is the Director. `CLAUDE.md` holds its rules: open with a `Tier: Quick|Standard|Full` line (the owner can force one with a `quick:`, `standard:` or `full:` prefix), work autonomously, and stop to ask the owner only when the choice is theirs, a guideline would be exceeded, the change is hard to undo, or review leaves something unsettled. The subagents are in `.claude/agents/`: `implementer`, `verifier` (tests, and the page against `--mock` on port 8751), `reviewer` (read-only, checks H1 to H4 and the gotchas). They never commit, push, tag, build into `dist\` or touch port 8750. Everything else in this file, including the Handover protocol, applies to every tier.
+**Director workflow (Claude Code, owner 2026-12-19, reworked 2026-12-22; decision entries in `docs/DECISIONS.md`).** In Claude Code the main session is the Director; `CLAUDE.md` holds its rules (tiers, who does what, the brief, the fix loop). Subagents in `.claude/agents/`: `implementer` (writes one change), `reviewer` (reads the diff), `verifier` (checks the page against the mock on port 8751), `Explore` (searches). They never commit, push, tag, build into `dist\` or touch port 8750. The rest of this file, including the Handover protocol, applies to every tier.
 
 ## 1. What this is, in 60 seconds
 
@@ -169,8 +169,8 @@ the specification of what was approved, to be followed unless the owner says oth
 Docs are part of the product. A fresh agent must be able to rely on them without reading git history.
 
 Before you commit (the commit may not be made until these are true):
-1. **`docs/PROGRESS.md`**: update "Current status" (date, HEAD, tests), add/adjust the entry for what
-   changed, and **rewrite "Next action"** (what the next session should do first, self-contained). A
+1. **`docs/PROGRESS.md`** (at most 16,000 characters, a test checks): add or adjust the short entry for what
+   changed, move entries of released versions to the top list of `docs/PROGRESS_ARCHIVE.md`, and **rewrite "Next action"** (what the next session should do first, self-contained). A
    stale Next action is the most common way a handover goes wrong. Describe what was **verified, how, and what was not verified**. Remove "uncommitted"
    wording once committed; move finished items out of "Open work".
 2. **`AGENTS.md` (this file)**: if you added/removed/renamed a source, test or tool file, changed a
@@ -186,7 +186,7 @@ Before you commit (the commit may not be made until these are true):
 
 Enforcement: `.githooks/pre-commit` blocks a commit that changes `cockpit/`, `tools/`, `tests/` or
 packaging files without `docs/PROGRESS.md` staged, and blocks one that **adds** a source/test/tool file
-without `AGENTS.md` staged. One-time setup per clone: `git config core.hooksPath .githooks`.
+without `docs/ARCHITECTURE.md` staged. One-time setup per clone: `git config core.hooksPath .githooks`.
 Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit ...` (say so in the
 commit message). `tests/test_docs.py` fails if a file is missing from the table below or a path named in
 this file does not exist.
@@ -209,7 +209,7 @@ this file does not exist.
 
 1. Bump `__version__` in `cockpit/__init__.py`; add a dated section (and its link line) to `CHANGELOG.md`; update the
    zip name in `README.md` ("Download").
-2. All twenty-seven test files pass; run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
+2. All test files pass (`tools\dev.py test`); run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. Zip `dist\mobiCockpit` as `mobiCockpit-X.Y.Z-win64.zip` and `gh release create vX.Y.Z <zip> --notes-file ...`
    (notes = the CHANGELOG section). The package must contain no CIG data (the build check enforces it).
@@ -299,33 +299,12 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 powershell -File tools\build.ps1                # standalone app -> dist\mobiCockpit (close the exe first)
 powershell -File tools\build.ps1 -OutDir C:\temp\b   # test build elsewhere, safe while the app runs
 powershell -File tools\release.ps1              # installer + update packages + plain zip into releases (needs vpk, see the script header; publishes nothing)
-.venv\Scripts\python tests\test_wire_and_stream.py   # tests: plain asserts, no framework; run all twenty-seven
-.venv\Scripts\python tests\test_shipnames.py
-.venv\Scripts\python tests\test_dcb.py
-.venv\Scripts\python tests\test_textpack.py
-.venv\Scripts\python tests\test_textapply.py
-.venv\Scripts\python tests\test_contractinfo.py
-.venv\Scripts\python tests\test_gamelog.py
-.venv\Scripts\python tests\test_settings.py
-.venv\Scripts\python tests\test_schema.py
-.venv\Scripts\python tests\test_splash.py
-.venv\Scripts\python tests\test_winfx.py
-.venv\Scripts\python tests\test_hud.py
-.venv\Scripts\python tests\test_joy.py
-.venv\Scripts\python tests\test_starstrings.py
-.venv\Scripts\python tests\test_updater.py
-.venv\Scripts\python tests\test_launcher.py
-.venv\Scripts\python tests\test_actions.py
-.venv\Scripts\python tests\test_deaths.py
-.venv\Scripts\python tests\test_hangar.py
-.venv\Scripts\python tests\test_passphrase.py
-.venv\Scripts\python tests\test_keybinds.py
-.venv\Scripts\python tests\test_gamesettings.py
-.venv\Scripts\python tests\test_optionedit.py
-.venv\Scripts\python tests\test_optionlist.py
-.venv\Scripts\python tests\test_release_check.py
-.venv\Scripts\python tests\test_verify_release.py
-.venv\Scripts\python tests\test_docs.py
+.venv\Scripts\python tools\dev.py test             # every test file side by side (about 20 s); prints only failures and a summary
+.venv\Scripts\python tools\dev.py test hud docs    # only those; each file also runs alone: .venv\Scripts\python tests\test_hud.py
+.venv\Scripts\python tools\dev.py mock start --scene alerts --set actions_on=true   # test instance on 8751, scratch folders
+.venv\Scripts\python tools\dev.py mock stop        # stops what listens on 8751, nothing else
+.venv\Scripts\python tools\dev.py map hangar       # line ranges in index.html (without a word: its sections)
+.venv\Scripts\python tools\dev.py doc 8,11 hangar  # the parts of this file with that word (without a word: whole sections)
 ```
 
 Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`,
@@ -416,7 +395,7 @@ functions. Two views share all data code:
 
 ## 10. Running and testing safely
 
-- Test instances: `--port 8751`, `--log-dir` and `--settings-dir` in a scratch folder (the harness
+- Use `tools\dev.py mock start` and `mock stop` (section 7). By hand: `--port 8751`, `--log-dir` and `--settings-dir` in a scratch folder (the harness
   gives you a scratchpad), then stop **by port**:
   ```powershell
   $c = Get-NetTCPConnection -LocalPort 8751 -State Listen -EA SilentlyContinue; if ($c) { Stop-Process -Id $c.OwningProcess -Force }
@@ -483,7 +462,7 @@ functions. Two views share all data code:
   (`HotkeyPoller`) only reads the key state of the configured combination. Never replace either with a keyboard hook
   (`SetWindowsHookEx`/raw input): anti-cheat dislikes that. Tests post `WM_HOTKEY` to our own window instead of sending keys.
 - Headless Edge (`msedge --headless --screenshot`) writes nothing on the owner's PC. README screenshots were made with
-  a frameless pywebview window grabbed with Pillow (see `docs/PROGRESS.md`).
+  a frameless pywebview window grabbed with Pillow (see `docs/PROGRESS_ARCHIVE.md`).
 - `--selftest` toggles LAN by rebinding to 127.0.0.2 for a few seconds: a second test instance started in that
   window sees a free 127.0.0.1 port. Start the second one later (about 15 s in).
 - Mutating a dict while looping over it (`GameTracker._finish` inside `_clear_active`) only fails once more than
@@ -498,7 +477,7 @@ functions. Two views share all data code:
 - Tests that watch a background thread must not count calls to shared helpers (`snapshot()` also calls `running()`): `test_textapply.py` once failed on CI that way. Key on thread name or state instead.
 - If `tools\build.ps1` says `dist\mobiCockpit` is in use and no mobiCockpit process shows, something has that folder as its current folder. Known holders: the RSI Launcher started by an older build's Launch Game (the owner closes it; fixed in the code 2026-12-19) and a shell of this session that did `cd dist\mobiCockpit` (never do that: launch with the full path and the project root as working folder). Run `powershell -ExecutionPolicy Bypass -File tools\build.ps1` (scripts are blocked otherwise). For tests only, build to a scratch folder with `-OutDir C:/temp/b2` and delete it afterwards; the owner's gate for a release is still a rebuilt `dist\`.
 - **Flight page gotchas (2026-12-19):** a panel class must not be a word an old rule already styles (the Defenses panel was called `def`, which inherited the old `.def` grid and came out huge; it is `dfn` now); the column wrappers `lcol`/`pcol`/`rcol`/`pfd`/`sw` are `display:contents`, so every card is a grid item and its place is set inline by `fApply`; the caution strip and switch panel need `min-height:min-content` or the grid squashes them and the cards draw over them; on touch screens `fit()` normally never scales below 100%, except on Flight (the cockpit must fit the screen).
-- Tests start servers on ports 8761-8788; keep them unique when adding tests.
+- Tests start servers on ports 8761 to 8791. `tools/dev.py` never runs two files at once that name the same port, so write port numbers literally in the test file; a test that opens a window or times drawing goes in its `SCREEN` set.
 
 ## 12. Owner preferences
 
@@ -521,7 +500,7 @@ functions. Two views share all data code:
 
 | Need | File |
 |---|---|
-| Status, verified vs not, open work, ideas | `docs/PROGRESS.md` |
+| Status, verified vs not, open work, ideas | `docs/PROGRESS.md` (older history: `docs/PROGRESS_ARCHIVE.md`, search it) |
 | Milestones M0-M8 and the reasoning behind the order | `docs/BUILD_PLAN.md` |
 | Why things are the way they are (append-only) | `docs/DECISIONS.md` |
 | Telemetry API behaviour, field map, unknowns | `docs/TELEMETRY.md` |
@@ -537,4 +516,4 @@ functions. Two views share all data code:
 | Own text pack instead of StarStrings: findings and options (BUILT 2026-12-19, rule 13a) | `docs/STARSTRINGS_OWN_PLAN.md` |
 | P4KX catalog research: structure, what matched our data, options (research only) | `docs/P4KX_PLAN.md` |
 | Claude Code entry point: short pointer plus the Director workflow (tiers, checkpoints) | `CLAUDE.md` |
-| Subagent definitions (implementer, verifier, reviewer) | `.claude/agents/implementer.md`, `.claude/agents/verifier.md`, `.claude/agents/reviewer.md` |
+| Subagent definitions | `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`, `.claude/agents/verifier.md`, `.claude/agents/Explore.md` |

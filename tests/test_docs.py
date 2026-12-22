@@ -75,6 +75,7 @@ def test_handover_has_a_start_section_and_a_next_action():
     assert m, "docs/PROGRESS.md needs a '## Next action' section"
     body = m.group(1)
     assert len(body) > 600, "the Next action is too thin to start from"
+    assert len(progress) <= 16000, "docs/PROGRESS.md is read whole by every session: move older entries to docs/PROGRESS_ARCHIVE.md (%d characters, limit 16000)" % len(progress)
     for word in ("Steps", "Acceptance"):
         assert word in body, "the Next action needs a '%s' part" % word
 
