@@ -383,6 +383,11 @@
   #aldlg label.row { cursor:pointer; } #aldlg label.row:has(input:disabled) { opacity:.5; cursor:default; } #aldlg input[type=range] { flex:1; min-width:0; margin:0 10px; min-height:36px; accent-color:var(--cyan); }
   #aldlg output { min-width:44px; text-align:right; } #aldlg input[type=number], #aldlg select { width:100px; margin-left:auto; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
   [data-tap] { cursor:pointer !important; touch-action:manipulation; } [data-tap]:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; } body.locked [data-tap]:not(#c-cm) { pointer-events:none; }
+  /* the "you can tap this" mark (UI_STANDARD 20): a small corner notch on everything clickable that does not already look like a button */
+  :where([data-tap], button.chip, button.cb.tap, .osv-val.edit, .fv-opt, .cue, .tl.flashing, .vg.flashing, .vz-hp.flashing) { position:relative; }
+  :is([data-tap], button.chip, button.cb.tap:not(.tg), .osv-val.edit, .fv-opt, .cue, .tl.flashing, .vg.flashing, .vz-hp.flashing)::after {
+    content:""; position:absolute; top:2px; right:2px; border-top:7px solid var(--cyan); border-left:7px solid transparent; opacity:.85; pointer-events:none; }
+  body.locked :is([data-tap]:not(#c-cm), .fv-opt, .fv-in button.cb)::after { display:none; }
   [data-al="1"] { box-shadow:0 0 0 2px var(--amber) !important; } [data-al="2"] { box-shadow:0 0 0 2px var(--red), 0 0 14px var(--red) !important; }
   #silence { position:fixed; left:50%; transform:translateX(-50%); bottom:56px; z-index:95; min-height:44px; padding:8px 20px; color:var(--red); border-color:var(--red); background:#0a1420; } #silence[hidden] { display:none; }
   #setal .row .hbtn { margin-left:auto; } #setal label { display:flex; gap:8px; align-items:center; font-size:13px; }
@@ -1093,7 +1098,7 @@ function spark(cv, arr) {
 function renderTiles() {
   const box = $("tiles"); box.innerHTML = ""; $("hint").style.display = pins.length ? "none" : "block";
   for (const p of pins) {
-    const t = el("div", "tile"), l = el("div", "l", labels[p] || pretty(p)); l.title = nice(p);
+    const t = el("div", "tile"), l = el("div", "l cue", labels[p] || pretty(p)); l.title = nice(p) + ". Click to rename."; l.style.cursor = "pointer";
     l.onclick = () => { const n = prompt("Label for " + nice(p), labels[p] || ""); if (n !== null) { n ? labels[p] = n : delete labels[p]; save("labels", labels); renderTiles(); } };
     const n = el("div", "n"); n.dataset.p = p; const cv = el("canvas"); cv.dataset.p = p;
     const x = el("button", "tile-x", "×"); x.onclick = () => { pins = pins.filter(q => q !== p); save("pins", pins); renderTiles(); renderRows(); };
@@ -2930,7 +2935,7 @@ const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["bu
   .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
 const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
 let showIp = lget("ip", false);
-srvKV.addr.style.cursor = "pointer"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
+srvKV.addr.style.cursor = "pointer"; srvKV.addr.classList.add("cue"); srvKV.addr.style.paddingRight = "12px"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
 srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
 let lastGame = null;
 const hm = s => { const m = Math.round(s / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + m % 60 + " min"; };   // round once: 7190 s is 2 h 0 min

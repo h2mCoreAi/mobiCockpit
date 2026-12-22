@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- A small corner mark shows which readouts and chips on the dashboard can be tapped.
 - Overlay windows scale up on screens taller than 1440 and keep their relative place when the resolution or monitor layout changes.
 - **Fixed:** Quit in the tray menu could leave the app running with its icon still there.
 - **Alerts for almost everything:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout to set on/off, sound, thresholds (separately per ship if you like) and, in the app on your PC, a HUD line or its own overlay window.
