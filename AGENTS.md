@@ -106,6 +106,7 @@ the specification of what was approved, to be followed unless the owner says oth
     default (nothing is written until Apply). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no third-party text or
     rule file is used (rule 9; the rules were written from the game data and checked against it). Plan: `docs/TEXTPACK_PLAN.md`.
 
+    **New HUD elements, overlays and their settings windows follow the owner's standard in `docs/HUD.md` (2026-12-22):** tap the readout for settings; the overlay drags and resizes only while they are open, click-through otherwise.
 14. **In-app updater: one narrow network use and one narrow write (owner, 2026-12-06).** mobiCockpit may check for a newer release of itself and, only
     when the player clicks the update banner, download and install it. Network: HTTPS only, to GitHub's API and release-download hosts, for this one repository
     (h2mCoreAi/mobiCockpit); nothing about the player or the PC is sent and no identifier is stored (what the Velopack client itself sends is checked and stated in the

@@ -102,6 +102,31 @@ because "text only" is a real preference, but Values has a 30 % floor and alerts
 section) and remembered: layers, size, drawer edge and height, monitor, auto/flight/foot, hide when the game is not in
 the foreground, edit (drag to move) and lock.
 
+## Standard for HUD elements and their settings (owner, 2026-12-22)
+
+The owner settled these on the altitude warning and wants them applied to future HUD elements, overlays and settings windows. Reference build: the Altitude box, `#altdlg`,
+`cockpit/altitude.py` and the altitude window in `cockpit/hudwin.py`.
+
+**Settings**
+1. Tap the readout on the dashboard to open its own settings window. No separate menu entry is needed to find it.
+2. The window offers, in this order: an on/off for **alerts only** (the display stays), a **HUD** toggle (a line just above the in-game HUD, warnings only), an **Overlay** toggle (its
+   own window, shown whenever the player is in the seat it belongs to), an **Overlay opacity** slider, then the element's own thresholds.
+3. Every change applies and is saved at once; there is no Save button.
+4. Use visible controls. No right-click or other hidden gestures on a window (tried 2026-12-22, rejected).
+
+**Overlay windows**
+5. Click-through and never taking focus, except while its settings window is open. Then it can be dragged, and resized by its bottom right corner. No "Move" switch.
+6. While it can be dragged, a grip shows in the bottom right corner. The shape is kept and the contents scale with the size.
+7. Position, size and opacity are remembered. The unlocked state is not: the open window keeps asking for it, so it can never stay clickable over the game.
+
+**What it shows and says**
+8. The number shown is the one the warnings use; another measure appears only as a fallback, labelled.
+9. Two thresholds: a soft warning (one tone), and an emergency whose alarm repeats for as long as it lasts, on every tab, until alerts are off.
+10. Quiet when it cannot matter (here: landed, gear down, quantum), and no alarm merely for taking off.
+
+Not yet brought in line, and only on the owner's word: the main HUD, the contracts drawer and the throttle bar. When a second overlay is built, move the unlock lease and the
+opacity/size/position keys (altitude-only today) into shared code; the drag and resize handling in `hudwin.Overlay` is already general.
+
 ## 7. Not done / ideas
 
 - More hotkeys (Show/hide HUD). The drawer has one (recorded in Settings; see DECISIONS.md for why it exists and why Compatibility is the default).
