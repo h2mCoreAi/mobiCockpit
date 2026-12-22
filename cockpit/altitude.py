@@ -10,8 +10,10 @@ DEFAULTS = {"on": True,            # the alerts only; the overlay still shows th
             "hud": False,          # the warning in the HUD's alert strip
             "overlay": False,      # the separate altitude window
             "move": False,         # the window can be dragged (otherwise click-through); not kept over a restart
-            "warn": 150, "emergency": 50}        # radar altitude in metres
+            "warn": 150, "emergency": 50,         # radar altitude in metres
+            "opacity": 100}                      # the overlay window, percent
 RANGE = (10, 5000)
+OPACITY_RANGE = (25, 100)               # percent; never so faint the overlay is lost
 RADAR, LANDED, GEAR, QUANTUM = "3.2.8.3.7", "3.2.8.1.1", "3.2.8.1.2", "3.2.13.1"
 GEAR_DOWN = ("deployed", "deploying")
 IN_QUANTUM = ("aligning", "traveling", "cooldown")      # the other states (unspecified, off, idle) are ordinary flight
@@ -33,6 +35,8 @@ def clean(raw):
         v = raw.get(k)
         out[k] = int(round(min(RANGE[1], max(RANGE[0], v)))) if _number(v) else DEFAULTS[k]
     out["emergency"] = min(out["emergency"], out["warn"])
+    v = raw.get("opacity")
+    out["opacity"] = int(round(min(OPACITY_RANGE[1], max(OPACITY_RANGE[0], v)))) if _number(v) else DEFAULTS["opacity"]
     return out
 
 
@@ -78,18 +82,6 @@ def level(snap, cfg, gear_name, qt_name=""):
             or gear_name in GEAR_DOWN or qt_name in IN_QUANTUM):
         return 0, radar
     return (2 if radar < c["emergency"] else 1 if radar < c["warn"] else 0), radar
-
-
-OPACITY = (100, 85, 70, 55, 40, 25)      # the overlay's steps in percent (settings key "altitude_opacity"); never so faint it is lost
-
-
-def clean_opacity(raw):
-    return raw if _number(raw) and raw in OPACITY else OPACITY[0]
-
-
-def next_opacity(raw):
-    """One right-click: the next step down, and from the faintest back to solid."""
-    return OPACITY[(OPACITY.index(clean_opacity(raw)) + 1) % len(OPACITY)]
 
 
 def forget_move(settings):

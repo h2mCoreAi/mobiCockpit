@@ -26,7 +26,7 @@ def test_settings_are_made_safe():
     for bad in (None, 1, "x", [], {}, {"on": "false", "warn": "200", "emergency": True, "junk": 1}, {"warn": float("nan")}):
         assert altitude.clean(bad) == d, bad
     c = altitude.clean({"on": False, "hud": True, "overlay": True, "move": True, "warn": 200.6, "emergency": 3})
-    assert c == {"on": False, "hud": True, "overlay": True, "move": True, "warn": 201, "emergency": 10}
+    assert c == {"on": False, "hud": True, "overlay": True, "move": True, "warn": 201, "emergency": 10, "opacity": 100}
     assert altitude.clean({"warn": float("inf"), "emergency": 10 ** 400})["emergency"] == 5000
     assert altitude.clean({"warn": 40, "emergency": 90})["emergency"] == 40          # never above the warning
     assert altitude.clean_spot({"x": -1900, "y": 20.5}) == (-1900, 20)
@@ -206,8 +206,8 @@ def test_a_tablet_cannot_change_what_shows_over_the_game():
         return store.get()["altitude"]
     try:
         web.is_loopback = lambda host: False                             # as a device on the network would be seen
-        got = post({"warn": 300, "move": True, "overlay": False, "hud": True, "on": False})
-        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is True and got["move"] is False and got["hud"] is False
+        got = post({"warn": 300, "move": True, "overlay": False, "hud": True, "on": False, "opacity": 25})
+        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is True and got["move"] is False and got["hud"] is False and got["opacity"] == 100
         web.is_loopback = real
         assert post({"move": True, "overlay": True})["move"] is True     # the PC itself may
     finally:
@@ -216,22 +216,10 @@ def test_a_tablet_cannot_change_what_shows_over_the_game():
         srv.server_close()
 
 
-def test_right_click_steps_the_opacity_and_wraps():
-    seen = [None]
-    for _ in range(6):
-        seen.append(altitude.next_opacity(seen[-1]))
-    assert seen[1:] == [85, 70, 55, 40, 25, 100]
-    assert altitude.clean_opacity("50") == 100 and altitude.clean_opacity(3) == 100 and altitude.clean_opacity(40) == 40
-    from cockpit import hudwin
-    hit = []
-    o = hudwin.Overlay(on_right=lambda: hit.append(1))
-    hudwin._windows[-1] = o
-    try:
-        for msg in (hudwin.WM_RBUTTONUP, hudwin.WM_NCRBUTTONUP, hudwin.WM_NCRBUTTONDOWN):
-            assert hudwin._wndproc(-1, msg, 0, 0) == 0
-        assert hit == [1, 1]
-    finally:
-        del hudwin._windows[-1]
+def test_overlay_opacity_is_kept_in_range():
+    assert altitude.clean({})["opacity"] == 100 and altitude.clean({"opacity": "50"})["opacity"] == 100
+    assert altitude.clean({"opacity": 3})["opacity"] == 25 and altitude.clean({"opacity": 300})["opacity"] == 100
+    assert altitude.clean({"opacity": 62.6})["opacity"] == 63
 
 
 def test_the_page_script_parses():

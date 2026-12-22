@@ -468,16 +468,9 @@ def main():
         except (OSError, ValueError):                      # not saved: it goes back to the last saved spot
             pass
 
-    def save_altitude_opacity(v):
-        try:
-            settings.update({"altitude_opacity": v}, trusted=True)
-        except (OSError, ValueError):
-            pass
-
     hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
                          get_altitude=lambda: settings.get().get("altitude"), set_spot=save_altitude_spot,
-                         get_spot=lambda: altitude.clean_spot(settings.get().get("altitude_spot")),
-                         get_opacity=lambda: settings.get().get("altitude_opacity"), set_opacity=save_altitude_opacity)
+                         get_spot=lambda: altitude.clean_spot(settings.get().get("altitude_spot")))
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
