@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Server:** Bad figures on the Server tab are colored: green is fine, amber is poor, red is bad (server fps under 20 amber, under 10 red). Ping, packet loss and frame times are colored the same way, as are your own fps and video memory.
 - **Server is its own sub-tab under Ops** (it left the Debug tab) and shows everything the game exposes about the server: region, shard, build and build date, session environment, time connected, address, last drops, and with Debug Info on, ping, packet loss, data in and out, server fps, frame times and hitches, your fps, frame times, GPU time, video memory, game state and mode, universe time.
 - **The On foot visor no longer shows the loadout** (it is in the drawer). Footnotes such as the loadout's "names are the game's own" line, the Server card's player-count note and the Hangar's explanation line are gone.
 - **Tabs regrouped:** the tab bar is now Flight, On foot, Missions and Ops. Flight has the sub-tabs Cockpit and MFD; the new Ops tab holds Activity, Hangar, Options and Debug. Right-click still pops a tab out where that is possible.
