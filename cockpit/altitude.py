@@ -80,6 +80,18 @@ def level(snap, cfg, gear_name, qt_name=""):
     return (2 if radar < c["emergency"] else 1 if radar < c["warn"] else 0), radar
 
 
+OPACITY = (100, 85, 70, 55, 40, 25)      # the overlay's steps in percent (settings key "altitude_opacity"); never so faint it is lost
+
+
+def clean_opacity(raw):
+    return raw if _number(raw) and raw in OPACITY else OPACITY[0]
+
+
+def next_opacity(raw):
+    """One right-click: the next step down, and from the faintest back to solid."""
+    return OPACITY[(OPACITY.index(clean_opacity(raw)) + 1) % len(OPACITY)]
+
+
 def forget_move(settings):
     """At start: "move" never survives a restart, or the overlay would sit over the game taking clicks."""
     saved = settings.get().get("altitude")

@@ -95,7 +95,7 @@ class Window:
     def click_through(self, on):
         self.through = on
 
-    def present(self, img, x=None, y=None):
+    def present(self, img, x=None, y=None, alpha=255):
         self.shown, self.at = True, None if x is None else (x, y)
 
     def hide(self):
@@ -214,6 +214,24 @@ def test_a_tablet_cannot_change_what_shows_over_the_game():
         web.is_loopback = real
         srv.shutdown()
         srv.server_close()
+
+
+def test_right_click_steps_the_opacity_and_wraps():
+    seen = [None]
+    for _ in range(6):
+        seen.append(altitude.next_opacity(seen[-1]))
+    assert seen[1:] == [85, 70, 55, 40, 25, 100]
+    assert altitude.clean_opacity("50") == 100 and altitude.clean_opacity(3) == 100 and altitude.clean_opacity(40) == 40
+    from cockpit import hudwin
+    hit = []
+    o = hudwin.Overlay(on_right=lambda: hit.append(1))
+    hudwin._windows[-1] = o
+    try:
+        for msg in (hudwin.WM_RBUTTONUP, hudwin.WM_NCRBUTTONUP, hudwin.WM_NCRBUTTONDOWN):
+            assert hudwin._wndproc(-1, msg, 0, 0) == 0
+        assert hit == [1, 1]
+    finally:
+        del hudwin._windows[-1]
 
 
 

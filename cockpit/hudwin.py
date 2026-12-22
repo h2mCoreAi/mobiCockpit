@@ -22,6 +22,7 @@ DRAWER_SECONDS = 0.18
 WS_POPUP = 0x80000000
 EX_LAYERED, EX_TRANSPARENT, EX_TOPMOST, EX_TOOLWINDOW, EX_NOACTIVATE = 0x80000, 0x20, 0x8, 0x80, 0x8000000
 WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE, WM_HOTKEY = 0x84, 0x21, 0x202, 0x232, 0x312
+WM_RBUTTONUP, WM_NCRBUTTONDOWN, WM_NCRBUTTONUP = 0x205, 0xA4, 0xA5
 MOD_NOREPEAT, HOTKEY_ID = 0x4000, 0x4D43
 THR_HOTKEY_IDS = {"hotkey_toggle": 0x4D44, "hotkey_spot": 0x4D45}      # the throttle bar's two, registered on its own window
 HTCLIENT, HTCAPTION, MA_NOACTIVATE = 1, 2, 3
@@ -101,6 +102,11 @@ def _wndproc(hwnd, msg, wp, lp):
             return MA_NOACTIVATE                           # a click never takes focus from the game
         if msg == WM_NCHITTEST and o.drag:
             return HTCAPTION                               # edit mode: the whole window drags
+        if msg == WM_NCRBUTTONDOWN and o.on_right:
+            return 0                                       # no system menu, which would take the focus
+        if msg in (WM_RBUTTONUP, WM_NCRBUTTONUP) and o.on_right:     # while it drags, the whole window counts as a title bar
+            o.on_right()
+            return 0
         if msg == WM_LBUTTONUP and o.on_click:
             o.on_click()
             return 0
@@ -134,7 +140,8 @@ def _register():
 class Overlay:
     """One layered window showing an RGBA image with per-pixel alpha."""
 
-    def __init__(self, on_click=None, on_moved=None, on_hotkey=None):
+    def __init__(self, on_click=None, on_moved=None, on_hotkey=None, on_right=None):
+        self.on_right = on_right
         self.on_click, self.on_moved, self.on_hotkey, self.drag = on_click, on_moved, on_hotkey, False
         self.hotkey = None                          # the combination currently registered for this window
         self.extra, self.on_extra_hotkey = {}, None   # more registered combinations by id (the throttle bar's), and who hears them
@@ -410,10 +417,12 @@ class Hud:
         get_altitude()   altitude warning settings       get_spot() / set_spot(x, y)  the altitude overlay's saved position"""
 
     def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None,
-                 get_altitude=lambda: None, get_spot=lambda: None, set_spot=lambda x, y: None):
+                 get_altitude=lambda: None, get_spot=lambda: None, set_spot=lambda x, y: None,
+                 get_opacity=lambda: None, set_opacity=lambda v: None):
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self.get_altitude, self.get_spot, self.set_spot = get_altitude, get_spot, set_spot
+        self.get_opacity, self.set_opacity = get_opacity, set_opacity
         self._stop = threading.Event()
         self._thread = None
         self.main = self.drawer = self.thr = self.clk = self.alt = None
@@ -454,7 +463,7 @@ class Hud:
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
-            self.alt = Overlay(on_moved=self._alt_moved).create()      # the altitude warning's own window
+            self.alt = Overlay(on_moved=self._alt_moved, on_right=self._alt_fade).create()      # the altitude warning's own window
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -666,6 +675,10 @@ class Hud:
         r = self.alt.rect()
         self.set_spot(r[0], r[1])
 
+    def _alt_fade(self):
+        """Right-click on the altitude overlay (it takes clicks only while Move is on): one step more see-through."""
+        self.set_opacity(altitude.next_opacity(self.get_opacity()))
+
     def _altitude_frame(self, cfg, now, mons, k):
         """Independent of the HUD being on and of "only while the game is in front": shown in a ship seat, or while it is being placed."""
         raw = self.get_altitude()
@@ -678,13 +691,15 @@ class Hud:
         if not (a["overlay"] and (a["move"] or (snap.get("connected") and hud.in_ship(snap.get("fields") or {})))):
             self.alt.hide()
             return
-        img = hud.render_altitude(snap, lv, metres, a, k, now, cfg["layers"])
+        pct = altitude.clean_opacity(self.get_opacity())
+        img = hud.render_altitude(snap, lv, metres, dict(a, opacity=pct), k, now, cfg["layers"])
+        alpha = round(pct * 2.55)
         self.alt.drag = a["move"]
         self.alt.click_through(not a["move"])
         if a["move"] and self.alt.shown:
-            self.alt.present(img)                           # the system is moving it: do not fight the position
+            self.alt.present(img, alpha=alpha)              # the system is moving it: do not fight the position
         else:
-            self.alt.present(img, *altitude_position(self.get_spot(), mons, monitors(work=True), img.size))
+            self.alt.present(img, *altitude_position(self.get_spot(), mons, monitors(work=True), img.size), alpha=alpha)
 
     def _drawer_step(self, now, snap, cfg, k, mon, over_drawer):
         """Move the drawer toward open or shut by the real time since its last step, draw it, and remember what is needed to draw it
