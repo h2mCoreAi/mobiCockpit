@@ -97,6 +97,14 @@ def test_records_and_values_are_read_through_pointers_and_inheritance():
         pass
 
 
+def test_one_property_can_be_read_without_decoding_the_rest():
+    dc = dcb.DataCore(build_dcb())
+    o = dc.inst_off(1, 0)
+    ptrs = dc.field(1, o, "Components")
+    assert dc.field(1, o, "Flag") == 7 and ptrs == dc.read(1, o)["Components"] and dc.field(1, o, "Nope") is None
+    assert dc.pointed(ptrs[0]) == "VehicleComponentParams" and dc.pointed(("ptr", 99, 0)) is None and dc.pointed(None) is None
+
+
 def test_ship_facts_gives_text_keys_for_vehicles_only():
     facts = dcb.ship_facts(dcb.DataCore(build_dcb()))
     assert facts["TEST_One"] == {"name": "@vehicle_NameTEST_One", "desc": "@vehicle_DescTEST_One", "role": "@vehicle_class_light", "career": "@vehicle_focus_combat"}

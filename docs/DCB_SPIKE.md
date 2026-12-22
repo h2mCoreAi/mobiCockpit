@@ -33,7 +33,7 @@ Everything below was found from the data itself and then checked against the P4K
 **There is no item-class field in the database.** An item's class (Civilian, Military, Stealth, Industrial, Competition) is a line of its **English description text**: `item_Desc_<name>` reads `Item Type: ...\nManufacturer: ...\nSize: 2\nGrade: D\nClass: Civilian\n\n...`. Checked against the P4KX catalog's `itemClass` for 347 items: the `Class:` line of the game's own (vanilla, `Data.p4k`) text equals it in **346 of 346** that have the line (the 347th has no such line); a few values carry trailing spaces, so trim. So the catalog field is derived from the text, not read from data.
 
 - **Where to get it:** the item's `AttachDef.Localization.Description` key (database, exact) -> the English text -> the `Class:` line. The same line carries `Item Type`, `Size` and `Grade`; `Size` and `Grade` are also in the database (`AttachDef.Size`, `AttachDef.Grade`, grade letter = A for 1, B for 2...). Some items say `Grade: Bespoke` (ship-specific power plants), which the number does not give; take the text.
-- **Which text:** the vanilla copy inside `Data.p4k`, not the file on disk, when the player's file is StarStrings' (its names are rewritten as `Civ/2/D RPEL`; its descriptions were not looked at).
+- **Which text:** the vanilla copy inside `Data.p4k`, not the file on disk, because a text pack on disk rewrites names (`Civ/2/D RPEL`).
 - **Consequence for the own-text-pack plan:** the `Civ/2/D RPEL`-style names can be made from the player's own text and database, with no stored class table: prefix from the description's `Class:`, size and grade from the same lines. Items without a `Class:` line (most non-ship-component items) get no prefix.
 - Contracts and rewards are still to locate.
 
@@ -43,20 +43,20 @@ Contracts are `ContractGenerator` records (131). Each has `generators`, a list o
 
 - **Text:** the contract's `paramOverrides.stringParamOverrides` hold `Title` and `Description` text keys (`@Shubin_..._Title_001`); the handler's `contractParams.stringParamOverrides` hold `Contractor` (`@shubin_from`). So a contract's title key is exact.
 - **Results:** `contractResults` is an inline class whose own `contractResults` list holds the result objects. Seen: `ContractResult_LegacyReputation` (3,467), `ContractResult_CalculatedReward` (2,436 + 288), `BlueprintRewards` (1,105), `ContractResult_Item`, `_CompletionTags`, `_BadgeAward`, `_JournalEntry`, `_ScenarioProgress`, `_ItemsWeighting`, `_Reward` (8), `_CalculatedReputation` (4).
-- **Reputation amounts (what StarStrings prints):** `ContractResult_LegacyReputation.contractResultReputationAmounts` = faction (`FactionReputation.*`), scope (`SReputationScopeParams.*`) and `reward`, a reference (by GUID, resolved through the record table) to an `SReputationRewardAmount` record whose `reputationAmount` is the number (e.g. `GuildRepReward_Easy` = 100). One contract can pay several (guild and faction).
+- **Reputation amounts (what the titles and descriptions print):** `ContractResult_LegacyReputation.contractResultReputationAmounts` = faction (`FactionReputation.*`), scope (`SReputationScopeParams.*`) and `reward`, a reference (by GUID, resolved through the record table) to an `SReputationRewardAmount` record whose `reputationAmount` is the number (e.g. `GuildRepReward_Easy` = 100). One contract can pay several (guild and faction).
 - **Blueprint reward (the `[BP]` flag):** a `BlueprintRewards` result with `chance` (1.0 = always) and `blueprintPool` -> `BlueprintPoolRecord` (`blueprintPoolDisplayName`, `blueprintRewards` = weighted `BlueprintReward` -> `CraftingBlueprintRecord`). So "this contract can reward a blueprint" and which ones are exact.
 - **Money:** `ContractResult_CalculatedReward` carries no amount in the contract (only `missionResults`); the amount is computed at run time, so it is probably in the template or a difficulty profile (`ContractDifficultyProfile`, 7 records). **Not traced yet.** Only 8 fixed `ContractResult_Reward` exist.
 - **Join to the 612 `ContractTemplate` records:** each contract's `template` is a reference (GUID); not needed for the rep and blueprint facts.
 - **Reading cost:** a full pass over the generators was a few seconds; reference lookups need a GUID -> record index built once (122,846 records, fast).
-- **Consequence:** the contract edits StarStrings makes (rep amounts and the `[BP]` flag in contract titles) can be generated from the player's own database and text, with no shipped table.
+- **Consequence:** the contract edits (rep amounts and the `[BP]` flag in contract titles) can be generated from the player's own database and text, with no shipped table.
 
 ## Follow-up research (2026-12-19; three read-only subagents, each report checked by the Director)
 
-Everything below was measured on the owner's StarStrings-modified `global.ini` against the vanilla copy in `Data.p4k` and against `Game2.dcb`. No game text is stored in the repo.
+Everything below was measured on a modified `global.ini` on the owner's PC against the vanilla copy in `Data.p4k` and against `Game2.dcb`. No game text is stored in the repo.
 
 **Contract money (not in the database).** `ContractResult_CalculatedReward` has no amount and nothing in the database feeds it (the difficulty profiles hold only 4 weights; `partialRewardPayout` is percent thresholds). Only 8 fixed `ContractResult_Reward` exist (matching the catalog's 8 `fixedRewards`); the catalog also has no calculated amount. The payout is most likely decided by the game server, so the app should never show a calculated payout. `hasCalculatedRewardOnSuccess` matched the database 2,946 of 2,949.
 
-**What StarStrings changes** (2,551 of 94,907 values; same keys): 460 item names, 941 contract titles, 1,083 contract descriptions, 1 ship (`[CS10] Vanduul Cleaver`), the rest mining and similar. **It changes no `item_Desc_` string.**
+**What the modified file changes** (2,551 of 94,907 values; same keys): 460 item names, 941 contract titles, 1,083 contract descriptions, 1 ship (`[CS10] Vanduul Cleaver`), the rest mining and similar. **It changes no `item_Desc_` string.**
 
 **Item names, rule (verified against the database).**
 - Armor and components (335): `{Abbr}/{AttachDef.Size}/{letter of AttachDef.Grade} {vanilla name}`; Abbr from the vanilla description's `Class:` line (Civilian=Civ, Military=Mil, Industrial=Ind, Competition=Cmp, **Stealth=Sth**). **335 of 335 exact** using the database's Size and Grade. The description text's own `Size:`/`Grade:` lines are wrong for 8 items; the database is right, so Size and Grade must come from `AttachDef`, only the class from the text. Description keys are spelled inconsistently (`item_Desc_` with or without `_SCItem`), so match through `AttachDef.Localization.Description` and not by name.
@@ -75,7 +75,7 @@ Everything below was measured on the owner's StarStrings-modified `global.ini` a
 - `Potential Blueprints`: appears exactly when a contract under the key has a `BlueprintRewards` result (384 of 384). Names: pool -> `BlueprintReward` -> `CraftingBlueprintRecord` -> `blueprint` -> `processSpecificData` -> `entityClass` -> item `AttachDef.Localization.Name` text, plus a fixed suffix by item type (Fuel Nozzle, Powerplant, Shield, Cooler, Quantum Drive, Radar, Mining Laser, Salvage Mod; weapons and armor none; a table we would author). Single-pool 295 of 299 as sets; `Multiple Blueprint Pools` / `Pool N` 42 of 60 exact, the rest differ by a duplicate; the pool numbering order is not determined.
 - `Debug Name(s)`: equals the contract debug names, 1,005 of 1,020. `Ships to Expect` and `Variant N`: not checked.
 
-**Not reproducible from the database yet:** 64 title keys not found on any generator contract (50 only in `MissionStringVariant` inside `MissionItem`/`MissionOrganization`, a dozen in `MissionBrokerEntry` and similar), the Vaughn and Redwind intro cases, the `[BP]*` exceptions, the description rewrites, and StarStrings' own occasional omissions of variants.
+**Not reproducible from the database yet:** 64 title keys not found on any generator contract (50 only in `MissionStringVariant` inside `MissionItem`/`MissionOrganization`, a dozen in `MissionBrokerEntry` and similar), the Vaughn and Redwind intro cases, the `[BP]*` exceptions, the description rewrites, and that file's own occasional omissions of variants.
 
 **Reader gap found:** `ContractResultBase.missionResults` is a fixed-size array (conversion type 3, 5 entries over `EMissionResult`: Completed, InProgress, Failed, Abandoned, Withdrawn). `dcb.py` sizes it (8 bytes, the sums still balance) but reads it as a counted array, so its values are wrong (it would tell which outcome a reward applies to). Unused so far; fix before relying on any enum or fixed array.
 
@@ -83,8 +83,16 @@ Everything below was measured on the owner's StarStrings-modified `global.ini` a
 
 1. Turn the spike into `cockpit/dcb.py` with a per-build cache (small extracted tables only, never shipped; game text and data stay on the player's PC) and tests on a synthetic file.
 2. First use: exact ship names in the Hangar (replace the lookup guess), plus ship role, career and crew facts.
-3. Then the text-pack work (`docs/STARSTRINGS_OWN_PLAN.md`): find the item class field, read contracts and rewards.
+3. Then the text-pack work (`docs/TEXTPACK_PLAN.md`): find the item class field, read contracts and rewards.
 
 ## Land or Flight (2026-12-19)
 
 The database has no field for whether a contract is flown or done on foot. `textpack.contract_mode(generator, template)` guesses it from the names of the contract's generator record (`HeadHunters_Mercenary_FPS`, `Shubin_ResourceGathering_ShipMining`) and its template (`EliminateAll`, `ShipRefueling`, `HaulCargo_*`, `Bounty`): the template decides, the generator breaks a tie, and anything else stays untagged (courier boxes, career boards, tutorials, generic gathering). Over the 3,380 generator contracts: 1,853 flight, 643 land, 884 untagged; per title key 450 Flight, 313 Land, 3 mixed, 345 none. Not checked against play. UEX's API has no such field (its `/contracts` lists mission givers); SCMDB shows mission types and a ship count but no land/flight filter.
+
+## More rule sources (2026-12-22; counts from the owner's game files, none checked in play)
+
+- **Illegal goods:** `Jurisdiction.prohibitedResources` and `controlledSubstanceClasses[].resources` -> `ResourceType.displayName` (the text key); 8 controlled, 9 prohibited.
+- **Scan signature:** `MineableRock_{Surface,Asteroid}{Rarity}_{Ore}` entities: `SSCSignatureSystemParams.radarProperties.baseSignatureParams.signatures[4]`, ore from `MineableParams.composition.depositName`. Hand-mined rocks all read 3000, vehicle-mined 4000.
+- **Ace pilot chance:** the mission property `AllEncounters_AcePilotChance_BP` (template `contractProperties`, then handler and contract `propertyOverrides`).
+- **Ships to expect (not built):** `ShipSpawnDescriptions` tags matched against PU AI ship tags; the match rule is inferred and gives a median of 23 names.
+- **Hauling titles (not built):** no vanilla hauling title has a location token; descriptions use `~mission(Location|...)` and `~mission(Destination|...)`. Whether a token added to a title is filled in needs a check in game.

@@ -10,6 +10,7 @@ import zlib
 EOCD = b"PK\x05\x06"
 EOCD64_LOC = b"PK\x06\x07"
 CHUNK = 4 * 1024 * 1024
+OVERLAP = 3 * 65536 + 46                  # one whole record at its largest, so none is lost between two chunks
 FFFF32 = 0xFFFFFFFF
 
 
@@ -76,25 +77,28 @@ def find_entries(path, wanted):
         cd_off, cd_size, _ = _central_directory(f, size)
         f.seek(cd_off)
         buf, left = b"", cd_size
-        while (buf or left) and len(found) < len(want):
-            if left:
-                more = f.read(min(CHUNK, left))
-                if not more:
-                    break
-                left -= len(more)
-                buf += more
-            pos = 0
-            while True:
-                got = _entry(buf, pos)
-                if got is None:
-                    break
-                e, pos = got
-                key = e["name"].replace("\\", "/").lower()
-                if key in want:
-                    found[want[key]] = e
-            buf = buf[pos:]
-            if not left and buf:
-                break                                           # a truncated record at the very end
+        names = {k.encode("utf-8"): v for k, v in want.items()}
+        while left and len(found) < len(want):
+            more = f.read(min(CHUNK, left))
+            if not more:
+                break
+            left -= len(more)
+            buf += more
+            # the index holds about 1.4 million records: search the bytes for the few wanted names instead of parsing every record
+            low = buf.lower().replace(b"\\", b"/")
+            for key, asked in names.items():
+                if asked in found:
+                    continue
+                at = low.find(key, 46)
+                while at >= 0:
+                    head = at - 46
+                    if buf[head:head + 4] == b"PK\x01\x02" and struct.unpack_from("<H", buf, head + 28)[0] == len(key):
+                        got = _entry(buf, head)
+                        if got is not None:                     # else it runs into the next chunk: found again there
+                            found[asked] = got[0]
+                        break
+                    at = low.find(key, at + 1)
+            buf = buf[-OVERLAP:]
     return found
 
 

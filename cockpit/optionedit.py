@@ -17,7 +17,7 @@ import threading
 import time
 from xml.sax.saxutils import quoteattr
 
-from . import gamesettings as gs, optionlist, starstrings
+from . import gamefiles, gamesettings as gs, optionlist
 
 KEEP = 30                                          # backups kept per file; older ones of OURS are removed
 MAX_VALUE = 200
@@ -38,7 +38,7 @@ class _SwapFailed(OSError):
 
 
 def game_running_strict():
-    """Like starstrings.game_running, but when the process list cannot be read it says True (refuse), never False: a write must not slip through a failed look."""
+    """Like gamefiles.game_running, but when the process list cannot be read it says True (refuse), never False: a write must not slip through a failed look."""
     if sys.platform != "win32":
         return False
     try:

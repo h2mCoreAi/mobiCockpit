@@ -535,3 +535,12 @@ Rejected: worktrees per lane (they start from the default branch, without uncomm
 ## 2026-12-22: Server tab colors bad figures (owner)
 
 Ping (over 120 / 250 ms), packet loss (over 1 / 5 %) and server fps (under 20 / 10) reuse the Flight tab's amber / red levels, now shared helpers (`pingCls`, `lossCls`, `sfpsCls`). New and guessed (not from the game): server frame time max over 50 / 100 ms, your fps under 30 / 20, your frame, thread and GPU times over 33 / 50 ms, video memory over 90 / 97 %. Not colored: data rates (no good or bad value) and the hitch count (a running total).
+
+## 2026-12-22: the downloaded community text file is retired; our own text pack is the only game text (rules 13 and 13a)
+
+Owner: review the third-party pack against ours, make ours work flawlessly, remove the third party and every reference to it, "we will go with our own implementation".
+Done: the updater, its network use and endpoint are gone (rule 13 retired; rule 14 is now the app's only network use). Rule 13a gains one action: "Use the game's own
+text" renames whatever `global.ini` is in the game folder (ours or not) to `global.ini.mobicockpit-removed-<time>`, on the player's click, never while the game runs.
+Why: players who had the downloaded file keep it, now frozen, and "Restore" only touches our own file (and its backup may itself be an old third-party file).
+Rejected: deleting or restoring that file automatically at start (a game-folder write nobody asked for). Not copied from the other project: any text, table or rule
+(rule 9). Past entries of this file, the changelog and the progress archive were left as they were written, pending the owner's answer.

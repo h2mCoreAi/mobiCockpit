@@ -19,7 +19,7 @@ def test_names_are_picked_in_any_spelling_and_a_typo_is_reported():
 
 def test_files_that_share_a_port_or_the_screen_never_overlap():
     need = {f.name: dev.resources(f) for f in (ROOT / "tests").glob("test_*.py")}
-    assert need["test_settings.py"] & need["test_starstrings.py"], "both use 8778 and 8779"
+    assert need["test_settings.py"] >= {"8778", "8779"}, "the ports a file names are what makes tests take turns"
     assert need["test_hud.py"] & need["test_winfx.py"] == {"screen"}
     assert not need["test_dcb.py"]
 

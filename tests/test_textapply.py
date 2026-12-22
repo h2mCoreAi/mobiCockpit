@@ -9,7 +9,7 @@ import time
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from cockpit import starstrings, textapply, textpack  # noqa: E402
+from cockpit import textapply, textpack  # noqa: E402
 
 
 def game(existing=None):
@@ -24,7 +24,7 @@ def game(existing=None):
 
 
 def make(root, running=False, saved=None):
-    store = textapply.clean_store({"enabled": True})
+    store = textapply.clean_store({})
     calls = []
     store_saves = saved if saved is not None else []
 
@@ -68,13 +68,13 @@ def test_restore_puts_the_original_back_or_removes_our_file_and_never_touches_an
     assert textapply.restore(fresh) == "nothing to restore"
     other = game(b"someone else's")
     textapply.write_pack(other, "ours\r\n", {}, {}, "s")
-    textapply.ini_path(other).write_bytes(b"StarStrings wrote this")
+    textapply.ini_path(other).write_bytes(b"another tool wrote this")
     try:
         textapply.restore(other)
         raise AssertionError("restored over another tool's file")
-    except starstrings.StarStringsError:
+    except textapply.TextPackError:
         pass
-    assert textapply.ini_path(other).read_bytes() == b"StarStrings wrote this"
+    assert textapply.ini_path(other).read_bytes() == b"another tool wrote this"
 
 
 def test_apply_twice_from_no_file_never_backs_up_our_own_pack():
@@ -98,7 +98,7 @@ def test_apply_runs_in_the_background_writes_and_adds_the_language_line_once():
     wait(tp)
     assert (root / "user.cfg").read_text(encoding="utf-8").count("g_language") == 1
     snap = tp.snapshot()
-    assert snap["channels"]["LIVE"]["file"] == "ours" and snap["channels"]["LIVE"]["stale"] is False and snap["enabled"] is True
+    assert snap["channels"]["LIVE"]["file"] == "ours" and snap["channels"]["LIVE"]["stale"] is False
 
 
 def test_preview_writes_nothing_and_everything_is_refused_while_the_game_runs():
@@ -142,17 +142,146 @@ def test_keep_current_rebuilds_only_our_own_file_after_a_game_update():
     assert tp.refresh_if_stale() is True
     wait(tp)
     assert len(calls) == n + 1 and tp.snapshot()["channels"]["LIVE"]["stale"] is False
-    store["enabled"] = False
+    store["keep"] = False
     with zipfile.ZipFile(root / "Data.p4k", "a") as z:
         z.writestr("Data/again.txt", b"another")
     assert tp.refresh_if_stale() is False                                                                # off means off
 
 
+def two_channels():
+    base = pathlib.Path(tempfile.mkdtemp())
+    for name in ("LIVE", "PTU"):
+        (base / name).mkdir()
+    with zipfile.ZipFile(base / "LIVE" / "Data.p4k", "w") as z:
+        z.writestr("Data/x.txt", b"x")
+    return base
+
+
+def test_a_left_over_channel_folder_is_skipped_and_one_channel_failing_does_not_stop_the_other():
+    base = two_channels()
+    tp = textapply.TextPack(lambda: str(base / "LIVE"), textapply.clean_store({}), lambda: None, running=lambda: False, builder=lambda a, o: ("x=1\r\n", {"changed": 1}))
+    tp.start("apply")
+    st = wait(tp)
+    assert st["state"] == "done" and "(LIVE)" in st["message"] and not (base / "PTU" / "Data").exists()        # an empty PTU folder is not an error
+    assert list(tp.snapshot()["channels"]) == ["LIVE"]
+    with zipfile.ZipFile(base / "PTU" / "Data.p4k", "w") as z:
+        z.writestr("Data/x.txt", b"x")
+
+    def builder(archive, options):
+        if "PTU" in str(archive):
+            raise ValueError("unknown database version")
+        return "y=2\r\n", {"changed": 2}
+    tp.builder = builder
+    tp.start("apply")
+    st = wait(tp)
+    assert st["state"] == "error" and "(LIVE)" in st["message"] and "PTU: unknown database version" in st["message"] and st["report"] == {"changed": 2}
+    assert textapply.ini_path(base / "LIVE").read_bytes() == b"y=2\r\n"
+
+
+def test_another_language_in_user_cfg_is_pointed_out():
+    root = game()
+    (root / "user.cfg").write_text("g_language = french_(france)\r\n", encoding="utf-8")
+    tp, _, _ = make(root)
+    tp.start("apply")
+    assert "another language" in wait(tp)["message"]
+
+
+def test_the_games_own_text_renames_any_file_aside_and_deletes_nothing():
+    root = game(b"an older pack from another tool")
+    ini = textapply.ini_path(root)
+    assert textapply.file_state(root) == "other"
+    msg = textapply.set_aside(root, now=lambda: 0)
+    kept = list(ini.parent.glob("global.ini.mobicockpit-removed-*"))
+    assert not ini.exists() and len(kept) == 1 and kept[0].name in msg and kept[0].read_bytes() == b"an older pack from another tool"
+    assert textapply.set_aside(root) == "nothing to remove"
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    textapply.set_aside(root, now=lambda: 0)                                                              # same second: the first copy is not overwritten
+    assert len(list(ini.parent.glob("global.ini.mobicockpit-removed-*"))) == 2 and textapply.read_note(root) is None
+    tp, _, _ = make(root)
+    ini.write_bytes(b"again")
+    tp.start("remove")
+    assert wait(tp)["state"] == "done" and not ini.exists()
+    busy, _, _ = make(root, running=True)
+    ini.write_bytes(b"again")
+    assert busy.start("remove")["state"] == "refused" and ini.exists()
+
+
+def test_a_file_left_by_another_tool_is_replaced_and_restore_puts_it_back():
+    root = game(b"their pack")
+    ini = textapply.ini_path(root)
+    ini.with_name("global.ini.mobicockpit-backup").write_bytes(b"the first original")                     # an older updater's backup stays the backup
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    assert textapply.file_state(root, cached=True) == "ours" and ini.with_name("global.ini.mobicockpit-backup").read_bytes() == b"the first original"
+    assert [p.read_bytes() for p in ini.parent.glob("global.ini.mobicockpit-removed-*")] == [b"their pack"]       # the newer foreign file is kept too
+    ini.write_bytes(b"changed again, longer")
+    assert textapply.file_state(root, cached=True) == "other"                                             # the cache notices a changed file
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    textapply.restore(root)
+    assert ini.read_bytes() == b"the first original"
+
+
+def test_the_endpoint_takes_only_text_pack_requests_from_this_pc():
+    import json
+    import urllib.error
+    import urllib.request
+    from cockpit.state import State
+    from cockpit.web import make_server
+    seen = []
+    srv = make_server("127.0.0.1", 0, State(), hooks={"textpack": lambda want: seen.append(want) or {"state": "idle"}})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def req(body=None, headers=None):
+        r = urllib.request.Request("http://127.0.0.1:%d/api/textpack" % srv.server_address[1], data=None if body is None else json.dumps(body).encode(), headers=headers or {})
+        try:
+            with urllib.request.urlopen(r, timeout=3) as x:
+                return x.status
+        except urllib.error.HTTPError as e:
+            return e.code
+    try:
+        assert req() == 200 and req({"action": "remove"}) == 200 and req({"keep": True, "language": False}) == 200
+        for bad in ({"action": "delete"}, {"enabled": True}, {"path": "C:/x"}, {"options": {"items": "no"}}, ["apply"]):
+            assert req(bad) == 400, bad
+        assert req({"action": "apply"}, {"Origin": "http://evil.example"}) == 403
+        assert len(seen) == 3
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_the_games_own_text_takes_the_old_backup_out_of_the_way_too():
+    root = game(b"old original")
+    ini = textapply.ini_path(root)
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    textapply.set_aside(root, now=lambda: 0)
+    assert not ini.with_name("global.ini.mobicockpit-backup").exists()
+    assert sorted(p.read_bytes() for p in ini.parent.glob("global.ini.mobicockpit-removed-*")) == [b"old original", b"ours\r\n"]
+    textapply.write_pack(root, "new\r\n", {}, {}, "s")
+    textapply.restore(root)
+    assert not ini.exists()                                                                                # nothing was there before that apply
+
+
+def test_a_file_held_for_a_moment_is_tried_again():
+    calls = []
+
+    def held(n):
+        calls.append(n)
+        if len(calls) < 3:
+            raise PermissionError("in use")
+        return "done"
+    assert textapply._patiently(held, 1, wait=0) == "done" and len(calls) == 3
+    calls.clear()
+    try:
+        textapply._patiently(held, 1, tries=2, wait=0)
+        raise AssertionError("gave no error")
+    except PermissionError:
+        pass
+
+
 def test_stored_settings_are_made_safe():
-    s = textapply.clean_store({"enabled": "yes", "keep": 1, "options": {"items": False, "contract_debug": True, "evil": 1}})
-    assert s["enabled"] is False and s["keep"] is False and s["options"]["items"] is False and s["options"]["contract_debug"] is True and "evil" not in s["options"]
+    s = textapply.clean_store({"enabled": True, "keep": 1, "options": {"items": False, "contract_debug": True, "evil": 1}})
+    assert "enabled" not in s and s["keep"] is False and s["options"]["items"] is False and s["options"]["contract_debug"] is True and "evil" not in s["options"]
     d = textapply.clean_store(None)
-    assert d["enabled"] is False and d["language"] is True and all(d["options"][k] for k in textpack.OPTIONS) and d["options"]["contract_debug"] is False
+    assert d["keep"] is False and d["language"] is True and all(d["options"][k] for k in textpack.OPTIONS) and d["options"]["contract_debug"] is False
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-from . import cryxml, keydefaults, optionlist, p4k, starstrings
+from . import cryxml, gamefiles, keydefaults, optionlist, p4k
 
 DEFAULTS_ENTRY = "Data/Libs/Config/Profiles/default/attributes.xml"
 CACHE_NAME = "gamesettings_defaults.json"
@@ -245,7 +245,7 @@ def merge(defaults, mine, cfg):
 class GameSettings:
     """Cached, read-only view. `snapshot()` rereads the player's two files only when their size or time changed."""
 
-    def __init__(self, get_game_dir, data_dir=None, defaults=None, running=starstrings.game_running, clock=time.monotonic):
+    def __init__(self, get_game_dir, data_dir=None, defaults=None, running=gamefiles.game_running, clock=time.monotonic):
         self.get_game_dir, self.running, self.clock = get_game_dir, running, clock
         self.defaults = defaults if defaults is not None else keydefaults.Defaults(get_game_dir, data_dir, builder=build, cache_name=CACHE_NAME, what="options")
         self._lock = threading.Lock()

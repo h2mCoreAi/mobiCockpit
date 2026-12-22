@@ -15,8 +15,8 @@ telemetry stream and `Game.log`, and shows your ship, flight data, vitals, contr
 zone on a second screen, in a floating window, or on a tablet. Separate from mobiOverlay on purpose:
 mobiOverlay never touches the game; this app reads the game's local API and log.
 
-It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is GitHub: the optional StarStrings
-update and a check for a newer version of this app (both on by default, one tick each in Settings turns them off). A new version is only
+It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is GitHub: a check for a
+newer version of this app (on by default, one tick in Settings turns it off). A new version is only
 installed when you click Update now, and only if you installed the app with the installer.
 
 ## Screenshots
@@ -68,10 +68,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   mouse goes to the game behind them. The title bar is dark and matches the header.
 - **Settings** (header button): three short tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
   address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
-- **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs) and Restore; nothing is downloaded. Turning it on pauses the StarStrings updater below.
-- **StarStrings (automatic, can be switched off):** the community StarStrings text file for LIVE and PTU is kept current from the project's GitHub
-  releases: a check a few seconds after start, about every hour, and when the window comes back into view, or press the button in Settings, General. Each download is checked, your previous file
-  is backed up, and nothing is written while the game runs. Untick "Update automatically" to stop it. With the update check below, these two are the app's only network use ([PRIVACY.md](PRIVACY.md)).
+- **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs), Restore previous file, and Use the game's own text (renames the text file away); nothing is downloaded. Apply again after a game update, or tick "Rebuild it".
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
   (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
   then place the bar (two saved spots, hotkeys to hide it or swap spots, short sounds for home, detents and a lost controller).
@@ -142,7 +139,7 @@ Free code signing provided by [SignPath.io](https://signpath.io/), certificate b
   Third-party files in the package (the Python runtime, libraries, Velopack's own `Update.exe`) keep their publishers' signatures or none; this project does not sign other people's binaries.
 - **Team roles** (a one-person project): committers, reviewers and approvers: [h2mCoreAi](https://github.com/h2mCoreAi), who is the only maintainer. Every release needs the
   approver's manual signing approval, and the account uses multi-factor authentication.
-- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app does not collect or send anything about you; its only network use is HTTPS to GitHub (an update check and the optional StarStrings update), both switchable off.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app does not collect or send anything about you; its only network use is HTTPS to GitHub (the update check), switchable off.
 - **Verify a download:** the release page lists the SHA-256 of the installer and the zip, and the VirusTotal scan of the same files.
 
 ## Run
