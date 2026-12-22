@@ -563,3 +563,7 @@ heights and switch alerts but not what appears over the game. The overlay is one
 
 Replaces the "Move overlay" switch from the entry above. Opening the altitude dialog makes the overlay draggable and resizable (bottom right grip, shape kept);
 closing it makes it click-through. So that it can never stay clickable over the game, this is a lease the open dialog renews every second (4 s), not a setting.
+
+## 2026-12-22: one standard for HUD elements and settings windows (owner)
+
+The rules settled on the altitude warning apply to future HUD elements and settings windows. Written in `docs/HUD.md`, pointed to from `AGENTS.md`. Existing HUD pieces are not changed to match unless the owner asks.
