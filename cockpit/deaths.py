@@ -158,16 +158,28 @@ class DeathLog:
         return changed
 
     def clear(self):
-        """Forget every recorded death (the player asked, the page confirmed). A death in progress is dropped too, so it is not written back."""
+        """Forget every recorded death (the player asked, the page confirmed). A death in progress is dropped too, so it is not written back.
+        If the file cannot be written nothing is forgotten (it would all be back after a restart) and view()["error"] says why."""
         with self.lock:
+            kept = self.recs, self.open, self.prev
             self.recs, self.open, self.prev = [], None, None
             self._save()
-        return self.view()
+            if self.error:
+                self.recs, self.open, self.prev = kept
+            return self._view()                    # inside the lock: a feed() save cannot change the outcome we report
+
+    def act(self, publish):
+        """POST /api/deaths {"clear": true}: clear, hand the new view to publish(), and say whether it was saved."""
+        view = self.clear()
+        publish(view)
+        return {"ok": not view["error"]}
 
     def view(self):
         with self.lock:
-            recs = list(self.recs)
-        return {"recent": list(reversed(recs[-40:])), "count": len(recs), "error": self.error}
+            return self._view()
+
+    def _view(self):
+        return {"recent": list(reversed(self.recs[-40:])), "count": len(self.recs), "error": self.error}
 
 
 def run(state, log, stop: threading.Event):

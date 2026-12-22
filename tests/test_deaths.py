@@ -3,9 +3,13 @@ import json
 import pathlib
 import sys
 import tempfile
+import threading
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cockpit import deaths  # noqa: E402
+from cockpit import web  # noqa: E402
 from cockpit.state import State  # noqa: E402
 
 
@@ -134,6 +138,53 @@ def test_clear_forgets_every_death_and_a_death_in_progress():
     assert v["count"] == 0 and v["recent"] == [] and log.open is None
     assert json.loads(d.read_text(encoding="utf-8"))["deaths"] == []                          # saved empty, so a restart does not bring them back
     assert deaths.DeathLog(d).view()["count"] == 0
+
+
+def test_a_clear_that_cannot_be_saved_forgets_nothing():
+    d = pathlib.Path(tempfile.mkdtemp()) / "deaths.json"
+    log = deaths.DeathLog(d)
+    log.feed(snap(100), now=10)
+    log.feed(snap(0, [ev(20, 2)]), now=20)
+    on_disk = d.read_text(encoding="utf-8")
+    blocker = d.with_suffix(".json.tmp")
+    blocker.mkdir()                                                       # the temporary file cannot be written, so the save fails
+    seen = []
+    assert log.act(seen.append) == {"ok": False}
+    assert seen[-1]["count"] == 1 and seen[-1]["error"] and log.open       # still listed, and the reason is reported
+    assert d.read_text(encoding="utf-8") == on_disk
+    view = log.view
+    log.view = lambda: dict(view(), error=None)                           # a later save by feed() must not change the answer
+    assert log.act(seen.append) == {"ok": False}
+    log.view = view
+    blocker.rmdir()
+    assert log.act(seen.append) == {"ok": True} and seen[-1]["count"] == 0 and seen[-1]["error"] is None
+
+
+def test_the_route_clears_only_for_this_pc():
+    log, published = deaths.DeathLog(), []
+    srv = web.make_server("127.0.0.1", 8792, State(), hooks={"deaths": lambda changes: log.act(published.append)})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def post(body, origin=None):
+        req = urllib.request.Request("http://127.0.0.1:8792/api/deaths", data=body, headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, None
+    real = web.is_loopback
+    try:
+        for bad in (b'{"clear": 1}', b'{"clear": false}', b'{"clear": true, "x": 1}', b'[]'):
+            assert post(bad)[0] == 400, bad
+        assert post(b'{"clear": true}', "http://evil.example")[0] == 403
+        web.is_loopback = lambda ip: False                                 # as seen from a tablet on the LAN
+        assert post(b'{"clear": true}')[0] == 403 and not published
+        web.is_loopback = real
+        assert post(b'{"clear": true}') == (200, {"ok": True}) and len(published) == 1
+    finally:
+        web.is_loopback = real
+        srv.shutdown()
+        srv.server_close()
 
 
 if __name__ == "__main__":

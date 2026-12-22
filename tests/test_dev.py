@@ -21,7 +21,7 @@ def test_files_that_share_a_port_or_the_screen_never_overlap():
     need = {f.name: dev.resources(f) for f in (ROOT / "tests").glob("test_*.py")}
     assert need["test_settings.py"] & need["test_starstrings.py"], "both use 8778 and 8779"
     assert need["test_hud.py"] & need["test_winfx.py"] == {"screen"}
-    assert not need["test_deaths.py"]
+    assert not need["test_dcb.py"]
 
 
 def test_the_mock_can_only_use_its_own_port_and_folders():
