@@ -428,7 +428,7 @@ def overlay_position(spot, mons, default, size):
 # The alerts in the order their default places are handed out, and the logical height each card may need (130 unless listed).
 PLACE_ORDER = ("altitude", "threat", "shields", "gearup", "fuel", "countermeasures", "oxygen", "health", "food", "water",
                "surroundings", "gload", "link", "quantum", "zones", "contract", "money", "playtime")
-PLACE_HEIGHT = {"shields": 182, "surroundings": 143, "link": 143}
+PLACE_HEIGHT = {"shields": 182, "surroundings": 143, "link": 162}
 
 
 def overlay_scale(k, screen):
