@@ -221,7 +221,14 @@ def main():
         webbrowser.open(url)
 
     def quit_all(icon=None, item=None):
+        """Quit is picked on the tray icon's own thread. Closing windows waits on other threads and handles messages while it
+        waits, which could swallow the icon's order to stop: the app then stayed running with a dead icon. So it runs apart."""
+        if state["quitting"]:
+            return
         state["quitting"] = True
+        threading.Thread(target=close_all).start()
+
+    def close_all():
         try:
             tray.stop()
         except Exception:
@@ -666,7 +673,8 @@ def main():
             def target():
                 self.aware = winfx.per_monitor_aware()
                 self._run()
-            threading.Thread(target=target).start()
+            self.thread = threading.Thread(target=target, daemon=True)      # it can never keep a finished app alive
+            self.thread.start()
 
         def _on_notify(self, wparam, lparam):
             """pystray's handler with one change: the menu is opened at the cursor converted for the menu window (see
@@ -956,6 +964,7 @@ def main():
         save_settings(sp, st)
     runner.finish(stop, info)
     holder["srv"].shutdown()
+    tray.thread.join(3)                      # let it take its icon away
 
 
 main()
