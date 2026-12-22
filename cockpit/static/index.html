@@ -2171,9 +2171,11 @@ $("clrgo").onclick = async () => {
   $("clrgo").disabled = true;
   try {
     const r = await fetch("/api/deaths", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: true }) });
-    if (!r.ok) throw 0;
+    if (r.status === 403) throw "Clearing only works on the PC that runs mobiCockpit.";
+    if (!r.ok) throw "Clearing failed. Try again.";
+    if (!(await r.json()).ok) throw "Nothing was cleared: the list could not be saved on the PC. Try again.";
     lDeaths.body.dataset.k = ""; updateDeaths({ recent: [], count: 0 }); $("clrdlg").close();
-  } catch (e) { $("clrmsg").className = "note err"; $("clrmsg").textContent = "Clearing only works on the PC that runs mobiCockpit."; $("clrgo").disabled = false; }
+  } catch (e) { $("clrmsg").className = "note err"; $("clrmsg").textContent = typeof e === "string" ? e : "No answer from mobiCockpit. Try again."; $("clrgo").disabled = false; }
 };
 function updateDeaths(d) {                 // the death log (cockpit/deaths.py): what the telemetry read just before, never a guessed cause
   d = d || {}; const list = d.recent || [], k = JSON.stringify(list.map(r => [r.id, r.kind, r.back_at, Math.floor(Date.now() / 60000)]));

@@ -258,7 +258,7 @@ def start(a, hooks=None):
         threads.append(threading.Thread(target=logger.run, args=(state, logger.ChangeLogger(log_path, labels), stop), daemon=True))
     threads.append(threading.Thread(target=hangar.run, daemon=True, name="hangar", args=(state, ships, stop, log_path)))
     dlog = deaths.DeathLog((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "deaths.json")
-    hooks["deaths"] = lambda changes: (state.set_deaths(dlog.clear()), {"ok": True})[1]       # POST /api/deaths (loopback only): {"clear": true} empties the death log
+    hooks["deaths"] = lambda changes: dlog.act(state.set_deaths)                               # POST /api/deaths (loopback only): {"clear": true} empties the death log
     threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(state, dlog, stop)))
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
         history = shards.ShardHistory((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "shards.json")
