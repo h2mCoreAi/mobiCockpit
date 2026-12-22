@@ -1,6 +1,6 @@
 """The HUD's windows: layered, always-on-top, never-activating Win32 windows with per-pixel alpha, driven by one thread.
 
-The windows (several small overlays beat one big transparent one; also the throttle bar, the clock and the altitude overlay):
+The windows (several small overlays beat one big transparent one; also the throttle bar, the clock and one overlay per alert):
   main     the context panel (flight / on foot) with the alert strip; click-through while locked, draggable in edit mode
   drawer   the contracts drawer at a screen edge: a slim tab that expands on click; the only clickable part when locked
 
@@ -15,6 +15,8 @@ import time
 from PIL import Image, ImageChops
 
 from . import BRAND, altitude, hud
+
+MOVE_LEASE = altitude.MOVE_LEASE                # seconds: an overlay takes clicks only while a settings window keeps asking
 
 FPS = 15
 DRAWER_SECONDS = 0.18
@@ -409,19 +411,141 @@ def drawer_position(cfg, mon, size):
     return (mr - w) if cfg.get("drawer_edge") == "right" else ml, max(mt, min(y, mb - h))
 
 
-def altitude_position(spot, mons, work, size):
-    """Where the altitude overlay goes. Nothing saved: centred on the primary monitor's work area, about 15% down. A saved spot whose
-    centre is on no monitor is brought fully back onto the nearest one."""
-    w, h = size
+def overlay_position(spot, mons, default, size):
+    """Where an alert's overlay goes: the saved spot, else `default`. A saved spot whose centre is on no monitor is brought fully back
+    onto the nearest one."""
     if spot is None:
-        wl, wt, wr, wb = work[0]
-        return wl + (wr - wl - w) // 2, wt + int((wb - wt) * 0.15)
+        return default
+    w, h = size
     x, y = spot
     cx, cy = x + w // 2, y + h // 2
     if any(inside((cx, cy), m) for m in mons):
         return x, y
     ml, mt, mr, mb = min(mons, key=lambda m: (cx - min(max(cx, m[0]), m[2])) ** 2 + (cy - min(max(cy, m[1]), m[3])) ** 2)
     return max(ml, min(x, mr - w)), max(mt, min(y, mb - h))
+
+
+# The alerts in the order their default places are handed out, and the logical height each card may need (130 unless listed).
+PLACE_ORDER = ("altitude", "threat", "shields", "gearup", "fuel", "countermeasures", "oxygen", "health", "food", "water",
+               "surroundings", "gload", "link", "quantum", "zones", "contract", "money", "playtime")
+PLACE_HEIGHT = {"shields": 182, "surroundings": 143, "link": 143}
+
+
+def overlay_scale(k, screen):
+    """The overlays' base scale: Windows' display scaling (`k`), and on screens taller than 1440 at least as much again as they are
+    taller, so a card is not tiny on 4K at 100%. (The player's own resize is a multiple of this.)"""
+    return max(k, (screen[3] - screen[1]) / 1440.0)
+
+
+def moved_to_screen(spot, saved, screens):
+    """A spot saved on a screen that is no longer there as it was (other resolution or monitor layout): the same relative place on the
+    screen with the same top left corner, else on the primary one."""
+    if spot is None or not saved or tuple(saved) in [tuple(s) for s in screens]:
+        return spot
+    sl, st, sr, sb = saved
+    if sr <= sl or sb <= st:
+        return spot
+    l, t, r, b = next((s for s in screens if tuple(s[:2]) == (sl, st)), screens[0])
+    return int(l + (spot[0] - sl) / (sr - sl) * (r - l)), int(t + (spot[1] - st) / (sb - st) * (b - t))
+
+
+def default_places(work, k, ids=()):
+    """{id: (x, y)} on the primary monitor's work area, none overlapping: altitude centred about 15% down (as ever), the threat banner under
+    it, the rest in columns filled from both sides inward so the middle of the view stays clear. (A screen too small for all of them
+    at this scale stacks the rest in the corner.)"""
+    wl, wt, wr, wb = work
+    g, w = int(8 * k), int(hud.CARD_SIZE[0] * k)
+    aw, ah = hud.altitude_size(k)
+    bw, bh = hud.card_size({"big": True}, k)
+    ax, ay = wl + (wr - wl - aw) // 2, wt + int((wb - wt) * 0.15)
+    bx, by = wl + (wr - wl - bw) // 2, ay + ah + g
+    out = {"altitude": (ax, ay), "threat": (bx, by)}
+    taken = [(ax, ay, ax + aw, ay + ah), (bx, by, bx + bw, by + bh)]
+    cols = max(1, (wr - wl - g) // (w + g))
+    xs = [wl + g + (i // 2) * (w + g) if i % 2 == 0 else wr - (i // 2 + 1) * (w + g) for i in range(cols)]
+    ys = [wt + g] * cols
+    for aid in list(PLACE_ORDER[2:]) + [i for i in ids if i not in PLACE_ORDER]:
+        h = int(PLACE_HEIGHT.get(aid, 130) * k)
+        out[aid] = (wl + g, wt + g)
+        for c, x in enumerate(xs):
+            y = ys[c]
+            for tl, tt, tr, tb in sorted(taken, key=lambda r: r[1]):
+                if x < tr and x + w > tl and y < tb and y + h > tt:
+                    y = tb + g
+            if y + h <= wb:
+                out[aid], ys[c] = (x, y), y + h + g
+                break
+    return out
+
+
+class Spots:
+    """The overlays' saved places and sizes in the settings: `overlay_spots` = {id: {"x","y","s"}}; the altitude overlay keeps its two
+    old keys (`altitude_spot`, `altitude_size`). A failed save only means the window goes back to the last saved place."""
+
+    def __init__(self, settings, screens=None):
+        self.settings, self.lock = settings, threading.Lock()
+        self.screens = screens or monitors                  # the screen a spot was set on is kept with it
+
+    def _all(self):
+        v = self.settings.get().get("overlay_spots")
+        return dict(v) if isinstance(v, dict) else {}
+
+    def _write(self, changes):
+        try:
+            self.settings.update(changes, trusted=True)
+        except (OSError, ValueError):
+            pass
+
+    def get(self, aid):
+        """((x, y) or None, size as a multiple of the normal one)."""
+        if aid == "altitude":
+            data = self.settings.get()
+            raw, size = data.get("altitude_spot"), data.get("altitude_size")
+        else:
+            raw = self._all().get(aid)
+            size = raw.get("s") if isinstance(raw, dict) else None
+        spot, scr = altitude.clean_spot(raw), raw.get("scr") if isinstance(raw, dict) else None
+        if isinstance(scr, list) and len(scr) == 4 and all(isinstance(v, int) for v in scr):
+            spot = moved_to_screen(spot, scr, self.screens())
+        return spot, altitude.clean_size(size)
+
+    def _screen_of(self, x, y):
+        """The monitor the spot is on (else the primary one), to keep with it."""
+        all_ = self.screens()
+        return list(next((s for s in all_ if inside((x, y), s)), all_[0]))
+
+    def set(self, aid, x=None, y=None, size=None):
+        with self.lock:
+            if aid == "altitude":
+                changes = {}
+                if x is not None:
+                    changes["altitude_spot"] = {"x": x, "y": y, "scr": self._screen_of(x, y)}
+                if size is not None:
+                    changes["altitude_size"] = size
+            else:
+                every = self._all()
+                one = dict(every[aid]) if isinstance(every.get(aid), dict) else {}
+                if x is not None:
+                    one.update(x=x, y=y, scr=self._screen_of(x, y))
+                if size is not None:
+                    one["s"] = size
+                changes = {"overlay_spots": dict(every, **{aid: one})}
+            self._write(changes)
+
+    def reset(self, aid):
+        """Forget the place and size of one overlay, or of all of them ("*")."""
+        with self.lock:
+            changes = {}
+            if aid in ("altitude", "*"):
+                changes.update(altitude_spot=None, altitude_size=None)
+            if aid == "*":
+                changes["overlay_spots"] = None
+            elif aid != "altitude":
+                every = self._all()
+                if every.pop(aid, None) is None:
+                    return
+                changes["overlay_spots"] = every
+            self._write(changes)
 
 
 def is_admin():
@@ -458,19 +582,21 @@ class Hud:
     configuration and state:
         get_snapshot()   latest State.snapshot()         get_cfg()  live HUD settings (hud.clean_config)
         get_labels()     schema labels (enum names)      set_cfg(d) persist a change (position)
-        get_altitude()   altitude warning settings       get_spot() / set_spot(x, y)  the altitude overlay's saved position"""
+        get_alerts()     {id: state} from the alert engine
+        get_spot(id)     ((x, y) or None, size)          set_spot(id, x=None, y=None, size=None) / reset_spots(id or "*")  (see Spots)"""
 
     def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None,
-                 get_altitude=lambda: None, get_spot=lambda: None, set_spot=lambda x, y: None,
-                 get_size=lambda: None, set_size=lambda v: None):
+                 get_alerts=lambda: {}, get_spot=lambda aid: (None, 1.0), set_spot=lambda aid, x=None, y=None, size=None: None,
+                 reset_spots=lambda aid: None):
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
-        self.get_altitude, self.get_spot, self.set_spot = get_altitude, get_spot, set_spot
-        self.get_size, self.set_size = get_size, set_size
-        self.move_until, self._alt_size = 0.0, None        # the overlay takes clicks until then; its size while being resized
+        self.get_alerts, self.get_spot, self.set_spot, self.reset_spots = get_alerts, get_spot, set_spot, reset_spots
+        self.leases = {}                                    # overlay id or "*" -> until when it takes clicks
+        self._sizing, self._widths, self._replace = {}, {}, set()       # by id: size while being resized, normal width; windows to put back
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = self.thr = self.clk = self.alt = None
+        self.main = self.drawer = self.thr = self.clk = None
+        self.overlays = {}                                  # alert id -> its window, made when first needed
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
         self.hotkey_paused = False                      # True while the page records a new combination
@@ -508,7 +634,6 @@ class Hud:
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
-            self.alt = Overlay(on_moved=self._alt_moved, on_sizing=self._alt_sizing, on_sized=self._alt_sized).create()      # the altitude warning's own window
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -539,11 +664,12 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in (self.main, self.drawer, self.thr, self.clk, self.alt):
+            for o in [self.main, self.drawer, self.thr, self.clk] + list(self.overlays.values()):
                 try:
                     o and o.destroy()
                 except Exception:
                     pass
+            self.overlays = {}
 
     def _moved(self):
         """The user dropped the HUD somewhere: remember it as an offset from its monitor."""
@@ -714,51 +840,108 @@ class Hud:
         else:
             self.thr.present(img, max(mon[0] - img.size[0] + 40, min(x, mon[2] - 40)), max(mon[1] - 10, min(y, mon[3] - 40)))
 
-    # ---- altitude overlay
-    def _alt_moved(self):
-        """The user dropped the altitude overlay (Move on): remember the spot."""
-        r = self.alt.rect()
-        self.set_spot(r[0], r[1])
-
-    def place_altitude(self, on):
-        """The altitude dialog is open (True, asked again while it is) or closed: only then can the overlay be moved and resized."""
-        self.move_until = time.monotonic() + altitude.MOVE_LEASE if on else 0.0
-
-    def _alt_sizing(self, width):
-        normal = hud.altitude_size(self._alt_k)[0]
-        self._alt_size = altitude.clean_size(width / max(1, normal))
-
-    def _alt_sized(self):
-        if self._alt_size is not None:
-            self.set_size(round(self._alt_size, 3))
-            self.set_spot(*self.alt.rect()[:2])             # or a never-dragged overlay would re-centre, and jump, at its new width
-        self._alt_size = None
-
-    def _altitude_frame(self, cfg, now, mons, k):
-        """Independent of the HUD being on and of "only while the game is in front": shown in a ship seat, or while it is being placed."""
-        raw = self.get_altitude()
-        a = altitude.clean(raw)
-        move = time.monotonic() < self.move_until
-        self._alt_k = k
-        if not move:                                     # first: nothing that fails below may leave it taking clicks over the game
-            self.alt.drag = False
-            self.alt.click_through(True)
-            if self.alt.sizing:
-                self.alt.end_sizing()
-        snap = self.get_snapshot()
-        lv, metres = hud.altitude_level(snap, a, self.get_labels())      # every frame, shown or not: the take-off rule follows the whole flight
-        if not (a["overlay"] and (move or (snap.get("connected") and hud.in_ship(snap.get("fields") or {})))):
-            self.alt.hide()
-            return
-        size = self._alt_size or altitude.clean_size(self.get_size())
-        img = hud.render_altitude(snap, lv, metres, dict(a, move=move), k * size, now, cfg["layers"])
-        alpha = round(a["opacity"] * 2.55)
-        self.alt.drag = move
-        self.alt.click_through(not move)
-        if move and self.alt.shown:
-            self.alt.present(img, alpha=alpha)              # the system is moving it: do not fight the position
+    # ---- alert overlays
+    def place_overlay(self, aid):
+        """A settings window is open for this alert ("*": arranging all of them), asked again while it is; False: closed. Only then can
+        an overlay be moved and resized."""
+        if isinstance(aid, str) and 0 < len(aid) <= 40:
+            self.leases[aid] = time.monotonic() + MOVE_LEASE
         else:
-            self.alt.present(img, *altitude_position(self.get_spot(), mons, monitors(work=True), img.size), alpha=alpha)
+            self.leases = {}
+
+    def reset_overlay(self, aid):
+        """Forget the saved place and size of one overlay, or of all ("*")."""
+        if isinstance(aid, str) and 0 < len(aid) <= 40:
+            self.reset_spots(aid)
+            self._replace.add(aid)
+
+    def _leased(self, aid):
+        now, leases = time.monotonic(), self.leases
+        return now < leases.get(aid, 0.0) or now < leases.get("*", 0.0)
+
+    def _lock(self, o):
+        o.drag = False
+        o.click_through(True)
+        if o.sizing:
+            o.end_sizing()
+
+    def _lock_expired(self):
+        """First thing in a frame: nothing that fails later may leave a window taking clicks over the game."""
+        for aid, o in list(self.overlays.items()):
+            if not self._leased(aid):
+                self._lock(o)
+
+    def _new_overlay(self, aid):
+        return Overlay(on_moved=lambda: self._overlay_moved(aid), on_sizing=lambda width: self._overlay_sizing(aid, width),
+                       on_sized=lambda: self._overlay_sized(aid)).create()
+
+    def _overlay_moved(self, aid):
+        """The user dropped an overlay: remember the spot."""
+        r = self.overlays[aid].rect()
+        self.set_spot(aid, r[0], r[1])
+
+    def _overlay_sizing(self, aid, width):
+        self._sizing[aid] = altitude.clean_size(width / max(1, self._widths.get(aid, 1)))
+
+    def _overlay_sized(self, aid):
+        size = self._sizing.get(aid)
+        if size is not None:
+            r = self.overlays[aid].rect()                   # the spot too, or a never-dragged overlay would re-centre, and jump
+            self.set_spot(aid, r[0], r[1], round(size, 3))
+        self._sizing.pop(aid, None)
+
+    def _overlay_frame(self, cfg, now, mons, k, states):
+        """Independent of the HUD being on and of "only while the game is in front": one window per alert, on screen while its overlay
+        is on and it belongs there, or while it is being placed."""
+        replace, self._replace = self._replace, set()
+        k = overlay_scale(k, mons[0])
+        snap = places = None
+        for aid in list(self.overlays):
+            if aid not in states:
+                self._lock(self.overlays[aid])
+                self.overlays[aid].hide()
+        for aid, state in states.items():
+            o = self.overlays.get(aid)
+            try:
+                acfg = state.get("cfg") or {}
+                move = bool(acfg.get("overlay")) and self._leased(aid)
+                if o is not None and not move:
+                    self._lock(o)
+                if not (acfg.get("overlay") and (move or state.get("show"))):
+                    if o is not None:
+                        o.hide()
+                    continue
+                if o is None:
+                    o = self.overlays[aid] = self._new_overlay(aid)
+                if snap is None:
+                    snap, places = self.get_snapshot(), default_places(monitors(work=True)[0], k, list(states))
+                spot, saved = self.get_spot(aid)
+                size = self._sizing.get(aid) or saved
+                if aid == "altitude":                       # its own picture, as it has always looked
+                    radar = (snap.get("fields") or {}).get(altitude.RADAR)
+                    metres = radar if altitude._number(radar) and radar > 0 else None
+                    self._widths[aid] = hud.altitude_size(k)[0]
+                    img = hud.render_altitude(snap, state.get("level", 0), metres, {"on": acfg.get("on", True), "move": move},
+                                              k * size, now, cfg["layers"])
+                else:
+                    self._widths[aid] = hud.card_size(state, k)[0]
+                    img = hud.render_card(state, move, k * size, now, cfg["layers"], snap)
+                alpha = round(max(altitude.OPACITY_RANGE[0], min(altitude.OPACITY_RANGE[1], acfg.get("opacity", 100))) * 2.55)
+                o.drag = move
+                o.click_through(not move)
+                if move and o.shown and aid not in replace and "*" not in replace:
+                    o.present(img, alpha=alpha)             # the system is moving it: do not fight the position
+                else:
+                    default = places[aid]
+                    if aid == "altitude":                   # centred at whatever size it has
+                        wl, _, wr, _ = monitors(work=True)[0]
+                        default = (wl + (wr - wl - img.size[0]) // 2, default[1])
+                    o.present(img, *overlay_position(spot, mons, default, img.size), alpha=alpha)
+            except Exception as e:                          # one bad state must not stop the others, nor stay clickable
+                self.info["alerts_error"] = "%s: %s: %s" % (aid, type(e).__name__, e)
+                if o is not None:
+                    self._lock(o)
+                    o.hide()
 
     def _drawer_step(self, now, snap, cfg, k, mon, over_drawer):
         """Move the drawer toward open or shut by the real time since its last step, draw it, and remember what is needed to draw it
@@ -790,6 +973,7 @@ class Hud:
             self._throttle_frame(self.get_cfg(), now, *self._thr_ctx)
 
     def _frame(self, now, dt):
+        self._lock_expired()
         cfg = self.get_cfg()
         for kind, arg in self._cmd[:]:
             self._cmd.remove((kind, arg))
@@ -804,7 +988,13 @@ class Hud:
         self._thr_ctx = (mons, k)
         self._sync_thr_hotkeys(cfg)
         self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
-        self._altitude_frame(cfg, now, mons, k)             # and so is the altitude overlay
+        try:
+            states = self.get_alerts() or {}                # every frame, shown or not: the take-off rule follows the whole flight
+            self.info["alerts_error"] = None
+        except Exception as e:                              # no states: the overlays go, the rest of the HUD stays
+            states = {}
+            self.info["alerts_error"] = "%s: %s" % (type(e).__name__, e)
+        self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:
@@ -819,7 +1009,7 @@ class Hud:
         snap = self.get_snapshot()
         pt = cursor()
         labels = self.get_labels()
-        shown_cfg = dict(cfg, altitude=self.get_altitude(), labels=labels)      # what the alert strip also needs
+        shown_cfg = dict(cfg, alerts=states, labels=labels)      # what the alert strip also needs
         al = hud.alerts(snap, shown_cfg)
         ctx = hud.context(snap, cfg)
 

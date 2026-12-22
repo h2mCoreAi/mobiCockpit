@@ -1,0 +1,514 @@
+"""The alert engine (docs/ALERTS_CONTRACT.md): what every alert is, its settings, and the one place that decides what each says now.
+The page and the overlay windows only show its states. No Win32 and no drawing here; it reads nothing but the telemetry snapshot.
+
+`ENGINE.evaluate(snap, all_settings, labels)` -> {id: state} for every id of REGISTRY. It may be called many times a second from several
+threads: the same frame twice changes nothing. A missing telemetry field means 0 where the game sends it as part of a live block
+(proto3 leaves zeros out); where the game may not send a value at all (hull, balance outside a live frame) it means no value.
+"""
+import re
+import threading
+import time
+
+from . import altitude, gamelog
+
+SOUNDS = ("none", "soft", "chirp", "triple", "low", "high")
+EVENT_SECONDS = 6.0                         # how long a transient event (arrived, left armistice, money, playtime) stays at level 1
+OPACITY_RANGE = altitude.OPACITY_RANGE
+MAX_SHIPS = 100
+_SHIP_KEY = re.compile(r"^[A-Za-z0-9_]{1,80}$")
+
+
+def _p(key, label, unit, lo, hi, step, default):
+    return {"key": key, "label": label, "unit": unit, "min": lo, "max": hi, "step": step, "default": default}
+
+
+def _pct(key, label, default):
+    return _p(key, label, "%", 0, 100, 1, default)
+
+
+def _d(ident, title, group, note, params=(), on=True, hud=False, sound="soft"):
+    return {"id": ident, "title": title, "group": group, "note": note, "params": list(params),
+            "defaults": {"on": on, "hud": hud, "overlay": False, "opacity": 100, "sound": sound}}
+
+
+def _vital(ident, title):
+    return _d(ident, title, "suit", "Warns when the suit's %s gauge runs low." % ident,
+              [_pct("warn", "Warning below", 35), _pct("critical", "Critical below", 15)], hud=True, sound="triple")
+
+
+REGISTRY = [
+    _d("altitude", "Altitude warning", "ship", "Warns when the ground comes close (radar altitude) with the gear up.",
+       [_p("warn", "Warning below", "m", altitude.RANGE[0], altitude.RANGE[1], 10, 150),
+        _p("emergency", "Emergency below", "m", altitude.RANGE[0], altitude.RANGE[1], 10, 50)], sound="triple"),
+    _d("gearup", "Gear up", "ship", "Warns when you come down low and slow with the landing gear still up.",
+       [_p("height", "Below radar altitude", "m", 20, 1000, 10, 100), _p("speed", "Below speed", "m/s", 10, 1000, 10, 120)], sound="chirp"),
+    _d("fuel", "Hydrogen fuel", "ship", "Warns when hydrogen fuel runs low.",
+       [_pct("warn", "Warning below", 25), _pct("critical", "Critical below", 10)]),
+    _d("shields", "Shields and hull", "ship", "Warns when a shield face or the hull is weak.",
+       [_pct("shield_warn", "Shield warning below", 30), _pct("shield_crit", "Shield critical below", 15),
+        _pct("hull_warn", "Hull warning below", 50), _pct("hull_crit", "Hull critical below", 25)], sound="low"),
+    _d("countermeasures", "Countermeasures", "ship", "Warns when decoys or noise run low.",
+       [_p("decoys", "Decoys below", "", 0, 200, 1, 6), _p("noise", "Noise below", "", 0, 200, 1, 4)]),
+    _d("threat", "Missile and hit", "ship", "The ship's missile and hit warning lamps.", hud=True, sound="high"),
+    _vital("oxygen", "Oxygen"), _vital("health", "Health"), _vital("food", "Food"), _vital("water", "Water"),
+    _d("surroundings", "Surroundings", "suit", "Warns about radiation or extreme temperature around you.",
+       [_p("radiation", "Radiation above", "", 0, 1000, 0.01, 0.0), _p("temp_low", "Temperature below", "\u00b0C", -270, 100, 5, -40),
+        _p("temp_high", "Temperature above", "\u00b0C", -50, 1000, 5, 60)], on=False, sound="low"),
+    _d("gload", "G-load", "ship", "Warns when the G-load passes your limit.", [_p("limit", "Limit", "G", 1, 20, 0.5, 6.0)], on=False),
+    _d("link", "Connection", "info", "Warns about high ping, packet loss or a slow server (needs the game's Debug Info).",
+       [_p("ping", "Ping above", "ms", 10, 2000, 10, 250), _p("loss", "Packet loss above", "%", 0, 100, 1, 5),
+        _p("fps", "Server fps below", "fps", 1, 60, 1, 10)]),
+    _d("quantum", "Quantum travel", "ship", "Shows quantum travel progress and says when you arrive.", on=False),
+    _d("zones", "Zones", "info", "Says when you leave armistice or monitored space, or your CrimeStat rises.", on=False),
+    _d("contract", "Tracked contract", "info", "Shows the tracked contract's objective.", on=False, sound="none"),
+    _d("money", "aUEC", "info", "Says when your balance changes by a large amount.",
+       [_p("minimum", "At least", "aUEC", 1, 1000000000, 100, 1000)], on=False),
+    _d("playtime", "Play time", "info", "Time connected this session, with a reminder now and then.",
+       [_p("minutes", "Remind every", "min", 5, 600, 5, 60)], on=False),
+]
+DEFS = {d["id"]: d for d in REGISTRY}
+# (low, high): the first value may never be above the second
+_ORDER = {"altitude": (("emergency", "warn"),), "fuel": (("critical", "warn"),), "oxygen": (("critical", "warn"),),
+          "health": (("critical", "warn"),), "food": (("critical", "warn"),), "water": (("critical", "warn"),),
+          "shields": (("shield_crit", "shield_warn"), ("hull_crit", "hull_warn")), "surroundings": (("temp_low", "temp_high"),)}
+
+
+# ------------------------------------------------------------------ settings
+def _number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+
+
+def _value(param, v):
+    if not _number(v):
+        v = param["default"]
+    v = min(param["max"], max(param["min"], v))
+    return int(round(v)) if isinstance(param["step"], int) else round(float(v), 3)
+
+
+def _ordered(ident, cfg):
+    for low, high in _ORDER.get(ident, ()):
+        if low in cfg and high in cfg:
+            cfg[low] = min(cfg[low], cfg[high])
+    return cfg
+
+
+def clean(ident, raw):
+    """One alert's saved or posted settings made safe: unknown keys dropped, numbers clamped, per-ship values only for ship alerts."""
+    d = DEFS[ident]
+    raw = raw if isinstance(raw, dict) else {}
+    out = {k: raw[k] if isinstance(raw.get(k), bool) else d["defaults"][k] for k in ("on", "hud", "overlay")}
+    v = raw.get("opacity")
+    out["opacity"] = int(round(min(OPACITY_RANGE[1], max(OPACITY_RANGE[0], v)))) if _number(v) else d["defaults"]["opacity"]
+    out["sound"] = raw["sound"] if raw.get("sound") in SOUNDS else d["defaults"]["sound"]
+    for p in d["params"]:
+        out[p["key"]] = _value(p, raw.get(p["key"]))
+    _ordered(ident, out)
+    ships = {}
+    if d["group"] == "ship" and d["params"] and isinstance(raw.get("ships"), dict):
+        for cls, vals in raw["ships"].items():
+            if len(ships) >= MAX_SHIPS or not (isinstance(cls, str) and _SHIP_KEY.match(cls) and isinstance(vals, dict)):
+                continue
+            own = {p["key"]: _value(p, vals[p["key"]]) for p in d["params"] if _number(vals.get(p["key"]))}
+            if own:
+                ships[cls] = _ordered(ident, own)
+    out["ships"] = ships
+    return out
+
+
+def _stored(all_settings, ident):
+    s = all_settings if isinstance(all_settings, dict) else {}
+    if ident == "altitude":                                   # keeps its own key from before the engine
+        raw = s.get("altitude")
+    else:
+        a = s.get("alerts")
+        raw = a.get(ident) if isinstance(a, dict) else None
+    return raw if isinstance(raw, dict) else {}
+
+
+def settings_for(all_settings, ident, ship_class=""):
+    """The cleaned settings of one alert; with a ship class, that ship's own values replace the common ones."""
+    out = clean(ident, _stored(all_settings, ident))
+    own = out["ships"].get(ship_class) if ship_class else None
+    if own:
+        out.update(own)
+        _ordered(ident, out)
+    return out
+
+
+def apply_post(stored, changes, local):
+    """What POST /api/settings should write for the "alerts" and "altitude" keys. A posted alert is merged over the stored one (its "ships"
+    is replaced as a whole when posted). A device on the network (local False) never changes hud, overlay or opacity, and deletes nothing."""
+    out = dict(changes)
+
+    def merged(ident, cfg):
+        new = clean(ident, dict(_stored(stored, ident), **(cfg or {})))
+        if not local:
+            old = settings_for(stored, ident)
+            new.update({k: old[k] for k in ("hud", "overlay", "opacity")})
+        return new
+
+    def altitude_entry(cfg):
+        new = merged("altitude", cfg)
+        keep = dict(_stored(stored, "altitude"), **cfg)
+        for k in ("sound", "ships"):                           # only kept once set, so the old shape stays as it was
+            if k not in keep:
+                del new[k]
+        return new
+
+    for key in ("alerts", "altitude"):
+        if key not in out:
+            continue
+        v = out[key]
+        if v is None:
+            if not local:
+                del out[key]
+            continue
+        if not isinstance(v, dict):
+            raise ValueError("%s must be an object" % key)
+    if isinstance(out.get("altitude"), dict):
+        out["altitude"] = altitude_entry(out["altitude"])
+    posted = out.get("alerts")
+    if isinstance(posted, dict):
+        have = stored.get("alerts")
+        new = dict(have) if isinstance(have, dict) else {}
+        for ident, cfg in posted.items():
+            if ident not in DEFS or not (cfg is None or isinstance(cfg, dict)):
+                continue
+            if ident == "altitude":
+                if cfg is not None:
+                    out["altitude"] = altitude_entry(cfg)
+            elif cfg is None:
+                if local:
+                    new.pop(ident, None)
+            else:
+                new[ident] = merged(ident, cfg)
+        out["alerts"] = new
+    return out
+
+
+# ------------------------------------------------------------------ data
+def ship_class(fields):
+    """The class of the ship you are in ('AEGS_Gladius'), or ''."""
+    f = fields or {}
+    name = f.get("3.2.2") or f.get("3.2.1")
+    return gamelog.ship_class(name) or "" if isinstance(name, str) else ""
+
+
+def _num(f, path, default=None):
+    v = f.get(path)
+    return v if _number(v) else default
+
+
+def _pc(x):
+    return "%d%%" % round(x * 100)
+
+
+def _clamp01(x):
+    return max(0.0, min(1.0, float(x)))
+
+
+def _state(level=0, text="", word="", value="--", sub="", frac=None, bars=None, ring=False, big=False, show=False):
+    return {"level": level, "text": text if level else "", "word": word if level else "", "value": value, "sub": sub, "frac": frac,
+            "bars": bars, "ring": ring, "big": big, "show": show}
+
+
+def _below(x, warn, crit):
+    return 2 if x < crit else 1 if x < warn else 0
+
+
+def _countermeasures(f):
+    got = {}
+    for path, v in f.items():
+        m = re.match(r"^4\.5(\[\d+\])?\.([12])$", path)
+        if m:
+            got.setdefault(m.group(1) or "", {})[m.group(2)] = v
+    out = {}
+    for item in got.values():
+        kind = {1: "decoys", 2: "noise"}.get(item.get("1"))
+        if kind:
+            amount = item.get("2", 0)
+            out[kind] = out.get(kind, 0) + (int(amount) if _number(amount) else 0)
+    return out
+
+
+class Engine:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.seqs = {d["id"]: 0 for d in REGISTRY}
+        self.levels = {d["id"]: 0 for d in REGISTRY}
+        self.last = None
+        self.last_frame = None
+        self._reset()
+
+    def _reset(self):
+        """Forget everything that only holds while connected."""
+        self.events = {}                          # id -> (start time, state fields)
+        self.gear_arm = altitude.Arming()
+        self.peak, self.peak_ship = 0.0, None
+        self.was_travelling = False
+        self.shields_up = False               # shields are still charging after boarding until they have once been above the warning
+        self.armistice = self.monitored = self.crime = self.money = None
+        self.since, self.reminded, self.interval = None, 0, None
+
+    def evaluate(self, snap, all_settings, labels=None, now=None):
+        snap = snap or {}
+        with self.lock:
+            now = time.time() if now is None else now
+            frame = snap.get("seq")
+            if self.last is not None and isinstance(frame, int) and self.last_frame is not None and 0 < self.last_frame - frame <= 30:
+                return self.last                  # another thread has already seen a newer frame
+            self.last_frame = frame
+            self.last = self._evaluate(snap, all_settings, labels, now)
+            return self.last
+
+    def _event(self, ident, now, **fields):
+        self.events[ident] = (now, fields)
+        self.seqs[ident] += 1
+
+    def _transient(self, ident, now):
+        e = self.events.get(ident)
+        if e and now - e[0] < EVENT_SECONDS:
+            return e[1]
+        return None
+
+    def _evaluate(self, snap, all_settings, labels, now):
+        from . import hud                         # here: hud may import this module
+        f = snap.get("fields") or {}
+        connected = bool(snap.get("connected"))
+        if not connected:
+            self._reset()
+            f = {}
+        ship = hud.in_ship(f)
+        cls = ship_class(f) if ship else ""
+        cfg = {d["id"]: settings_for(all_settings, d["id"], cls) for d in REGISTRY}
+        live = "6.1.1.1" in f                     # a frame with a living actor: a missing actor value is 0
+        flight = ship and any(k.startswith("3.2.8.3.") for k in f)
+        enum = lambda p: hud.enum_name(labels, p, f.get(p, 0))              # noqa: E731
+        fresh = set()                             # transient ids whose seq _event() raised in this call
+        st = {d["id"]: _state() for d in REGISTRY}
+
+        def event(ident, **fields):
+            if cfg[ident]["on"]:
+                self._event(ident, now, **fields)
+                fresh.add(ident)
+
+        # ---- altitude: the existing rule, unchanged
+        c = cfg["altitude"]
+        lv, radar = altitude.level(dict(snap, fields=f), c, enum(altitude.GEAR), enum(altitude.QUANTUM) if altitude.QUANTUM in f else "")
+        word = "PULL UP" if lv == 2 else "LOW ALTITUDE"
+        st["altitude"] = _state(lv, "%s  -  %d m" % (word, round(radar)) if lv else "", word,
+                                "%d m" % round(radar) if radar is not None else "-- m",
+                                "Radar %d m, under the %d m %s altitude" % (round(radar), c["emergency" if lv == 2 else "warn"], "emergency" if lv == 2 else "warning") if lv else "",
+                                show=ship)
+
+        # ---- gear up
+        c = cfg["gearup"]
+        armed = connected and self.gear_arm.update(f, c["height"], ship)
+        radar = _num(f, altitude.RADAR)
+        speed, sink = _num(f, "3.2.8.3.1", 0), _num(f, altitude.VSPEED, 0)
+        low = bool(armed and ship and radar is not None and 0 < radar < c["height"] and speed < c["speed"] and sink < 0
+                   and not f.get(altitude.LANDED) and enum(altitude.GEAR) == "retracted"
+                   and not (altitude.QUANTUM in f and enum(altitude.QUANTUM) in altitude.IN_QUANTUM))
+        st["gearup"] = _state(int(low), "GEAR UP", "GEAR UP", "%d m" % round(radar) if ship and radar and radar > 0 else "-- m",
+                              "%d m/s" % round(speed) if ship else "", show=bool(ship and radar and radar > 0))
+
+        # ---- hydrogen
+        c = cfg["fuel"]
+        if flight:
+            x = _clamp01(_num(f, "3.2.8.3.2", 0))
+            lv = _below(x * 100, c["warn"], c["critical"])
+            st["fuel"] = _state(lv, "LOW FUEL %s" % _pc(x), "LOW FUEL", _pc(x), "Hydrogen", frac=x, show=True)
+
+        # ---- shields and hull
+        if not ship:
+            self.shields_up = False
+        if ship:
+            c = cfg["shields"]
+            faces = [_num(f, "3.2.10.2[%d]" % i) for i in range(4)]
+            faces = [x for x in faces if x is not None] or [x for x in [_num(f, "3.2.10.2")] if x is not None]
+            whole, hull = _num(f, "3.2.10.1"), _num(f, "3.2.11")
+            have = faces + ([whole] if whole is not None else [])
+            low_sh = _clamp01(min(have)) if have else None
+            hull = _clamp01(hull) if hull is not None else None
+            names = ("FRONT", "BACK", "LEFT", "RIGHT") if len(faces) > 1 else ("SHIELD",)
+            bars = [[n, _clamp01(x)] for n, x in zip(names, faces or ([whole] if whole is not None else []))]
+            if hull is not None:
+                bars.append(["HULL", hull])
+            powered = low_sh is not None and bool(f.get("3.2.9.8"))                                                              # switched off is not low
+            if powered and max(have) * 100 >= max(70, c["shield_warn"]):        # any face well up: not just powering on
+                self.shields_up = True
+            sh_lv = _below(low_sh * 100, c["shield_warn"], c["shield_crit"]) if powered and self.shields_up else 0
+            hu_lv = _below(hull * 100, c["hull_warn"], c["hull_crit"]) if hull is not None else 0
+            lv = max(sh_lv, hu_lv)
+            if hu_lv >= sh_lv and hu_lv:
+                word, x = ("HULL CRITICAL" if hu_lv == 2 else "LOW HULL"), hull
+            else:
+                word, x = ("SHIELDS CRITICAL" if sh_lv == 2 else "LOW SHIELDS"), low_sh
+            shown = low_sh if low_sh is not None else hull
+            st["shields"] = _state(lv, "%s %s" % (word, _pc(x)) if lv else "", word, _pc(shown) if shown is not None else "--",
+                                   "Hull %s" % _pc(hull) if hull is not None else "", frac=shown, bars=bars or None, ring=len(faces) > 1,
+                                   show=shown is not None)
+
+        # ---- countermeasures
+        have = _countermeasures(f) if ship else {}
+        if have:
+            c = cfg["countermeasures"]
+            short = [k for k in ("decoys", "noise") if k in have and have[k] < c[k]]
+            word = "LOW " + " AND ".join(k.upper() for k in short)
+            st["countermeasures"] = _state(int(bool(short)), "%s %s" % (word, " / ".join(str(have[k]) for k in short)), word,
+                                           " / ".join(str(have[k]) for k in ("decoys", "noise") if k in have),
+                                           " / ".join(k for k in ("decoys", "noise") if k in have), show=True)
+
+        # ---- missile and hit lamps
+        lit = []
+        if ship:
+            for p, name in (("3.2.7.10", "MISSILE"), ("3.2.7.9", "HIT")):
+                s = f.get(p, 0)
+                if isinstance(s, int) and s >= 3:
+                    lit.append((2 if s >= 5 else 1, name))
+        lit.sort(key=lambda a: -a[0])                              # stable: the missile first among equals
+        if lit:
+            lv, name = lit[0]
+            st["threat"] = _state(lv, " + ".join(n for _, n in lit) + " WARNING", name, name, " and ".join(n.lower() for _, n in lit) + " warning lamp", big=True, show=True)
+        else:
+            st["threat"] = _state(value="CLEAR" if ship else "--", big=True)
+
+        # ---- suit gauges
+        for name, cur, mx in hud.VITALS:
+            ident = name.lower()
+            top = _num(f, mx)
+            if not top or top <= 0 or (name == "HEALTH" and cur not in f):    # at death the game leaves health out: no reading, not 0
+                continue
+            c = cfg[ident]
+            x = _clamp01(_num(f, cur, 0) / top)
+            lv = _below(x * 100, c["warn"], c["critical"])
+            word = ("%s CRITICAL" if lv == 2 else "LOW %s") % name
+            st[ident] = _state(lv, "%s %s" % (word, _pc(x)), word, _pc(x), name.title(), frac=x, show=True)
+
+        # ---- surroundings
+        if live or any(k.startswith("6.3.") for k in f):
+            c = cfg["surroundings"]
+            temp, rad = _num(f, "6.3.1", 0), _num(f, "6.3.2", 0)
+            bad = [w for w, hit in (("RADIATION", rad > c["radiation"]), ("EXTREME COLD", temp < c["temp_low"]), ("EXTREME HEAT", temp > c["temp_high"])) if hit]
+            word = bad[0] if bad else ""
+            st["surroundings"] = _state(int(bool(bad)), "%s %s" % (word, "%.3f" % rad if word == "RADIATION" else "%d \u00b0C" % round(temp)), word,
+                                        "%d \u00b0C" % round(temp), "Radiation %.3f" % rad, show=True)
+
+        # ---- G-load
+        if not ship or cls != self.peak_ship:
+            self.peak, self.peak_ship = 0.0, cls if ship else None
+        if flight:
+            g, top = abs(_num(f, "3.2.8.3.4.1", 0)), _num(f, "3.2.8.3.4.2", 0)
+            self.peak = max(self.peak, g)
+            limit = cfg["gload"]["limit"]
+            st["gload"] = _state(int(g > limit), "HIGH G %.1f" % g, "HIGH G", "%.1f G" % g, "Peak %.1f G" % self.peak,
+                                 frac=_clamp01(g / (top if top > 0 else limit)), show=True)
+
+        # ---- connection
+        net, srv = any(k in f for k in ("9.5.7.1", "9.5.7.2")), "9.5.8.1" in f
+        if net or srv:
+            c = cfg["link"]
+            ping, loss, fps = _num(f, "9.5.7.1", 0), _num(f, "9.5.7.2", 0), _num(f, "9.5.8.1", 0)
+            bad = bool((net and (ping > c["ping"] or loss > c["loss"])) or (srv and fps < c["fps"]))
+            parts = (["%.1f %% loss" % loss] if net else []) + (["server %d fps" % round(fps)] if srv else [])
+            st["link"] = _state(int(bad), "LINK UNSTABLE", "LINK UNSTABLE", "%d ms" % round(ping) if net else "%d fps" % round(fps),
+                                ", ".join(parts), show=True)
+
+        # ---- quantum travel
+        qt = enum(altitude.QUANTUM) if ship and altitude.QUANTUM in f else ""
+        travelling = qt == "traveling"
+        if ship and self.was_travelling and not travelling:
+            event("quantum", text="ARRIVED", word="ARRIVED", value="ARRIVED", sub="Quantum travel finished", frac=1.0)
+        self.was_travelling = travelling
+        if travelling:
+            self.events.pop("quantum", None)
+            x, eta = _clamp01(_num(f, "3.2.13.2", 0)), _num(f, "3.2.13.5")
+            st["quantum"] = _state(value=_pc(x), sub="ETA %d s" % round(eta) if eta else "Travelling", frac=x, show=True)
+
+        # ---- zones (compared only between frames that say something)
+        if live:
+            official = any(k.startswith("6.2.6.") for k in f)
+            zone = (snap.get("game") or {}).get("zone") or {}
+            armistice = bool(f.get("6.2.6.3")) if official else zone.get("armistice")
+            monitored = zone.get("monitored")
+            crime = _num(f, "6.2.8", 0)
+            said = []
+            if self.armistice is True and armistice is False:
+                said.append(("LEFT ARMISTICE", "ARMISTICE", "Left the armistice zone"))
+            if self.monitored is True and monitored is False:
+                said.append(("UNMONITORED SPACE", "UNMONITORED", "Entered unmonitored space"))
+            if self.crime is not None and crime > self.crime:
+                said.append(("CRIMESTAT %d" % crime, "CRIMESTAT", "CrimeStat rose to %d" % crime))
+            if said:
+                text, word, sub = said[-1]
+                event("zones", text=text, word=word, value=text, sub=sub)
+            self.armistice = self.armistice if armistice is None else armistice
+            self.monitored = self.monitored if monitored is None else monitored
+            self.crime = crime
+
+        # ---- tracked contract (a card only, never an alert)
+        ct = (snap.get("contract") or {}) if connected else {}
+        if ct.get("title") or ct.get("revision"):
+            done, total = _num(ct, "done", 0), _num(ct, "total", 0)
+            st["contract"] = _state(value="%d / %d" % (done, total) if total else "--", sub=ct.get("objective") or ct.get("title") or "",
+                                    frac=_clamp01(done / total) if total else None, show=True)
+
+        # ---- aUEC
+        balance = _num(f, "6.2.4", 0 if live else None)
+        if balance is not None:
+            if self.money is not None and abs(balance - self.money) >= cfg["money"]["minimum"]:
+                delta = "{:+,}".format(int(balance - self.money))
+                event("money", text=delta + " aUEC", word=delta, value=delta, sub="Balance {:,}".format(int(balance)))
+            self.money = balance
+            st["money"] = _state(value="{:,}".format(int(balance)), sub="aUEC")
+
+        # ---- play time
+        if connected:
+            if self.since is None:
+                self.since = now
+            elapsed, every = max(0.0, now - self.since), cfg["playtime"]["minutes"] * 60
+            count = int(elapsed // every)
+            if every != self.interval:                              # a new interval starts counting from here, without a reminder
+                self.interval, self.reminded = every, count
+            played = "%d:%02d" % divmod(int(elapsed // 60), 60)
+            if count > self.reminded:
+                self.reminded = count
+                long = hud.fmt_dur(elapsed)
+                event("playtime", text="PLAYING FOR " + long.upper(), word="BREAK?", value=played, sub="Connected " + long)
+            st["playtime"] = _state(value=played, sub="Connected this session", show=True)
+
+        # ---- transient events over the standing state
+        for ident in ("quantum", "zones", "money", "playtime"):
+            e = self._transient(ident, now)
+            if e:
+                st[ident] = _state(1, **e)
+                st[ident]["show"] = True
+
+        # ---- on/off, the counters and what goes with every state
+        for d in REGISTRY:
+            ident, s, c = d["id"], st[d["id"]], cfg[d["id"]]
+            if not c["on"] or not connected:
+                s.update(level=0, text="", word="")
+            if not connected:
+                s["show"] = False
+            if s["level"] > self.levels[ident] and ident not in fresh:
+                self.seqs[ident] += 1
+            self.levels[ident] = s["level"]
+            s.update(seq=self.seqs[ident], title=d["title"], cfg={k: c[k] for k in ("on", "hud", "overlay", "opacity", "sound")})
+        return st
+
+
+ENGINE = Engine()
+
+
+def run(state, settings, labels, stop):
+    """Keeps the engine following every frame (take-off rules, peaks, events), whether or not a page or an overlay is asking."""
+    seq = -1
+    while not stop.is_set():
+        snap = state.wait(seq, timeout=1)
+        seq = snap["seq"]
+        try:
+            ENGINE.evaluate(snap, settings.get(), labels)
+        except Exception as e:                            # one bad frame must not end the watching
+            print("alerts: %s: %s" % (type(e).__name__, e))
+            stop.wait(1)

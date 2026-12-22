@@ -310,32 +310,27 @@ def altitude_level(snap, acfg, labels=None):
     return altitude.level(snap, acfg, gear, qt)
 
 
+STRIP_FIRST = ("altitude", "threat")                     # first among the alerts of their level
+
+
 def alerts(snap, cfg=None, now=None):
     """[(level, text)] worst first. Level 2 = flashing red, 1 = amber, 0 = a calm blue note (the RRR reminder, unless cfg["rrr"] is off).
-    Same rules as the dashboard, plus critical vitals (the HUD has no separate alarm card). The altitude warning is added when the caller
-    puts its settings in cfg["altitude"] (with "hud" on) and the schema labels in cfg["labels"]."""
+    The alerts themselves are the engine's (alerts.py): every state in cfg["alerts"] ({id: state}) with its HUD toggle on and a level above 0.
+    Only NO BREATHABLE AIR and the RRR reminder are decided here."""
     f = snap.get("fields") or {}
-    out = []
-    if in_ship(f):
-        for p, text in (("3.2.7.10", "MISSILE WARNING"), ("3.2.7.9", "HIT WARNING")):
-            s = f.get(p, 0)
-            if isinstance(s, int) and s >= 3:
-                out.append((2 if s >= 5 else 1, text))
-    loco = f.get("6.2.1")
-    if loco in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
+    states = (cfg or {}).get("alerts") or {}
+    first, rest = [], []
+    for aid in sorted(states, key=lambda i: STRIP_FIRST.index(i) if i in STRIP_FIRST else len(STRIP_FIRST)):
+        s = states[aid]
+        if (s.get("cfg") or {}).get("hud") and s.get("level", 0) > 0 and s.get("text"):
+            (first if aid in STRIP_FIRST else rest).append((s["level"], s["text"]))
+    out = first
+    if f.get("6.2.1") in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
         out.append((2, "NO BREATHABLE AIR"))
-    for name, c, m in VITALS:
-        fr = vital_frac(f, c, m)
-        if fr is not None and fr < .15:
-            out.append((2, "%s CRITICAL %d%%" % (name, round(fr * 100))))
+    out += rest
     note = _RRR.update(snap, time.time() if now is None else now)
     if note and (cfg or {}).get("rrr", True):
         out.append((0, note))
-    acfg = (cfg or {}).get("altitude")
-    if acfg and altitude.clean(acfg)["hud"]:
-        lv, m = altitude_level(snap, acfg, cfg.get("labels"))
-        if lv:                                               # in front: first among the alerts of its level
-            out.insert(0, (lv, "%s  -  %d m" % ("PULL UP" if lv == 2 else "LOW ALTITUDE", round(m))))
     return sorted(out, key=lambda a: -a[0])
 
 
@@ -823,8 +818,124 @@ def render_altitude(snap, level, metres, acfg, k=1.0, t=0.0, layers=None):
         if word:
             _text(cv.dr["alert"], (W // 2, u(83)), word, "semi", u(11), acc if acfg.get("move") else DIM, "mm")
     if acfg.get("move"):                                                 # the resize grip in the bottom right corner
-        for n in (6, 11, 16):
-            cv.dr["alert"].line((W - u(4) - u(n), H - u(4), W - u(4), H - u(4) - u(n)), fill=WHITE + (255,), width=max(1, u(2)))
+        _grip(cv.dr["alert"], W, H, u)
+    return cv.compose(layers or DEFAULTS["layers"])
+
+
+def _grip(d, W, H, u):
+    for n in (6, 11, 16):
+        d.line((W - u(4) - u(n), H - u(4), W - u(4), H - u(4) - u(n)), fill=WHITE + (255,), width=max(1, u(2)))
+
+
+# ------------------------------------------------------------------ generic alert card
+CARD_SIZE, BANNER_SIZE = (190, 104), (380, 70)           # logical px; a card grows downwards for its bars or ring
+MAX_BARS = 6
+
+
+def _card_bars(state):
+    """(ring faces or [], rows of bars) from a state: bars are the faces then the hull when `ring` is set."""
+    bars = [b for b in (state.get("bars") or []) if isinstance(b, (list, tuple)) and len(b) == 2][:MAX_BARS + 4]
+    if not state.get("ring"):
+        return [], bars[:MAX_BARS]
+    hull = [b for b in bars if str(b[0]).upper().startswith("HULL")]
+    return [b for b in bars if b not in hull], hull[:1]
+
+
+def card_size(state, k):
+    if state.get("big"):
+        w, h = BANNER_SIZE
+    else:
+        w, h = CARD_SIZE
+        faces, rows = _card_bars(state)
+        h += (56 if faces else 0) + 13 * len(rows)
+        if not faces and not rows and state.get("frac") is not None:
+            h += 10
+    return int(w * k), int(h * k)
+
+
+def _fit(s, kind, px, width, k):
+    """The size at which `s` fits `width`, from `px` down to 9 logical px."""
+    while px > 9 and _font(kind, int(px * k)).getlength(s) > width:
+        px -= 1
+    return int(px * k)
+
+
+def render_card(state, move=False, k=1.0, t=0.0, layers=None, snap=None):
+    """One alert's overlay, from the engine's state: title, big value, bar(s) or shield ring, and a state line (a wide banner when `big`).
+    `move` adds the grip and, on a quiet card, DRAG TO MOVE; `t` drives the flashing; `snap` only picks the maker's colours."""
+    W, H = card_size(state, k)
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    acc, acc2 = accent_for(snap), accent2_for(snap)
+    level = state.get("level") or 0
+    color = RED if level >= 2 else AMBER if level == 1 else WHITE
+    lit = level == 1 or (level >= 2 and int(t * 2.5) % 2 == 0)           # red flashes, amber stays on
+    title = str(state.get("title") or "").upper()
+    word = str(state.get("word") or state.get("text") or "")
+    value = state.get("value")
+    value = "" if value is None else str(value)
+    on = (state.get("cfg") or {}).get("on", True)
+    quiet = "DRAG TO MOVE" if move else "ALERTS OFF" if not on else ""
+    big = bool(state.get("big"))
+
+    def caption(img):
+        if not big:
+            _text(ImageDraw.Draw(img), (W // 2, u(18)), title, "semi", _fit(title, "semi", 11, W - u(20), k), DIM, "mm")
+    st = _static("card-%s-%d" % (title, big), W, H, k, 0, caption, acc, acc2)
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
+    vd, ad = cv.dr["values"], cv.dr["alert"]
+
+    def line(d, y, s, kind, px, fill):
+        _text(d, (W // 2, u(y)), s, kind, _fit(s, kind, px, W - u(20), k), fill, "mm")
+
+    if big:
+        head = word or value or title or "--"
+        sub = str(state.get("sub") or (state.get("text") if state.get("text") != head else "") or "")
+        ink = color
+        if level and lit:
+            ad.rounded_rectangle((u(4), u(4), W - u(5), H - u(5)), radius=u(6), fill=color + (235,))
+            ink = (20, 8, 8)
+        d = ad if level else vd                                          # an alert is never faded
+        line(d, 14, title, "semi", 11, ink if level else DIM)
+        line(d, 36, head, "num", 22, ink)
+        under = sub if level else quiet or sub
+        if under:
+            line(d, 56, under, "semi", 11, ink if level else DIM)
+    else:
+        shown = value or "--"
+        if _font("num", u(14)).getlength(shown) <= W - u(20):
+            line(vd, 48, shown, "num", 28, color)
+        else:                                                            # a long one (a contract objective): two smaller lines
+            for i, s in enumerate(_wrap(shown, _font("semi", u(12)), W - u(20), 2)):
+                _text(vd, (W // 2, u(41 + i * 16)), s, "semi", u(12), color, "mm")
+        y = 66
+        faces, rows = _card_bars(state)
+        if faces:
+            n, cx, cy, r = len(faces), W // 2, u(y + 26), u(25)
+            gap = 8 if n > 1 else 0
+            for i, (_, fr) in enumerate(faces):
+                a0 = -90 - 180 / n + i * 360 / n + gap / 2
+                box = (cx - r, cy - r, cx + r, cy + r)
+                vd.arc(box, a0, a0 + 360 / n - gap, fill=(26, 43, 58, 255), width=u(7))
+                if fr:
+                    vd.arc(box, a0, a0 + (360 / n - gap) * min(1.0, fr), fill=vital_color(fr) + (255,), width=u(7))
+            y += 56
+        for label, fr in rows:
+            _text(vd, (u(10), u(y + 4)), str(label)[:10].upper(), "ui", u(9), DIM, "lm")
+            _bar(vd, u(70), u(y + 1), W - u(81), u(6), min(1.0, fr) if fr is not None else 0, vital_color(fr or 0))
+            y += 13
+        if not faces and not rows and state.get("frac") is not None:
+            _bar(vd, u(10), u(y + 1), W - u(21), u(5), max(0.0, min(1.0, state["frac"])), color if level else acc)
+        base = H / k - 32                                                # the state line: the same box as the altitude card's
+        if level:
+            if lit:
+                ad.rounded_rectangle((u(10), u(base), W - u(11), u(base + 22)), radius=u(6), fill=color + (235,))
+                line(ad, base + 11, word, "num", 11, (20, 8, 8))
+        else:
+            under = quiet or str(state.get("sub") or "")
+            if under:
+                line(ad, base + 11, under, "semi", 11, acc if move else DIM)
+    if move:
+        _grip(ad, W, H, u)
     return cv.compose(layers or DEFAULTS["layers"])
 
 

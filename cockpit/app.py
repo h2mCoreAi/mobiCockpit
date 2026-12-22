@@ -29,7 +29,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = ""
 
-from . import BRAND, __version__, altitude, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from . import BRAND, __version__, alerts, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -461,22 +461,10 @@ def main():
 
     throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
     throttle_svc.start()
-    def save_altitude_spot(x, y):
-        try:
-            settings.update({"altitude_spot": {"x": x, "y": y}}, trusted=True)
-        except (OSError, ValueError):                      # not saved: it goes back to the last saved spot
-            pass
-
-    def save_altitude_size(v):
-        try:
-            settings.update({"altitude_size": v}, trusted=True)
-        except (OSError, ValueError):
-            pass
-
+    spots = hudwin.Spots(settings)
     hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
-                         get_altitude=lambda: settings.get().get("altitude"), set_spot=save_altitude_spot,
-                         get_spot=lambda: altitude.clean_spot(settings.get().get("altitude_spot")),
-                         get_size=lambda: settings.get().get("altitude_size"), set_size=save_altitude_size)
+                         get_alerts=lambda: alerts.ENGINE.evaluate(rstate.snapshot(), settings.get(), rsetup.labels),
+                         get_spot=spots.get, set_spot=spots.set, reset_spots=spots.reset)
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
@@ -571,8 +559,10 @@ def main():
         if want:
             if "drawer_open" in want:
                 hud_ctl.toggle_drawer(bool(want["drawer_open"]))
-            if "altitude_move" in want:                      # the altitude dialog is open (asked again every second) or was closed
-                hud_ctl.place_altitude(bool(want["altitude_move"]))
+            if "overlay_move" in want:                       # an alert's dialog is open (asked again every second), "*" arranging, or closed
+                hud_ctl.place_overlay(want["overlay_move"])
+            if "overlay_reset" in want:                      # forget the saved place and size
+                hud_ctl.reset_overlay(want["overlay_reset"])
             if want.get("restart_admin"):
                 return {"restart_admin": restart_elevated(), **dict(st["hud"]), **hud_ctl.info}
             if isinstance(want.get("throttle_save"), int) and not isinstance(want.get("throttle_save"), bool):   # remember where the bar is now
@@ -586,7 +576,7 @@ def main():
                 hud_ctl.toggle_throttle_spot(g if g in (1, 2) else None)
             if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
-            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test", "altitude_move")})
+            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test", "overlay_move", "overlay_reset")})
         out = dict(st["hud"])
         out.update(hud_ctl.info, throttle_status=throttle_svc.engine.detail(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
@@ -771,7 +761,8 @@ def main():
                 if state["quitting"]:
                     return True
                 win.hide()
-                threading.Thread(target=lambda: win.evaluate_js("document.getElementById('altdlg').close()"), daemon=True).start()   # the overlay locks again
+                hud_ctl.place_overlay(False)                  # the overlays lock again; the dialog that was asking closes too
+                threading.Thread(target=lambda: win.evaluate_js("document.querySelectorAll('dialog[open]').forEach(d => d.close())"), daemon=True).start()
                 state["hidden"] = True       # keep the tray toggle in step with the close button
                 return False
 
