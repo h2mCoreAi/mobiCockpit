@@ -234,6 +234,26 @@ def test_right_click_steps_the_opacity_and_wraps():
         del hudwin._windows[-1]
 
 
+def test_the_page_script_parses():
+    """One slip in index.html leaves the whole dashboard blank, and nothing else here runs the script."""
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+    node = shutil.which("node")
+    if not node:
+        print("   (node not found: page script not checked)")
+        return
+    page = (pathlib.Path(__file__).resolve().parent.parent / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    scripts = re.findall(r"<script[^>]*>(.*?)</script>", page, re.S)
+    assert scripts
+    for js in scripts:
+        f = pathlib.Path(tempfile.mkdtemp()) / "page.js"
+        f.write_text(js, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-800:]
+
+
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

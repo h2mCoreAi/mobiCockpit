@@ -2448,7 +2448,7 @@ function fvHTape(h) {                                      // heading tape: a la
 }
 function fvVTape(box, key, v, step, fmt, floor) {                  // speed and altitude ladders: a label every step, 30 px apart, the number in the middle is the live value
   const k = Math.round(v * 2) + ":" + step + ":" + !!floor; if (fvS[key] === k) return; fvS[key] = k; let t = ""; const base = Math.round(v / step) * step;
-  for (let i = -8; i <= 8; i++) { const val = base + i * step; if ((floor || key === "ts") && val < 0) continue;       // nothing below a standstill or below the ground t += '<div class="t" style="top:calc(50% + ' + (v - val) / step * 30 + 'px)">' + fmt(val) + '</div>'; }
+  for (let i = -8; i <= 8; i++) { const val = base + i * step; if ((floor || key === "ts") && val < 0) continue; t += '<div class="t" style="top:calc(50% + ' + (v - val) / step * 30 + 'px)">' + fmt(val) + '</div>'; }   // floor: nothing below the ground
   box.innerHTML = t;
 }
 const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
