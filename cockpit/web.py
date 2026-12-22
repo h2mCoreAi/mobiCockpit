@@ -6,7 +6,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, contractinfo, gamesettings, keybinds, makers, shipnames
+from . import altitude, __version__, contractinfo, gamesettings, keybinds, makers, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -257,6 +257,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if settings is not None:
                         settings.update({"game_dir": msg}, trusted=True)
                     return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
+                if not is_loopback(self.client_address[0]) and isinstance(changes, dict) and isinstance(changes.get("altitude"), dict):
+                    # a tablet may set the altitudes and switch the alerts, never what appears over the game on the PC
+                    stored = altitude.clean(settings.get().get("altitude"))
+                    changes = dict(changes, altitude=dict(altitude.clean(changes["altitude"]), **{k: stored[k] for k in ("hud", "overlay", "move")}))
                 self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
