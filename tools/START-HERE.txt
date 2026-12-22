@@ -8,7 +8,7 @@ UNOFFICIAL. Not made by or affiliated with Cloud Imperium Games. It never sends 
 never reads the game's memory and never talks to CIG's servers. It only reads what the game writes
 on your own PC: the local telemetry stream and Game.log. The telemetry API is unannounced and may
 change or disappear; its anti-cheat/terms stance is unknown. Use at your own risk.
-The only thing it downloads is a new version of itself, and only when you click Update. The optional text pack (Settings, General) is built from your own game files.
+The only thing it downloads is a new version of itself, and only when you click Update. The optional text pack (Settings) is built from your own game files.
 
 First run
 ---------
@@ -27,7 +27,7 @@ unsigned (a free hobby project with no paid certificate; the source is public). 
 
 The tabs
 --------
-Flight (the view through a pilot's visor: place, ping and packet loss, status lamps, shields, hull, speed, altitude (tap it to set the altitude warning) and heading tapes, weapons and countermeasures, one big word when something matters; optional tap buttons for power, flight computer, gear, lights, doors, weapon aiming, radar and more, plus helmet, flashlight, visor wipe, MobiGlas and star map on the On foot tab, off until you tick them in Settings, General) and On foot (a helmet-visor view: vitals, health, damage, loadout and surroundings; they switch by themselves when you board or leave a ship), MFD (a sub-tab of Flight: ship-system panels for a second screen:
+Flight (the view through a pilot's visor: place, ping and packet loss, status lamps, shields, hull, speed, altitude (tap it to set the altitude warning) and heading tapes, weapons and countermeasures, one big word when something matters; optional tap buttons for power, flight computer, gear, lights, doors, weapon aiming, radar and more, plus helmet, flashlight, visor wipe, MobiGlas and star map on the On foot tab, off until you tick them in Settings) and On foot (a helmet-visor view: vitals, health, damage, loadout and surroundings; they switch by themselves when you board or leave a ship), MFD (a sub-tab of Flight: ship-system panels for a second screen:
 drag a panel's title to move it, right-click one to open it in its own window), Missions (contracts and the server you are on), HUD Manager (every popup window and its settings),
 Ops (five sub-tabs: Activity (what changed, and a Deaths card you can clear), Server (everything the game tells us about the server you are on), Hangar (the ships you have piloted), Options (the game's own Options menu in its six sub-tabs: Game Settings, editable while the game is closed if you turn that on in Settings, and Keybindings with every game action and its keys, read-only) and Debug (connection status
 and the raw stream)). The left drawer is your Loadout, with the game's own item names. For anything else click Help in the header, or press ?.
@@ -36,14 +36,14 @@ Alerts
 ------
 Tap a readout (altitude, speed, fuel, shields, countermeasures, an On foot gauge, the surroundings, the contract, ping,
 the QDRV lamp, a zone chip, aUEC, the clock) to set its warnings: on/off, sound, thresholds and, in the app on this PC,
-a line on the HUD or its own overlay window. Settings, Alerts lists them all and can arrange or reset the overlays.
+a line on the HUD or its own overlay window. The HUD Manager tab lists them all and can arrange or reset the overlays.
 Taps do nothing while Lock is on.
 
 Pop-outs and the HUD
 --------------------
 Right-click the Flight, On foot or Missions tab to open it in its own window (opacity slider and Pin under the title
 bar). The HUD is a see-through overlay for the game: start it with the HUD button or the tray's HUD menu. The game must
-run windowed or borderless. Settings, HUD, lets you fade backdrop, outline, labels and values separately and record a
+run windowed or borderless. HUD Manager, In-game HUD, lets you fade backdrop, outline, labels and values separately and record a
 hotkey for the contracts drawer. If the hotkey works on the desktop but not in the game, use the Compatibility method.
 The HUD never touches the game or sends input; it is unofficial and at your own risk.
 

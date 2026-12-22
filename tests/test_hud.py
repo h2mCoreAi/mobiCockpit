@@ -774,7 +774,7 @@ def test_throttle_settings_page_is_wired_to_the_hooks():
     import re
     names = re.findall(r"^function (\w+)\(", html, re.M)
     assert len(names) == len(set(names)), [n for n in set(names) if names.count(n) > 1]        # a second function of the same name silently replaces the first
-    for needle in ('data-stab="general"', 'data-stab="hud"', 'data-stab="throttle"', 'id="sethelp"', "function group(", "function setSetTab("):
+    for needle in ('id="huddlg"', 'id="thrsetdlg"', 'id="tpdlg"', 'id="sethelp"', "function group(", "function openHudDlg("):
         assert needle in html, needle
     assert html.count('class="hudhint help"') >= 2 and ".help { display:none; }" in html           # explanations are hidden until asked for
     cfg = hud.merge_config(hud.clean_config({}), {"throttle": {"enabled": True}})                # a partial post keeps the other settings
