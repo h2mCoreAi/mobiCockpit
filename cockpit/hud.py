@@ -841,11 +841,16 @@ def _card_bars(state):
     return [b for b in bars if b not in hull], hull[:1]
 
 
+STATS_TOP, STATS_ROW = 30, 16
+
+
 def card_size(state, k):
     if state.get("big"):
         w, h = BANNER_SIZE
     else:
         w, h = CARD_SIZE
+        if state.get("stats"):                                           # a table of readings instead of one big value
+            return int(w * k), int((STATS_TOP + STATS_ROW * len(state["stats"]) + 36) * k)
         faces, rows = _card_bars(state)
         h += (56 if faces else 0) + 13 * len(rows)
         if not faces and not rows and state.get("frac") is not None:
@@ -900,6 +905,17 @@ def render_card(state, move=False, k=1.0, t=0.0, layers=None, snap=None):
         under = sub if level else quiet or sub
         if under:
             line(d, 56, under, "semi", 11, ink if level else DIM)
+    elif state.get("stats"):
+        for i, (label, reading, cause) in enumerate(state["stats"]):
+            y = STATS_TOP + STATS_ROW * i
+            d, ink, dim = vd, WHITE, DIM
+            if cause:                                                    # what makes the link unstable: boxed, never faded
+                ad.rounded_rectangle((u(7), u(y), W - u(8), u(y + 15)), radius=u(4), fill=AMBER + (235,))
+                d, ink, dim = ad, (20, 8, 8), (20, 8, 8)
+            _text(d, (u(12), u(y + 8)), str(label), "semi", u(11), dim, "lm")
+            _text(d, (W - u(12), u(y + 8)), str(reading), "semi", u(11), ink, "rm")
+        under = word if level else quiet or "LINK OK"
+        line(ad, H / k - 18, under, "num" if level else "semi", 11, AMBER if level else acc if move else DIM)
     else:
         shown = value or "--"
         if _font("num", u(14)).getlength(shown) <= W - u(20):

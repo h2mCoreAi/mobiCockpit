@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- The Connection overlay lists every connection reading and highlights the ones making the link unstable.
 - New **Hints** button: marks everything on the dashboard that can be tapped.
 - New **HUD Manager** tab: every warning and popup window in one place, with its settings.
 - Overlay windows scale up on screens taller than 1440 and keep their relative place when the resolution or monitor layout changes.

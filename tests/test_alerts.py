@@ -134,6 +134,13 @@ def test_suit_gauges():
         assert run({})[ident]["value"] == "--"
 
 
+def test_link_card_lists_every_reading_and_marks_the_causes():
+    a = run({"9.5.7.1": 29.0, "9.5.7.2": 0.0, "9.5.8.1": 4.0, "9.5.7.3": 250000.0})["link"]
+    assert [x[0] for x in a["stats"]] == ["Ping", "Packet loss", "Server FPS", "Server hitches", "Data in", "Data out"]
+    assert [x[0] for x in a["stats"] if x[2]] == ["Server FPS"] and a["text"] == "LINK UNSTABLE: server 4 fps"
+    assert a["stats"][4][1] == "250.0 kbit/s" and a["stats"][5][1] == "--"
+
+
 def test_surroundings_gload_and_link():
     assert run(actor(_6_3_1=20))["surroundings"]["level"] == 0
     assert run(actor(_6_3_1=20, _6_3_2=0.2))["surroundings"]["word"] == "RADIATION"

@@ -212,6 +212,12 @@ def _state(level=0, text="", word="", value="--", sub="", frac=None, bars=None, 
             "bars": bars, "ring": ring, "big": big, "show": show}
 
 
+def _rate(bits):
+    if bits is None:
+        return "--"
+    return "%.2f Mbit/s" % (bits / 1e6) if bits >= 1e6 else "%.1f kbit/s" % (bits / 1e3)
+
+
 def _below(x, warn, crit):
     return 2 if x < crit else 1 if x < warn else 0
 
@@ -409,10 +415,17 @@ class Engine:
         if net or srv:
             c = cfg["link"]
             ping, loss, fps = _num(f, "9.5.7.1", 0), _num(f, "9.5.7.2", 0), _num(f, "9.5.8.1", 0)
-            bad = bool((net and (ping > c["ping"] or loss > c["loss"])) or (srv and fps < c["fps"]))
+            slow, lossy, lag = net and ping > c["ping"], net and loss > c["loss"], srv and fps < c["fps"]
+            bad = bool(slow or lossy or lag)
             parts = (["%.1f %% loss" % loss] if net else []) + (["server %d fps" % round(fps)] if srv else [])
-            st["link"] = _state(int(bad), "LINK UNSTABLE", "LINK UNSTABLE", "%d ms" % round(ping) if net else "%d fps" % round(fps),
+            why = (["ping %d ms" % round(ping)] if slow else []) + (["loss %.1f %%" % loss] if lossy else []) + (["server %d fps" % round(fps)] if lag else [])
+            st["link"] = _state(int(bad), "LINK UNSTABLE: %s" % ", ".join(why), "LINK UNSTABLE", "%d ms" % round(ping) if net else "%d fps" % round(fps),
                                 ", ".join(parts), show=True)
+            st["link"]["stats"] = [["Ping", "%d ms" % round(ping) if net else "--", bool(slow)],               # [label, reading, is it a cause]
+                                   ["Packet loss", "%.1f %%" % loss if net else "--", bool(lossy)],
+                                   ["Server FPS", "%d" % round(fps) if srv else "--", bool(lag)],
+                                   ["Server hitches", "%d" % _num(f, "9.5.8.4", 0) if srv else "--", False],
+                                   ["Data in", _rate(_num(f, "9.5.7.3")), False], ["Data out", _rate(_num(f, "9.5.7.4")), False]]
 
         # ---- quantum travel
         qt = enum(altitude.QUANTUM) if ship and altitude.QUANTUM in f else ""
