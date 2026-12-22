@@ -3,10 +3,11 @@ import json
 import pathlib
 import socket
 import sys
+import threading
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import altitude, __version__, contractinfo, gamesettings, keybinds, makers, shipnames
+from . import alerts, __version__, contractinfo, gamesettings, keybinds, makers, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -73,13 +74,24 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
         hooks.setdefault("gamesettings", gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).snapshot)   # the game's own options, read-only (rule 2)
         hooks.setdefault("shipnames", shipnames.ShipNames(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # ship names from the game's own text file, read-only
         hooks.setdefault("contractinfo", contractinfo.ContractInfo(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # what a title's contracts can pay, read-only
-    cache = [(None, b"")]                             # one JSON encoding per state change, shared by every client
+    cache = [(None, None, b"")]                       # one JSON encoding per state change, shared by every client
+    saving = threading.Lock()                         # alert settings are read, merged and written as one step
+    bundled = {}                                      # labels when there is no setup (the enum names the alerts need)
+    if setup is None:
+        try:
+            bundled = json.loads((STATIC / "labels.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+
+    def labels():
+        return setup.labels if setup is not None else bundled
 
     def blob(snap):
-        seq, body = cache[0]
-        if seq != snap["seq"]:
-            body = json.dumps(dict(snap, version=__version__, app="mobiCockpit")).encode()
-            cache[0] = (snap["seq"], body)
+        seq, said, body = cache[0]
+        now = alerts.ENGINE.evaluate(snap, settings.get() if settings is not None else {}, labels())
+        if seq != snap["seq"] or said != now:          # alerts also change with time and settings, without a new frame
+            body = json.dumps(dict(snap, version=__version__, app="mobiCockpit", alerts=now)).encode()
+            cache[0] = (snap["seq"], now, body)
         return body
 
     class H(BaseHTTPRequestHandler):
@@ -257,11 +269,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if settings is not None:
                         settings.update({"game_dir": msg}, trusted=True)
                     return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
-                if not is_loopback(self.client_address[0]) and isinstance(changes, dict) and isinstance(changes.get("altitude"), dict):
-                    # a tablet may set the altitudes and switch the alerts, never what appears over the game on the PC
-                    stored = altitude.clean(settings.get().get("altitude"))
-                    changes = dict(changes, altitude=dict(altitude.clean(changes["altitude"]), **{k: stored[k] for k in ("hud", "overlay", "opacity")}))
-                self._send(200, "application/json", json.dumps({"ok": settings.update(changes)}).encode())
+                with saving:
+                    if isinstance(changes, dict) and ("alerts" in changes or "altitude" in changes):
+                        # a tablet may set thresholds, sounds and switch alerts, never what appears over the game on the PC
+                        changes = alerts.apply_post(settings.get(), changes, is_loopback(self.client_address[0]))
+                    n = settings.update(changes)
+                self._send(200, "application/json", json.dumps({"ok": n}).encode())
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
             except Exception as e:                        # a hook failing must answer, not drop the connection with a traceback
@@ -274,6 +287,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             self.path = self.path.split("?", 1)[0]        # deep links such as /?tab=flight&bare=1 serve the same page
             if self.path == "/api/settings" and settings is not None:
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
+            elif self.path == "/api/alerts" and settings is not None:      # the alert definitions and settings; any allowed client may read
+                saved = settings.get()
+                self._send(200, "application/json", json.dumps({"defs": alerts.REGISTRY, "ship": alerts.ship_class(state.snapshot()["fields"]),
+                                                                "settings": {d["id"]: alerts.settings_for(saved, d["id"]) for d in alerts.REGISTRY}}).encode())
             elif self.path == "/api/hud" and "hud" in hooks and is_loopback(self.client_address[0]):
                 self._send(200, "application/json", json.dumps(hooks["hud"](None)).encode())
             elif self.path == "/api/textpack" and "textpack" in hooks and is_loopback(self.client_address[0]):

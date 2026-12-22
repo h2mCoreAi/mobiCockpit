@@ -155,11 +155,13 @@ def test_rrr_reminder_above_the_hud():
 
 def test_alerts():
     assert hud.alerts(snap("foot")) == [] and hud.alerts(snap("flight")) == []
-    a = hud.alerts(snap("alerts", 5.0))
-    assert a[0] == (2, "MISSILE WARNING") and (1, "HIT WARNING") in a and any("OXYGEN CRITICAL" in t for _, t in a)
-    assert [lv for lv, _ in a] == sorted((lv for lv, _ in a), reverse=True)                        # worst first
+    assert hud.alerts(snap("alerts", 5.0)) == []                                                  # missile, hit and vitals are the engine's now
     eva = hud.alerts(snap("alerts", 30.0))                                                        # EVA without air
-    assert (2, "NO BREATHABLE AIR") in eva and not any("MISSILE" in t for _, t in eva)
+    assert eva == [(2, "NO BREATHABLE AIR")]
+    one = lambda level, text: {"level": level, "text": text, "cfg": {"hud": True}}                # noqa: E731
+    cfg = {"alerts": {"fuel": one(1, "LOW FUEL 9%"), "oxygen": one(2, "OXYGEN CRITICAL 9%"), "water": one(0, "x")}}
+    a = hud.alerts(snap("alerts", 30.0), cfg)                                                     # worst first
+    assert a == [(2, "NO BREATHABLE AIR"), (2, "OXYGEN CRITICAL 9%"), (1, "LOW FUEL 9%")]
     assert hud.alerts({"fields": {"6.2.1": 1, "6.3.3": True, "6.1.1.1": 90.0, "6.1.1.2": 100.0}}) == []
     assert hud.alerts({}) == [] and hud.alerts({"fields": None}) == []
 
@@ -245,7 +247,8 @@ def test_layers_fade_independently():
 def test_alerts_are_never_faded():
     a = snap("alerts", 5.0)
     off = hud.merge_config(CFG, {"layers": {"panel": 0.0, "frame": 0.0, "labels": 0.0, "values": 0.3}, "idle": 0.15})
-    img = hud.render_main(a, off, 1.0, 0.0, 0.1, LABELS)                            # t=0: flash is in its "on" half
+    red = {"fuel": {"level": 2, "text": "FUEL CRITICAL 9%", "cfg": {"hud": True}}}
+    img = hud.render_main(a, dict(off, alerts=red), 1.0, 0.0, 0.1, LABELS)          # t=0: flash is in its "on" half
     assert _alpha(img, 40, 8) == 235 or _alpha(img, 40, 8) > 200                    # the red strip is at full strength
     calm = hud.render_main(snap("flight"), off, 1.0, 0.0, 0.1, LABELS)
     assert _alpha(calm, 40, 8) == 0                                                 # and absent when nothing is wrong
@@ -810,6 +813,32 @@ def test_hud_endpoint():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_overlays_scale_with_the_screen():
+    if sys.platform != "win32":
+        return
+    import tempfile
+    from cockpit import hudwin
+    from cockpit.settings import Settings
+    hd, qhd, uhd = (0, 0, 1920, 1080), (0, 0, 2560, 1440), (0, 0, 3840, 2160)
+    assert hudwin.overlay_scale(1.0, hd) == 1.0 and hudwin.overlay_scale(1.0, qhd) == 1.0          # as it always looked up to 1440
+    assert hudwin.overlay_scale(1.0, uhd) == 1.5 and hudwin.overlay_scale(1.5, uhd) == 1.5 and hudwin.overlay_scale(2.0, uhd) == 2.0
+    screens = [qhd]
+    with tempfile.TemporaryDirectory() as d:
+        spots = hudwin.Spots(Settings(d), screens=lambda: screens)
+        for aid in ("altitude", "fuel"):
+            spots.set(aid, 1280, 720, 1.5)
+            assert spots.get(aid) == ((1280, 720), 1.5)
+            screens = [hd]
+            assert spots.get(aid) == ((960, 540), 1.5)                                          # same relative place
+            screens = [hd, qhd]
+            screens = [qhd]
+    for w, h in ((1280, 720), (1920, 1080), (3840, 2160)):                                       # default places are on screen
+        k = hudwin.overlay_scale(1.0, (0, 0, w, h))
+        for aid, (x, y) in hudwin.default_places((0, 0, w, h - 40), k).items():
+            assert 0 <= x < w and 0 <= y < h, (w, h, aid)
+
 
 
 if __name__ == "__main__":

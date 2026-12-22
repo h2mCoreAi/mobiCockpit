@@ -35,6 +35,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 
 - **Flight:** the view through a pilot's visor (the same glass as On foot). Top: where you are, the link (ping, packet loss, server fps), master mode and the ten status lamps. Left: shields (each face), hull, fuel and G-load. Middle: heading, speed and altitude tapes; the middle stays empty until something matters, then one big word says it (altitude, missile warning, low shields, quantum, landing, link trouble).
   **Altitude warning:** tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses (without a radar reading it shows the height above sea level and says so). The warning works while you are in a ship. Under the warning altitude (150 m at first) LOW ALTITUDE shows with one soft tone; under the emergency altitude (50 m at first) PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once (so lifting off stays quiet), unless you are about to hit the ground first. It is quiet when landed, with the gear down, or in quantum. In the app on this PC it can also show the warnings just above the in-game HUD (the HUD must be on), or in an overlay window that is shown whenever you sit in a ship; the window is click-through, except while the altitude settings are open: then drag it to move it, or drag its bottom right corner to resize it. A slider there makes it see-through.
+  **More alerts, set the same way:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout (Speed, Fuel & load, G-load, Shields, Countermeasures, an On foot gauge, the surroundings, the contract, the ping chip, the QDRV lamp, a zone chip, aUEC, the clock) or open it from Settings, Alerts. Each window has on/off, HUD line, overlay window, opacity, sound (with Test), thresholds and, for ship alerts, separate values for the ship you are in. A tablet can change on/off, sound and thresholds, not the HUD or overlay settings. Settings, Alerts, Arrange overlays lets you place every overlay at once; Reset overlay positions puts them back. Taps do nothing while Lock is on.
   Right: weapons and countermeasures (they flash on a missile warning and show your launch key). Bottom: NAV, SCM, Gear and Lights stay in reach and the other buttons sit in tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat). Optional **ship and on-foot buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals, or on foot the helmet, flashlight, visor wipe, MobiGlas and star map; the game offers no weapon, healing, grenade or countermeasure actions).
 - **On foot:** the view through a soldier's helmet visor. Left edge: oxygen, water and food gauges, then air, pressure,
   outside and body temperature, radiation and gravity. Right edge: health, heart rate, drug level (a meter with advice and a short history) and a damage readout
@@ -42,7 +43,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, ping and packet loss when the game sends
   them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a tick for each hit. Bottom: the last events, aUEC and deaths, and, when the buttons are on, taps for helmet, flashlight, visor wipe, MobiGlas and star map. The middle stays
   empty until something matters (DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN, NO AIR); a red edge flash shows each
-  hit and a slow pulse warns under 25 % health (a steady tint if your system asks for reduced motion). The game sends no
+  hit and a slow pulse warns while health is critical (a steady tint if your system asks for reduced motion). The game sends no
   ammo, weapon, stamina or armour values on foot, so none are shown.
 - **Missions:** active contracts with every objective, finished contracts, this session's counts. A small chip with
   the region and shard number is always in the status strip, and the HUD drawer shows the same two lines.
@@ -55,7 +56,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Debug:** connection status and the raw stream, with pins.
 - **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
 - Beside most tabs: the Loadout drawer on the left and a contracts rail on the right; always: a status strip and a status strip (overall state, ship status lights, zone, session, clock).
-- Critical vitals (under 15%) sound a repeating alarm (click the vital to silence it); ship warnings
+- Critical vitals (under 15% at first) sound a repeating alarm (**Silence alarm** button); ship warnings
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
   tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
 - **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.
@@ -67,8 +68,8 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **See-through windows:** every pop-out has an opacity slider and a Pin button (always on top) under its title
   bar; the main window has the same in Settings. The tray's Pop out menu can make pop-outs click-through so the
   mouse goes to the game behind them. The title bar is dark and matches the header.
-- **Settings** (header button): three short tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
-  address, the version), HUD, and Throttle. Explanations are behind the "? Help" button.
+- **Settings** (header button): four tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
+  address, the version), Alerts, HUD, and Throttle. Explanations are behind the "? Help" button.
 - **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs), Restore previous file, and Use the game's own text (renames the text file away); nothing is downloaded. Apply again after a game update, or tick "Rebuild it".
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
   (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,

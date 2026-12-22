@@ -24,19 +24,30 @@ existing one in line ("apply the UI standard to X"). The owner can change any of
 - [ ] 11. Two levels: a soft warning (one tone), then an emergency alarm that repeats for as long as it lasts, on every tab, until alerts are off.
 - [ ] 12. Quiet when it cannot matter (altitude: landed, gear down, quantum), and no alarm merely for taking off.
 
+## Scaling (owner: extremely important, everything must work at any resolution)
+
+- [ ] 13. Draw everything from one scale factor, never fixed screen pixels. Text, bars, grips and gaps scale together.
+- [ ] 14. The base size follows Windows display scaling, and grows on screens taller than 1440 (`hudwin.overlay_scale`), so it reads at 4K with 100% scaling.
+- [ ] 15. The player's resize is a multiple of that base (0.6 to 3 times), with the shape kept and the contents scaling.
+- [ ] 16. A position is saved with the screen it was set on (`hudwin.Spots`). After a change of resolution or monitors it returns to the same relative place, never off every screen.
+- [ ] 17. Default places fit 720p to 4K without overlapping where the screen has room.
+- [ ] 18. Dashboard views and settings windows work from a 390 px phone to 4K: wrap or scroll, never clip.
+- [ ] 19. Before calling it done, check 1080p, 1440p, 4K, 100% and 150% scaling and two monitors, and say which of these were really tried.
+
+Known limit: with monitors at different display scaling, overlays use the primary system scaling. The main HUD, drawer and throttle bar have not been checked against this section.
+
 ## Reference build: the altitude warning
 
 | Part | Where |
 |---|---|
-| Settings, limits, the alert rule | `cockpit/altitude.py` (the page mirrors the rule in `altState()`) |
+| Settings, limits, the alert rule | `cockpit/altitude.py` |
 | Settings window, sounds, unlock requests | `cockpit/static/index.html`: `#altdlg`, `altCfg`, `altPlace`, `altTick` |
-| Overlay: drag, resize, click-through, lease | `cockpit/hudwin.py`: `Overlay` (`drag`, `on_sizing`, `on_sized`), `Hud.place_altitude`, `_altitude_frame` |
-| Overlay picture and grip | `cockpit/hud.py`: `render_altitude`; HUD line in `alerts()` |
+| Overlay: drag, resize, click-through, lease | `cockpit/hudwin.py`: `Overlay` (`drag`, `on_sizing`, `on_sized`), `Hud.place_overlay`, `_overlay_frame`, `Spots` |
+| Overlay picture and grip | `cockpit/hud.py`: `render_altitude` (every other alert: `render_card`); HUD lines in `alerts()` |
 | Saved keys | `altitude` (page may write; a tablet cannot change overlay, HUD or opacity), `altitude_spot`, `altitude_size` (app only) |
 | Tests | `tests/test_altitude.py` |
 
-When a second overlay is built, move the unlock lease and the size and position keys (altitude-only today) into shared code. The drag and resize handling in
-`hudwin.Overlay` is already general.
+The unlock lease, dragging, resizing, positions and sizes are shared by every alert overlay (`hudwin`): a new alert needs no window code.
 
 ## Existing UI
 

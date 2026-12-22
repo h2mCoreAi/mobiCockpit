@@ -379,9 +379,13 @@
   .fv-rd .sub { font:11px var(--ui); letter-spacing:0; color:var(--cyan); text-transform:none; margin-top:2px; min-height:1em; }
   button.fv-altb { width:calc(100% - 12px); color:inherit; font:inherit; cursor:pointer; touch-action:manipulation; } button.fv-altb:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
   body.locked button.fv-altb { pointer-events:none; }
-  #altdlg { width:min(440px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
-  #altdlg label.row { cursor:pointer; } #altdlg label.row:has(input:disabled) { opacity:.5; cursor:default; } #altdlg input[type=range] { flex:1; min-width:0; margin:0 10px; min-height:36px; accent-color:var(--cyan); }
-  #altdlg output { min-width:44px; text-align:right; } #altdlg input[type=number] { width:100px; margin-left:auto; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  #aldlg { width:min(440px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
+  #aldlg label.row { cursor:pointer; } #aldlg label.row:has(input:disabled) { opacity:.5; cursor:default; } #aldlg input[type=range] { flex:1; min-width:0; margin:0 10px; min-height:36px; accent-color:var(--cyan); }
+  #aldlg output { min-width:44px; text-align:right; } #aldlg input[type=number], #aldlg select { width:100px; margin-left:auto; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  [data-tap] { cursor:pointer !important; touch-action:manipulation; } [data-tap]:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; } body.locked [data-tap]:not(#c-cm) { pointer-events:none; }
+  [data-al="1"] { box-shadow:0 0 0 2px var(--amber) !important; } [data-al="2"] { box-shadow:0 0 0 2px var(--red), 0 0 14px var(--red) !important; }
+  #silence { position:fixed; left:50%; transform:translateX(-50%); bottom:56px; z-index:95; min-height:44px; padding:8px 20px; color:var(--red); border-color:var(--red); background:#0a1420; } #silence[hidden] { display:none; }
+  #setal .row .hbtn { margin-left:auto; } #setal label { display:flex; gap:8px; align-items:center; font-size:13px; }
   .fv-word { align-self:center; text-align:center; margin-top:60px; position:relative; z-index:3; }
   .fv-word b { display:block; font:700 36px/1.05 Orbitron, var(--ui); letter-spacing:.06em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
   .fv-word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
@@ -588,7 +592,7 @@
   .vz-br { position:absolute; z-index:4; width:28px; height:28px; pointer-events:none; border:0 solid color-mix(in srgb, var(--cyan) 62%, transparent); }
   .vz-br.ctl { left:24px; top:18px; border-width:2px 0 0 2px; border-top-left-radius:12px; } .vz-br.ctr { right:24px; top:18px; border-width:2px 2px 0 0; border-top-right-radius:12px; }
   .vz-br.cbl { left:24px; bottom:20px; border-width:0 0 2px 2px; border-bottom-left-radius:12px; } .vz-br.cbr { right:24px; bottom:20px; border-width:0 2px 2px 0; border-bottom-right-radius:12px; }
-  .vz-hit, .vz-low { position:absolute; inset:0; z-index:6; pointer-events:none; opacity:0; }          /* damage: an edge flash on each hit, a slow heartbeat under 25 % health */
+  .vz-hit, .vz-low { position:absolute; inset:0; z-index:6; pointer-events:none; opacity:0; }          /* damage: an edge flash on each hit, a slow heartbeat while health is critical */
   .vz-hit { box-shadow:inset 0 0 100px 26px rgba(255,48,48,.95); transition:opacity .9s ease-out; }
   .vz-hit.on { opacity:var(--hs,.8); transition:none; }
   .vz-low { box-shadow:inset 0 0 130px 22px rgba(255,36,36,.7); }
@@ -851,11 +855,14 @@
 <nav id="subtabs" hidden></nav>
 <div id="ctxmenu" hidden></div>
 <dialog id="setdlg"><h3>Settings</h3>
-  <div class="stabs"><button class="hbtn" data-stab="general">General</button><button class="hbtn" id="stabhud" data-stab="hud" hidden>HUD</button><button class="hbtn" id="stabthr" data-stab="throttle" hidden>Throttle</button><span class="sp"></span><button class="hbtn" id="sethelp" title="Show or hide the explanations">? Help</button></div>
+  <div class="stabs"><button class="hbtn" data-stab="general">General</button><button class="hbtn" data-stab="alerts">Alerts</button><button class="hbtn" id="stabhud" data-stab="hud" hidden>HUD</button><button class="hbtn" id="stabthr" data-stab="throttle" hidden>Throttle</button><span class="sp"></span><button class="hbtn" id="sethelp" title="Show or hide the explanations">? Help</button></div>
   <section data-tab="general"><div class="sl">Game folder</div>
     <label for="setdir" class="note help">The LIVE folder, the one that contains Bin64</label>
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></section>
+  <section data-tab="alerts"><div class="sl">Alerts</div>
+    <div class="hudhint help">Warnings for your ship, your suit and events. Open one to set its sound, thresholds, HUD line and overlay window.</div>
+    <div id="setal"></div></section>
   <section id="sethudsec" data-tab="hud" hidden><div class="sl">HUD</div>
     <div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
@@ -886,16 +893,9 @@
     <span><button id="thrcancel" class="hbtn">Close</button> <button id="thrnext" class="hbtn on">Next</button></span></div></dialog>
 <div id="banner"></div>
 <div id="upd" hidden><span id="updmsg"></span><span class="sp"></span><span id="updact"></span></div>
-<dialog id="altdlg"><h3>Altitude warning</h3>
-  <label class="row"><input type="checkbox" id="alt-on"> Alerts on</label>
-  <label class="row"><input type="checkbox" id="alt-hud"> Show warnings above the in-game HUD</label>
-  <label class="row"><input type="checkbox" id="alt-overlay"> Overlay window</label>
-  <label class="row">Overlay opacity <input type="range" id="alt-opacity" min="25" max="100" step="5"><output id="alt-opacity-v" for="alt-opacity"></output></label>
-  <div id="altnote" class="note" role="status"></div>
-  <label class="row">Warning altitude (m) <input type="number" id="alt-warn" min="10" max="5000" step="1" inputmode="numeric"></label>
-  <label class="row">Emergency altitude (m) <input type="number" id="alt-emergency" min="10" max="5000" step="1" inputmode="numeric"></label>
-  <div class="note" style="margin-top:8px">Height above the ground (radar), in a ship. Quiet when landed or with the gear down, and in quantum. While this window is open you can drag the overlay, and resize it by its bottom right corner.</div>
-  <div class="row" style="justify-content:flex-end"><button id="altclose" class="hbtn on">Close</button></div></dialog>
+<dialog id="aldlg"><h3 id="al-title"></h3><div id="al-body"></div>
+  <div class="row" style="justify-content:flex-end"><button id="al-close" class="hbtn on">Close</button></div></dialog>
+<button id="silence" class="hbtn" hidden>Silence alarm</button>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
   <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
   <span id="setupnote" style="color:var(--dim)"></span></div>
@@ -1000,7 +1000,7 @@ const $ = id => document.getElementById(id);
 // settings (pins, labels, sound) live on the server (/api/settings -> settings.json) so they follow the
 // user into the native window. localStorage is only the fallback when the server has no settings API, and the
 // source of a one-time import of what older versions kept in this browser.
-const KEYRE = /^(pins|labels|sound|ui|altitude)$/;
+const KEYRE = /^(pins|labels|sound|ui|altitude|alerts)$/;
 let cfg = {}, cfgOnline = false;
 try {
   const x = new XMLHttpRequest(); x.open("GET", "/api/settings", false); x.send();
@@ -1064,9 +1064,9 @@ const POWER = [["Powerplants", 1], ["Engines", 2], ["Weapons", 3], ["Coolers", 4
 const IFCS = [["Coupled", "3.2.8.2.1"], ["ESP", "3.2.8.2.2"], ["Gravity comp", "3.2.8.2.3"], ["G-safe", "3.2.8.2.4"], ["Cruise", "3.2.8.2.5"],
   ["Speed limiter", "3.2.8.2.7"], ["Prox assist", "3.2.8.2.8"], ["Landing assist", "3.2.8.2.9"], ["Stability", "3.2.8.2.10"], ["Wind comp", "3.2.8.2.16"]];
 
-const vitalEls = {}, vitalMuted = new Set();     // label -> its on-screen cards; vitals silenced for the current critical episode
+const vitalEls = {}, vitalMuted = new Set();     // alert id -> its on-screen cards; vitals silenced for the current critical episode
 const VIT = [["Health", "6.1.1.1", "6.1.1.2"], ["Oxygen", "6.1.2.1", "6.1.2.2"], ["Hunger", "6.1.3.1", "6.1.3.2"], ["Thirst", "6.1.4.1", "6.1.4.2"]];
-// vitals level -> color: green healthy, yellow fair, amber low, red critical (matches the alert thresholds at 35% / 15%)
+// vitals level -> color: green healthy, yellow fair, amber low, red critical (only a color band; used when that alert is off)
 const vlevel = f => f < .15 ? ["crit", "var(--red)"] : f < .35 ? ["low", "var(--amber)"] : f < .6 ? ["mid", "#e6d64a"] : ["good", "var(--green)"];
 let walBase = null;                      // aUEC balance when the page loaded (the On foot tab shows the change)
 
@@ -1261,52 +1261,58 @@ function tone(freq, dur, delay = 0, wave = "square") {
     o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
   } catch (e) {}
 }
-const beep = level => level > 1 ? (tone(880, .3), tone(880, .3, .4)) : tone(520, .18);        // ship warnings
-const alarm = () => { for (let i = 0; i < 3; i++) tone(1040, .12, i * .2); };                    // critical vital: triple chirp
+const alarm = () => { for (let i = 0; i < 3; i++) tone(1040, .12, i * .2); };                    // emergency: triple chirp
+const SOUNDS = { soft: () => tone(620, .3, 0, "sine"), chirp: () => (tone(880, .12), tone(1320, .12, .14)), triple: alarm, low: () => tone(260, .3), high: () => tone(1560, .25) };
 const tapSound = () => { tone(1320, .035); tone(1980, .05, .04); };                               // a button tap went out: a short double tick (own pitch, never like an alarm)
 const tapFail = () => tone(260, .14);                                                              // the game or the app refused the tap: one low note
 $("soundbtn").onclick = () => { soundOn = !soundOn; save("sound", soundOn); unlockAudio(); syncSound(); if (soundOn) setTimeout(() => tone(660, .15), 50); };
 syncSound();
 
-const alertSeen = {};
+// ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
+const VITAL_IDS = ["health", "oxygen", "food", "water"];
+const urgent = id => id === "altitude" || id === "threat";           // these two cannot be silenced, only switched off
+const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime"];
+const ALERT_ORDER = ["altitude", "threat", "gearup", "shields", "health", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
+let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
+const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
+const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
+const alRank = id => { const n = ALERT_ORDER.indexOf(id); return n < 0 ? 99 : n; };
+const activeAlerts = () => Object.keys(alStates).filter(id => aLv(id) > 0).map(id => Object.assign({ id }, alStates[id])).sort((a, b) => b.level - a.level || alRank(a.id) - alRank(b.id));
+const vcol = (id, f) => { const s = alStates[id]; if (!(s && s.cfg && s.cfg.on)) return vlevel(f)[1]; const l = aLv(id); return l === 2 ? "var(--red)" : l ? "var(--amber)" : f < .6 ? "#e6d64a" : "var(--green)"; };
 function computeAlerts() {
-  const out = [];
-  // player vitals are deliberately not here: they are color-coded and sound an alarm (checkVitals), no popup
-  if (inShipNow()) for (const [id, l, n] of [["misl", "Missile warning", 10], ["hit", "Hit warning", 9]]) {
-    const s = fields["3.2.7." + n] ?? 0; if (s >= 3) out.push({ id, level: s >= 5 ? 2 : 1, text: l });
-  }
+  const out = activeAlerts().map(a => ({ id: a.id, level: a.level, text: a.text || a.title }));
   const loco = fields["6.2.1"];
   if ((loco === 1 || loco === 2) && has(fields["6.1.1.1"]) && !fields["6.3.3"]) out.push({ id: "air", level: 2, text: "No breathable atmosphere" });
   return out;
 }
-// critical vitals (< 15%): log once, then repeat the alarm every 8 s until recovered
-// click a critical vital to silence it; it sounds again the next time that vital goes critical
-const vitalBeep = {};
-function muteVital(l) {
-  if (!(l in vitalBeep) || vitalMuted.has(l)) return;
-  vitalMuted.add(l); logAdd(l + " alarm silenced"); paintMuted();
-}
+// a critical vital repeats every 8 s until it recovers or the Silence button is pressed; it sounds again the next time it goes critical
 function paintMuted() {
-  for (const l of Object.keys(vitalEls)) for (const d of vitalEls[l]) {
-    d.classList.toggle("flashing", l in vitalBeep); d.classList.toggle("silenced", vitalMuted.has(l));
+  for (const id of Object.keys(vitalEls)) for (const d of vitalEls[id]) {
+    d.classList.toggle("flashing", aLv(id) === 2); d.classList.toggle("silenced", vitalMuted.has(id));
   }
+  $("silence").hidden = !Object.keys(alStates).some(id => !urgent(id) && aLv(id) === 2 && !vitalMuted.has(id));
 }
-function checkVitals() {
+$("silence").onclick = () => { for (const id of Object.keys(alStates)) if (!urgent(id) && aLv(id) === 2) vitalMuted.add(id); logAdd("Alarm silenced"); paintMuted(); };
+const alMem = {};
+function alertTick() {                    // runs on every state and on a timer, on every tab: a steady value keeps sounding
   const now = Date.now();
-  for (const [l, c, m] of VIT) {
-    const cur = fields[c], max = fields[m];
-    if (!has(cur) || !(max > 0) || cur / max >= .15) { delete vitalBeep[l]; vitalMuted.delete(l); continue; }
-    if (!(l in vitalBeep)) logAdd(l + " critical (" + Math.round(cur / max * 100) + "%)", "l2");
-    if (!vitalMuted.has(l) && now - (vitalBeep[l] || 0) >= 8000) { vitalBeep[l] = now; alarm(); }
-    else if (!(l in vitalBeep)) vitalBeep[l] = now;
+  for (const id in alStates) {
+    const a = alStates[id], lv = aLv(id), m = alMem[id] = alMem[id] || { lv: 0, seq: null, seen: 0, rang: 0 };
+    const name = (a.cfg && a.cfg.sound) || "none";
+    if (lv) {
+      const fresh = a.seq !== m.seq;
+      if (fresh) { m.seq = a.seq; logAdd(a.text || a.title, "l" + lv); }
+      if (lv === 2) {
+        if (!vitalMuted.has(id) && (m.lv < 2 || now - m.rang >= (urgent(id) ? 1500 : 8000))) { m.rang = now; if (name !== "none") (SOUNDS[name] || alarm)(); }
+      } else if (fresh && m.lv !== 2 && (m.lv === 1 || now - m.seen >= 5000) && SOUNDS[name]) SOUNDS[id === "altitude" ? "soft" : name]();      // not again while it flaps around the line
+      m.seen = now;
+    }
+    if (lv < 2) vitalMuted.delete(id);
+    m.lv = lv;
   }
   paintMuted();
 }
-function checkAlerts() {
-  const list = computeAlerts(), ids = new Set(list.map(a => a.id));
-  for (const a of list) if ((alertSeen[a.id] ?? 0) < a.level) { alertSeen[a.id] = a.level; logAdd(a.text, "l" + a.level); beep(a.level); }
-  for (const id of Object.keys(alertSeen)) if (!ids.has(id)) delete alertSeen[id];
-}
+setInterval(alertTick, 200);
 
 let setupWas = null;
 // the game (5.0.205 and later) refuses the telemetry stream without the player's passphrase: ask for it here (only on the PC itself; the answer never comes back to the page)
@@ -1463,7 +1469,7 @@ function group(box, title) {
 }
 let setTabNow = localStorage.getItem("settab") || "general";
 function setSetTab(name) {
-  const ok = { general: true, hud: !$("stabhud").hidden, throttle: !$("stabthr").hidden };
+  const ok = { general: true, alerts: true, hud: !$("stabhud").hidden, throttle: !$("stabthr").hidden };
   if (!ok[name]) name = "general"; setTabNow = name; try { localStorage.setItem("settab", name); } catch (e) {}
   for (const b of document.querySelectorAll("#setdlg .stabs [data-stab]")) b.classList.toggle("on", b.dataset.stab === name);
   for (const sec of document.querySelectorAll("#setdlg section[data-tab]")) sec.classList.toggle("tabhide", sec.dataset.tab !== name);
@@ -1853,7 +1859,7 @@ $("setbtn").onclick = async () => {
   $("setactsec").hidden = !appInfo.local; if (!$("setactsec").hidden) buildActions();
   $("settpsec").hidden = !(appInfo.textpack && appInfo.local); if (!$("settpsec").hidden) buildTextPack();
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
-  $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan");
+  $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan"); buildAlertSettings();
   $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
   for (const [id, label] of TABS.filter(t => !NO_POPOUT.includes(t[0]))) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
   const lan = $("setlan"); lan.textContent = "";
@@ -1913,7 +1919,7 @@ function onState(s) {
   const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s; pageUp = true;      // the server repeats a frame as a keep-alive
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
   window.lastSetup = s.setup; updateSetup(s.setup); updateAuth(s.auth, s.connected);
-  fields = s.fields; listMemo = {};
+  fields = s.fields; listMemo = {}; alStates = s.alerts || {};
   const vis = !document.hidden;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
   paintTelemetry(s);
@@ -1921,7 +1927,7 @@ function onState(s) {
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
   updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); drugTrack(s); traceSample(s); }
   if (vis) updateTiles();
-  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); checkAlerts(); checkVitals(); altTick(); autoTab();
+  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); alertTick(); autoTab();
   if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); if (curTab === "hangar") updateHangar(s.hangar); }
   const now = Date.now();
   if (vis && now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
@@ -1929,7 +1935,7 @@ function onState(s) {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && lastState) onState(lastState); });   // catch up at once
 function connect() {
   const es = new EventSource("/events");
-  es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } onState(s); };
+  es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } alAt = Date.now(); onState(s); };
   es.onerror = () => { pageUp = false; $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; es.close(); setTimeout(connect, 2000); };
 }
 const inShipNow = () => document.body.classList.contains("in-ship");
@@ -1993,13 +1999,14 @@ function shipIdent() {
 
 // ---- left rail
 const RING_C = 2 * Math.PI * 48;
+$("r-ring").removeAttribute("title");
 $("r-ring").innerHTML = '<svg viewBox="0 0 116 116"><circle cx="58" cy="58" r="48" fill="none" stroke="#12202c" stroke-width="9"/>' +
   '<circle id="r-arc" cx="58" cy="58" r="48" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + RING_C + '" stroke-dashoffset="' + RING_C +
   '" transform="rotate(-90 58 58)" style="stroke:var(--green);transition:stroke-dashoffset .3s,stroke .3s"/></svg><div class="c"><b id="r-hp">--</b><span>Health</span></div>';
-(vitalEls.Health = vitalEls.Health || []).push($("r-ring")); $("r-ring").onclick = () => muteVital("Health");
-const RV = [["O2", "Oxygen", 1], ["Food", "Hunger", 2], ["Water", "Thirst", 3]].map(([lab, key, i]) => {
+(vitalEls.health = vitalEls.health || []).push($("r-ring"));
+const RV = [["O2", "oxygen", 1], ["Food", "food", 2], ["Water", "water", 3]].map(([lab, key, i]) => {
   const d = el("div", "mv"), b = el("div", "bar"), bi = el("i"), n = el("b", "", "--"); b.append(bi); d.append(el("span", "", lab), b, n); $("r-vitals").append(d);
-  (vitalEls[key] = vitalEls[key] || []).push(d); d.onclick = () => muteVital(key); return { d, bi, n, i };
+  (vitalEls[key] = vitalEls[key] || []).push(d); return { d, bi, n, i };
 });
 let railLoadKey = "";
 function updateRail(g) {
@@ -2065,12 +2072,12 @@ const vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "sm
 const vTr = vz(vMid, "div", "vz-tr"), vTrCv = vz(vTr, "canvas"), vTrL = vz(vTr, "div", "vz-trl");
 for (const [c, t] of [["h", "Health % of max"], ["o", "Oxygen % of full"], ["r", "Heart rate bpm (40 to 180)"], ["x", "hit"]]) vz(vTrL, "span", "k-" + c, t);
 vTr.title = "The last 60 seconds as the game reported them: health and oxygen as a share of their maximum, heart rate in beats per minute. Red ticks mark hits (worked out from the health gauge).";
-// left edge: suit vitals (a tap on a critical one silences its alarm, as before), then the air and the suit's surroundings
+// left edge: suit vitals (a tap opens its alert settings), then the air and the suit's surroundings
 const vVit = vz(vzIn, "div", "vz-vit"), vGs = vz(vVit, "div", "vz-gs");
-const VG = [["Oxygen", "Oxygen", 1], ["Water", "Thirst", 3], ["Food", "Hunger", 2]].map(([lab, key, i]) => {
+const VG = [["Oxygen", "oxygen", 1], ["Water", "water", 3], ["Food", "food", 2]].map(([lab, key, i]) => {
   const d = vz(vGs, "div", "vg"), n = vz(d, "b", "vg-n", "--"), bar = vz(d, "div", "vg-bar"), f = vz(bar, "i"); vz(d, "span", "vg-l", lab);
-  d.title = lab + ": click while it is critical to silence its alarm"; (vitalEls[key] = vitalEls[key] || []).push(d); d.onclick = () => muteVital(key);
-  return { d, n, f, i, k: "" };
+  (vitalEls[key] = vitalEls[key] || []).push(d); tap(d, key, lab);
+  return { d, n, f, i, id: key, k: "" };
 });
 const vSk = vz(vVit, "div", "vz-sk"), skRow = l => { vz(vSk, "span", "", l); return vz(vSk, "b", "", "--"); };
 const skAir = skRow("Air"), skPr = skRow("Pressure"), skOt = skRow("Outside"), skRad = skRow("Radiation"), skGr = skRow("Gravity"), skBt = skRow("Body temp");
@@ -2080,7 +2087,9 @@ const vHlt = vz(vzIn, "div", "vz-hlt"), vHp = vz(vHlt, "div", "vz-hp");
 vHp.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true"><path class="hp-track" pathLength="100" d="' + ARC + '"/><path class="hp-fill" pathLength="100" stroke-dasharray="0 100" d="' + ARC + '"/>' +
   '<path class="hp-tick" pathLength="100" d="' + ARC + '"/></svg><div class="hp-c"><b>--</b><span>Health</span><small></small></div>';
 const vHpArc = vHp.querySelector(".hp-fill"), vHpN = vHp.querySelector("b"), vHpS = vHp.querySelector("small");
-vHp.title = "Click while health is critical to silence the alarm"; (vitalEls.Health = vitalEls.Health || []).push(vHp); vHp.onclick = () => muteVital("Health");
+(vitalEls.health = vitalEls.health || []).push(vHp); tap(vHp, "health", "Health");
+tap(vSk, "surroundings", "Surroundings"); tap(vCt, "contract", "Contract"); tap(vLink, "link", "Connection");
+for (const c of [vcArm, vcMon, vcCrime]) tap(c, "zones", "Zone"); tap(vClock, "playtime", "Play time");
 const vHr = vz(vHlt, "div", "vz-hr"); vz(vHr, "div", "k", "Heart rate");
 const vHrN = vz(vHr, "div", "n"), vHrV = vz(vHrN, "span", "", "--"); vz(vHrN, "small", "", "bpm"); const vHrCv = vz(vHr, "canvas");
 const vDr = vz(vHlt, "div", "vz-dr"), vDrH = vz(vDr, "h4", "", "Drug level"); vz(vDrH, "small", "", "from the game; times worked out");
@@ -2109,6 +2118,7 @@ for (const n of FOOT_BTNS) {
 }
 const vEco = vz(vzIn, "div", "vz-eco"); vz(vEco, "div", "k", "aUEC"); const vEcoN = vz(vEco, "div", "n", "--"), vEcoD = vz(vEco, "div", "d"), vDeath = vz(vEco, "div", "d");
 vDeath.title = "Deaths and downings since you joined this server (or since this page opened), from the death log";
+tap(vEco, "money", "aUEC");
 
 // damage taken, worked out from the health gauge (the game sends no damage events). Called from onState for every frame, shown or not, like cmTrack.
 // A drop is health lost; drops within 600 ms of each other are one hit. A rise never counts: a refill, a respawn or the first frame after a gap is a fresh start, not a hit.
@@ -2254,10 +2264,11 @@ function updateFootTab(g, s) {
   } else { setT(vCtT, "No tracked contract"); setT(vCtG, ""); setT(vCtO, ""); setT(vCtL, ""); vCtB.hidden = true; vCt.title = ""; if (vCt.className !== "vz-ct none") vCt.className = "vz-ct none"; }
   // ---- left edge
   for (const v of VG) {
-    const f = vfrac(VIT[v.i][1], VIT[v.i][2]), k = f === null ? "-" : String(Math.round(f * 1000)); if (v.k === k) continue; v.k = k;
+    const f = vfrac(VIT[v.i][1], VIT[v.i][2]), k = f === null ? "-" : Math.round(f * 1000) + vcol(v.id, f); if (v.k === k) continue; v.k = k;
     if (f === null) { v.n.textContent = "--"; v.f.style.setProperty("--f", "0%"); v.d.style.removeProperty("--accent"); }
-    else { v.n.textContent = Math.round(f * 100) + "%"; v.f.style.setProperty("--f", f * 100 + "%"); v.d.style.setProperty("--accent", vlevel(f)[1]); }
+    else { v.n.textContent = Math.round(f * 100) + "%"; v.f.style.setProperty("--f", f * 100 + "%"); v.d.style.setProperty("--accent", vcol(v.id, f)); }
   }
+  vSk.dataset.al = aLv("surroundings");
   const air = !!fields["6.3.3"], pr = zv("6.1.9"), ot = zv("6.3.1"), rad = zv("6.3.2"), gr = zv("6.1.8"), zero = live && Math.abs(gr) < 0.05;
   setT(skAir, live ? (air ? "Breathable" : "Helmet required") : "--"); setC(skAir, live ? (air ? "ok" : "warn") : "");
   setT(skPr, has(pr) ? fx(pr, 2) + " atm" : "--"); setT(skOt, has(ot) ? fx(ot, 0) + " \u00B0C" : "--");
@@ -2265,11 +2276,11 @@ function updateFootTab(g, s) {
   setT(skGr, has(gr) ? fx(gr, 2) + " g" + (zero ? " \u00B7 zero-g" : "") + (loco === 2 ? " \u00B7 EVA" : "") : "--"); setC(skGr, zero || loco === 2 ? "warn" : "");
   setT(skBt, has(fields["6.1.5.1"]) ? fx(fields["6.1.5.1"], 1) + " \u00B0C" : "--");
   // ---- right edge
-  const hp = vfrac("6.1.1.1", "6.1.1.2"), hk = hp === null ? "-" : Math.round(hp * 1000) + "|" + Math.round(fields["6.1.1.1"] ?? 0) + "|" + fields["6.1.1.2"];
+  const hp = vfrac("6.1.1.1", "6.1.1.2"), hk = hp === null ? "-" : Math.round(hp * 1000) + "|" + Math.round(fields["6.1.1.1"] ?? 0) + "|" + fields["6.1.1.2"] + vcol("health", hp);
   if (vzS.hp !== hk) {
     vzS.hp = hk;
     if (hp === null) { vHpN.textContent = "--"; vHpS.textContent = ""; vHpArc.style.strokeDasharray = "0 100"; vHpN.style.color = ""; }
-    else { const col = vlevel(hp)[1]; vHpN.textContent = Math.round(hp * 100); vHpS.textContent = Math.round(fields["6.1.1.1"] ?? 0) + " / " + Math.round(fields["6.1.1.2"]); vHpArc.style.strokeDasharray = hp * 100 + " 100"; vHpArc.style.stroke = col; vHpN.style.color = col; }
+    else { const col = vcol("health", hp); vHpN.textContent = Math.round(hp * 100); vHpS.textContent = Math.round(fields["6.1.1.1"] ?? 0) + " / " + Math.round(fields["6.1.1.2"]); vHpArc.style.strokeDasharray = hp * 100 + " 100"; vHpArc.style.stroke = col; vHpN.style.color = col; }
   }
   const hr = fields["6.1.7"]; setT(vHrV, has(hr) ? String(Math.round(hr)) : "--");
   if (now - (vzS.spAt || 0) > 250) { vzS.spAt = now; spark(vHrCv, hist["6.1.7"] || []); }
@@ -2289,7 +2300,7 @@ function updateFootTab(g, s) {
   const rate = ht.rises.filter(r => now - r[0] < 3000).reduce((a, r) => a + r[1], 0) / 3;
   setT(dmReg, hp === null ? "--" : hp >= 0.995 ? "full" : rate > 0 ? "+" + (rate * 100).toFixed(1) + " %/s" : "none seen"); setC(dmReg, hp !== null && hp < 0.995 && rate > 0 ? "ok" : "");
   // ---- centre: the one word that matters, and why
-  const conds = [], dRec = ((s.deaths || {}).recent || [])[0], down = dRec && !dRec.back_at && now / 1000 - dRec.t < 1800 ? dRec : null, o2 = vfrac("6.1.2.1", "6.1.2.2");
+  const conds = [], dRec = ((s.deaths || {}).recent || [])[0], down = dRec && !dRec.back_at && now / 1000 - dRec.t < 1800 ? dRec : null;
   if (down) {
     const dt = mmss(Math.max(0, now / 1000 - down.t));
     if (down.kind === "downed") conds.push(["DOWNED", "crit", "Down for " + dt + " (from the game's downed event)", "Downed"]);
@@ -2297,16 +2308,16 @@ function updateFootTab(g, s) {
     else conds.push(["HEALTH ZERO", "crit", "Health is at zero \u00B7 " + dt + " (the game sent no downed or death event)", "Health zero"]);
   }
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
-  if (!down && hp !== null && hp < 0.15) conds.push(["CRITICAL HEALTH", "crit", "Health " + Math.round(hp * 100) + "%", "Critical health"]);
-  if (o2 !== null && o2 < 0.35) conds.push(["LOW OXYGEN", o2 < 0.15 ? "crit" : "warn", "Oxygen " + Math.round(o2 * 100) + "%", "Low oxygen " + Math.round(o2 * 100) + "%"]);
+  const act = activeAlerts().filter(a => !(down && a.id === "health"));
+  for (const a of act) if (a.level === 2) conds.push(alCond(a));
   if (live && (loco === 1 || loco === 2) && !air) conds.push(["NO AIR", "warn", "No breathable air out here: a helmet is required", "No air"]);
   if (tx >= 3) conds.push(["OVERDOSED", "crit", "Drug level maxed out: stop healing and wait for it to clear", "Overdosed"]);
   else if (tx === 2) conds.push(["INTOXICATED", "warn", "Stop healing with med pens until the drug level drops", "Intoxicated"]);
-  if ((net && (ping > 250 || loss > 5)) || (srv && sfps < 10)) conds.push(["LINK UNSTABLE", "warn", [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(sfps) + " fps" : ""].filter(Boolean).join(" \u00B7 "), "Link unstable"]);
+  for (const a of act) if (a.level === 1) conds.push(alCond(a));
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
   if (vzS.st !== sk) { vzS.st = sk; vSt.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
-  const vc = "visor" + (hp !== null && hp > 0 && hp < 0.25 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
+  const vc = "visor" + (aLv("health") === 2 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
   if (vzS.hitSeq === undefined) vzS.hitSeq = ht.seq;
   if (ht.seq !== vzS.hitSeq) { vzS.hitSeq = ht.seq; if (now - ht.lastAt < 1500) flashHit(ht.pulse); }
   // ---- trace and on-foot buttons
@@ -2385,7 +2396,7 @@ const cPilot = vz(fSr, "button", "chip fv-pilot", "Pilot --"), fClock = vz(fSr, 
 cPilot.title = "Your health. Click to open the Loadout drawer"; cPilot.onclick = () => $("r-toggle").click();
 for (const c of [cFly, cMode, cSeat]) c.style.display = "none";
 const fLampRow = vz(fTop, "div", "fv-lampsrow"), lampBox = vz(fLampRow, "div", "lamps"), lamps = ANNUN.map(([l]) => el("span", "lamp", l)), cTap = vz(fLampRow, "span", "chip");
-lampBox.append(...lamps);
+lampBox.append(...lamps); tap(lamps[5], "quantum", "Quantum"); tap(fLink, "link", "Connection"); tap(fLoc, "zones", "Zone"); tap(fClock, "playtime", "Play time");
 // a switch for the visor's own reminder (kept in this browser): repair, rearm, refuel
 const fOpts = el("div", "fv-opts"); fLampRow.prepend(fOpts);
 let optRrr = lget("rrr", true);
@@ -2408,10 +2419,11 @@ const fM = vz(fvIn, "div", "fv-M"), fHt = vz(fM, "div", "fv-th"), fHb = vz(fM, "
 const fCt = vz(fM, "div", "fv-ctr"); fCt.hidden = true;
 const fMid = vz(fM, "div", "fv-mid"), fTs = vz(fMid, "div", "fv-tape"), fTsI = vz(fTs, "div"), fRs = vz(fTs, "div", "fv-rd");
 const fWord = vz(fMid, "div", "fv-word"), fWb = vz(fWord, "b"), fWs = vz(fWord, "small"), fTa = vz(fMid, "div", "fv-tape"), fTaI = vz(fTa, "div"), fRa = vz(fTa, "button", "fv-rd fv-altb");
-fRa.type = "button"; fRa.title = "Altitude warning settings";
+fRa.type = "button";
 fWord.style.visibility = "hidden";
 fRs.innerHTML = '<small>Speed</small><b>--</b><small>m/s</small><small class="sub"></small>'; fRa.innerHTML = '<small>Altitude</small><b>--</b><small>m</small><small class="sub"></small>';
 const fSpdN = fRs.querySelector("b"), fSpdS = fRs.querySelector(".sub"), fAltN = fRa.querySelector("b"), fAltU = fRa.querySelectorAll("small")[1], fAltS = fRa.querySelector(".sub"), fAltL = fRa.querySelector("small");
+tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fCt, "contract", "Contract");
 // right edge: weapons and countermeasures (the card still flashes on a missile warning; a touch stops the flashing)
 const fR = vz(fvIn, "div", "fv-col fv-R"), lWpn = pnl(fR, "fv-wpn", "Weapons"), lCm = pnl(fR, "fv-cm", "Countermeasures"); lCm.c.id = "c-cm";
 const wpnCard = { body: lWpn.body, r: lWpn.r }, cmBox = el("div", "cmx"); lCm.body.append(cmBox);
@@ -2456,78 +2468,134 @@ const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cya
 
 // repair, rearm, refuel reminder: remember an armistice zone for ten minutes; when the ship then settles on a pad (landed for 5 s) show the reminder for 15 s, once per landing.
 const rrr = { armAt: 0, landedAt: 0, armed: false, done: false, was: false };
-// ---- altitude warning (the app's HUD line and overlay window use the same rule): height above the ground (radar) in a ship.
-// Level 2 under the emergency altitude (alarm for as long as it lasts), level 1 under the warning altitude (one soft tone).
-const altCfg = () => {                    // whatever is stored is made safe: whole metres 10..5000, emergency never above warning
-  const a = load("altitude", {}) || {}, flag = (k, d) => typeof a[k] === "boolean" ? a[k] : d;
-  const m = (k, d) => Number.isFinite(a[k]) ? Math.max(10, Math.min(5000, Math.round(a[k]))) : d;
-  const warn = m("warn", 150);
-  const pct = Number.isFinite(a.opacity) ? Math.max(25, Math.min(100, Math.round(a.opacity))) : 100;
-  return { opacity: pct, on: flag("on", true), hud: flag("hud", false), overlay: flag("overlay", false), warn, emergency: Math.min(warn, m("emergency", 50)) };
-};
+// ---- alert settings (docs/ALERTS_CONTRACT.md, docs/UI_STANDARD.md): one dialog for every alert, built from /api/alerts. A tap on a readout opens it.
 const qtName = () => has(fields["3.2.13.1"]) ? enumName("3.2.13.1", fields["3.2.13.1"]) : "";
-let altArmed = false;                     // not after a take-off until the ship has been up to the warning altitude (cockpit/altitude.py)
-function altState() {
-  const c = altCfg(), ra = fields["3.2.8.3.7"], vs = fields["3.2.8.3.8"], qt = qtName(), gear = dep("3.2.8.1.2");
-  const live = c.on && pageUp && !!(lastState && lastState.connected) && inShipNow() && !fields["3.2.8.1.1"] && gear !== "deployed" && gear !== "deploying" && !["aligning", "traveling", "cooldown"].includes(qt);
-  if (lastState && lastState.connected) {
-    if (fields["3.2.8.1.1"] || (!inShipNow() && has(fields["6.2.1"]))) altArmed = false;        // landed, or out of the ship: start over
-    else if (inShipNow() && ra > 0 && (ra >= c.warn || (vs < -12 && ra / -vs < 4))) altArmed = true;   // up there, or about to hit first
+function tap(node, id, what) {            // off while Lock is on
+  node.dataset.tap = id; node.tabIndex = 0; if (node.tagName !== "BUTTON") node.setAttribute("role", "button");
+  node.title = (node.title ? node.title + " " : "") + "Tap for " + what + " alert settings.";
+  node.addEventListener("click", e => { if (locked) return; e.stopPropagation(); openAlert(id); });
+  if (node.tagName !== "BUTTON") node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); node.click(); } });
+}
+const alCond = a => [a.word || a.title, INFO_IDS.includes(a.id) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
+let alDefs = [], alSet = {}, alShip = "", alId = null, alHud = true, arranging = false;
+const alKey = id => id === "altitude" ? "altitude" : "alerts";
+const alOwn = id => (id === "altitude" ? load("altitude", {}) : (load("alerts", {}) || {})[id]) || {};       // what is stored for one alert
+async function alRefresh(key) {           // another window or device may have changed it: read before writing
+  if (!cfgOnline || key in pend) return;
+  try { const r = await fetch("/api/settings"); if (r.ok) { const j = await r.json(); if (!(key in pend)) cfg[key] = j[key]; } } catch (e) {}
+}
+async function alFetch() {
+  try { const r = await fetch("/api/alerts"); if (!r.ok) return false; const j = await r.json(); alDefs = j.defs || []; alSet = j.settings || {}; alShip = j.ship || ""; return true; } catch (e) { return false; }
+}
+async function alWrite(id, change) {      // applied and saved at once, no Save button
+  const key = alKey(id); await alRefresh(key);
+  const own = Object.assign({}, alOwn(id)); change(own);
+  save(key, key === "altitude" ? own : Object.assign({}, load("alerts", {}) || {}, { [id]: own }));
+}
+const alVal = (def, k) => alOwn(def.id)[k] ?? (alSet[def.id] || {})[k] ?? (def.defaults || {})[k];
+const alParam = (def, p) => ((alOwn(def.id).ships || {})[alShip] || {})[p.key] ?? alOwn(def.id)[p.key] ?? (alSet[def.id] || {})[p.key] ?? p.default;
+const alSend = body => { if (appInfo.hud) fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); };
+const alPlace = v => alSend({ overlay_move: v });      // the app locks the overlays again by itself if the asking stops
+function alPaint() {
+  const def = alDefs.find(d => d.id === alId), box = $("al-body"); box.textContent = "";
+  $("al-title").textContent = def ? def.title : "Alert settings";
+  if (!def) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings. Close this and try again.")); return; }
+  const id = def.id, card = id === "contract";                  // the contract card never alerts: only its overlay applies
+  const row = (text, ...nodes) => { const l = el("label", "row"); l.append(...(text ? [text] : []), ...nodes); box.append(l); return l; };
+  const check = (k, text, off) => {
+    const c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, k); c.disabled = !!off; const l = el("label", "row"); l.append(c, " " + text); box.append(l);
+    c.onchange = async () => { const v = c.checked; await alWrite(id, o => { o[k] = v; }); alertTick(); };
+  };
+  if (!card) { check("on", "Alerts on"); check("hud", "Show warnings above the in-game HUD", !appInfo.hud); }
+  check("overlay", "Overlay window", !appInfo.hud);
+  const op = el("input"), out = el("output"); op.type = "range"; op.min = 25; op.max = 100; op.step = 5; op.value = alVal(def, "opacity") ?? 100; op.disabled = !appInfo.hud; out.textContent = op.value + "%";
+  op.oninput = () => { const v = +op.value; out.textContent = v + "%"; alWrite(id, o => { o.opacity = v; }); };
+  row("Overlay opacity ", op, out);
+  const hint = !appInfo.hud ? "The HUD and overlay settings are only available in the app on the PC that runs mobiCockpit." : !card && !alHud ? "The HUD is off: it must be on for the HUD warnings." : "";
+  if (hint) { const n = el("div", "note", hint); n.setAttribute("role", "status"); box.append(n); }
+  if (!card) {
+    const sel = el("select"), test = el("button", "hbtn", "Test"), r = el("div", "row");
+    for (const s of ["none", "soft", "chirp", "triple", "low", "high"]) { const o = el("option", "", s); o.value = s; sel.append(o); }
+    sel.value = alVal(def, "sound") || "none"; sel.setAttribute("aria-label", "Sound"); test.type = "button";
+    sel.onchange = async () => { const v = sel.value; await alWrite(id, o => { o.sound = v; }); };
+    test.onclick = () => { unlockAudio(); if (SOUNDS[sel.value]) SOUNDS[sel.value](); };
+    r.append("Sound", sel, test); box.append(r);
+    if (!soundOn) box.append(el("div", "note", "Sound is off (the header button), so nothing is heard."));
   }
-  const level = !live || !altArmed || !(ra > 0) ? 0 : ra < c.emergency ? 2 : ra < c.warn ? 1 : 0;
-  return { level, ra, at: level === 2 ? c.emergency : c.warn };
+  const params = def.params || [], inputs = [], paintParams = () => { for (const [p, i] of inputs) i.value = alParam(def, p); };
+  for (const p of params) {
+    const i = el("input"); i.type = "number"; i.min = p.min; i.max = p.max; i.step = p.step || 1; i.inputMode = "decimal"; inputs.push([p, i]);
+    row(p.label + (p.unit ? " (" + p.unit + ")" : ""), i);
+    i.onchange = async () => {
+      const typed = i.value.trim(); let v = Number(typed);
+      if (typed === "" || !Number.isFinite(v)) { paintParams(); return; }
+      v = Math.max(p.min, Math.min(p.max, v)); if (Number.isInteger(p.step || 1)) v = Math.round(v);
+      await alWrite(id, o => {
+        const own = (o.ships || {})[alShip], t = own ? Object.assign({}, own) : o;
+        t[p.key] = v;
+        if (id === "altitude") { const w = t.warn ?? alParam(def, params[0]), m = t.emergency ?? alParam(def, params[1]); if (m > w) t.emergency = w; }
+        if (own) o.ships = Object.assign({}, o.ships, { [alShip]: t });
+      });
+      paintParams(); alertTick();
+    };
+  }
+  paintParams();
+  if (alShip && def.group === "ship" && params.length) {
+    const c = el("input"); c.type = "checkbox"; c.checked = !!(alOwn(id).ships || {})[alShip];
+    const l = el("label", "row"); l.append(c, " Separate values for this ship (" + alShip + ")"); box.append(l);
+    c.onchange = async () => {
+      const on = c.checked, now = Object.fromEntries(params.map(p => [p.key, alParam(def, p)]));
+      await alWrite(id, o => { const s = Object.assign({}, o.ships); if (on) s[alShip] = now; else delete s[alShip]; o.ships = s; });      // posted even when empty: the app replaces it as a whole
+      paintParams(); alertTick();
+    };
+  }
+  const tail = el("div", "note", (def.note ? def.note + " " : "") + (appInfo.hud ? "While this window is open you can drag the overlay, and resize it by its bottom right corner." : ""));
+  tail.style.marginTop = "8px"; box.append(tail);
+  if (id === "countermeasures") { const b = el("button", "hbtn", "Missile and hit warning settings"); b.type = "button"; b.onclick = () => openAlert("threat"); const r = el("div", "row"); r.append(b); box.append(r); }
 }
-let altPrev = 0, altSeen = 0, altRang = 0;
-function altTick() {                      // runs on every frame and on a timer, on every tab: a steady value keeps sounding
-  const { level } = altState(), now = Date.now();
-  if (level === 2) { if (now - altRang >= 1500) { altRang = now; alarm(); } }
-  else if (level === 1 && altPrev === 0 && now - altSeen >= 5000) tone(620, .3, 0, "sine");      // not again while it flaps around the line
-  if (level) altSeen = now;
-  altPrev = level;
-}
-setInterval(altTick, 200);
-// another window or device may change the settings: pick them up, so a pop-out does not keep alarming after alerts were switched off
-async function altReload() {
-  if (!cfgOnline || "altitude" in pend) return;
-  try { const r = await fetch("/api/settings"); if (r.ok) { const j = await r.json(); if (!("altitude" in pend)) cfg.altitude = j.altitude; } } catch (e) {}
-}
-setInterval(() => { if (!$("altdlg").open) altReload(); }, 5000);
-let altHudOn = true;
-function paintAlt() {
-  const c = altCfg();
-  for (const k of ["on", "hud", "overlay"]) $("alt-" + k).checked = c[k];
-  for (const k of ["warn", "emergency"]) $("alt-" + k).value = c[k];
-  $("alt-opacity").value = c.opacity; $("alt-opacity-v").textContent = c.opacity + "%";
-  for (const k of ["hud", "overlay", "opacity"]) $("alt-" + k).disabled = !appInfo.hud;
-  note("altnote", !appInfo.hud ? "The HUD and overlay warnings are only available in the app on the PC that runs mobiCockpit." : altHudOn ? "" : "The HUD is off: it must be on for the HUD warnings.");
-}
-fRa.onclick = async () => {
+async function alHudState() {
   await loadAppInfo();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
-  altHudOn = !!(hudState && hudState.enabled);
-  await altReload(); paintAlt(); if (!$("altdlg").open) $("altdlg").showModal();
-  altPlace(true);
-};
-for (const k of ["on", "hud", "overlay", "warn", "emergency"]) $("alt-" + k).onchange = async () => {
-  const box = $("alt-" + k), checked = box.checked, typed = box.value;             // read before the reload
-  await altReload();
-  const c = altCfg();
-  if (box.type === "checkbox") c[k] = checked;
-  else if (typed.trim() !== "" && Number.isFinite(+typed)) c[k] = Math.max(10, Math.min(5000, Math.round(+typed)));
-  c.emergency = Math.min(c.emergency, c.warn);
-  save("altitude", c); paintAlt(); altTick();
-};
-$("alt-opacity").oninput = async () => {                   // saved while it is dragged, so the overlay follows
-  const box = $("alt-opacity"); $("alt-opacity-v").textContent = box.value + "%";
-  await altReload();
-  const c = altCfg(); c.opacity = +box.value; save("altitude", c);
-};
-$("altclose").onclick = () => $("altdlg").close();
-// while the dialog is open (and on screen) the overlay can be dragged and resized; the app locks it again by itself if the asking stops
-const altPlace = on => { if (appInfo.hud) fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ altitude_move: on }), keepalive: true }).catch(() => {}); };
-setInterval(() => { if ($("altdlg").open && document.visibilityState === "visible") altPlace(true); }, 1000);
-$("altdlg").addEventListener("close", () => altPlace(false));
-window.addEventListener("pagehide", () => { if ($("altdlg").open) altPlace(false); });
+  alHud = !!(hudState && hudState.enabled);
+}
+async function openAlert(id) {
+  await alHudState(); await alRefresh(alKey(id)); const ok = await alFetch();
+  alId = id; if (!ok) alDefs = [];
+  alPaint(); if (!$("aldlg").open) $("aldlg").showModal();
+  alPlace(id);
+}
+$("al-close").onclick = () => $("aldlg").close();
+$("aldlg").addEventListener("close", () => alPlace(false));
+// Settings, Alerts: every alert with its switch, plus arranging the overlay windows
+async function buildAlertSettings() {
+  const box = $("setal"); await alRefresh("alerts"); await alRefresh("altitude");
+  const ok = await alFetch(); box.textContent = "";
+  if (!ok) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings.")); return; }
+  for (const def of alDefs) {
+    const r = el("div", "row"), l = el("label"), open = el("button", "hbtn", "Open");
+    if (def.id !== "contract") {
+      const c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, "on"); c.title = "Alerts on";
+      c.onchange = async () => { const v = c.checked; await alWrite(def.id, o => { o.on = v; }); alertTick(); };
+      l.append(c);
+    }
+    l.append(def.title); open.type = "button"; open.setAttribute("aria-label", "Open " + def.title);
+    open.onclick = () => { $("setdlg").close(); openAlert(def.id); };
+    r.append(l, open); box.append(r);
+  }
+  const r = el("div", "row"), arr = el("button", "hbtn" + (arranging ? " on" : ""), "Arrange overlays"), reset = el("button", "hbtn", "Reset overlay positions");
+  arr.type = reset.type = "button"; arr.disabled = reset.disabled = !appInfo.hud;
+  arr.onclick = () => { arranging = !arranging; arr.classList.toggle("on", arranging); alPlace(arranging ? "*" : false); };
+  reset.onclick = () => alSend({ overlay_reset: "*" });
+  r.append(arr, reset); box.append(r);
+  box.append(el("div", "note", appInfo.hud ? "Arrange overlays lets you drag and resize every overlay that is switched on, until you press it again or close Settings." : "Overlay windows can only be arranged in the app on the PC that runs mobiCockpit."));
+}
+const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
+$("setdlg").addEventListener("close", () => { stopArrange(); });
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  if ($("aldlg").open) alPlace(alId); else if (arranging && $("setdlg").open) alPlace("*");
+}, 1000);
+window.addEventListener("pagehide", () => { if ($("aldlg").open || arranging) alPlace(false); });
 let fvLast = null;
 function updateFlightTab(g, s) {
   g = g || {}; s = s || {}; fvLast = [g, s];
@@ -2554,7 +2622,6 @@ function updateFlightTab(g, s) {
   const hp = fields["6.1.1.1"], hm = fields["6.1.1.2"], pf = has(hp) && has(hm) && hm > 0 ? hp / hm : null, pt = "Pilot " + (pf === null ? "--" : Math.round(pf * 100) + "%");
   if (cPilot.textContent !== pt) { cPilot.textContent = pt; cPilot.className = "chip fv-pilot " + (pf === null ? "off" : pf < .15 ? "crit" : pf < .35 ? "warn" : "ok"); }
   setT(fClock, hhmmss(new Date()));
-  const misl = ship ? (fields["3.2.7.10"] ?? 0) : 0, hit = ship ? (fields["3.2.7.9"] ?? 0) : 0;
   ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; });
   const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
   setChip(cTap, tt, actTap.size ? "on" : "off");
@@ -2591,7 +2658,8 @@ function updateFlightTab(g, s) {
   setT(fAltL, !agl && has(alt) ? "Sea level" : "Altitude");
   setT(fAltS, [has(vs) && Math.abs(vs) > .3 ? (vs > 0 ? "\u25B2 " : "\u25BC ") + Math.abs(vs).toFixed(1) + " m/s" : ""].filter(Boolean).join(" \u00B7 "));
   // ---- the one word that matters
-  const alertM = misl >= 3; if (!alertM) cmAck = false;
+  const alertM = ship && fields["3.2.7.10"] >= 3; if (!alertM) cmAck = false;
+  for (const [node, id] of [[pSh.c, "shields"], [pFu.c, "fuel"], [lCm.c, "countermeasures"], [fGl, "gload"], [fRa, "altitude"], [fRs, "gearup"]]) node.dataset.al = aLv(id);
   if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
   const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " \u00B7 noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
   const conds = [], dep2 = ship ? dep("3.2.8.1.2") : "";
@@ -2600,17 +2668,10 @@ function updateFlightTab(g, s) {
   rrr.was = !!(ship && landed);
   const rrrShow = optRrr && ship && landed && rrr.armed && !rrr.done && now - rrr.landedAt >= 5000;
   if (rrrShow && now - rrr.landedAt > 20000) rrr.done = true;
-  const al = altState(), alSub = al.level ? "Radar " + Math.round(al.ra) + " m \u00B7 under the " + al.at + " m " + (al.level === 2 ? "emergency" : "warning") + " altitude" : "";
+  for (const a of activeAlerts()) { const c = alCond(a); if (a.id === "threat" && alertM) c[2] += " \u00B7 " + keyTxt + (cmAck ? "" : " \u00B7 touch the countermeasures card to stop the flashing"); conds.push(c); }
   if (!ship) conds.push(["NOT IN A VEHICLE", "info", "This view wakes up when you sit in a ship", "No vehicle"]);
   else {
-    if (al.level === 2) conds.push(["PULL UP", "crit", alSub, "Pull up"]);
-    else if (al.level === 1) conds.push(["LOW ALTITUDE", "warn", alSub, "Low altitude"]);
-    if (alertM) conds.push(["MISSILE WARNING", "crit", keyTxt + (cmAck ? "" : " \u00B7 touch the countermeasures card to stop the flashing"), "Missile warning"]);
-    if (hit >= 3) conds.push(["HIT WARNING", "warn", "The hit warning light is on", "Hit warning"]);
-    if (has(hull) && hull < .25) conds.push(["HULL CRITICAL", "crit", "Hull " + Math.round(hull * 100) + "%", "Hull critical"]);
-    if (haveSh && has(all) && all < .15 && fields["3.2.9.8"]) conds.push(["LOW SHIELDS", "warn", "Shields " + Math.round(all * 100) + "%" + (has(hull) ? " \u00B7 hull " + Math.round(hull * 100) + "%" : ""), "Low shields"]);
-    if (qtOn) conds.push(["QUANTUM", "info", [title(qtx), has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" \u00B7 "), "Quantum " + qtx]);
-    if ((net && (ping > 250 || loss > 5)) || (srv && sfps < 10)) conds.push(["LINK UNSTABLE", "warn", [net ? Math.round(ping) + " ms" : "", net ? loss.toFixed(1) + " % loss" : "", srv ? "server " + Math.round(sfps) + " fps" : ""].filter(Boolean).join(" \u00B7 "), "Link unstable"]);
+    if (qtOn && !aLv("quantum")) conds.push(["QUANTUM", "info", [title(qtx), has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" \u00B7 "), "Quantum " + qtx]);
     if (!landed && dep2 === "deployed" && has(ra) && ra < 150) conds.push(["LANDING", "info", "Gear down \u00B7 radar altitude " + Math.round(ra) + " m", "Landing"]);
   }
   if (rrrShow) { const hf = v("3.2.8.3.2", true); conds.push(["RRR REMINDER", "info", "Repair, rearm and refuel before you leave" + [has(hull) && hull < .99 ? "  \u00B7  hull " + Math.round(hull * 100) + "%" : "", has(hf) && hf < .95 ? "hydrogen " + Math.round(hf * 100) + "%" : ""].filter(Boolean).join(" \u00B7 "), "RRR reminder"]); }
@@ -2645,7 +2706,10 @@ async function loadCmKeys() {
   } catch (e) {}
 }
 const cmKey = el("div", "cmkey"); lCm.body.append(cmKey);
-lCm.c.addEventListener("click", () => { if (lCm.c.classList.contains("alert")) { cmAck = true; if (fvLast) updateFlightTab(fvLast[0], fvLast[1]); } });
+lCm.c.dataset.tap = "countermeasures"; lCm.c.tabIndex = 0; lCm.c.setAttribute("role", "button");
+lCm.c.title = "Tap for countermeasure alert settings. While it flashes, a tap stops the flashing.";
+lCm.c.addEventListener("click", () => { if (lCm.c.classList.contains("alert")) { cmAck = true; if (fvLast) updateFlightTab(fvLast[0], fvLast[1]); } else if (!locked) openAlert("countermeasures"); });
+lCm.c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lCm.c.click(); } });
 
 function paintBtns(ship) {                                                        // every lamp-button: lit from the game's state, "tap" when it can be pressed
   for (const n in ctlBtn) {
@@ -3043,11 +3107,13 @@ function updateContracts(g, trk) {
 
 // ---- status strip and floating alert
 const annun = ANNUN.map(([l]) => { const s = el("span", "", l); $("annun").append(s); return s; });
+tap(annun[5], "quantum", "Quantum"); tap($("zonechips"), "zones", "Zone"); tap($("srvchip"), "link", "Connection"); tap($("clock"), "playtime", "Play time");
 function updateBottom(s) {
   const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
   const inShip = inShipNow();
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
-  const fl = curTab === "flight" ? al.filter(a => a.id !== "misl" && a.id !== "hit") : curTab === "foot" ? al.filter(a => a.id !== "air") : al, ft = fl[0];      // Flight shows missile and hit warnings itself (Defenses, Countermeasures) and the On foot visor says NO AIR itself: no banner over them
+  const ban = al.filter(a => a.id === "threat" || a.id === "air");           // the others are color-coded and sounded, no popup
+  const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" ? ban.filter(a => a.id !== "air") : ban, ft = fl[0];      // Flight and On foot say their own: no banner over them
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
@@ -3092,8 +3158,8 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "Flight, MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.",
   hangar: "Ops, Hangar: the ships you have piloted.", server: "Ops, Server: everything the game tells us about the server you are on.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "The view through a pilot's visor. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. The same settings can show the warnings above the in-game HUD or in an overlay window you can make see-through, and drag and resize while the settings are open (both in the app on the PC only). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
-  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; below 15 % an alarm repeats, click the gauge to silence it) and the suit's surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
+  flight: "The view through a pilot's visor. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm) and the suit's surroundings. Tap a gauge, health, the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. The surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
@@ -3109,7 +3175,7 @@ const HELP_SECTIONS = [
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
-    ["Settings", "game folder, window opacity and Pin, HUD, Throttle bar, your own text pack and update options."]]],
+    ["Settings", "game folder, window opacity and Pin, Alerts (every warning, and arranging the overlay windows), HUD, Throttle bar, your own text pack and update options."]]],
   ["Windows and tablet", [
     ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Ops holds Activity, Hangar, Server, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],

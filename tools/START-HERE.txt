@@ -32,6 +32,13 @@ drag a panel's title to move it, right-click one to open it in its own window), 
 Ops (five sub-tabs: Activity (what changed, and a Deaths card you can clear), Server (everything the game tells us about the server you are on), Hangar (the ships you have piloted), Options (the game's own Options menu in its six sub-tabs: Game Settings, editable while the game is closed if you turn that on in Settings, and Keybindings with every game action and its keys, read-only) and Debug (connection status
 and the raw stream)). The left drawer is your Loadout, with the game's own item names. For anything else click Help in the header, or press ?.
 
+Alerts
+------
+Tap a readout (altitude, speed, fuel, shields, countermeasures, an On foot gauge, the surroundings, the contract, ping,
+the QDRV lamp, a zone chip, aUEC, the clock) to set its warnings: on/off, sound, thresholds and, in the app on this PC,
+a line on the HUD or its own overlay window. Settings, Alerts lists them all and can arrange or reset the overlays.
+Taps do nothing while Lock is on.
+
 Pop-outs and the HUD
 --------------------
 Right-click the Flight, On foot or Missions tab to open it in its own window (opacity slider and Pin under the title

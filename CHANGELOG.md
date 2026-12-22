@@ -5,7 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- Overlay windows scale up on screens taller than 1440 and keep their relative place when the resolution or monitor layout changes.
 - **Fixed:** Quit in the tray menu could leave the app running with its icon still there.
+- **Alerts for almost everything:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout to set on/off, sound, thresholds (separately per ship if you like) and, in the app on your PC, a HUD line or its own overlay window.
+- **Settings has an Alerts tab:** every alert with its switch, Arrange overlays and Reset overlay positions.
+- **Silence alarm button** for critical vitals (tapping a gauge now opens its settings).
 - **Altitude warning, rebuilt:** tap the Altitude box on the Flight tab to set it. LOW ALTITUDE below your Warning height, PULL UP with a repeating alarm below your Emergency height (height above the ground), on every tab. The Altitude box now shows that same height above the ground. It stays quiet on take-off until you have climbed to the Warning height once, and when landed, with the gear down or in quantum. Optional: the warnings just above the in-game HUD, or a click-through overlay window (drag and resize it while the settings are open; a slider makes it see-through). It replaces the old "Pull-up alert" switch.
 - **StarStrings is no longer used:** the app no longer fetches or updates any game text; your own text pack is the only one. If an earlier version put a text file in your game folder it stays there but is no longer kept current, so after a game patch it can have missing text: open Settings, General, Text pack and press Apply (your own pack) or "Use the game's own text". The "Use my own text pack instead" tick is gone.
 - **Text pack, more in it:** `[!]` before illegal goods, "Silicon (Raw)" instead of "Raw Silicon", and in contract descriptions the ace pilot chance and the scan signature of the ores asked for. Apply again to get them.

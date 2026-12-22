@@ -5,7 +5,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from cockpit import altitude, hud  # noqa: E402
+from cockpit import altitude, hud, hudwin  # noqa: E402
 from cockpit.settings import Settings  # noqa: E402
 
 LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": "G_DEPLOYING", "3": "G_DEPLOYED", "4": "G_RETRACTING"}},
@@ -53,16 +53,24 @@ def test_levels():
     assert hud.altitude_level(snap(20, **{"3_2_13_1": 2}), ON, {})[0] == 2              # no labels yet: it warns
 
 
+def state(level=0, show=True, overlay=True, **more):
+    cfg = dict({"on": True, "hud": False, "overlay": overlay, "opacity": 100}, **more.pop("cfg", {}))
+    return dict({"level": level, "show": show, "cfg": cfg, "title": "Altitude", "text": "", "word": "", "value": None}, **more)
+
+
 def test_hud_alert_strip():
-    altitude._ARM.armed = True
-    cfg = dict(hud.clean_config({}), altitude=ON, labels=LABELS)
-    assert hud.alerts(snap(42), cfg) == [(2, "PULL UP  -  42 m")]
-    assert hud.alerts(snap(120), cfg) == [(1, "LOW ALTITUDE  -  120 m")]
-    assert hud.alerts(snap(42, **{"3_2_7_10": 5}), cfg)[0][1].startswith("PULL UP")     # first among the flashing ones
-    assert hud.alerts(snap(120, **{"3_2_7_10": 5}), cfg)[0][1] == "MISSILE WARNING"     # an amber one never goes before red
-    assert hud.alerts(snap(42), dict(cfg, altitude=dict(ON, hud=False))) == []
+    def cfg(**states):
+        return dict(hud.clean_config({}), alerts=states)
+    pull = state(2, cfg={"hud": True}, text="PULL UP  -  42 m")
+    missile = state(1, cfg={"hud": True}, text="MISSILE WARNING")
+    low = state(1, cfg={"hud": True}, text="LOW ALTITUDE  -  120 m")
+    assert hud.alerts(snap(42), cfg(altitude=pull)) == [(2, "PULL UP  -  42 m")]
+    assert hud.alerts(snap(120), cfg(threat=missile, altitude=low))[0][1].startswith("LOW ALTITUDE")   # first among its level
+    assert hud.alerts(snap(120), cfg(altitude=low, threat=dict(missile, level=2)))[0][1] == "MISSILE WARNING"      # red before amber
+    assert hud.alerts(snap(42), cfg(altitude=state(2, text="PULL UP"))) == []                          # its HUD toggle is off
+    assert hud.alerts(snap(42), cfg(altitude=dict(pull, level=0))) == []
     assert hud.alerts(snap(42), hud.clean_config({})) == [] and hud.alerts(snap(42)) == []
-    a = hud.render_main(snap(42), cfg, 1.0, 0.0, 1.0, LABELS)
+    a = hud.render_main(snap(42), cfg(altitude=pull), 1.0, 0.0, 1.0, LABELS)
     b = hud.render_main(snap(42), hud.clean_config({}), 1.0, 0.0, 1.0, LABELS)
     assert a.tobytes() != b.tobytes()
 
@@ -78,85 +86,187 @@ def test_overlay_picture():
 
 
 def test_overlay_position():
-    if sys.platform != "win32":
-        return
-    from cockpit import hudwin
-    mons, work, size = [(0, 0, 1920, 1080), (1920, 0, 3840, 1080)], [(0, 0, 1920, 1040), (1920, 0, 3840, 1040)], (190, 104)
-    assert hudwin.altitude_position(None, mons, work, size) == (865, 156)
-    assert hudwin.altitude_position((2500, 300), mons, work, size) == (2500, 300)
-    assert hudwin.altitude_position((-50, 10), mons, work, size) == (-50, 10)           # partly off, still on a monitor
-    assert hudwin.altitude_position((9000, 5000), mons, work, size) == (3650, 976)      # its monitor is gone
-    assert hudwin.altitude_position((-9000, -20), mons, work, size) == (0, 0)
+    mons, size = [(0, 0, 1920, 1080), (1920, 0, 3840, 1080)], (190, 104)
+    assert hudwin.overlay_position(None, mons, (865, 156), size) == (865, 156)
+    assert hudwin.overlay_position((2500, 300), mons, (0, 0), size) == (2500, 300)
+    assert hudwin.overlay_position((-50, 10), mons, (0, 0), size) == (-50, 10)           # partly off, still on a monitor
+    assert hudwin.overlay_position((9000, 5000), mons, (0, 0), size) == (3650, 976)      # its monitor is gone
+    assert hudwin.overlay_position((-9000, -20), mons, (0, 0), size) == (0, 0)
+
+
+def test_default_places_do_not_overlap():
+    for work, k in (((0, 0, 1920, 1040), 1.0), ((0, 0, 1920, 1040), 1.5), ((0, 0, 2560, 1400), 1.25), ((-1920, 0, 0, 1040), 1.0)):
+        places = hudwin.default_places(work, k, ["extra"])
+        assert set(places) == set(hudwin.PLACE_ORDER) | {"extra"}
+        rects = []
+        for aid, (x, y) in places.items():
+            if aid == "altitude":
+                w, h = hud.altitude_size(k)
+            elif aid == "threat":
+                w, h = hud.card_size({"big": True}, k)
+            else:
+                w, h = int(190 * k), int(hudwin.PLACE_HEIGHT.get(aid, 130) * k)
+            assert work[0] <= x and x + w <= work[2] and work[1] <= y and y + h <= work[3], (aid, work, k)
+            for other, r in rects:
+                assert not (x < r[2] and x + w > r[0] and y < r[3] and y + h > r[1]), (aid, other, work, k)
+            rects.append((aid, (x, y, x + w, y + h)))
+    assert hudwin.default_places((0, 0, 1920, 1040), 1.0)["altitude"] == (865, 156)       # where it always was
+    faces = [["FRONT", .5], ["BACK", 1.0], ["LEFT", 0], ["RIGHT", None], ["HULL", .2]]
+    assert hud.card_size({"ring": True, "bars": faces}, 1.0)[1] <= hudwin.PLACE_HEIGHT["shields"]
+
+
+def test_generic_card():
+    def pic(s, move=False, t=0.0, k=1.0):
+        img = hud.render_card(s, move, k, t)
+        assert img.size == hud.card_size(s, k)
+        return img.tobytes()
+    s = state(0, title="Fuel", value="64%", frac=.64)
+    assert pic(s) != pic(s, move=True) and pic(s) != pic(dict(s, cfg={"on": False}))
+    red, amber = dict(s, level=2, word="CRITICAL"), dict(s, level=1, word="LOW")
+    assert pic(red, t=0.0) != pic(red, t=0.4) and pic(amber, t=0.0) == pic(amber, t=0.4)
+    faces = [["FRONT", .5], ["BACK", 1.0], ["HULL", .2]]
+    ring = state(0, title="Shields", value="50%", bars=faces, ring=True)
+    assert pic(ring) != pic(dict(ring, ring=False))
+    assert hud.card_size(state(big=True), 1.0)[0] > hud.card_size(s, 1.0)[0]
+    pic(state(2, big=True, word="MISSILE"), k=1.5)
+    for odd in ({}, state(value=""), state(1, value="Deliver the package to the far side of the station " * 3),
+                state(bars=[["X", None]], frac=None), state(value=12, sub=None, frac=7.0)):
+        pic(odd)
 
 
 class Window:
-    shown, drag, through, at, sizing, wide = False, False, None, "none", None, 0
+    shown, drag, through, at, sizing, wide, alpha, box = False, False, None, "none", None, 0, 0, (300, 400, 490, 504)
 
     def click_through(self, on):
         self.through = on
 
     def present(self, img, x=None, y=None, alpha=255):
-        self.shown, self.at, self.wide = True, None if x is None else (x, y), img.size[0]
+        self.shown, self.at, self.wide, self.alpha = True, None if x is None else (x, y), img.size[0], alpha
 
     def hide(self):
         self.shown = False
 
     def rect(self):
-        return 300, 400, 490, 504
+        return self.box
 
 
-def test_overlay_window_follows_the_settings():
+def rig(box, spots=None):
+    store = Settings(tempfile.mkdtemp())
+    spots = spots or hudwin.Spots(MemorySettings(store))
+    made = {}
+    h = hudwin.Hud(lambda: box["snap"], lambda: None, lambda d: None, get_alerts=lambda: box["states"], get_spot=spots.get,
+                   set_spot=spots.set, reset_spots=spots.reset)
+    h._new_overlay = lambda aid: made.setdefault(aid, Window())
+    cfg, mons = hud.clean_config({"game_only": True}), [(0, 0, 1920, 1080)]             # the HUD off and game_only: neither matters here
+
+    def frame():
+        h._lock_expired()
+        h._overlay_frame(cfg, 0.0, mons, 1.0, box["states"])
+        assert h.info.get("alerts_error") is None, h.info["alerts_error"]
+    return h, made, spots, frame
+
+
+class MemorySettings:
+    """Settings without the key whitelist: settings.py belongs to the engine's side."""
+
+    def __init__(self, store):
+        self.data = {}
+
+    def get(self):
+        return dict(self.data)
+
+    def update(self, changes, trusted=False):
+        assert trusted
+        for k, v in changes.items():
+            if v is None:
+                self.data.pop(k, None)
+            else:
+                self.data[k] = v
+
+
+def test_one_window_per_alert_and_when_it_shows():
     if sys.platform != "win32":
         return
-    from cockpit import hudwin
-    box = {"snap": snap(300), "alt": None, "spot": None, "size": None}
-
-    def set_spot(x, y):
-        box["spot"] = (x, y)
-
-    h = hudwin.Hud(lambda: box["snap"], lambda: None, lambda d: None, get_altitude=lambda: box["alt"], get_spot=lambda: box["spot"], set_spot=set_spot,
-                   get_size=lambda: box["size"], set_size=lambda v: box.update(size=v))
-    h.alt = w = Window()
-    cfg, mons = hud.clean_config({"game_only": True}), [(0, 0, 1920, 1080)]             # the HUD off and game_only: neither matters here
-    frame = lambda: h._altitude_frame(cfg, 0.0, mons, 1.0)          # noqa: E731
+    box = {"snap": snap(300), "states": {"altitude": state(overlay=False), "fuel": state(show=False, title="Fuel")}}
+    h, made, _, frame = rig(box)
     frame()
-    assert not w.shown                                                                  # off by default
-    box["alt"] = {"overlay": True}
+    assert not made                                                                     # nothing is made before it is needed
+    box["states"] = {"altitude": state(), "fuel": state(show=True, title="Fuel", cfg={"opacity": 50})}
     frame()
-    assert w.shown and w.through is True and w.drag is False and w.at != "none"
-    for s in (snap(300, ship=False), snap(300, connected=False)):
-        box["snap"] = s
+    alt, fuel = made["altitude"], made["fuel"]
+    assert alt.shown and fuel.shown and alt.through is True and fuel.through is True and alt.drag is False
+    assert alt.alpha == 255 and fuel.alpha == round(50 * 2.55) and alt.at != fuel.at
+    box["states"]["fuel"]["show"] = False
+    frame()
+    assert alt.shown and not fuel.shown
+    box["states"] = {}                                                                  # the engine gave nothing
+    frame()
+    assert not alt.shown
+
+
+def test_the_lease_for_one_and_for_all():
+    if sys.platform != "win32":
+        return
+    box = {"snap": snap(300), "states": {"altitude": state(show=False), "fuel": state(show=False, title="Fuel"),
+                                         "money": state(show=False, overlay=False, title="aUEC")}}
+    h, made, _, frame = rig(box)
+    h.place_overlay("fuel")                                                             # its dialog is open: also outside its seat
+    frame()
+    assert list(made) == ["fuel"] and made["fuel"].shown and made["fuel"].drag is True and made["fuel"].through is False
+    frame()
+    assert made["fuel"].at is None                                                      # not repositioned while it can be dragged
+    h.place_overlay("*")
+    frame()
+    assert set(made) == {"fuel", "altitude"} and made["altitude"].through is False      # one with its overlay off stays away
+    h.place_overlay(False)
+    frame()
+    assert not made["fuel"].shown and made["fuel"].through is True and made["altitude"].drag is False
+    box["states"]["fuel"]["show"] = True
+    h.place_overlay("*")
+    frame()
+    h.leases = {k: v - hudwin.MOVE_LEASE - 1 for k, v in h.leases.items()}              # the page stopped asking
+    h._lock_expired()
+    assert made["fuel"].through is True and made["fuel"].drag is False
+    frame()
+    assert made["fuel"].shown and made["fuel"].through is True
+    h.place_overlay("money")
+    frame()
+    assert "money" not in made
+    h.place_overlay("fuel")
+    frame()
+    box["states"] = {"fuel": {"cfg": {"overlay": True}, "show": True, "bars": 5}}       # a broken state is hidden and locked
+    h._overlay_frame(hud.clean_config({}), 0.0, [(0, 0, 1920, 1080)], 1.0, box["states"])
+    assert h.info["alerts_error"] and not made["fuel"].shown and made["fuel"].through is True
+
+
+def test_drag_resize_and_reset_are_saved():
+    if sys.platform != "win32":
+        return
+    for aid in ("altitude", "fuel"):
+        box = {"snap": snap(300), "states": {aid: state()}}
+        h, made, spots, frame = rig(box)
+        h.place_overlay(aid)
         frame()
-        assert not w.shown
-    box["alt"] = {"overlay": True}
-    h.place_altitude(True)                                                              # the dialog is open: place it, also outside a ship
-    frame()
-    assert w.shown and w.drag is True and w.through is False and w.at is not None
-    frame()
-    assert w.at is None                                                                 # not repositioned while it can be dragged
-    h._alt_moved()
-    assert box["spot"] == (300, 400)
-    normal = w.wide
-    h._alt_sizing(normal * 2)                                                           # the corner dragged out
-    frame()
-    assert w.wide == normal * 2 and box["size"] is None
-    h._alt_sized()
-    assert box["size"] == 2.0 and box["spot"] == (300, 400)
-    h._alt_sizing(10)                                                                   # never too small to find
-    assert h._alt_size == altitude.SIZE_RANGE[0]
-    h._alt_size = None
-    h.place_altitude(False)
-    box["snap"] = snap(300)
-    frame()
-    assert w.at == (300, 400) and w.through is True and w.drag is False and w.wide == normal * 2
-    h.place_altitude(True)
-    h.move_until -= altitude.MOVE_LEASE + 1                                             # the page stopped asking
-    frame()
-    assert w.through is True
-    box["alt"] = {"overlay": False}
-    h.place_altitude(True)
-    frame()
-    assert not w.shown
+        w = made[aid]
+        normal, home = w.wide, w.at
+        h._overlay_moved(aid)
+        assert spots.get(aid) == ((300, 400), 1.0)
+        h._overlay_sizing(aid, normal * 2)                                              # the corner dragged out
+        frame()
+        assert w.wide == normal * 2 and spots.get(aid)[1] == 1.0
+        h._overlay_sized(aid)
+        assert spots.get(aid) == ((300, 400), 2.0)
+        h._overlay_sizing(aid, 10)                                                      # never too small to find
+        assert h._sizing[aid] == altitude.SIZE_RANGE[0]
+        h._sizing = {}
+        h.place_overlay(False)
+        frame()
+        assert w.at == (300, 400) and w.wide == normal * 2
+        h.place_overlay(aid)
+        frame()
+        h.reset_overlay("*" if aid == "fuel" else aid)                                  # also while it can be dragged
+        frame()
+        assert spots.get(aid) == (None, 1.0) and w.wide == normal and w.at == home
 
 
 def test_saved_keys():
@@ -169,13 +279,9 @@ def test_saved_keys():
         except ValueError:
             pass
         s.update({"altitude_spot": {"x": 1, "y": 2}}, trusted=True)
-        again = Settings(d)
-
-
-def test_the_page_stays_quiet_in_the_same_quantum_states():
-    page = (pathlib.Path(__file__).resolve().parent.parent / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
-    assert "ra >= c.warn || (vs < -12 && ra / -vs < 4)" in page and (altitude.SINK_SPEED, altitude.SINK_SECONDS) == (12.0, 4.0)      # same take-off rule
-    assert '["aligning", "traveling", "cooldown"].includes(qt)' in page and altitude.IN_QUANTUM == ("aligning", "traveling", "cooldown")
+        assert hudwin.Spots(Settings(d)).get("altitude") == ((1, 2), 1.0)
+        hudwin.Spots(s).reset("altitude")
+        assert "altitude_spot" not in Settings(d).get()
 
 
 def test_a_take_off_is_quiet_until_the_ship_has_been_up_to_the_warning_altitude():
@@ -250,26 +356,6 @@ def test_the_page_script_parses():
         f.write_text(js, encoding="utf-8")
         r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-800:]
-
-
-def test_the_page_reads_the_same_settings_as_the_app():
-    """The page's altCfg() runs for real: a slip there silently lost the warning altitude once."""
-    import json
-    import re
-    import shutil
-    import subprocess
-    node = shutil.which("node")
-    if not node:
-        print("   (node not found: page settings not checked)")
-        return
-    page = (pathlib.Path(__file__).resolve().parent.parent / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
-    fn = re.search(r"const altCfg = .*?\n};\n", page, re.S).group(0)
-    for stored in ({}, {"warn": 2500, "emergency": 150, "opacity": 55, "hud": True}, {"warn": 40, "emergency": 90, "opacity": 3, "on": False}):
-        js = "const load = () => (%s);\n%sconsole.log(JSON.stringify(altCfg()))" % (json.dumps(stored), fn)
-        r = subprocess.run([node, "-e", js], capture_output=True, text=True)
-        assert r.returncode == 0, r.stderr[-500:]
-        assert json.loads(r.stdout) == altitude.clean(stored), stored
-
 
 
 if __name__ == "__main__":

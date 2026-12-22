@@ -45,7 +45,7 @@ def _actor(t, seated, alerts):
         1: {1: {1: 100.0 - 15 * (math.sin(t / 30) ** 2), 2: 100.0}, 2: {1: o2, 2: 100.0},
             3: {1: 62.0, 2: 100.0}, 4: {1: 41.0 if not alerts else 71.0, 2: 100.0}, 5: {1: 36.6 + 0.3 * math.sin(t / 9)},
             7: 72.0 + 10 * math.sin(t / 3), 8: 1.0, 9: 1.0},
-        2: {1: 3 if seated else 1, 2: 1 if seated else 0, 4: 148250 + int(t) * 3, 5: 2 if seated else 0,
+        2: {1: 3 if seated else 1, 2: 1 if seated else 0, 4: 148250 + int(t) * 3 + (12500 * int(t // 30) if alerts else 0), 5: 2 if seated else 0,
             6: {1: [{1: "StantonSolarSystem", 2: "Stanton System"}, {1: "StantonStar", 2: "Stanton"}, {1: "Stanton2", 2: "Crusader"}, {1: "Stanton2_Seraphim", 2: "Seraphim Station"}],
                 2: {1: "UEE", 2: "UEE Jurisdiction"}, 3: int(t // 45) % 2 == 0},
             7: _contract(t)},
@@ -110,9 +110,9 @@ def _contract(t):
     return c
 
 
-def _game(t):
+def _game(t, alerts=False):
     return {1: 3, 3: "SC_Default", 5: {1: 59.0, 2: 16.9, 3: 6.2, 4: 7.4, 5: 9.1, 6: {1: 5800, 2: 8192},
-                                          7: {1: 34.0 + 6 * math.sin(t / 5), 2: 0.4, 3: 480000, 4: 92000},
+                                          7: {1: (300.0 if alerts and t % 20 > 12 else 34.0) + 6 * math.sin(t / 5), 2: 0.4, 3: 480000, 4: 92000},
                                           8: {1: 27.5, 2: 33.0, 3: 41.0, 4: 2}, 10: "demo-shard-0001", 11: "pub-euw1b-9470"}}
 
 
@@ -124,23 +124,23 @@ def _ship(t, alerts):
         8: {1: {1: False, 2: 1},
             2: {1: {1: True, 2: True}, 2: {1: True, 2: True}, 3: {1: True}, 4: {1: True, 2: True}, 7: {1: True, 2: True},
                 8: {1: True}},
-            3: {1: 212.0 + 60 * math.sin(t / 7), 2: 0.82 - (t % 600) / 2000, 3: 0.64,
+            3: {1: 212.0 + 60 * math.sin(t / 7), 2: 0.09 if alerts else 0.82 - (t % 600) / 2000, 3: 0.64,
                 4: {1: 1.0 + 1.6 * abs(math.sin(t / 5)), 2: 4.2},
                 5: {1: boost, 3: 0.35 if boost else 0.9, 4: False},
                 6: 4200.0 + 300 * math.sin(t / 11), 7: 1830.0 + 300 * math.sin(t / 11), 8: 12.0 * math.cos(t / 11),
                 9: 0.71, 10: (t * 6) % 360}},
         9: {1: True, 2: True, 3: True, 4: True, 5: True, 7: True, 8: True, 9: True},
-        10: {1: 0.72 + 0.2 * math.sin(t / 6), 2: [0.9, 0.35 + 0.3 * math.sin(t / 4), 0.8, 0.6]},     # shields: overall level and the four faces (front, back, left, right)
-        11: 0.87,                                                                                # hull health ratio
+        10: {1: 0.72 + 0.2 * math.sin(t / 6), 2: [0.9, 0.1 if alerts else 0.35 + 0.3 * math.sin(t / 4), 0.8, 0.6]},     # shields: overall level and the four faces (front, back, left, right)
+        11: 0.4 if alerts else 0.87,                                                                          # hull health ratio
         12: {1: 2, 2: True},                                                                     # master mode SCM, spooled
     }}
 
 
-def _weapons():
+def _weapons(alerts=False):
     return {1: {8: True}, 3: "Default",
             4: [{1: "KLWE_LaserRepeater_S3", 2: True, 3: True}, {1: "KLWE_LaserRepeater_S3", 2: True, 3: True},
                 {1: "BEHR_BallisticGatling_S2", 2: True}],
-            5: [{1: 1, 2: 24}, {1: 2, 2: 18}]}
+            5: [{1: 1, 2: 3 if alerts else 24}, {1: 2, 2: 18}]}
 
 
 def frame(t, scene="demo"):
@@ -150,7 +150,7 @@ def frame(t, scene="demo"):
     alerts = scene == "alerts"
     ground = scene == "ground"                            # a Nova, Cyclone or Ursa: the seat name and weapons, no vehicle block
     seated = scene == "flight" or ground or (alerts and t % 40 < 25) or (scene == "demo" and t % 60 >= 20)
-    msg = {6: _actor(t, seated, alerts), 9: _game(t)}
+    msg = {6: _actor(t, seated, alerts), 9: _game(t, alerts)}
     if alerts and not seated:
         msg[6][2][1] = 2                                  # EVA: "no breathable air" only alerts out of a seat
     if scene == "fight":
@@ -160,7 +160,7 @@ def frame(t, scene="demo"):
         msg[4] = {1: {3: True}, 4: [{1: "HRST_Nova_BallisticCannon_S5_991000700444", 2: True, 3: True}], 5: [{1: 1, 2: 96}]}
     elif seated:
         msg[3] = _ship(t, alerts)
-        msg[4] = _weapons()
+        msg[4] = _weapons(alerts)
     if scene == "demo" and (t % 60 < 0.1 or 20 <= t % 60 < 20.1):      # leave / enter the seat
         msg[5] = {1: {1: 3 if seated else 4}}
     return encode(_drop_zero(msg))
