@@ -38,7 +38,8 @@ Known limit: with monitors at different display scaling, overlays use the primar
 
 ## Discoverability (owner: nobody should have to click around to find what works)
 
-- [ ] 20. Everything clickable either looks like a button or carries the corner notch (`[data-tap]`, or class `cue`, in `index.html`). No notch on anything that does nothing, and none while Lock makes it inert.
+- [ ] 20. Everything clickable either looks like a button or carries the small corner notch (`[data-tap]`, or class `cue`, in `index.html`), shown only while the header's **Hints** button is on. No notch on anything that does nothing, and none while Lock makes it inert.
+- [ ] 21. Every alert or popup window is listed on the HUD Manager tab (automatic for anything in `alerts.REGISTRY`) and opens the same settings dialog from there.
 
 ## Reference build: the altitude warning
 
