@@ -6,6 +6,8 @@
 In one line: a Star Citizen dashboard (telemetry stream + `Game.log`, LIVE 4.10), served as
 a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tablet. Read-only by default. Released as v0.6.9 (MIT).
 
+**UI work:** any new or changed HUD element, overlay or settings window follows `docs/UI_STANDARD.md` (the owner's checklist, 2026-12-22).
+
 ## Director workflow (the main session is the Director)
 
 Default is **autonomous: do the work, report at the end.** What costs most is not the subagents but this session's own context, which is re-read on every turn (measured 2026-12-22: about 80% of all tokens; `docs/DECISIONS.md`). So: few turns, small outputs, and get it right the first time.
