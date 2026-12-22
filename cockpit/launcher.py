@@ -3,7 +3,7 @@
 What this does and does not do:
   * It starts `RSI Launcher.exe` (the CIG launcher: login, patching, anti-cheat all stay its business), exactly as double-clicking
     its shortcut would. It never starts StarCitizen.exe itself, passes no arguments and sends no input or keys.
-  * "Running" is a read-only look at the process list (`starstrings.game_running`); the process is never opened or touched.
+  * "Running" is a read-only look at the process list (`gamefiles.game_running`); the process is never opened or touched.
   * The launcher's path is found on disk (next to the game folder, or under Program Files); nothing is written anywhere.
 Code is injectable (process check, file test, opener, clock) so the tests never start anything.
 """
@@ -12,7 +12,7 @@ import pathlib
 import threading
 import time
 
-from . import starstrings
+from . import gamefiles
 
 EXE = "RSI Launcher.exe"
 RUNNING_TTL = 5.0                    # seconds a "is the game running" answer is reused (the check starts a short tasklist process)
@@ -43,7 +43,7 @@ def _startfile(path):
 
 
 class Launcher:
-    def __init__(self, get_game_dir, running=starstrings.game_running, find=find_launcher, opener=_startfile, clock=time.monotonic):
+    def __init__(self, get_game_dir, running=gamefiles.game_running, find=find_launcher, opener=_startfile, clock=time.monotonic):
         self.get_game_dir, self.running, self.find, self.opener, self.clock = get_game_dir, running, find, opener, clock
         self._lock = threading.Lock()
         self._seen = (-1e9, False)   # (when, running) cache

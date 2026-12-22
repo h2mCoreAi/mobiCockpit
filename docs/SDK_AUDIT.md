@@ -31,4 +31,4 @@ The official protos and the schema in the game's exe are **identical**: 243 of 2
 Whether the stream connects once the passphrase is set; that `game.debug` arrives with the owner's settings; the shield `faces` order (front, back, left, right per the docs); ground vehicle data after a game patch.
 
 ## Licence points (see TELEMETRY.md and PROGRESS.md "For the owner to decide")
-Accept the SDK terms; StarStrings writes game files; `Game.log` is not a designated interface.
+Accept the SDK terms; the text pack writes a game file; `Game.log` is not a designated interface.

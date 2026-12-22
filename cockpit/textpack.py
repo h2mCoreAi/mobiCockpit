@@ -3,18 +3,17 @@ r"""Our own text pack (owner, 2026-12-19; AGENTS.md rule 13a): builds a `global.
 Nothing of CIG's or anyone else's text is shipped or downloaded. The input is the game's vanilla English text (read from `Data.p4k`, never from the file
 on disk, which may already be modified) and the game's own database (`Data/Game2.dcb`, read by `dcb.py`). The output is the same text with some values
 changed by rules we wrote, each switched on or off by the player. This module only builds text; `textapply.py` writes it (rule 13a: narrow, backed up,
-never while the game runs). The rules were worked out from the game data and checked against the community StarStrings pack on the owner's PC
-(`docs/DCB_SPIKE.md`); no part of that pack is used.
+never while the game runs). The rules were worked out from the game data (`docs/DCB_SPIKE.md`); no other pack's text or rules are used.
 
 Phase 1 (this file's `item_edits`): ship components get `Class/Size/Grade` before their name (`Civ/2/D RPEL`), missiles get `[IR3]` (signature and size)
-and lose their roman numeral, multitool attachments get a one-word name. Phase 2 (`contract_edits`): contract titles get the reputation they pay and a
-blueprint flag, descriptions get the reputation by faction, the cooldown and the blueprint list.
+and lose their roman numeral, multitool attachments get a one-word name, illegal goods get `[!]` and "Raw X" reads "X (Raw)". Phase 2 (`contract_edits`): contract titles get the reputation they pay and a
+blueprint flag, descriptions get the reputation by faction, the cooldown, the ace pilot chance, ore scan signatures and the blueprint list.
 """
 import re
 
 from . import dcb
 
-OPTIONS = ("items", "missiles", "multitool", "contract_titles", "contract_desc", "contract_mode")
+OPTIONS = ("items", "missiles", "multitool", "illegal", "raw", "contract_titles", "contract_desc", "contract_mode")
 DEFAULTS = {k: True for k in OPTIONS}
 
 CLASS_ABBR = {"civilian": "Civ", "military": "Mil", "industrial": "Ind", "competition": "Cmp", "stealth": "Sth"}
@@ -91,9 +90,10 @@ def read_items(core):
         if si != ecd:
             continue
         rec = core.record(i)
-        root = core.read(ecd, core.inst_off(ecd, rec["inst"]))
         ad, sig = None, None
-        for c in root.get("Components", ()):
+        for c in core.field(ecd, core.inst_off(ecd, rec["inst"]), "Components") or ():     # reading only what is used: 31,000 entities
+            if core.pointed(c) not in ("SAttachableComponentParams", "SCItemMissileParams"):
+                continue
             got = core.follow(c)
             if got is None:
                 continue
@@ -111,6 +111,57 @@ def read_items(core):
             "size": ad.get("Size"), "grade": ad.get("Grade"),
             "sig": sig[5:] if isinstance(sig, str) and sig.startswith("enum:") else None}
     return out
+
+
+# ------------------------------------------------------------------ commodities
+def _records(core, struct_name, wanted=None):
+    """(record, properties) of every record of one struct; `wanted(record name)` skips decoding the rest. Nothing when the database has no such struct."""
+    si = core.struct_index(struct_name)
+    if si is None:
+        return
+    for i, s in enumerate(core.record_structs()):
+        if s == si:
+            rec = core.record(i)
+            if wanted is None or wanted(rec["name"].split(".", 1)[-1]):
+                yield rec, core.read(si, core.inst_off(si, rec["inst"]))
+
+
+def read_illegal(core):
+    """The name keys of every commodity or item that some jurisdiction lists as a controlled substance or prohibited goods."""
+    refs, keys = Refs(core), set()
+    for _, j in _records(core, "Jurisdiction"):
+        found = list(j.get("prohibitedResources") or ())
+        for group in j.get("controlledSubstanceClasses") or ():
+            got = core.follow(group)
+            found += list((got[1] if got else group if isinstance(group, dict) else {}).get("resources") or ())
+        for ref in found:
+            _, res = refs.get(ref)
+            if res and res.get("displayName"):
+                keys.add(res["displayName"])
+    return keys
+
+
+_ROCK = re.compile(r"^MineableRock_(?:Surface|Asteroid)(?!.*(?:_v\d|TEMPLATE))", re.I)      # the rocks a ship scans; hand and vehicle rocks share one value
+
+
+def read_signatures(core):
+    """{ore name key: the number a ship's scanner shows for its rock}, only where every such rock of an ore agrees."""
+    ecd = core.struct_index("EntityClassDefinition")
+    refs, seen = Refs(core), {}
+    for _, root in _records(core, "EntityClassDefinition", _ROCK.match) if ecd is not None else ():
+        parts = {}
+        for c in root.get("Components") or ():
+            if core.pointed(c) in ("SSCSignatureSystemParams", "MineableParams"):
+                got = core.follow(c)
+                if got:
+                    parts[got[0]] = got[1]
+        radar = core.follow((parts.get("SSCSignatureSystemParams") or {}).get("radarProperties"))
+        base = core.follow(radar[1].get("baseSignatureParams")) if radar else None
+        sigs = base[1].get("signatures") if base else None
+        _, comp = refs.get((parts.get("MineableParams") or {}).get("composition"))
+        if sigs and len(sigs) > 4 and sigs[4] > 0 and comp and comp.get("depositName"):
+            seen.setdefault(comp["depositName"], set()).add(int(round(sigs[4])))
+    return {k: v.pop() for k, v in seen.items() if len(v) == 1}
 
 
 # ------------------------------------------------------------------ phase 1: items
@@ -162,6 +213,25 @@ def item_edits(ini, items, options, report):
             if abbr and gl and isinstance(size, int) and text_grade and len(text_grade.group(1)) == 1:        # "Bespoke" items are left as they are
                 edits[nk] = "%s/%d/%s %s" % (abbr, size, gl, ini.value(nk))
                 report["items"] = report.get("items", 0) + 1
+    return edits
+
+
+def commodity_edits(ini, illegal, options, report):
+    """{ini key: new value}: "Raw Silicon" reads "Silicon (Raw)" (it sorts next to Silicon), and illegal goods get "[!]" in front."""
+    edits = {}
+    if options.get("raw"):
+        for k in ini.index:
+            if k.startswith("items_commodities_") and not k.endswith("_desc") and (ini.value(k) or "").startswith("Raw "):
+                edits[k] = ini.value(k)[4:] + " (Raw)"
+        report["raw"] = len(edits)
+    if options.get("illegal"):
+        n = 0
+        for ref in illegal:
+            k = ini.find(ref)
+            if k and ini.value(k):
+                edits[k] = "[!] " + edits.get(k, ini.value(k))
+                n += 1
+        report["illegal"] = n
     return edits
 
 
@@ -256,6 +326,53 @@ def contract_mode(generator, template):
     return None
 
 
+ACE = "AllEncounters_AcePilotChance_BP"
+
+
+def _overrides(core, ptrs):
+    """{mission variable: its value pointer} from a list of property overrides (or pointers to them)."""
+    out = {}
+    for p in ptrs or ():
+        got = core.follow(p)
+        d = got[1] if got else p if isinstance(p, dict) else None
+        if d and d.get("missionVariableName"):
+            out[d["missionVariableName"]] = d.get("value")
+    return out
+
+
+def _resources(core, value, depth=0):
+    """The resource references inside a property value (hauling orders), however deeply they nest."""
+    if depth > 8:
+        return []
+    if isinstance(value, tuple) and value and value[0] == "ptr":
+        got = core.follow(value)
+        if got is None:
+            return []
+        if got[0] == "HaulingOrderContent_Resource":
+            return [got[1].get("resource")]
+        value = got[1]
+    parts = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    return [r for v in parts for r in _resources(core, v, depth + 1)]
+
+
+def _ace_and_resources(refs, props):
+    """(the ace pilot chances this contract can roll, the commodity name keys its orders ask for)."""
+    core, ace, resources = refs.core, set(), []
+    got = core.follow(props.get(ACE))
+    if got:
+        for o in got[1].get("options") or ():
+            opt = core.follow(o)
+            v = (opt[1] if opt else o if isinstance(o, dict) else {}).get("value")
+            if isinstance(v, (int, float)) and 0 <= v <= 1:
+                ace.add(int(round(v * 100)))
+    for value in props.values():
+        for ref in _resources(core, value):
+            _, res = refs.get(ref)
+            if res and res.get("displayName") and res["displayName"] not in resources:
+                resources.append(res["displayName"])
+    return sorted(ace), resources
+
+
 def read_contracts(core, items):
     """[contract facts] for every generator contract: text keys, reputation amounts, blueprint pools, cooldown, rank needed, debug name."""
     refs = Refs(core)
@@ -310,10 +427,14 @@ def read_contracts(core, items):
                             _, st = refs.get(pre.get("minStanding"))
                             if st and (st.get("minReputation") or 0) > 0:          # the lowest standing is not a requirement
                                 rank = st.get("displayName")
-                    trec, _ = refs.get(c.get("template"))
+                    trec, tprops = refs.get(c.get("template"))
+                    values = _overrides(core, (tprops or {}).get("contractProperties"))           # the template first, the handler and contract override it
+                    values.update(_overrides(core, hp.get("propertyOverrides")))
+                    values.update(_overrides(core, po.get("propertyOverrides")))
+                    ace, resources = _ace_and_resources(refs, values)
                     mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None)
                     out.append({"mode": mode, "title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
-                                "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc})
+                                "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc, "ace": ace, "resources": resources})
     return out
 
 
@@ -393,7 +514,23 @@ def _faction_label(ini, faction_text, scope_text, scope):
     return label
 
 
-def contract_desc_block(ini, group, options):
+def _ore_name(ini, key):
+    return re.sub(r"\s*\((?:Raw|Ore|R)\)\s*$", "", (ini.value(ini.find(key) or "") or "").strip())
+
+
+def _signature_lines(ini, group, signatures):
+    """"Quantainium 3170" per ore this contract's orders ask for, matched by name (the order and the rock can use different keys for one ore)."""
+    by_name = {_ore_name(ini, k).lower(): v for k, v in (signatures or {}).items() if _ore_name(ini, k)}
+    out = {}
+    for c in group:
+        for key in c.get("resources") or ():
+            name = _ore_name(ini, key)
+            if name.lower() in by_name:
+                out[name] = by_name[name.lower()]
+    return ["%s %d" % (n, out[n]) for n in sorted(out)]
+
+
+def contract_desc_block(ini, group, options, signatures=None):
     """The text added after a contract description: reputation by faction, cooldown, blueprints (and debug names when asked)."""
     blocks = []
     lines, order, multi, rank_of = {}, [], False, {}
@@ -415,6 +552,12 @@ def contract_desc_block(ini, group, options):
     cds = sorted({c["cooldown"] for c in group if c["cooldown"]})
     if cds:
         blocks.append("<EM4>Cooldown:</EM4> " + " / ".join(_cooldown_text(m) for m in cds))
+    ace = sorted({a for c in group for a in c.get("ace") or ()})
+    if ace and ace[-1]:
+        blocks.append("<EM4>Ace Pilot Chance:</EM4> " + " / ".join("%d%%" % a for a in ace))
+    sig = _signature_lines(ini, group, signatures)
+    if sig:
+        blocks.append("<EM4>Scan Signatures (RS):</EM4> " + ", ".join(sig))
     pools = []
     for c in group:
         for name, names in c["pools"]:
@@ -446,7 +589,7 @@ def contract_desc_block(ini, group, options):
     return (NL + NL).join(blocks)
 
 
-def contract_edits(ini, contracts, options, report):
+def contract_edits(ini, contracts, options, report, signatures=None):
     """{ini key: new value} for the contract rules (titles: reputation and blueprint flag; descriptions: reputation, cooldown, blueprints)."""
     by_title, by_desc = {}, {}
     for c in contracts:
@@ -465,7 +608,7 @@ def contract_edits(ini, contracts, options, report):
     if options.get("contract_desc"):
         n = 0
         for k, group in by_desc.items():
-            block = contract_desc_block(ini, group, options)
+            block = contract_desc_block(ini, group, options, signatures)
             if block:
                 edits[k] = ini.value(k) + NL + NL + block
                 n += 1
@@ -474,7 +617,7 @@ def contract_edits(ini, contracts, options, report):
 
 
 # ------------------------------------------------------------------ the whole build
-def generate(text, items, contracts, options):
+def generate(text, items, contracts, options, illegal=(), signatures=None):
     """(new text, report): the vanilla text with every enabled rule applied. All rules read the vanilla values (nothing reads another rule's output)."""
     options = dict(DEFAULTS, **{k: v for k, v in (options or {}).items() if k in OPTIONS + ("contract_debug",)})
     ini = IniText(text)
@@ -483,7 +626,8 @@ def generate(text, items, contracts, options):
     if options["items"] or options["missiles"] or options["multitool"]:
         edits.update(item_edits(ini, items, options, report))
     if options["contract_titles"] or options["contract_desc"]:
-        edits.update(contract_edits(ini, contracts, options, report))
+        edits.update(contract_edits(ini, contracts, options, report, signatures))
+    edits.update(commodity_edits(ini, illegal, options, report))
     for k, v in edits.items():
         ini.set(k, v)
     report["changed"] = len(edits)
@@ -496,9 +640,9 @@ def build(archive, options, ini_member="Data/Localization/english/global.ini", d
     entries = p4k.find_entries(archive, [ini_member, dcb_member])
     if ini_member not in entries:
         raise p4k.P4kError("the game's English text file was not found")
-    text = p4k.read_entry(archive, entries[ini_member], limit=64 * 1024 * 1024).decode("utf-8", "replace")          # the byte order mark stays: the file is written back the way the game ships it
-    items, contracts = {}, []
-    wants_db = any(options.get(k, True) for k in ("items", "missiles", "multitool", "contract_titles", "contract_desc"))
+    text = p4k.read_entry(archive, entries[ini_member], limit=64 * 1024 * 1024).decode("utf-8", "surrogateescape")          # the byte order mark stays: the file is written back the way the game ships it
+    items, contracts, illegal, signatures = {}, [], set(), {}
+    wants_db = any(options.get(k, True) for k in ("items", "missiles", "multitool", "illegal", "contract_titles", "contract_desc"))
     if wants_db:
         if dcb_member not in entries:
             raise p4k.P4kError("the game's database was not found")
@@ -506,4 +650,8 @@ def build(archive, options, ini_member="Data/Localization/english/global.ini", d
         items = read_items(core)
         if options.get("contract_titles", True) or options.get("contract_desc", True):
             contracts = read_contracts(core, items)
-    return generate(text, items, contracts, options)
+        if options.get("illegal", True):
+            illegal = read_illegal(core)
+        if options.get("contract_desc", True):
+            signatures = read_signatures(core)
+    return generate(text, items, contracts, options, illegal, signatures)

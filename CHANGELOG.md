@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **The downloaded community text file is retired:** the app no longer fetches or updates any game text; your own text pack is the only one. If an earlier version put a text file in your game folder it stays there but is no longer kept current, so after a game patch it can have missing text: open Settings, General, Text pack and press Apply (your own pack) or "Use the game's own text". The "Use my own text pack instead" tick is gone.
+- **Text pack, more in it:** `[!]` before illegal goods, "Silicon (Raw)" instead of "Raw Silicon", and in contract descriptions the ace pilot chance and the scan signature of the ores asked for. Apply again to get them.
+- **Text pack, fixed and faster:** building takes about 5 seconds instead of 13; an empty PTU folder no longer makes Apply report a failure; one channel failing no longer hides that the other was written; a different `g_language` in `user.cfg` is pointed out; new button "Use the game's own text".
 - **Server:** Bad figures on the Server tab are colored: green is fine, amber is poor, red is bad (server fps under 20 amber, under 10 red). Ping, packet loss and frame times are colored the same way, as are your own fps and video memory.
 - **Server is its own sub-tab under Ops** (it left the Debug tab) and shows everything the game exposes about the server: region, shard, build and build date, session environment, time connected, address, last drops, and with Debug Info on, ping, packet loss, data in and out, server fps, frame times and hitches, your fps, frame times, GPU time, video memory, game state and mode, universe time.
 - **The On foot visor no longer shows the loadout** (it is in the drawer). Footnotes such as the loadout's "names are the game's own" line, the Server card's player-count note and the Hangar's explanation line are gone.

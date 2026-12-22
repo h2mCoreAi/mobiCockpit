@@ -206,18 +206,32 @@ class DataCore:
             raise DcbError("DataCore value nests too deeply")
         out = {}
         for pi in self.chain(si):
-            no, psi, dt, conv, pad = self.props[pi]
-            if conv != 0:
-                cnt, first = struct.unpack_from("<II", self.d, o)
-                out[self.prop_name(pi)] = self._array(pi, cnt, first)
-                o += 8
-            elif dt == CLASS:
-                out[self.prop_name(pi)] = self.read(psi, o, depth + 1)
-                o += self.size(psi)
-            else:
-                out[self.prop_name(pi)] = self._scalar(dt, o)
-                o += _PSIZE[dt]
+            out[self.prop_name(pi)] = self._value(pi, o, depth)
+            o += self._psize(pi, ())
         return out
+
+    def _value(self, pi, o, depth):
+        no, psi, dt, conv, pad = self.props[pi]
+        if conv != 0:
+            cnt, first = struct.unpack_from("<II", self.d, o)
+            return self._array(pi, cnt, first)
+        if dt == CLASS:
+            return self.read(psi, o, depth + 1)
+        return self._scalar(dt, o)
+
+    def field(self, si, o, name):
+        """One property of the instance at `o`, without decoding the others; None when the struct has no such property."""
+        for pi in self.chain(si):
+            if self.prop_name(pi) == name:
+                return self._value(pi, o, 0)
+            o += self._psize(pi, ())
+        return None
+
+    def pointed(self, ptr):
+        """The struct name a strong pointer points at (nothing is read), or None."""
+        if not (isinstance(ptr, tuple) and ptr and ptr[0] == "ptr") or ptr[1] >= self.n_struct:
+            return None
+        return self.struct_name(ptr[1])
 
     def follow(self, ptr):
         """The properties of the instance a strong pointer points at, and its struct's name; None for an empty pointer."""

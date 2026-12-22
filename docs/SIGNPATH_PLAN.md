@@ -40,14 +40,14 @@ The form is a HubSpot form with reCAPTCHA. Claude prepares the answers and the r
 |---|---|
 | No malware or PUPs | OK. Defender and VirusTotal clean on 0.3.1 `Setup.exe` (`docs/UPDATER_PLAN.md`, open item 3). |
 | OSI licence, no commercial dual licensing | OK: MIT. |
-| No proprietary code | OK: Orbitron font is OFL, mobiThrottle logic is the owner's own MIT code, StarStrings is downloaded not bundled, no CIG files (`THIRD_PARTY_NOTICES.md`). |
+| No proprietary code | OK: Orbitron font is OFL, mobiThrottle logic is the owner's own MIT code, the text pack is built from the player's own files, no CIG files (`THIRD_PARTY_NOTICES.md`). |
 | Actively maintained | OK (commits daily) but young. |
 | Already released in the form to be signed | OK: v0.3.1 installer and zip. |
 | Functionality described on the download page | OK: README. |
 | Sign own projects / own binaries only | OK for `mobiCockpit.exe`. Open question: Velopack's `Update.exe` and the Setup bundle are upstream-built (MIT) pieces. Plan: sign only `mobiCockpit.exe` and the final `Setup.exe`, leave Python, Qt-less runtime DLLs and Velopack's own files to their vendors; ask SignPath in the application if they accept the Setup bundle. |
 | No hacking tools | OK: read-only dashboard. |
-| Respect privacy: data sent to systems the user did not specify needs a privacy policy, shown at install, with a way to turn it off | We send **no user data**. The app contacts GitHub only (update check, StarStrings), both can be turned off, and the wire check showed no ID is sent (`docs/UPDATER_PLAN.md`). Needs a short written privacy policy (work item 4). The stock sentence "will not transfer any information unless requested" would be **untrue** here (the check is on by default), so write our own. |
-| Announce system changes | The StarStrings updater writes `.ini` files and one `g_language` line in the game folder: documented (README, Settings, rule 13), opt-out. The installer creates shortcuts and an Add/Remove entry (Velopack standard). Mention both in the policy text. |
+| Respect privacy: data sent to systems the user did not specify needs a privacy policy, shown at install, with a way to turn it off | We send **no user data**. The app contacts GitHub only (update check), which can be turned off, and the wire check showed no ID is sent (`docs/UPDATER_PLAN.md`). Needs a short written privacy policy (work item 4). The stock sentence "will not transfer any information unless requested" would be **untrue** here (the check is on by default), so write our own. |
+| Announce system changes | The text pack writes `global.ini` and one `g_language` line in the game folder, only on the player's Apply: documented (README, Settings, rule 13a). The installer creates shortcuts and an Add/Remove entry (Velopack standard). Mention both in the policy text. |
 | Provide uninstallation | OK: Velopack registers an uninstaller (Add/Remove Programs). |
 | Multi-factor authentication for SignPath and the repo host | **Owner action:** confirm two-factor on the GitHub account (also in the signing decision) and enable it on SignPath. |
 | Roles: authors, reviewers, approvers | Single maintainer: the owner is author, reviewer and approver. State it plainly on the policy page; GitHub cannot force a second reviewer. Every release needs the owner's manual approval in SignPath (this is by design). |
@@ -61,7 +61,7 @@ The form is a HubSpot form with reCAPTCHA. Claude prepares the answers and the r
 SignPath's page says it does "initial verification of project reputation and control" and that executables need "a certain verifiable reputation".
 Today: created 2026-12-02, 0 stars, 0 forks, 0 issues, about 8 downloads per release, no coverage. A Google search for "mobiCockpit" will not yet show the project.
 What helps, honestly and without gaming it (no fake stars or accounts; SignPath checks and it would end the application):
-- Post the project where Star Citizen players are (Spectrum forum, r/starcitizen, the Star Citizen Discord tool channels, the StarStrings community) and answer the feedback.
+- Post the project where Star Citizen players are (Spectrum forum, r/starcitizen, the Star Citizen Discord tool channels, community-text communities) and answer the feedback.
 - Keep the release cadence and the changelog; keep issues open for questions.
 - Give the repo a description and topics (`star-citizen`, `dashboard`), a screenshot-rich README (exists), and a stable project name.
 - Apply when there is something real to point at (a few weeks of use, some stars and downloads, a thread or two). If the first answer is no, the page says they listen to arguments about a specific situation.
@@ -74,8 +74,8 @@ What helps, honestly and without gaming it (no fake stars or accounts; SignPath 
    and uploads the unsigned artifacts. Needs the Python version pinned in CI (we use 3.14 locally; check the runner has it or use `actions/setup-python`), the `vpk` tool pinned to 1.2.161,
    and the workflow action versions pinned by commit SHA. Gate: a CI build whose `Setup.exe` installs and updates like the local one (the scratch install test from `docs/UPDATER_PLAN.md` phase 5).
    This also gives the VirusTotal workflow (`docs/UPDATER_PLAN.md` item 7) a home.
-3. **Code signing policy and privacy policy text (DONE 2026-12-06, not yet pushed).** README section "Code signing policy" (honest status: unsigned today, SignPath application in preparation; the SignPath line; what is signed; roles; privacy link; how to verify a download) and `PRIVACY.md` (what stays on the PC, the three GitHub requests with defaults and how to turn each off, what the installer and StarStrings change, release builds). The owner confirmed (2026-12-06) that GitHub two-factor authentication is on, as the README states; SignPath needs it on the SignPath account too. After acceptance: change the status line to signed and keep the wording. Original description: A "Code signing policy" section in `README.md` (and the release notes template): the exact SignPath line, roles (the owner as
-   author/reviewer/approver), privacy policy link; a `PRIVACY.md` (what the app contacts: GitHub only, no ID, how to turn each off, what StarStrings writes and where). Gate: the text is on the
+3. **Code signing policy and privacy policy text (DONE 2026-12-06, not yet pushed).** README section "Code signing policy" (honest status: unsigned today, SignPath application in preparation; the SignPath line; what is signed; roles; privacy link; how to verify a download) and `PRIVACY.md` (what stays on the PC, the three GitHub requests with defaults and how to turn each off, what the installer and the text pack change, release builds). The owner confirmed (2026-12-06) that GitHub two-factor authentication is on, as the README states; SignPath needs it on the SignPath account too. After acceptance: change the status line to signed and keep the wording. Original description: A "Code signing policy" section in `README.md` (and the release notes template): the exact SignPath line, roles (the owner as
+   author/reviewer/approver), privacy policy link; a `PRIVACY.md` (what the app contacts: GitHub only, no ID, how to turn each off, what the app writes and where). Gate: the text is on the
    default branch before applying, because the reviewers read the page. Optionally a GitHub Pages homepage.
 4. **Owner actions (Claude cannot do these):** two-factor authentication on GitHub (check) and SignPath; create the SignPath account when the application is accepted; type and submit the form.
 5. **Apply** when reputation has something to show and items 1 to 3 are on `main`. Claude supplies the final answers from the table above, updated with the real numbers.
@@ -91,7 +91,7 @@ workflow (needs an accepted project and SignPath's own setup, and cannot be test
 
 What happens meanwhile:
 1. The next real release goes through the CI tag path (the draft-release job and delta packages are still untested there).
-2. The owner lets people know about the project (Spectrum, r/starcitizen, Discord tool channels, the StarStrings community); optional: repo topics `star-citizen`, `dashboard` (the owner decides, it changes the public repo page).
+2. The owner lets people know about the project (Spectrum, r/starcitizen, Discord tool channels, community-text communities); optional: repo topics `star-citizen`, `dashboard` (the owner decides, it changes the public repo page).
 3. **Re-apply when** there are a few weeks of use, a handful of stars, steady release downloads (about 8 per release on 2026-12-06) and at least one community thread or post to link in the Reputation field.
    Then: refresh the form answers above with the real numbers, the owner submits, and after acceptance do work item 6 (the SignPath project, the GitHub Actions connector, signing `mobiCockpit.exe`, then `Setup.exe`) and change the README status line.
 4. Check the plan's facts again before applying: the form fields and `/terms` may have changed.

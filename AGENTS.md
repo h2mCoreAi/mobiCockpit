@@ -95,59 +95,17 @@ the specification of what was approved, to be followed unless the owner says oth
    without opening or scanning the process, for example the file's own lock or the process name list); a conflict check first, with a
    popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
    write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
-   pasted. No other game file is ever written, except the StarStrings localisation files under rule 13. See `docs/DECISIONS.md`.
-   **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): one general rule for the player's own config files. BUILT for `attributes.xml` and `user.cfg` (Options tab); `actionmaps.xml` editing NOT BUILT YET.** The app may edit `attributes.xml` (the Options menu values), `user.cfg` and `actionmaps.xml` (this replaces the "one binding only" limit above), all in the player's USER / game folder, under the one specification: opt-in and off by default; refused while `StarCitizen.exe` is in the process list (a read-only look, re-checked right before the write); only the entries the player just changed in the dashboard, never any other line; a timestamped backup before every write plus a one-click restore; the file validated before and after; an atomic write; every change logged; secrets (telemetry passphrase, tokens, account ids) never shown, never edited, never uploaded; a keybind change keeps the conflict check. Still no other game file (the game's `Data.p4k` and exe are never written). The Options tab (`cockpit/gamesettings.py`) is read-only until this is built.
-3. **Never force-kill Star Citizen or its launcher/anti-cheat (hard, H3).** Guideline: only stop mobiCockpit processes
-   *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
-   wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
-   `dist\` while it runs (see Gotchas).
-4. **Never leave a test instance running** next to the game. Stop it when done.
-5. **LAN access is opt-in.** `--lan` or the tray's "Tablet access" binds all interfaces with **no
-   login**; default is `127.0.0.1` only. LAN mode refuses public-internet clients and any `Host` that is not
-   this PC. The web page cannot change `lan`; `game_dir` (`POST /api/setup`) and `/api/show` only answer
-   loopback clients. Never turn LAN on by default.
-6. **Don't invent game logic.** Show what the API/log says. Anything inferred (manufacturer colours,
-   `[BP]`, what the COOL light means) is labelled as a guess. Unknowns: `docs/TELEMETRY.md`,
-   `docs/GAMELOG.md`.
-7. **Privacy.** `Game.log`, `logs/telemetry.log` and `logs/missions.log` contain the player handle,
-   aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
-   and **shown to the owner before they are committed**. Screen grabs taken to verify the UI can show the owner's live game
-   (it has happened): look at them, then delete them; never send or keep them.
-8. **Suggestion: push, tag or publish a release only with the owner's OK, except the releases rule 16 / H4 orders (the owner pre-authorised those once their test passed)** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when a task is finished and verified (owner, 2026-12-21: tests pass, docs current, nothing private staged; the owner can still say "Commit" or "don't commit yet"); push, tag and release stay on the owner's word (H4).** The repo is **public**: nothing private may ever be committed (rule 7).
-9. **Third-party code and designs are not copied.** Another Star Citizen dashboard (the owner has a local copy; it is
-   not named in this public repo) was studied for layout *principles* and feature ideas only; its license forbids presenting
-   its code or design as one's own, and its files must not be shared. Never run it, never load its pages, never name or quote it
-   in tracked files. See `docs/DECISIONS.md`.
-10. **Handover protocol (below) is part of "done".** A change is not finished until the docs are.
-11. **The HUD and its hotkey stay passive (the keyboard-hook ban is hard, H2; the rest is a guideline).** The HUD is a separate, always-on-top, never-activating window that draws our own
-    state. Never hook the game's renderer, never use a keyboard hook (`SetWindowsHookEx`/raw input) (the HUD never sends keys either; the dashboard's optional key buttons are rule 1's update), never read
-    more keys than the one configured combination (`RegisterHotKey`, or the key state of just that combination). Tests post
-    `WM_HOTKEY` to our own window instead of pressing keys. See `docs/HUD.md` section 2.
-12. **Game controllers may be read, read-only (owner, 2026-12-03).** mobiCockpit may read the position of the player's OWN game controllers
-    (axis values through the Windows joystick interface, `winmm` `joyGetPosEx`, and the device list with names from the registry) to
-    show a throttle bar, as the owner's standalone mobiThrottle does. It never sends anything to a controller, never remaps or
-    changes a device, never reads buttons for any purpose other than what the player configured, and never touches the game. No
-    keyboard hook (rule 11). The feature is off by default. Plan and gates: `docs/THROTTLE_PLAN.md`.
-13. **StarStrings localisation updater: one narrow game-file write and one network use (owner, 2026-12-03).** mobiCockpit may, automatically
-    (ON BY DEFAULT, owner 2026-12-03: a check a little after the app starts and every 6 hours; one tick in Settings turns it off for good) or when
-    the player presses Update, and never while StarCitizen.exe is running (a read-only
-    look at the process list; the process is never touched): (a) write `.ini` files under `Data\Localization\` of the LIVE/PTU folder (in practice
-    `english\global.ini`), keeping a one-time backup of the file that was there next to it, and (b) append the single line `g_language = english`
-    to `user.cfg` if no `g_language` line exists (never rewrite or remove anything in it; the player can turn this off). The only network use:
-    HTTPS to `api.github.com` and GitHub's release-asset hosts for the one repository MrKraken's StarStrings project on GitHub, generic User-Agent, nothing about
-    the player; the zip is size-capped, checked against GitHub's published SHA-256 and every path in it validated before a byte is written
-    (only `.ini` under Data/Localization/; no `..`, no absolute paths). The README, START-HERE and Settings say plainly that it is on by default. No other game file is ever written (rule 2 still holds
-    for everything else) and nothing else goes on the network. Code: `cockpit/starstrings.py`; plan: `docs/STARSTRINGS_PLAN.md`.
-
-13a. **Our own text pack: the same narrow `global.ini` write, built on this PC, no network (owner, 2026-12-19).** mobiCockpit may build the game's English text file from the
+   pasted. No other game file is ever written, except the text pack's `global.ini` under rule 13a. **Our own text pack: one narrow `global.ini` write, built on this PC, no network (owner, 2026-12-19).** mobiCockpit may build the game's English text file from the
     player's OWN files and write it to `Data\Localization\english\global.ini` under the LIVE / PTU folder (`cockpit/textpack.py` builds, `cockpit/textapply.py`
     writes): when the player presses Apply, or after a game update when they ticked "keep it current" (at app start only). Input: the vanilla English text and the game's database
     `Data/Game2.dcb`, both read from `Data.p4k` on disk (rule 2; never the process, H1), never the possibly modified file on disk. The output is the vanilla text with the rules the
-    player ticked (component names, missile tags, contract reputation, blueprints and a guessed Flight/Land tag, see `docs/DCB_SPIKE.md`). Safeguards, as for rule 13: never while StarCitizen.exe runs
+    player ticked (component names, missile tags, contract reputation, blueprints and a guessed Flight/Land tag, see `docs/DCB_SPIKE.md`). Safeguards: never while StarCitizen.exe runs
     (also re-checked right before the write), the file that was there is kept once as `global.ini.mobicockpit-backup`, a temp file then a swap, `user.cfg` gets only the one
-    `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote) so Restore removes or restores only a file that is ours. OFF by default; when
-    on, the StarStrings updater is paused (one writer). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no StarStrings text or
-    rule file is used (rule 9; the rules were written from the game data and checked against it). Plan: `docs/STARSTRINGS_OWN_PLAN.md`.
+    `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote) so Restore removes or restores only a file that is ours. "Use the
+    game's own text" (the player's click, 2026-12-22) renames whatever `global.ini` is there, ours or not, to `global.ini.mobicockpit-removed-<time>` (an older backup too); nothing is deleted. OFF by
+    default (nothing is written until Apply). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no third-party text or
+    rule file is used (rule 9; the rules were written from the game data and checked against it). Plan: `docs/TEXTPACK_PLAN.md`.
+
 14. **In-app updater: one narrow network use and one narrow write (owner, 2026-12-06).** mobiCockpit may check for a newer release of itself and, only
     when the player clicks the update banner, download and install it. Network: HTTPS only, to GitHub's API and release-download hosts, for this one repository
     (h2mCoreAi/mobiCockpit); nothing about the player or the PC is sent and no identifier is stored (what the Velopack client itself sends is checked and stated in the
@@ -243,7 +201,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | HUD drawer hotkey | Done (`d3d6d1b`): recorded in Settings; Compatibility method (default, works over the game; plain F-keys allowed) or Standard `RegisterHotKey`; press diagnostics; Restart as administrator |
 | Build safety | Done (`d3d6d1b`): `build.ps1` compiles first, `--clean`, fails on unimportable cockpit modules, removes the intermediate exe |
 | Throttle bar | Done (`v0.2.0`, accepted by the owner on the live game): reads the player's own controller read-only (rule 12), shown in the HUD with optional chirps; off by default; `docs/THROTTLE_PLAN.md` |
-| StarStrings updater | Done (`v0.2.1`): rule 13; automatic by default, one tick in Settings turns it off; `cockpit/starstrings.py`. Owner's check of a real update into the game folders still open |
+| Own text pack | Rule 13a, `cockpit/textpack.py`, `cockpit/textapply.py`, Settings, Text pack; `docs/TEXTPACK_PLAN.md` |
 | In-app updater | Phases 0 to 7 done (rule 14, `docs/UPDATER_PLAN.md`): the banner and Settings section are in, Velopack packaging and `tools\release.ps1`, `cockpit/updater.py`, `/api/update`, auto-check 5 s after start, every hour and on the window coming back into view (on by default). Phase 5 (scratch end-to-end) passed. `v0.3.0` is the first Velopack release; `v0.3.1` (phase 7) is the first real in-app update, owner confirmed it works; failed-apply case tested (old version relaunches). Scratch installs share the app id with the real one: use a different `--packId` or restore shortcuts and the Add/Remove entry. The update check sends no ID (wire-checked: only the GitHub releases request); the installer is packed `--runtime win-x64`. SignPath application preparation: `docs/SIGNPATH_PLAN.md`. Open items and the planned VirusTotal GitHub Actions workflow (needs a repo secret from the owner): `docs/UPDATER_PLAN.md`, "Open items after phase 7" |
 | Death log | Released in v0.5.3 (`cockpit/deaths.py`, `deaths.json`, a Deaths card beside the Activity log): when you died or were downed, the last readings before it, and when you were back; never a cause. Checked in the browser pane with seeded data; not yet seen with a real death. |
 | Shard history | Done: finished server connections kept in `shards.json`, last-drop verdict on the Missions tab server card (`cockpit/shards.py`) |
@@ -359,8 +317,8 @@ functions. Two views share all data code:
 - HUD controls: header `#hudbtn` (hidden unless `/api/app` says `hud`), tab right-click menu `#ctxmenu` (Pop out / Start HUD / HUD settings), and the Settings "HUD" section built by `buildHudSettings()` from `/api/hud`. The page only edits settings; the HUD is drawn by the app (`hud.py`/`hudwin.py`), never by this page.
 - Drawer hotkey: `hudHotkeyRow()` records a combination from `keydown` (capture phase), validates like `hud.parse_hotkey`, and posts it; the app registers it. While recording the page posts `hotkey_pause` so the old combination is released.
 - Settings dialog (`#setdlg`, header Settings button): three tabs (General, HUD, Throttle; the last two only in the app). General holds the game
-  folder (`/api/setup`; disabled with a note on a non-PC device), This window (opacity, Pin), Pop out (only when `popout`), sound, the StarStrings
-  updater (on/off tick and Update button, `/api/starstrings`), Updates (rule 14: Check now, Install when one is waiting, the auto-check tick, `/api/update`; local only), tablet access (read-only state and address), version and the branding line. HUD
+  folder (`/api/setup`; disabled with a note on a non-PC device), This window (opacity, Pin), Pop out (only when `popout`), sound, the text
+  pack (`/api/textpack`), Updates (rule 14: Check now, Install when one is waiting, the auto-check tick, `/api/update`; local only), tablet access (read-only state and address), version and the branding line. HUD
   and Throttle are built from `/api/hud` (the throttle also has its guide dialog `#thrdlg`). Errors show in red in `#setnote`. No LAN control on purpose. `appInfo` / `loadAppInfo()` hold `/api/app`.
 - Window look: native frame kept (resize, snap, maximise all work) but the title bar is dark and header-coloured
   (`winfx.style_titlebar`: Windows 11 caption/text/border colours, dark mode on 10), with the "mC" app icon. Pop-outs
@@ -513,7 +471,7 @@ functions. Two views share all data code:
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
 | MFD tab plan (built; later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
 | DataCore (Game2.dcb) reader spike: format, proof, what it gives (research only) | `docs/DCB_SPIKE.md` |
-| Own text pack instead of StarStrings: findings and options (BUILT 2026-12-19, rule 13a) | `docs/STARSTRINGS_OWN_PLAN.md` |
+| Own text pack: research, rules and open gaps | `docs/TEXTPACK_PLAN.md` |
 | P4KX catalog research: structure, what matched our data, options (research only) | `docs/P4KX_PLAN.md` |
 | Claude Code entry point: short pointer plus the Director workflow (tiers, checkpoints) | `CLAUDE.md` |
 | Subagent definitions | `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`, `.claude/agents/verifier.md`, `.claude/agents/Explore.md` |

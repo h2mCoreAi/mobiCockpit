@@ -77,9 +77,9 @@ def test_build_reads_only_ship_names_and_cleans_them():
 
 
 def test_the_file_on_disk_wins_over_the_archive_copy_and_nothing_is_written():
-    root = game_with("vehicle_NameAEGS_Gladius=From the archive\n", "vehicle_NameAEGS_Gladius=From the disk (StarStrings)\n")
+    root = game_with("vehicle_NameAEGS_Gladius=From the archive\n", "vehicle_NameAEGS_Gladius=From the disk (a changed file)\n")
     before = [(p, p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()]
-    assert shipnames.build(str(root))["names"]["aegs_gladius"] == "From the disk (StarStrings)"
+    assert shipnames.build(str(root))["names"]["aegs_gladius"] == "From the disk (a changed file)"
     only_archive = game_with("vehicle_NameAEGS_Gladius=From the archive\n")
     assert shipnames.build(str(only_archive))["names"]["aegs_gladius"] == "From the archive"
     assert before == [(p, p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()]
@@ -119,7 +119,7 @@ def test_cached_per_build_and_rebuilt_when_the_text_file_changes():
         raise AssertionError("rebuilt although nothing changed")
     again = shipnames.ShipNames(lambda: str(root), data, boom)                                  # a new run: loads the cache, builds nothing
     assert again.lookup(["AEGS_Gladius"])["state"] == "ready"
-    d = root / "Data" / "Localization" / "english"                                              # StarStrings writes an improved text file
+    d = root / "Data" / "Localization" / "english"                                              # a text pack writes an improved text file
     d.mkdir(parents=True)
     (d / "global.ini").write_text("vehicle_NameAEGS_Gladius=Improved name\n", encoding="utf-8")
     sn2 = shipnames.ShipNames(lambda: str(root), data, counting)

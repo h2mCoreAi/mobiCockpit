@@ -16,6 +16,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Since v0.6.9 (committed, not pushed, not released)
 
+- **Own text pack only (2026-12-22, owner):** the downloaded community text file and its updater are removed (`cockpit/gamefiles.py` holds what was shared); new pack rules (illegal `[!]`, "X (Raw)", ace chance, scan signatures); build 13 s to 5 s (faster archive lookup and database reads, output identical for the old rules); fixes for a leftover PTU folder and per-channel errors; "Use the game's own text" button. Verified: tests, builds against the real `Data.p4k` into a scratch folder. **Not verified:** anything written to the real game folder, the new tags in the game, a tablet.
+- **Owner to answer:** rewrite old mentions of the third-party pack in `CHANGELOG.md`, `docs/DECISIONS.md` and `docs/PROGRESS_ARCHIVE.md`, or leave them (left as they are for now).
 - **Server tab colors (2026-12-22):** ok / amber / red on ping, loss, server fps and frame time, your fps and frame times, video memory (levels in `docs/DECISIONS.md`). Seen in the mock with good and forced bad values; not seen on the real game. The owner's running build does not have it yet.
 - **Clear all deaths tells the truth (2026-12-22):** if `deaths.json` cannot be written, nothing is forgotten and the dialog says so (`DeathLog.act`); tests now cover the route, including the refusal for a LAN device. Checked in the mock and tests; not on a real failing disk.
 
@@ -27,7 +29,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 ## Open work (nothing started; the owner picks)
 
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing and simulated-key buttons (both approved 2026-12-21, rules 1 and 2, not built).
-2. Text pack gaps: "Ships to Expect" and "Variant" blocks, regional variants, about 110 description rewrites, 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/STARSTRINGS_OWN_PLAN.md`); contract types the owner can classify go in `cockpit/textpack.py`.
+2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).
 5. Page, found 2026-12-22 and not fixed: the bottom status strip is cut off at 1024 px and at phone width when its fields are filled; at 820 px the alert banner covers the sub-tabs. When fixed, take them off the known list in `.claude/agents/verifier.md`.
@@ -36,7 +38,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## For the owner to decide
 
-- SDK licence sections 4 and 5 (`docs/TELEMETRY.md`): accepting the terms; whether writing `global.ini` stays; `Game.log` is not one of CIG's designated interfaces; keep or retire the StarStrings updater now that the own text pack exists.
+- SDK licence sections 4 and 5 (`docs/TELEMETRY.md`): accepting the terms; whether writing `global.ini` stays; `Game.log` is not one of CIG's designated interfaces.
 - Ship buttons: drop `v_target_hail` (it contacts an NPC)? Ask before risky single taps (All power, IFCS core, door and port locks)?
 - Guesses in the Options list: HeadtrackingSource values 1 and 2; Highlighting Mode "Always" = 1.
 

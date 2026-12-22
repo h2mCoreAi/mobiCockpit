@@ -121,6 +121,19 @@ def test_p4k_finds_and_unpacks_entries_without_writing():
     assert (archive.read_bytes(), archive.stat().st_mtime_ns) == before
 
 
+def test_p4k_finds_an_entry_whose_index_record_crosses_two_chunks():
+    names = ["Data/filler/%03d.txt" % i for i in range(40)]
+    root, _ = game_with(None, dict({n: b"x" for n in names}, **{"Data/Wanted/File.txt": b"here", "Data/Wanted/File.txt.bak": b"no"}))
+    old = p4k.CHUNK, p4k.OVERLAP
+    try:
+        for chunk in range(64, 200, 7):                                              # every way a record can fall across a boundary
+            p4k.CHUNK, p4k.OVERLAP = chunk, 160
+            found = p4k.find_entries(root / "Data.p4k", ["data\\wanted\\file.txt", names[0], names[-1]])
+            assert len(found) == 3 and p4k.read_entry(root / "Data.p4k", found["data\\wanted\\file.txt"]) == b"here", chunk
+    finally:
+        p4k.CHUNK, p4k.OVERLAP = old
+
+
 def test_pretty_helpers_invent_nothing():
     assert keybinds.pretty("v_toggle_all_doorlocks") == "Toggle all doorlocks"
     assert keybinds.pretty("fps_mfd_next") == "MFD next"
@@ -197,7 +210,7 @@ def test_defaults_build_from_the_archive_and_are_cached_per_build():
     root, _ = game_with(None, {"Data/Libs/Config/defaultProfile.xml": blob, "Data/Localization/english/global.ini": "ui_CGOne=Group One\nui_CIA=Action A\n"})
     data = keydefaults.build(root)
     assert data["maps"][0]["label"] == "Group One" and data["maps"][0]["actions"][0] == {"name": "v_a", "label": "Action A", "activation": "", "binds": {"keyboard": ["n"]}}
-    (root / "Data" / "Localization" / "english").mkdir(parents=True)                    # a global.ini on disk (StarStrings) wins over the archive copy
+    (root / "Data" / "Localization" / "english").mkdir(parents=True)                    # a global.ini on disk (a changed file) wins over the archive copy
     (root / "Data" / "Localization" / "english" / "global.ini").write_text("ui_CIA=Better Name\n", encoding="utf-8")
     assert keydefaults.build(root)["maps"][0]["actions"][0]["label"] == "Better Name"
     cache = tempfile.mkdtemp()

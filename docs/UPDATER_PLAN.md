@@ -81,7 +81,7 @@ progress and `apply_updates_and_exit` never return (the process ends, so print o
 token), a very large real delta, and an update while the app is running from the installed folder (Phase 5).
 
 ### Phase 3: updater module and API (`cockpit/updater.py`, after rule 14 is approved)
-Do: a small class like the StarStrings `Updater`: injectable feed URL, clock and Velopack manager so tests need no network.
+Do: a small class: injectable feed URL, clock and Velopack manager so tests need no network.
 Methods: `check()`, `download()`, `apply()`; state `{state, latest, current, message}` in `/api/update` (GET status, POST start,
 loopback only). Check a short while after start and every few hours; an Off tick in Settings; the version the player skipped is
 remembered. Frozen-only: from source (`python -m cockpit`) the updater reports "not an installed copy" and does nothing.
@@ -206,7 +206,7 @@ Phases 0 to 7 are done. What is left, in the recommended order:
 
 ## Decisions needed from the owner before phase 3
 
-- Rule 14 wording and whether the automatic check is on by default (recommended: on, one tick to turn off, like StarStrings).
+- Rule 14 wording and whether the automatic check is on by default (recommended: on, one tick to turn off).
 - Whether to also keep publishing the plain zip (recommended: yes, for people who do not want an installer).
 - ~~Code signing~~ decided (owner, 2026-12-06): no paid certificate, release unsigned. Make that painless: README and `START-HERE.txt`
   explain More info, Run anyway; each release shows its SHA-256; scan each release on VirusTotal and report any antivirus false

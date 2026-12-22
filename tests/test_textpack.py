@@ -151,6 +151,103 @@ def test_contract_descriptions_get_reputation_cooldown_and_blueprint_blocks():
     assert textpack.contract_desc_block(ini, [contract("t", "d")], {}) == ""
 
 
+def test_illegal_goods_are_marked_and_raw_names_are_turned_round():
+    ini = textpack.IniText("items_commodities_maze=Maze\r\nitems_commodities_raw_ice,P=Raw Ice\r\nitems_commodities_raw_ice_desc=Raw ice.\r\nitems_commodities_iron_ore=Iron (Ore)\r\n")
+    report = {}
+    edits = textpack.commodity_edits(ini, {"@items_commodities_maze", "@items_commodities_raw_ice", "@items_commodities_nope"}, {"illegal": True, "raw": True}, report)
+    assert edits == {"items_commodities_maze": "[!] Maze", "items_commodities_raw_ice": "[!] Ice (Raw)"} and report == {"raw": 1, "illegal": 2}
+    assert textpack.commodity_edits(ini, {"@items_commodities_maze"}, {"illegal": False, "raw": False}, {}) == {}
+
+
+def test_descriptions_get_the_ace_chance_and_the_scan_signatures_of_the_ores_asked_for():
+    ini = textpack.IniText("items_commodities_iron=Iron\r\nitems_commodities_iron_ore=Iron (Ore)\r\nitems_commodities_gold=Gold\r\n")
+    group = [{"rep": [], "cooldown": None, "pools": [], "rank": None, "debug": None, "ace": [0, 25], "resources": ["@items_commodities_iron_ore", "@items_commodities_gold"]}]
+    block = textpack.contract_desc_block(ini, group, {}, {"@items_commodities_iron": 3400})
+    assert block == "<EM4>Ace Pilot Chance:</EM4> 0% / 25%\\n\\n<EM4>Scan Signatures (RS):</EM4> Iron 3400"          # nothing for gold: no rock of it was read
+    group[0]["ace"], group[0]["resources"] = [0], []
+    assert textpack.contract_desc_block(ini, group, {}, {}) == ""                                                  # "no aces" alone says nothing
+
+
+class FakeCore:
+    """Just enough of dcb.DataCore for the readers: a pointer is ("ptr", name), a reference ("ref", 0, guid)."""
+
+    def __init__(self, pointers=None, records=()):
+        self.pointers, self.records = pointers or {}, list(records)          # records: (struct name, record name, properties)
+
+    def follow(self, p):
+        return self.pointers.get(p[1]) if isinstance(p, tuple) and p[0] == "ptr" else None
+
+    def pointed(self, p):
+        got = self.follow(p)
+        return got[0] if got else None
+
+    def struct_index(self, name):
+        return name if any(r[0] == name for r in self.records) else None
+
+    def record_structs(self):
+        return [r[0] for r in self.records]
+
+    def record(self, i):
+        return {"name": self.records[i][1], "struct": self.records[i][0], "inst": i}
+
+    def inst_off(self, si, inst):
+        return inst
+
+    def read(self, si, o):
+        return self.records[o][2]
+
+    def guid_index(self):
+        return {r[1]: i for i, r in enumerate(self.records)}
+
+
+def ref(name):
+    return ("ref", 0, name)
+
+
+def test_illegal_goods_are_read_from_every_jurisdiction():
+    core = FakeCore({"c": ("ControlledSubstanceClass", {"resources": [ref("Res.Maze")]})}, [
+        ("Jurisdiction", "J.one", {"prohibitedResources": [ref("Res.Hides"), ref("Res.gone")], "controlledSubstanceClasses": [("ptr", "c")]}),
+        ("Jurisdiction", "J.two", {"controlledSubstanceClasses": [{"resources": [ref("Res.Slam")]}]}),
+        ("ResourceType", "Res.Maze", {"displayName": "@maze"}), ("ResourceType", "Res.Hides", {"displayName": "@hides"}), ("ResourceType", "Res.Slam", {"displayName": "@slam"})])
+    assert textpack.read_illegal(core) == {"@maze", "@hides", "@slam"}
+
+
+def test_scan_signatures_come_from_ship_rocks_that_agree():
+    pointers, records = {}, []
+
+    def rock(name, ore, value):
+        pointers.update({name + "s": ("SSCSignatureSystemParams", {"radarProperties": ("ptr", name + "r")}), name + "r": ("Radar", {"baseSignatureParams": ("ptr", name + "b")}),
+                         name + "b": ("Base", {"signatures": [0, 0, 0, 0, value]}), name + "m": ("MineableParams", {"composition": ref("Comp." + name)})})
+        records.append(("EntityClassDefinition", "E." + name, {"Components": [("ptr", name + "s"), ("ptr", name + "m")]}))
+        records.append(("Composition", "Comp." + name, {"depositName": "@" + ore}))
+    rock("MineableRock_SurfaceRare_Iron", "iron", 3400.0)
+    rock("MineableRock_AsteroidRare_Iron", "iron", 3400.0)
+    rock("MineableRock_SurfaceRare_Iron_v5", "iron", 1700.0)         # a variant that is not placed: skipped
+    rock("MineableRock_FPS_Gem", "gem", 3000.0)                      # hand rocks share one number: skipped
+    rock("MineableRock_SurfaceCommon_Tin", "tin", 3100.0)
+    rock("MineableRock_AsteroidCommon_Tin", "tin", 3200.0)           # they disagree: not shown
+    assert textpack.read_signatures(FakeCore(pointers, records)) == {"@iron": 3400}
+
+
+def test_ace_chance_and_ore_orders_follow_the_overrides():
+    pointers = {"low": ("Float", {"options": [{"value": 0.05}]}), "high": ("Float", {"options": [{"value": 0.33}, {"value": 0.0}]}),
+                "o1": ("MissionProperty", {"missionVariableName": textpack.ACE, "value": ("ptr", "low")}),
+                "o2": ("MissionProperty", {"missionVariableName": textpack.ACE, "value": ("ptr", "high")}),
+                "orders": ("MissionPropertyValue_HaulingOrders", {"haulingOrderContent": [("ptr", "res")]}),
+                "res": ("HaulingOrderContent_Resource", {"resource": ref("Res.Iron")})}
+    core = FakeCore(pointers, [("ResourceType", "Res.Iron", {"displayName": "@iron"})])
+    values = textpack._overrides(core, [("ptr", "o1")])
+    values.update(textpack._overrides(core, [("ptr", "o2")]))         # the later level wins
+    values["ore"] = ("ptr", "orders")
+    assert textpack._ace_and_resources(textpack.Refs(core), values) == ([0, 33], ["@iron"])
+
+
+def test_bytes_that_are_not_text_go_back_as_they_were():
+    raw = b"a=\xff\xfe broken\r\nitems_commodities_raw_ice=Raw Ice\r\n"
+    text, _ = textpack.generate(raw.decode("utf-8", "surrogateescape"), {}, [], {})
+    assert text.encode("utf-8", "surrogateescape") == raw.replace(b"Raw Ice", b"Ice (Raw)")
+
+
 def test_contract_edits_only_touch_title_and_description_keys():
     ini = textpack.IniText(INI)
     a = contract("c_title_a", "c_desc_a", [rep("One", "ReputationScope_Hauling", 100)])

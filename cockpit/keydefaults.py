@@ -2,7 +2,7 @@
 
 Sources, both read-only:
   * `Data.p4k` entry `Data/Libs/Config/defaultProfile.xml` (CryXmlB): every action with its default keyboard / joystick / gamepad / mouse input.
-  * the display names (`@ui_...` keys) from `Data/Localization/english/global.ini`: the file on disk when there is one (StarStrings may have
+  * the display names (`@ui_...` keys) from `Data/Localization/english/global.ini`: the file on disk when there is one (a text pack may have
     improved it), else the copy inside `Data.p4k`.
 The result is cached as `keybind_defaults.json` next to `settings.json` (our own file, not a game file) and rebuilt when `Data.p4k` changes.
 Nothing is ever written to the game folder.

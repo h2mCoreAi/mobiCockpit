@@ -1,6 +1,6 @@
 """Ship names for the Hangar, from the game's own text file on this PC (AGENTS.md rule 2 / H1: files on disk only, never the process).
 
-Source, read-only: the `vehicle_name...` lines of `Data/Localization/english/global.ini`: the file on disk when there is one (StarStrings may have
+Source, read-only: the `vehicle_name...` lines of `Data/Localization/english/global.ini`: the file on disk when there is one (a text pack may have
 improved it), else the copy inside `Data.p4k`. A ship's text key is its class name with `vehicle_name` in front (`AEGS_Gladius` ->
 `vehicle_nameaegs_gladius`). That holds for most ships, but not for variants (Wikelo, Executive, Rescue...) whose key names something else, and
 reading the real class -> key link would need the game's database, which we do not read. So a lookup tries the whole class first and then
