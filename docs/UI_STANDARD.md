@@ -40,6 +40,7 @@ Known limit: with monitors at different display scaling, overlays use the primar
 
 - [ ] 20. Everything clickable either looks like a button or carries the small corner notch (`[data-tap]`, or class `cue`, in `index.html`), shown only while the header's **Hints** button is on. No notch on anything that does nothing, and none while Lock makes it inert.
 - [ ] 21. Every alert or popup window is listed on the HUD Manager tab (automatic for anything in `alerts.REGISTRY`) and opens the same settings dialog from there.
+- [ ] 22. Keep Settings to one short page (owner: long settings make people give up). A new warning or overlay is configured on the HUD Manager, not in Settings; anything bigger than a row or two gets its own window.
 
 ## Reference build: the altitude warning
 

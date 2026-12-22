@@ -35,8 +35,8 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 
 - **Flight:** the view through a pilot's visor (the same glass as On foot). Top: where you are, the link (ping, packet loss, server fps), master mode and the ten status lamps. Left: shields (each face), hull, fuel and G-load. Middle: heading, speed and altitude tapes; the middle stays empty until something matters, then one big word says it (altitude, missile warning, low shields, quantum, landing, link trouble).
   **Altitude warning:** tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses (without a radar reading it shows the height above sea level and says so). The warning works while you are in a ship. Under the warning altitude (150 m at first) LOW ALTITUDE shows with one soft tone; under the emergency altitude (50 m at first) PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once (so lifting off stays quiet), unless you are about to hit the ground first. It is quiet when landed, with the gear down, or in quantum. In the app on this PC it can also show the warnings just above the in-game HUD (the HUD must be on), or in an overlay window that is shown whenever you sit in a ship; the window is click-through, except while the altitude settings are open: then drag it to move it, or drag its bottom right corner to resize it. A slider there makes it see-through.
-  **More alerts, set the same way:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout (Speed, Fuel & load, G-load, Shields, Countermeasures, an On foot gauge, the surroundings, the contract, the ping chip, the QDRV lamp, a zone chip, aUEC, the clock) or open it from Settings, Alerts. Each window has on/off, HUD line, overlay window, opacity, sound (with Test), thresholds and, for ship alerts, separate values for the ship you are in. A tablet can change on/off, sound and thresholds, not the HUD or overlay settings. Settings, Alerts, Arrange overlays lets you place every overlay at once; Reset overlay positions puts them back. Taps do nothing while Lock is on.
-  Right: weapons and countermeasures (they flash on a missile warning and show your launch key). Bottom: NAV, SCM, Gear and Lights stay in reach and the other buttons sit in tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat). Optional **ship and on-foot buttons** (Settings, General; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals, or on foot the helmet, flashlight, visor wipe, MobiGlas and star map; the game offers no weapon, healing, grenade or countermeasure actions).
+  **More alerts, set the same way:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout (Speed, Fuel & load, G-load, Shields, Countermeasures, an On foot gauge, the surroundings, the contract, the ping chip, the QDRV lamp, a zone chip, aUEC, the clock) or open it from the HUD Manager tab. Each window has on/off, HUD line, overlay window, opacity, sound (with Test), thresholds and, for ship alerts, separate values for the ship you are in. A tablet can change on/off, sound and thresholds, not the HUD or overlay settings. HUD Manager, Arrange overlays lets you place every overlay at once; Reset overlay positions puts them back. Taps do nothing while Lock is on.
+  Right: weapons and countermeasures (they flash on a missile warning and show your launch key). Bottom: NAV, SCM, Gear and Lights stay in reach and the other buttons sit in tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat). Optional **ship and on-foot buttons** (Settings; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals, or on foot the helmet, flashlight, visor wipe, MobiGlas and star map; the game offers no weapon, healing, grenade or countermeasure actions).
 - **On foot:** the view through a soldier's helmet visor. Left edge: oxygen, water and food gauges, then air, pressure,
   outside and body temperature, radiation and gravity. Right edge: health, heart rate, drug level (a meter with advice and a short history) and a damage readout
   (last hit, the past 10 seconds, recovery) that is worked out from the health gauge, because the game does not report
@@ -73,7 +73,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
   address, the version), Alerts, HUD, and Throttle. Explanations are behind the "? Help" button.
 - **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs), Restore previous file, and Use the game's own text (renames the text file away); nothing is downloaded. Apply again after a game update, or tick "Rebuild it".
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
-  (read-only; nothing is sent to it). Settings, Throttle, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
+  (read-only; nothing is sent to it). HUD Manager, Throttle bar, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
   then place the bar (two saved spots, hotkeys to hide it or swap spots, short sounds for home, detents and a lost controller).
 
 ## HUD (opt-in)
@@ -87,25 +87,25 @@ off until you do.
   flash in a strip above it at full strength.
 - **Contracts drawer:** a slim tab at the screen edge with your contract count. Click it to slide out the active
   contracts and their open objectives; click again, or move away for a few seconds, to close it. An optional
-  **hotkey** (record it in Settings) does the same.
+  **hotkey** (record it in HUD Manager, In-game HUD) does the same.
 - **Fade each part separately:** Backdrop, Outline, Labels and Values have their own sliders, so you can drop the
   background and keep the numbers solid (Values stay at 30 % or more). **Fade when calm** dims everything while nothing
   is wrong and the pointer is away. Alerts never fade.
 - **Also:** the HUD snaps to the bottom middle of the screen by default (flight or on foot, always fully visible above the
-  taskbar; untick Snap in Settings to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
-  on by default), drag to move (Settings, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
-- **Clock window:** an optional small window with your local time to the left of the HUD strip (Settings, HUD; 12 or 24 hour).
+  taskbar; untick Snap in HUD Manager, In-game HUD to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
+  on by default), drag to move (HUD Manager, In-game HUD, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
+- **Clock window:** an optional small window with your local time to the left of the HUD strip (HUD Manager, In-game HUD; 12 or 24 hour).
 - **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
   while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
   combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as
-  administrator (then use Compatibility, or Restart as administrator in Settings or the tray).
+  administrator (then use Compatibility, or Restart as administrator in HUD Manager, In-game HUD or the tray).
 - **Safety:** the HUD only reads this app's own data and draws its own window. It never touches the game process or its
   renderer, never sends input and never takes focus. CIG has published no overlay policy, so it is unofficial and at your
   own risk; the research and design are in [`docs/HUD.md`](docs/HUD.md).
 
 ## Troubleshooting
 
-- **Hotkey works on the desktop but not in the game:** switch the method to Compatibility (Settings, HUD, Drawer hotkey), or
+- **Hotkey works on the desktop but not in the game:** switch the method to Compatibility (HUD Manager, In-game HUD, Drawer hotkey), or
   use Restart as administrator. The press counter there shows whether presses arrive and which window was in front.
 - **Tray menu opens far from the cursor:** `%APPDATA%\mobiCockpit\tray.log` records where each menu was placed; please send
   the last lines when reporting it.

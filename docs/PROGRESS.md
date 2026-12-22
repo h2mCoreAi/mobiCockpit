@@ -19,6 +19,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 - **Every idea in `docs/UI_AUDIT.md` built (2026-12-22, owner):** one engine `cockpit/alerts.py` (18 alerts), overlay windows and HUD lines for each, tap-for-settings, Alerts tab,
   arrange mode, per-ship values, sounds; design in `docs/ALERTS_CONTRACT.md`; scaling rules in `docs/UI_STANDARD.md`. Verified: tests, page in the mock, app self-test, all 18
   windows opened by script. **Not verified:** in game, sound by ear, mouse drag and resize, 4K, mixed-DPI monitors. One self-test run of about 12 hung and could not be repeated.
+- **One-page Settings (2026-12-22, owner):** no tabs; alerts, HUD and throttle bar moved to HUD Manager, text pack has its own window, duplicate sound and pop-out controls removed. Checked in a temporary source copy of the app.
 - **Hints button and HUD Manager tab (2026-12-22, owner):** marks are off until Hints is on; the new top tab lists all 18 alerts and opens their dialogs. Tab bar now fits a phone. Checked in the mock.
 - **Tap marks (2026-12-22, owner):** a corner notch on every clickable readout that does not look like a button (UI_STANDARD 20); the small cyan size is the owner's choice (a larger white one was tried). Checked in the mock only.
 - **Standard for HUD elements and settings windows** (owner, 2026-12-22): checklist in `docs/UI_STANDARD.md`.

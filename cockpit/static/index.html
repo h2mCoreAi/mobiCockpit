@@ -134,6 +134,8 @@
   body.tabbed #hmv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; } body.tabbed[data-tab="hudm"] #hmv { display:block; } body.tabbed[data-tab="hudm"] #dash { display:none; }
   #hm-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } #hm-list h3 { margin:16px 0 8px; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
   .hm-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,260px),1fr)); gap:10px; }
+  .hmc { position:relative; display:grid; } .hm-sw { position:absolute; top:4px; right:4px; padding:8px; cursor:pointer; } .hm-sw input { width:18px; height:18px; accent-color:var(--cyan); cursor:pointer; } .hmc button.hm b { padding-right:30px; }
+  body.locked .hm-sw { pointer-events:none; opacity:.5; }
   button.hm { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:96px; padding:12px 14px; text-align:left; font:inherit; color:var(--text); border:1px solid var(--edge); border-radius:12px; background:#0b1823; cursor:pointer; touch-action:manipulation; }
   button.hm:hover, button.hm:focus-visible { border-color:var(--cyan); } button.hm b { letter-spacing:.06em; } button.hm small { color:var(--dim); font-size:12px; line-height:1.35; }
   button.hm span { margin-top:auto; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } button.hm.active span { color:var(--cyan); }
@@ -198,12 +200,10 @@
   #helpdlg .hp { padding:7px 0; border-top:1px solid var(--edge); font-size:13px; line-height:1.45; } #helpdlg .hp:first-of-type { border-top:0; }
   #helpdlg .hp b { color:var(--cyan); font-weight:600; } #helpdlg .hp.now { background:#58b0e012; border-radius:6px; padding:8px 10px; border:1px solid var(--cyan); }
   #helpdlg .hs { margin:10px 0 2px; color:var(--dim); font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
-  .help { display:none; } #setdlg.showhelp .help { display:block; }
-  #setdlg { width:min(560px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
-  .stabs { display:flex; gap:6px; margin:0 0 6px; flex-wrap:wrap; align-items:center; } .stabs .sp { flex:1; }
-  #setdlg section.tabhide { display:none; } .stabs .hbtn[hidden] { display:none; }
-  #setdlg details { border-top:1px solid var(--edge); padding:2px 0; } #setdlg details > summary { cursor:pointer; padding:7px 0; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
-  #setdlg details[open] > summary { color:var(--cyan); } #setdlg details .grp { padding:0 0 8px 2px; }
+  .help { display:none; } .setlike.showhelp .help { display:block; }
+  .setlike { width:min(560px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
+  .setlike details { border-top:1px solid var(--edge); padding:2px 0; } .setlike details > summary { cursor:pointer; padding:7px 0; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  .setlike details[open] > summary { color:var(--cyan); } .setlike details .grp { padding:0 0 8px 2px; }
   .hudhint { font-size:11px; color:var(--dim); margin:2px 0 8px; line-height:1.4; }
   /* pop-out bar: sits directly under the native title bar, same colour, so the two read as one header.
      It is quiet (low contrast) until the pointer is over it. */
@@ -397,7 +397,7 @@
   body.locked :is([data-tap]:not(#c-cm), .fv-opt, .fv-in button.cb)::after { display:none; }
   [data-al="1"] { box-shadow:0 0 0 2px var(--amber) !important; } [data-al="2"] { box-shadow:0 0 0 2px var(--red), 0 0 14px var(--red) !important; }
   #silence { position:fixed; left:50%; transform:translateX(-50%); bottom:56px; z-index:95; min-height:44px; padding:8px 20px; color:var(--red); border-color:var(--red); background:#0a1420; } #silence[hidden] { display:none; }
-  #setal .row .hbtn { margin-left:auto; } #setal label { display:flex; gap:8px; align-items:center; font-size:13px; }
+
   .fv-word { align-self:center; text-align:center; margin-top:60px; position:relative; z-index:3; }
   .fv-word b { display:block; font:700 36px/1.05 Orbitron, var(--ui); letter-spacing:.06em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
   .fv-word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
@@ -869,36 +869,32 @@
 </header>
 <nav id="subtabs" hidden></nav>
 <div id="ctxmenu" hidden></div>
-<dialog id="setdlg"><h3>Settings</h3>
-  <div class="stabs"><button class="hbtn" data-stab="general">General</button><button class="hbtn" data-stab="alerts">Alerts</button><button class="hbtn" id="stabhud" data-stab="hud" hidden>HUD</button><button class="hbtn" id="stabthr" data-stab="throttle" hidden>Throttle</button><span class="sp"></span><button class="hbtn" id="sethelp" title="Show or hide the explanations">? Help</button></div>
-  <section data-tab="general"><div class="sl">Game folder</div>
-    <label for="setdir" class="note help">The LIVE folder, the one that contains Bin64</label>
+<dialog id="setdlg" class="setlike"><h3>Settings</h3>
+  <section id="setactsec" hidden><div class="sl">Ship and on-foot buttons</div><div id="setact"></div></section>
+  <section id="setwinsec" hidden><div class="sl">This window</div>
+    <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:100px">
+      <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span> <button id="setpin" class="hbtn">Always on top</button></div></section>
+  <section id="setupdsec" hidden><div class="sl">Updates</div><div id="setupd"></div></section>
+  <section><div class="row"><span class="note" id="setdirstate">Game folder</span> <button id="setdirshow" class="hbtn">Change</button></div>
+    <div id="setdirbox" hidden><label for="setdir" class="note help">The LIVE folder, the one that contains Bin64</label>
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
-    <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></section>
-  <section data-tab="alerts"><div class="sl">Alerts</div>
-    <div class="hudhint help">Warnings for your ship, your suit and events. Open one to set its sound, thresholds, HUD line and overlay window.</div>
-    <div id="setal"></div></section>
-  <section id="sethudsec" data-tab="hud" hidden><div class="sl">HUD</div>
-    <div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
-    <div id="sethud"></div></section>
-  <section id="setthrsec" data-tab="throttle" hidden><div class="sl">Throttle bar</div>
-    <div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
-    <div id="setthr"></div></section>
-  <section id="setwinsec" data-tab="general" hidden><div class="sl">This window</div>
-    <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:140px">
-      <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span></div>
-    <div class="row"><button id="setpin" class="hbtn">Always on top</button></div></section>
-  <section id="setpopsec" data-tab="general" hidden><div class="sl">Pop out</div>
-    <div class="note help">Open a tab in its own window. It remembers where you put it. Also: right-click a tab, or the tray icon.</div>
-    <div class="row" id="setpops"></div></section>
-  <section id="settpsec" data-tab="general" hidden><div class="sl">Text pack (your own game text)</div><div id="settp"></div></section>
-  <section id="setupdsec" data-tab="general" hidden><div class="sl">Updates</div><div id="setupd"></div></section>
-  <section data-tab="general"><div class="sl">Sound alarms</div><div class="row"><button id="setsound" class="hbtn">Sound</button></div></section>
-  <section id="setactsec" data-tab="general" hidden><div class="sl">Ship and on-foot buttons (game actions)</div><div id="setact"></div></section>
-  <section data-tab="general"><div class="sl">Tablet access</div><div id="setlan" class="note"></div></section>
+    <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></div></section>
+  <section><div id="setlan" class="note"></div></section>
+  <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
-    <button id="setclose" class="hbtn">Close</button></div></section>
+    <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setclose" class="hbtn">Close</button></span></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+<dialog id="huddlg" class="setlike"><h3>In-game HUD</h3>
+  <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
+    <div id="sethud"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
+<dialog id="thrsetdlg" class="setlike"><h3>Throttle bar</h3>
+  <section id="setthrsec"><div class="hudhint help">Shows where your throttle is on a bar over the game. It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
+    <div id="setthr"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
+<dialog id="tpdlg" class="setlike"><h3>Text pack (your own game text)</h3>
+  <section id="settpsec"><div id="settp"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
 <dialog id="clrdlg"><h3>Clear all deaths?</h3><div id="clrmsg" class="note"></div>
   <div class="row" style="justify-content:flex-end"><button id="clrno" class="hbtn">Cancel</button> <button id="clrgo" class="hbtn on">Clear all</button></div></dialog>
 <dialog id="helpdlg"><h3>Help</h3><div id="helpbody"></div>
@@ -1456,7 +1452,7 @@ function hudHotkeyRow(box) {
     rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ restart_admin: true }) });
       const j = r.ok ? await r.json() : null; rn.textContent = j && j.restart_admin ? "Restarting..." : "Not restarted (the prompt was declined)."; } catch (e) { rn.textContent = "Restarting..."; } };
   }
-  const tick = setInterval(async () => { if (!$("setdlg").open) return clearInterval(tick);
+  const tick = setInterval(async () => { if (!$("huddlg").open) return clearInterval(tick);
     try { const j = await (await fetch("/api/hud")).json(); st.textContent = pressText(j); } catch (e) {} }, 1500);
   clr.onclick = () => { hudPost({ hotkey: "" }); setTimeout(buildHudSettings, 300); };
   rec.onclick = () => {
@@ -1487,16 +1483,19 @@ function group(box, title) {
   const d = el("details"), b = el("div", "grp"); d.append(el("summary", "", title), b); d.open = grpOpen.has(title);
   d.addEventListener("toggle", () => { d.open ? grpOpen.add(title) : grpOpen.delete(title); }); box.append(d); return b;
 }
-let setTabNow = localStorage.getItem("settab") || "general";
-function setSetTab(name) {
-  const ok = { general: true, alerts: true, hud: !$("stabhud").hidden, throttle: !$("stabthr").hidden };
-  if (!ok[name]) name = "general"; setTabNow = name; try { localStorage.setItem("settab", name); } catch (e) {}
-  for (const b of document.querySelectorAll("#setdlg .stabs [data-stab]")) b.classList.toggle("on", b.dataset.stab === name);
-  for (const sec of document.querySelectorAll("#setdlg section[data-tab]")) sec.classList.toggle("tabhide", sec.dataset.tab !== name);
+const setLike = () => document.querySelectorAll("dialog.setlike");
+const paintSetHelp = on => { for (const d of setLike()) { d.classList.toggle("showhelp", on); for (const b of d.querySelectorAll(".helpq")) b.classList.toggle("on", on); } };
+for (const b of document.querySelectorAll("dialog.setlike .helpq")) b.onclick = () => { const on = !$("setdlg").classList.contains("showhelp"); paintSetHelp(on); try { localStorage.setItem("sethelp", on ? "1" : ""); } catch (e) {} };
+for (const b of document.querySelectorAll("dialog.setlike .dlgx")) b.onclick = () => b.closest("dialog").close();
+async function openHudDlg(id) {                    // the HUD's and the throttle bar's own windows, opened from the HUD Manager
+  await loadAppInfo();
+  if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (!(appInfo.hud && hudState)) return;
+  if (!$(id).open) $(id).showModal();
+  if (id === "huddlg") buildHudSettings(); else buildThrottleSettings();
+  paintHudBtn();
 }
-for (const b of document.querySelectorAll("#setdlg .stabs [data-stab]")) b.onclick = () => setSetTab(b.dataset.stab);
-$("sethelp").onclick = () => { const on = $("setdlg").classList.toggle("showhelp"); $("sethelp").classList.toggle("on", on); try { localStorage.setItem("sethelp", on ? "1" : ""); } catch (e) {} };
-if (localStorage.getItem("sethelp")) { $("setdlg").classList.add("showhelp"); $("sethelp").classList.add("on"); }
+if (localStorage.getItem("sethelp")) paintSetHelp(true);
 function buildHudSettings() {
   const box = $("sethud"); box.textContent = ""; if (!hudState) return;
   const h = hudState, top = el("div", "row");
@@ -1711,7 +1710,7 @@ const THR_STEPS = [
     b: (box) => thrSounds(box) },
   { t: "Place the bar", x: "Press Move the bar, drag it where you want it (the bar stays click-through during play), then Done moving. Save up to two places and jump between them, and pick optional hotkeys to hide the bar or swap places.",
     b: (box, live) => thrSpots(box, live) },
-  { t: "All set", x: "The throttle bar is on. Change anything later in Settings, under Throttle bar.", b: () => {} },
+  { t: "All set", x: "The throttle bar is on. Change anything later on the HUD Manager tab, under Throttle bar.", b: () => {} },
 ];
 let thrStep = 0;
 function paintThrStep() {
@@ -1728,9 +1727,9 @@ function openThrGuide() {
 $("thrback").onclick = () => { if (thrStep > 0) { thrStep--; paintThrStep(); } };
 $("thrnext").onclick = () => { if (thrStep < THR_STEPS.length - 1) { thrStep++; paintThrStep(); } else $("thrdlg").close(); };
 $("thrcancel").onclick = () => $("thrdlg").close();
-$("thrdlg").addEventListener("close", () => { thrLive.guide.length = 0; if ($("setdlg").open) buildThrottleSettings(); });
+$("thrdlg").addEventListener("close", () => { thrLive.guide.length = 0; if ($("thrsetdlg").open) buildThrottleSettings(); });
 setInterval(async () => {                               // while either dialog is open: keep the app reading and repaint the live parts
-  if (!hudState || !($("setdlg").open || $("thrdlg").open)) return;
+  if (!hudState || !($("thrsetdlg").open || $("thrdlg").open)) return;
   await thrAsk("preview"); const st = thrStat();
   if ($("thrdlg").open) thrLive.guide.forEach(f => f(st)); else thrLive.set.forEach(f => f(st));
 }, 500);
@@ -1771,7 +1770,7 @@ function buildTextPack() {
   tpCall().then(() => { if (tpState) { for (const k of ["keep", "language"]) box.querySelector("[data-tp=" + k + "]").checked = !!tpState[k]; for (const [k] of TP_RULES) box.querySelector("[data-tp=" + k + "]").checked = !!(tpState.options || {})[k]; } paintTextPack(); });
 }
 setInterval(async () => {
-  if (!$("setdlg").open || $("settpsec").hidden || $("settpsec").classList.contains("tabhide")) return;
+  if (!$("tpdlg").open) return;
   await tpCall(); paintTextPack();
 }, 1500);
 // ---- updates (rule 14): a banner when a newer version exists. Only the player's click installs it; the app does the work (/api/update, this PC only).
@@ -1834,16 +1833,16 @@ function buildUpdates() {
   const r = el("div", "row"), go = el("button", "hbtn", "Check for updates"), inst = el("button", "hbtn on", ""), link = el("a", "", "Open the release page");
   go.dataset.up = "check"; inst.dataset.up = "install"; inst.hidden = true; link.dataset.up = "link"; link.hidden = true; link.target = "_blank"; link.rel = "noopener noreferrer";
   r.append(go, inst, link); box.append(r);
+  const auto = el("label", "chk"); r.append(auto);
   const msg = el("div", "hudhint", ""); msg.dataset.up = "msg"; box.append(msg);
-  const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.up = "auto";
-  c.onchange = () => upCall({ auto: c.checked }); l.append(c, "Check for updates automatically (a few seconds after start, then about every hour)"); row.append(l); box.append(row);
+  const c = el("input"); c.type = "checkbox"; c.dataset.up = "auto"; c.onchange = () => upCall({ auto: c.checked }); auto.append(c, "Check for updates automatically");
   box.append(el("div", "hudhint help", "Looks at this project's releases on GitHub (HTTPS, github.com only) to see if a newer version exists. No ID, name or setting is sent (like any web request, GitHub sees your IP address). Nothing installs unless you click Update now: the app then downloads the new version, checks it, closes and starts again. Only the app's own folder changes; your settings stay. A copy that was not set up with the installer (the plain zip, or run from source) can only tell you a newer version exists. The automatic check is on unless you untick it."));
   go.onclick = async () => { await upCall({ action: "check" }); paintUpdSettings(); };
   inst.onclick = async () => { await upCall({ action: "install" }); paintUpdSettings(); $("setdlg").close(); paintUpdate(); };
   upCall().then(() => { if (upState) c.checked = !!upState.auto; paintUpdSettings(); });
 }
 setInterval(async () => {
-  if (!$("setdlg").open || $("setupdsec").hidden || $("setupdsec").classList.contains("tabhide")) return;
+  if (!$("setdlg").open || $("setupdsec").hidden) return;
   await upCall(); paintUpdSettings();
 }, 1500);
 function showTabMenu(e, id) {
@@ -1855,7 +1854,7 @@ function showTabMenu(e, id) {
   if (appInfo.hud) {
     if (m.children.length) m.append(el("hr"));
     add(hudState && hudState.enabled ? "Stop HUD" : "Start HUD (overlay for the game)", () => hudPost({ enabled: !(hudState && hudState.enabled) }));
-    add("HUD settings...", () => { setTabNow = "hud"; $("setbtn").click(); });
+    add("HUD settings...", () => openHudDlg("huddlg"));
   }
   m.hidden = false; const r = m.getBoundingClientRect();
   m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + "px";
@@ -1873,24 +1872,21 @@ $("setbtn").onclick = async () => {
   $("setdir").value = ($("setdir").value || (window.lastSetup && lastSetup.game_dir) || "");
   $("setdir").disabled = $("setdirgo").disabled = !appInfo.local;
   if (!appInfo.local) note("setnote", "Can only be changed on the PC that runs mobiCockpit.");
-  $("setsound").textContent = soundOn ? "On" : "Off";
+  const found = !!$("setdir").value; $("setdirstate").textContent = found ? "Game folder found" : "Game folder not found"; $("setdirshow").hidden = !found; $("setdirbox").hidden = found;
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   $("setactsec").hidden = !appInfo.local; if (!$("setactsec").hidden) buildActions();
-  $("settpsec").hidden = !(appInfo.textpack && appInfo.local); if (!$("settpsec").hidden) buildTextPack();
+  $("settpbtnsec").hidden = !(appInfo.textpack && appInfo.local);
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
-  $("sethudsec").hidden = $("setthrsec").hidden = !(appInfo.hud && hudState); $("stabhud").hidden = $("stabthr").hidden = $("sethudsec").hidden; setSetTab(setTabNow); buildHudSettings(); buildThrottleSettings(); paintHudBtn(); thrAsk("scan"); buildAlertSettings();
-  $("setpopsec").hidden = !appInfo.popout; const pb = $("setpops"); pb.textContent = "";
-  for (const [id, label] of TABS.filter(t => !NO_POPOUT.includes(t[0]))) { const b = el("button", "hbtn", label); b.onclick = () => { popout(id); $("setdlg").close(); }; pb.append(b); }
   const lan = $("setlan"); lan.textContent = "";
   if (appInfo.lan === true) {
-    lan.append("On. Open this on a tablet on the same Wi-Fi: ");
+    lan.append("Tablet access on: ");
     if (appInfo.lan_urls.length) for (const u of appInfo.lan_urls) lan.append(el("code", "", u), " "); else lan.append("(no private network address found)");
-  } else lan.append(appInfo.lan === false ? "Off. Switch it on from the tray icon: Tablet access (LAN, no login). " : "",
-    "The page cannot switch it, on purpose: it opens the dashboard to your network without a password.");
+  } else lan.append(appInfo.lan === false ? "Tablet access off (turn it on from the tray icon)." : "Tablet access is switched from the tray icon.");
   $("setdlg").showModal();
 };
-$("setsound").onclick = () => { $("soundbtn").click(); $("setsound").textContent = soundOn ? "On" : "Off"; };
+$("setdirshow").onclick = () => { $("setdirbox").hidden = !$("setdirbox").hidden; };
+$("settpopen").onclick = () => { $("setdlg").close(); buildTextPack(); $("tpdlg").showModal(); };
 $("setclose").onclick = () => $("setdlg").close();
 $("setdirgo").onclick = async () => {
   if (!$("setdir").value.trim()) return note("setnote", "Enter the folder first.", "err");
@@ -2595,8 +2591,14 @@ async function buildHudManager() {
   const arr = button("Arrange overlays", () => { arranging = !arranging; arr.classList.toggle("on", arranging); alPlace(arranging ? "*" : false); }, !appInfo.hud);
   arr.classList.toggle("on", arranging);
   button("Reset overlay positions", () => alSend({ overlay_reset: "*" }), !appInfo.hud);
-  if (appInfo.hud && hudState) for (const [tab, text] of [["hud", "In-game HUD settings"], ["throttle", "Throttle bar settings"]]) button(text, () => { setTabNow = tab; $("setbtn").click(); });
   if (!appInfo.hud) head.append(el("span", "note", "Overlay windows and the HUD are set up in the app on the PC that runs mobiCockpit."));
+  if (appInfo.hud && hudState) {
+    const grid = el("div", "hm-grid");
+    for (const [id, name, what] of [["huddlg", "In-game HUD", "The panel and contracts drawer over the game."], ["thrsetdlg", "Throttle bar", "Where your throttle is, on a bar over the game."]]) {
+      const b = el("button", "hm"); b.type = "button"; b.append(el("b", "", name), el("small", "", what)); b.onclick = () => { if (!locked) openHudDlg(id); }; grid.append(b);
+    }
+    box.append(el("h3", "", "Over the game"), grid);
+  }
   for (const [group, title] of HM_GROUPS) {
     const grid = el("div", "hm-grid");
     for (const def of alDefs.filter(d => d.group === group)) {
@@ -2606,7 +2608,13 @@ async function buildHudManager() {
       if (alVal(def, "overlay")) parts.push("Overlay");
       const b = el("button", "hm" + ((card ? alVal(def, "overlay") : alVal(def, "on")) ? " active" : "")); b.type = "button"; b.dataset.hm = def.id;
       b.append(el("b", "", def.title), el("small", "", def.note || ""), el("span", "", parts.join(" \u00B7 ") || "Overlay off"));
-      b.onclick = () => { if (!locked) openAlert(def.id); }; grid.append(b);
+      b.onclick = () => { if (!locked) openAlert(def.id); };
+      const wrap = el("div", "hmc"); wrap.append(b); grid.append(wrap);
+      if (!card) {
+        const sw = el("label", "hm-sw"), c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, "on"); c.setAttribute("aria-label", def.title + ": alerts on"); sw.title = "Alerts on";
+        c.onchange = async () => { if (locked) { c.checked = !c.checked; return; } const v = c.checked; await alWrite(def.id, o => { o.on = v; }); alertTick(); buildHudManager(); };
+        sw.append(c); wrap.append(sw);
+      }
     }
     if (grid.children.length) box.append(el("h3", "", title), grid);
   }
@@ -2614,34 +2622,10 @@ async function buildHudManager() {
 $("aldlg").addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });
 $("al-close").onclick = () => $("aldlg").close();
 $("aldlg").addEventListener("close", () => alPlace(false));
-// Settings, Alerts: every alert with its switch, plus arranging the overlay windows
-async function buildAlertSettings() {
-  const box = $("setal"); await alRefresh("alerts"); await alRefresh("altitude");
-  const ok = await alFetch(); box.textContent = "";
-  if (!ok) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings.")); return; }
-  for (const def of alDefs) {
-    const r = el("div", "row"), l = el("label"), open = el("button", "hbtn", "Open");
-    if (def.id !== "contract") {
-      const c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, "on"); c.title = "Alerts on";
-      c.onchange = async () => { const v = c.checked; await alWrite(def.id, o => { o.on = v; }); alertTick(); };
-      l.append(c);
-    }
-    l.append(def.title); open.type = "button"; open.setAttribute("aria-label", "Open " + def.title);
-    open.onclick = () => { $("setdlg").close(); openAlert(def.id); };
-    r.append(l, open); box.append(r);
-  }
-  const r = el("div", "row"), arr = el("button", "hbtn" + (arranging ? " on" : ""), "Arrange overlays"), reset = el("button", "hbtn", "Reset overlay positions");
-  arr.type = reset.type = "button"; arr.disabled = reset.disabled = !appInfo.hud;
-  arr.onclick = () => { arranging = !arranging; arr.classList.toggle("on", arranging); alPlace(arranging ? "*" : false); };
-  reset.onclick = () => alSend({ overlay_reset: "*" });
-  r.append(arr, reset); box.append(r);
-  box.append(el("div", "note", appInfo.hud ? "Arrange overlays lets you drag and resize every overlay that is switched on, until you press it again or close Settings." : "Overlay windows can only be arranged in the app on the PC that runs mobiCockpit."));
-}
 const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
-$("setdlg").addEventListener("close", () => { stopArrange(); });
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
-  if ($("aldlg").open) alPlace(alId); else if (arranging && ($("setdlg").open || curTab === "hudm")) alPlace("*");
+  if ($("aldlg").open) alPlace(alId); else if (arranging && curTab === "hudm") alPlace("*");
 }, 1000);
 window.addEventListener("pagehide", () => { if ($("aldlg").open || arranging) alPlace(false); });
 let fvLast = null;
@@ -2673,7 +2657,7 @@ function updateFlightTab(g, s) {
   ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; });
   const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
   setChip(cTap, tt, actTap.size ? "on" : "off");
-  cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings, General." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
+  cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
   // ---- left edge: shields (a ring of up to four faces, or one ring when the ship reports one value), hull, fuel, G
   const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length, all = haveSh ? (has(lvl) ? lvl : 0) : undefined;
   const faces = n >= 2 ? [sh[0], sh[1], n >= 4 ? sh[2] : undefined, n >= 4 ? sh[3] : undefined] : [], shOff = ship && !haveSh && (fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]));
@@ -2767,10 +2751,10 @@ function paintBtns(ship) {                                                      
   }
 }
 actCall(); setInterval(() => { if ((curTab === "flight" || curTab === "foot") && !document.hidden) actCall(); }, 5000);
-// Settings, General: the two switches (this PC only)
+// Settings: the two switches (this PC only)
 async function buildActions() {
   const box = $("setact"); box.textContent = ""; const v = await actCall();
-  for (const [key, label] of [["actions_on", "Make the Flight tab's buttons tappable (power, flight computer, gear, doors, weapons, radar, quantum) and the On foot tab's (helmet, flashlight, visor wipe, MobiGlas, star map)"], ["actions_lan", "Let the tablet tap them too (no login, not encrypted)"]]) {
+  for (const [key, label] of [["actions_on", "Tap ship and on-foot buttons"], ["actions_lan", "Also from the tablet (no login, not encrypted)"]]) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
     c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
   }
@@ -2778,7 +2762,7 @@ async function buildActions() {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox";
     fetch("/api/optionedit").then(r => r.json()).then(j => { c.checked = !!j.on; }).catch(() => {});
     c.onchange = async () => { try { await fetch("/api/optionedit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ set: { options_edit: c.checked } }) }); } catch (e) {} };
-    l.append(c, "Let the Options tab change the game\u2019s options (only while Star Citizen is closed; a backup is made first)"); row.append(l); box.append(row);
+    l.append(c, "Change game options (game closed only; backed up first)"); row.append(l); box.append(row);
     box.append(el("div", "hudhint help", "Off by default. When on, the Options tab can change one option at a time in your attributes.xml or user.cfg, keeps a dated backup next to the file before every change, offers to restore it, and logs each change (options.log). Never while the game runs, never secrets, never from a tablet."));
   }
   box.append(el("div", "hudhint help", "Off by default; the Flight tab then only shows the state of each control. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire, healing, grenade or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
@@ -3207,7 +3191,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   mfd: "Flight, MFD: ship-system panels for a second screen.", missions: "Missions: contracts and the server you are on.", log: "Activity: what changed, and your deaths.", hudm: "HUD Manager: every popup window and HUD warning in one place.",
   hangar: "Ops, Hangar: the ships you have piloted.", server: "Ops, Server: everything the game tells us about the server you are on.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  flight: "The view through a pilot's visor. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings, General) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  flight: "The view through a pilot's visor. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm) and the suit's surroundings. Tap a gauge, health, the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. The surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts.",
@@ -3221,19 +3205,20 @@ const HELP_TAB = {
 const HELP_SECTIONS = [
   ["Header buttons", [
     ["Auto", "switches Flight and On foot by itself when you board or leave a ship."],
+    ["Own windows", "right-click a tab, or use the tray icon, to open it in its own window."],
     ["Hints", "puts a small corner mark on everything that does something when tapped."],
     ["Lock", "blocks stray touches: tap to lock, hold about a second to unlock."],
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
-    ["Settings", "game folder, window opacity and Pin, Alerts (every warning, and arranging the overlay windows), HUD, Throttle bar, your own text pack and update options."]]],
+    ["Settings", "ship buttons, window opacity and Pin, updates, game folder and your own text pack. Warnings, the HUD and the throttle bar are on the HUD Manager tab."]]],
   ["Windows and tablet", [
     ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Ops holds Activity, Hangar, Server, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
     ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust."]]],
   ["If something is wrong", [
     ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
-    ["HUD hotkey", "works on the desktop but not in the game? Settings, HUD, Drawer hotkey, choose Compatibility."],
+    ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, In-game HUD, Drawer hotkey, choose Compatibility."],
     ["Updates", "a banner appears when a newer version exists; it installs only when you click Update now."],
     ["Privacy", "never post Game.log or the logs: they hold your player name. Bugs and ideas: github.com/h2mCoreAi/mobiCockpit/issues."]]],
 ];
@@ -3474,7 +3459,7 @@ function osRender() {
   ro.firstChild.textContent = canEdit ? "Editing is on" : "Read only";
   $("os-ro-t").textContent = canEdit ? "Click a value to change it. Each change is saved to your options file after a backup copy, and the game uses it the next time it starts."
     : d.running ? "Star Citizen is running, so nothing can be changed. Close the game to edit; the game rewrites these files when it exits."
-    : ed && ed.on ? "" : ed ? "To change options here, tick \u201CLet the Options tab change the game\u2019s options\u201D in Settings, General." : "Changing options is only possible on the PC that runs mobiCockpit.";
+    : ed && ed.on ? "" : ed ? "To change options here, tick \u201CLet the Options tab change the game\u2019s options\u201D in Settings." : "Changing options is only possible on the PC that runs mobiCockpit.";
   const bk = $("os-bk"); bk.textContent = "";
   if (ed && ed.on && ed.backups.length) {
     bk.append(document.createTextNode("Backups kept next to your files: "));
