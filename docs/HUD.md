@@ -82,7 +82,7 @@ independent fading of backdrop, outline, labels and values, real click-through, 
 
 **Two small windows, no big transparent canvas** (Overwolf's own guidance: several small overlays beat one big one):
 
-0. **Altitude warning** (2026-12-22): two optional pieces from the Altitude box's dialog (rule in `cockpit/altitude.py`): a line in the alert strip above the main HUD (needs the HUD on), and its own small overlay window, independent of the HUD, shown in a ship seat, click-through unless "Move overlay" is on.
+0. **Altitude warning** (2026-12-22): two optional pieces from the Altitude box's dialog (rule in `cockpit/altitude.py`): a line in the alert strip above the main HUD (needs the HUD on), and its own small overlay window, independent of the HUD, shown in a ship seat, click-through unless "Move overlay" is on; then a right-click steps its opacity (100 to 25%, saved). No popup menu: that would take the focus from the game.
 1. **Main HUD**: one line (the only format since 2026-12-06; the expanded panel was removed) that switches by context. *Flight*: speed, altitude, heading, G, hydrogen/quantum/boost bars,
    gear, landed/flying, coupled, MISL/HIT lights. *On foot*: health, oxygen, food, water, heart rate, body temperature.
    A reserved alert strip above it shows warnings at full strength, flashing. Click-through when locked.
