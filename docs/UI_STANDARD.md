@@ -36,6 +36,10 @@ existing one in line ("apply the UI standard to X"). The owner can change any of
 
 Known limit: with monitors at different display scaling, overlays use the primary system scaling. The main HUD, drawer and throttle bar have not been checked against this section.
 
+## Discoverability (owner: nobody should have to click around to find what works)
+
+- [ ] 20. Everything clickable either looks like a button or carries the corner notch (`[data-tap]`, or class `cue`, in `index.html`). No notch on anything that does nothing, and none while Lock makes it inert.
+
 ## Reference build: the altitude warning
 
 | Part | Where |
