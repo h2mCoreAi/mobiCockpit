@@ -1,0 +1,43 @@
+# mobiCockpit UI standard: HUD elements, overlays and settings windows
+
+The owner's rules (settled 2026-12-22 on the altitude warning). Use them for every new HUD element, overlay or settings window, and when the owner asks to bring an
+existing one in line ("apply the UI standard to X"). The owner can change any of them; change this file when they do.
+
+## Checklist
+
+**Opening and settings**
+- [ ] 1. Tapping the readout on the dashboard opens its own settings window.
+- [ ] 2. Order in the window: on/off for **alerts only** (the display stays), **HUD** toggle (warnings just above the in-game HUD), **Overlay** toggle (own window, shown
+  whenever the player is in the seat it belongs to), **Overlay opacity** slider, then the element's own thresholds. Leave out what does not apply.
+- [ ] 3. Changes apply and are saved at once. No Save button.
+- [ ] 4. Visible controls only. No right-click or other hidden gestures (tried, rejected).
+- [ ] 5. What only works in the app on the PC is disabled elsewhere, with a short note saying why.
+
+**Overlay windows**
+- [ ] 6. Click-through during play, and it never takes focus.
+- [ ] 7. Draggable and resizable only while its settings window is open. No "Move" switch.
+- [ ] 8. A grip in the bottom right corner while draggable. Resizing keeps the shape and scales the contents.
+- [ ] 9. Position, size and opacity are remembered. The unlocked state is not: it must end by itself if the window stops asking.
+
+**What it shows and says**
+- [ ] 10. The number shown is the one the warnings use. Another measure appears only as a fallback, labelled.
+- [ ] 11. Two levels: a soft warning (one tone), then an emergency alarm that repeats for as long as it lasts, on every tab, until alerts are off.
+- [ ] 12. Quiet when it cannot matter (altitude: landed, gear down, quantum), and no alarm merely for taking off.
+
+## Reference build: the altitude warning
+
+| Part | Where |
+|---|---|
+| Settings, limits, the alert rule | `cockpit/altitude.py` (the page mirrors the rule in `altState()`) |
+| Settings window, sounds, unlock requests | `cockpit/static/index.html`: `#altdlg`, `altCfg`, `altPlace`, `altTick` |
+| Overlay: drag, resize, click-through, lease | `cockpit/hudwin.py`: `Overlay` (`drag`, `on_sizing`, `on_sized`), `Hud.place_altitude`, `_altitude_frame` |
+| Overlay picture and grip | `cockpit/hud.py`: `render_altitude`; HUD line in `alerts()` |
+| Saved keys | `altitude` (page may write; a tablet cannot change overlay, HUD or opacity), `altitude_spot`, `altitude_size` (app only) |
+| Tests | `tests/test_altitude.py` |
+
+When a second overlay is built, move the unlock lease and the size and position keys (altitude-only today) into shared code. The drag and resize handling in
+`hudwin.Overlay` is already general.
+
+## Existing UI
+
+Not yet checked against this list, and changed only on the owner's word: the main HUD, the contracts drawer, the throttle bar, and the other settings windows.

@@ -567,3 +567,5 @@ closing it makes it click-through. So that it can never stay clickable over the 
 ## 2026-12-22: one standard for HUD elements and settings windows (owner)
 
 The rules settled on the altitude warning apply to future HUD elements and settings windows. Written in `docs/HUD.md`, pointed to from `AGENTS.md`. Existing HUD pieces are not changed to match unless the owner asks.
+
+The checklist form of this standard is in `docs/UI_STANDARD.md`.
