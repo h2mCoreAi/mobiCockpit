@@ -25,6 +25,7 @@ WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE, WM_HOTKEY = 0x84,
 MOD_NOREPEAT, HOTKEY_ID = 0x4000, 0x4D43
 THR_HOTKEY_IDS = {"hotkey_toggle": 0x4D44, "hotkey_spot": 0x4D45}      # the throttle bar's two, registered on its own window
 HTCLIENT, HTCAPTION, MA_NOACTIVATE = 1, 2, 3
+WM_SETCURSOR, WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_CAPTURECHANGED, IDC_SIZENWSE = 0x20, 0x200, 0x201, 0x215, 32642
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
 HWND_TOPMOST = -1
 
@@ -74,6 +75,9 @@ def _load():
     u.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
     u.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
     u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    u.SetCapture.argtypes, u.SetCapture.restype = [w.HWND], w.HWND
+    u.LoadCursorW.argtypes, u.LoadCursorW.restype = [w.HINSTANCE, ctypes.c_void_p], w.HANDLE
+    u.SetCursor.argtypes, u.SetCursor.restype = [w.HANDLE], w.HANDLE
     u.GetAsyncKeyState.argtypes, u.GetAsyncKeyState.restype = [ctypes.c_int], ctypes.c_short
     k.GetCurrentProcessId.restype = w.DWORD
     u.RegisterHotKey.argtypes, u.RegisterHotKey.restype = [w.HWND, ctypes.c_int, ctypes.c_uint, ctypes.c_uint], w.BOOL
@@ -100,7 +104,23 @@ def _wndproc(hwnd, msg, wp, lp):
         if msg == WM_MOUSEACTIVATE:
             return MA_NOACTIVATE                           # a click never takes focus from the game
         if msg == WM_NCHITTEST and o.drag:
+            if o.on_sizing and o.in_grip():
+                return HTCLIENT                            # the corner resizes: its clicks come to us
             return HTCAPTION                               # edit mode: the whole window drags
+        if o.on_sizing and o.drag:
+            if msg == WM_SETCURSOR and (o.sizing or o.in_grip()):
+                u = _api["u"]
+                u.SetCursor(u.LoadCursorW(None, IDC_SIZENWSE))
+                return 1
+            if msg == WM_LBUTTONDOWN and o.in_grip():
+                o.start_sizing()
+                return 0
+            if msg == WM_MOUSEMOVE and o.sizing:
+                o.size_step()
+                return 0
+        if msg in (WM_LBUTTONUP, WM_CAPTURECHANGED) and o.sizing:
+            o.end_sizing()
+            return 0
         if msg == WM_LBUTTONUP and o.on_click:
             o.on_click()
             return 0
@@ -134,7 +154,8 @@ def _register():
 class Overlay:
     """One layered window showing an RGBA image with per-pixel alpha."""
 
-    def __init__(self, on_click=None, on_moved=None, on_hotkey=None):
+    def __init__(self, on_click=None, on_moved=None, on_hotkey=None, on_sizing=None, on_sized=None):
+        self.on_sizing, self.on_sized, self.sizing = on_sizing, on_sized, None     # resizing by the bottom right corner (drag only)
         self.on_click, self.on_moved, self.on_hotkey, self.drag = on_click, on_moved, on_hotkey, False
         self.hotkey = None                          # the combination currently registered for this window
         self.extra, self.on_extra_hotkey = {}, None   # more registered combinations by id (the throttle bar's), and who hears them
@@ -232,6 +253,36 @@ class Overlay:
         if self.shown and self.hwnd:
             _load()["u"].ShowWindow(self.hwnd, 0)
             self.shown = False
+
+    def cursor(self):
+        a = _load()
+        p = a["w"].POINT()
+        a["u"].GetCursorPos(a["ctypes"].byref(p))
+        return p.x, p.y
+
+    def in_grip(self):
+        """Is the cursor on the bottom right corner?"""
+        x, y = self.cursor()
+        left, top, right, bottom = self.rect()
+        side = max(16, (bottom - top) // 4)
+        return right - side <= x < right and bottom - side <= y < bottom
+
+    def start_sizing(self):
+        left, top, right, bottom = self.rect()
+        self.sizing = (self.cursor(), right - left, (right - left) / max(1, bottom - top))
+        _load()["u"].SetCapture(self.hwnd)
+
+    def size_step(self):
+        """The width the corner has been dragged to; the shape stays, so either direction of the drag counts."""
+        (x0, y0), width, ratio = self.sizing
+        x, y = self.cursor()
+        self.on_sizing(width + ((x - x0) + (y - y0) * ratio) / 2)
+
+    def end_sizing(self):
+        self.sizing = None                                  # first: ReleaseCapture sends WM_CAPTURECHANGED back here
+        _load()["u"].ReleaseCapture()
+        if self.on_sized:
+            self.on_sized()
 
     def click_through(self, on):
         a = _load()
@@ -410,10 +461,13 @@ class Hud:
         get_altitude()   altitude warning settings       get_spot() / set_spot(x, y)  the altitude overlay's saved position"""
 
     def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None,
-                 get_altitude=lambda: None, get_spot=lambda: None, set_spot=lambda x, y: None):
+                 get_altitude=lambda: None, get_spot=lambda: None, set_spot=lambda x, y: None,
+                 get_size=lambda: None, set_size=lambda v: None):
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self.get_altitude, self.get_spot, self.set_spot = get_altitude, get_spot, set_spot
+        self.get_size, self.set_size = get_size, set_size
+        self.move_until, self._alt_size = 0.0, None        # the overlay takes clicks until then; its size while being resized
         self._stop = threading.Event()
         self._thread = None
         self.main = self.drawer = self.thr = self.clk = self.alt = None
@@ -454,7 +508,7 @@ class Hud:
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
-            self.alt = Overlay(on_moved=self._alt_moved).create()      # the altitude warning's own window
+            self.alt = Overlay(on_moved=self._alt_moved, on_sizing=self._alt_sizing, on_sized=self._alt_sized).create()      # the altitude warning's own window
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -666,23 +720,42 @@ class Hud:
         r = self.alt.rect()
         self.set_spot(r[0], r[1])
 
+    def place_altitude(self, on):
+        """The altitude dialog is open (True, asked again while it is) or closed: only then can the overlay be moved and resized."""
+        self.move_until = time.monotonic() + altitude.MOVE_LEASE if on else 0.0
+
+    def _alt_sizing(self, width):
+        normal = hud.altitude_size(self._alt_k)[0]
+        self._alt_size = altitude.clean_size(width / max(1, normal))
+
+    def _alt_sized(self):
+        if self._alt_size is not None:
+            self.set_size(round(self._alt_size, 3))
+            self.set_spot(*self.alt.rect()[:2])             # or a never-dragged overlay would re-centre, and jump, at its new width
+        self._alt_size = None
+
     def _altitude_frame(self, cfg, now, mons, k):
         """Independent of the HUD being on and of "only while the game is in front": shown in a ship seat, or while it is being placed."""
         raw = self.get_altitude()
         a = altitude.clean(raw)
-        if not a["move"]:                                # first: nothing that fails below may leave it taking clicks over the game
+        move = time.monotonic() < self.move_until
+        self._alt_k = k
+        if not move:                                     # first: nothing that fails below may leave it taking clicks over the game
             self.alt.drag = False
             self.alt.click_through(True)
+            if self.alt.sizing:
+                self.alt.end_sizing()
         snap = self.get_snapshot()
         lv, metres = hud.altitude_level(snap, a, self.get_labels())      # every frame, shown or not: the take-off rule follows the whole flight
-        if not (a["overlay"] and (a["move"] or (snap.get("connected") and hud.in_ship(snap.get("fields") or {})))):
+        if not (a["overlay"] and (move or (snap.get("connected") and hud.in_ship(snap.get("fields") or {})))):
             self.alt.hide()
             return
-        img = hud.render_altitude(snap, lv, metres, a, k, now, cfg["layers"])
+        size = self._alt_size or altitude.clean_size(self.get_size())
+        img = hud.render_altitude(snap, lv, metres, dict(a, move=move), k * size, now, cfg["layers"])
         alpha = round(a["opacity"] * 2.55)
-        self.alt.drag = a["move"]
-        self.alt.click_through(not a["move"])
-        if a["move"] and self.alt.shown:
+        self.alt.drag = move
+        self.alt.click_through(not move)
+        if move and self.alt.shown:
             self.alt.present(img, alpha=alpha)              # the system is moving it: do not fight the position
         else:
             self.alt.present(img, *altitude_position(self.get_spot(), mons, monitors(work=True), img.size), alpha=alpha)

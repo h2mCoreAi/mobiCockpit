@@ -819,9 +819,12 @@ def render_altitude(snap, level, metres, acfg, k=1.0, t=0.0, layers=None):
             _text(cv.dr["alert"], (W // 2, u(83)), "PULL UP" if level == 2 else "LOW ALTITUDE", "num", u(11), (20, 8, 8), "mm")
     else:
         c = altitude.clean(acfg)
-        word = "DRAG TO MOVE" if c["move"] else "ALERTS OFF" if not c["on"] else ""
+        word = "DRAG TO MOVE" if acfg.get("move") else "ALERTS OFF" if not c["on"] else ""
         if word:
-            _text(cv.dr["alert"], (W // 2, u(83)), word, "semi", u(11), acc if c["move"] else DIM, "mm")
+            _text(cv.dr["alert"], (W // 2, u(83)), word, "semi", u(11), acc if acfg.get("move") else DIM, "mm")
+    if acfg.get("move"):                                                 # the resize grip in the bottom right corner
+        for n in (6, 11, 16):
+            cv.dr["alert"].line((W - u(4) - u(n), H - u(4), W - u(4), H - u(4) - u(n)), fill=WHITE + (255,), width=max(1, u(2)))
     return cv.compose(layers or DEFAULTS["layers"])
 
 
