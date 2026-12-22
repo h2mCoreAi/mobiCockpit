@@ -750,6 +750,8 @@
   /* Ops > Server */
   body.tabbed #srvv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; } body.tabbed[data-tab="server"] #srvv { display:block; } body.tabbed[data-tab="server"] #dash { display:none; }
   #srvv .card { max-width:980px; overflow:visible; } #srvv .card-b { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px,1fr)); gap:0 36px; align-content:start; } #srvv .card-b > .sv-verdict, #srvv .card-b > .sv-recent { grid-column:1 / -1; }
+  #srvv .kv b.ok { color:var(--green); } #srvv .kv b.warn, #srvv .kv b.crit { padding:0 8px; border-radius:6px; }
+  #srvv .kv b.warn { color:var(--amber); background:#ffb54a1f; } #srvv .kv b.crit { color:var(--red); background:#ff5c5c26; }
   /* ===== Loadout (owner, 2026-12-20): the drawer that replaced the Vehicle panel, and the same tiles in the middle of the On foot visor ===== */
   #r-legacy[hidden] { display:none; }
   #r-loadbox { min-height:0; } #r-load { display:block; }
@@ -1013,6 +1015,11 @@ const strip = p => p.replace(/\[\d+\]/g, "");
 const nice = p => (schema[strip(p)] || {}).name || p;
 const pretty = p => nice(p).split(".").slice(-2).join(" ").replace(/_/g, " ");
 const has = v => v !== undefined && v !== null;
+// good / bad levels for the game's debug figures, shared by the Flight, On foot and Server tabs
+const over = (v, warn, crit) => v > crit ? "crit" : v > warn ? "warn" : "ok", under = (v, warn, crit) => v < crit ? "crit" : v < warn ? "warn" : "ok";
+const pingCls = v => over(v, 120, 250), lossCls = v => over(v, 1, 5), sfpsCls = v => under(v, 20, 10);
+// Server tab only, our own guesses (not from the game): your fps, a frame time in ms, the share of video memory in use
+const cfpsCls = v => under(v, 30, 20), ftCls = v => over(v, 1000 / 30, 1000 / 20), vramCls = v => over(v, 0.9, 0.97);
 const num = (v, d) => typeof v === "number" ? (Number.isInteger(v) && d === undefined ? String(v) : v.toFixed(d ?? 2)) : String(v);
 const title = s => s.replace(/\b\w/g, c => c.toUpperCase());
 const cleanId = s => s.replace(/_\d{6,}$/, "");
@@ -2253,8 +2260,8 @@ function updateFootTab(g, s) {
   setChip(vcLoco, LOCO[loco] ? LOCO[loco] + role : "", "on");
   const gm = fields["9.3"]; setChip(vcMode, gm ? String(gm).replace(/_/g, " ") : "", "dim"); vcMode.title = "Game mode, as the game reports it";
   const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
-  const lnk = [[net, "Ping", Math.round(ping) + " ms", ping > 250 ? "crit" : ping > 120 ? "warn" : "ok"], [net, "Loss", loss.toFixed(1) + " %", loss > 5 ? "crit" : loss > 1 ? "warn" : "ok"],
-    [srv, "Server", Math.round(sfps) + " fps", sfps < 10 ? "crit" : sfps < 20 ? "warn" : "ok"]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
+  const lnk = [[net, "Ping", Math.round(ping) + " ms", pingCls(ping)], [net, "Loss", loss.toFixed(1) + " %", lossCls(loss)],
+    [srv, "Server", Math.round(sfps) + " fps", sfpsCls(sfps)]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
   if (vzS.lk !== lk) {                                                      // the same rules as the Flight tab: ping over 250 ms or 5 % loss or server under 10 fps is red
     vzS.lk = lk; vLink.style.display = net || srv ? "" : "none";
     lnk.forEach(([on, n, t, c], i) => { vLc[i].style.display = on ? "" : "none"; vLc[i].className = c; vLc[i].innerHTML = n + "<b>" + t + "</b>"; });
@@ -2492,8 +2499,8 @@ function updateFlightTab(g, s) {
   const jur = z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "";
   setT(fJur, [jur, z.armistice === true ? "Armistice zone" : "", z.monitored === true ? "Monitored space" : ""].filter(Boolean).join(" \u00B7 "));
   const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
-  const lnk = [[net, "Ping", Math.round(ping) + " ms", ping > 250 ? "crit" : ping > 120 ? "warn" : "ok"], [net, "Loss", loss.toFixed(1) + " %", loss > 5 ? "crit" : loss > 1 ? "warn" : "ok"],
-    [srv, "Server", Math.round(sfps) + " fps", sfps < 10 ? "crit" : sfps < 20 ? "warn" : "ok"]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
+  const lnk = [[net, "Ping", Math.round(ping) + " ms", pingCls(ping)], [net, "Loss", loss.toFixed(1) + " %", lossCls(loss)],
+    [srv, "Server", Math.round(sfps) + " fps", sfpsCls(sfps)]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
   if (fvS.lk !== lk) {
     fvS.lk = lk; fLink.style.display = net || srv ? "" : "none";
     lnk.forEach(([on, n, t, c], i) => { fLc[i].style.display = on ? "" : "none"; fLc[i].className = c; fLc[i].innerHTML = n + "<b>" + t + "</b>"; });
@@ -2828,6 +2835,10 @@ function shardLabel(sv) {
 }
 // live connection figures from the stream (game.debug): shown only while the game sends them
 function updateLive() {
+  // colour a value only while the game sends it; a missing figure stays plain
+  const mark = (k, cls) => { const e = srvKV[k]; if (e.className !== cls) e.className = cls; };
+  const lvl = (p, f) => has(fields[p]) ? f(Number(fields[p])) : "";
+  const worst = (...c) => ["crit", "warn", "ok"].find(x => c.includes(x)) || "";
   const net = Object.keys(fields).some(k => k.startsWith("9.5.7.")), srv = Object.keys(fields).some(k => k.startsWith("9.5.8."));
   setT(srvKV.ping, net ? Math.round(fields["9.5.7.1"] ?? 0) + " ms" : "--");
   setT(srvKV.loss, net ? Number(fields["9.5.7.2"] ?? 0).toFixed(1) + " %" : "--");
@@ -2840,6 +2851,12 @@ function updateLive() {
   setT(srvKV.cfps, dbg ? n("9.5.1", 0) : "--"); setT(srvKV.cft, dbg ? n("9.5.2", 1, " ms") : "--");
   setT(srvKV.cthr, dbg ? n("9.5.3", 1) + " / " + n("9.5.4", 1) + " ms" : "--"); setT(srvKV.cgpu, has(fields["9.5.5"]) ? n("9.5.5", 1, " ms") : "--");
   setT(srvKV.vram, has(fields["9.5.6.1"]) ? Math.round(fields["9.5.6.1"]) + " of " + Math.round(fields["9.5.6.2"] ?? 0) + " MiB" : "--");
+  mark("ping", net ? pingCls(Number(fields["9.5.7.1"] ?? 0)) : ""); mark("loss", net ? lossCls(Number(fields["9.5.7.2"] ?? 0)) : "");
+  mark("sfps", srv ? sfpsCls(Number(fields["9.5.8.1"] ?? 0)) : "");
+  mark("sft", srv ? lvl("9.5.8.3", v => over(v, 50, 100)) : "");           // the frame times that match 20 and 10 server fps, on the slowest frame
+  mark("cfps", lvl("9.5.1", cfpsCls)); mark("cft", lvl("9.5.2", ftCls));
+  mark("cthr", worst(lvl("9.5.3", ftCls), lvl("9.5.4", ftCls))); mark("cgpu", lvl("9.5.5", ftCls));
+  mark("vram", fields["9.5.6.2"] > 0 ? lvl("9.5.6.1", v => vramCls(v / fields["9.5.6.2"])) : "");
   setT(srvKV.gst, { 1: "Main menu", 2: "Loading", 3: "In game" }[fields["9.1"]] || "--" ); setT(srvKV.gmode, fields["9.3"] ? String(fields["9.3"]) : "--");
   setT(srvKV.utime, has(fields["9.5.9"]) && fields["9.5.9"] > 0 ? new Date(Number(fields["9.5.9"])).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "--");
 }
@@ -3037,7 +3054,7 @@ const HELP_TAB = {
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card is titled with the game's own name for the ship (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), plus the ship's role and career and wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
   opts: "The game's own Options menu, with the same six sub-tabs. Game Settings: the options you chose, in the game's own order (or grouped); switches flip at once, sliders save when you let go or when you type an exact value and press Enter. Changing needs the switch in Settings and only works while Star Citizen is closed; a dated backup is made first and Restore undoes the last change. Passwords, tokens and account ids are never shown. Keybindings: every game action with its default keys (dashed) and your own changes (solid), read-only; click a heading to fold it, search by action, key or device. Graphics, Audio, Controls and Comms, FOIP, VR & Head Tracking are not in the app yet.",
-  server: "Everything the game tells us about the server you are on: region, shard and build (from Game.log), the connection (ping, packet loss, data rates), the server's frame rate and hitches, your own frame rate, frame times and video memory (the game sends these only while Game Telemetry Debug Info is on), the game state and mode, the last drops and the servers you have used. The game never says how many players are on a server.",
+  server: "Everything the game tells us about the server you are on: region, shard and build (from Game.log), the connection (ping, packet loss, data rates), the server's frame rate and hitches, your own frame rate, frame times and video memory (the game sends these only while Game Telemetry Debug Info is on), the game state and mode, the last drops and the servers you have used. Figures turn amber when poor and red when bad; green is fine. The game never says how many players are on a server.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
 const HELP_SECTIONS = [

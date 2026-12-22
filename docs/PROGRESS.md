@@ -16,6 +16,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Since v0.6.9 (committed, not pushed, not released)
 
+- **Server tab colors (2026-12-22):** ok / amber / red on ping, loss, server fps and frame time, your fps and frame times, video memory (levels in `docs/DECISIONS.md`). Seen in the mock with good and forced bad values; not seen on the real game. The owner's running build does not have it yet.
 - **Clear all deaths tells the truth (2026-12-22):** if `deaths.json` cannot be written, nothing is forgotten and the dialog says so (`DeathLog.act`); tests now cover the route, including the refusal for a LAN device. Checked in the mock and tests; not on a real failing disk.
 
 - **Agent workflow rebuilt (2026-12-22, owner request; tools and docs only):** `tools/dev.py` (parallel tests, mock start/stop, page map, `AGENTS.md` by section) and `tests/test_dev.py`; the subagent files rewritten, an `Explore` agent added, `CLAUDE.md` tiers changed, this file split from its archive. Reasons and numbers: `docs/DECISIONS.md`, 2026-12-22. Tried on real jobs (the Clear all fix): the new reviewer (found a real timing bug) and the new verifier. Not tried: the new implementer. The owner keeps auto-compact at 400k (a 1M window was found to work against the savings).
