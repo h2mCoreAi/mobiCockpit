@@ -17,7 +17,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 ## Since v0.6.9 (committed, not pushed, not released)
 
 - **Own text pack only (2026-12-22, owner):** the downloaded community text file and its updater are removed (`cockpit/gamefiles.py` holds what was shared); new pack rules (illegal `[!]`, "X (Raw)", ace chance, scan signatures); build 13 s to 5 s (faster archive lookup and database reads, output identical for the old rules); fixes for a leftover PTU folder and per-channel errors; "Use the game's own text" button. Verified: tests, builds against the real `Data.p4k` into a scratch folder. **Not verified:** anything written to the real game folder, the new tags in the game, a tablet.
-- **Owner to answer:** rewrite old mentions of the third-party pack in `CHANGELOG.md`, `docs/DECISIONS.md` and `docs/PROGRESS_ARCHIVE.md`, or leave them (left as they are for now).
+- **StarStrings is no longer used** (owner, 2026-12-22): old history left as written; the reference link to its repository is in `docs/TEXTPACK_PLAN.md`.
 - **Server tab colors (2026-12-22):** ok / amber / red on ping, loss, server fps and frame time, your fps and frame times, video memory (levels in `docs/DECISIONS.md`). Seen in the mock with good and forced bad values; not seen on the real game. The owner's running build does not have it yet.
 - **Clear all deaths tells the truth (2026-12-22):** if `deaths.json` cannot be written, nothing is forgotten and the dialog says so (`DeathLog.act`); tests now cover the route, including the refusal for a LAN device. Checked in the mock and tests; not on a real failing disk.
 

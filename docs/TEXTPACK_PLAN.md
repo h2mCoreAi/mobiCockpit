@@ -1,5 +1,9 @@
 # Our own text pack: design, rules and open gaps
 
+**mobiCockpit no longer uses StarStrings** (owner, 2026-12-22): nothing is downloaded from it, bundled or copied, and our own text pack is the only game text.
+For future reference only, the project is at https://github.com/MrKraken/StarStrings. It had no licence file when read (2026-12-19), so its text, rules and code are not
+copied (rule 9). Older entries in `CHANGELOG.md`, `docs/DECISIONS.md` and `docs/PROGRESS_ARCHIVE.md` that name it are history and no longer describe the app.
+
 Built 2026-12-19 (owner: own generator, in phases); the downloaded community text file it replaced was retired 2026-12-22. Code: `cockpit/textpack.py` (build),
 `cockpit/textapply.py` (write, restore, remove), Settings > Text pack, rule 13a. Field-by-field findings and measured match rates: `docs/DCB_SPIKE.md`.
 

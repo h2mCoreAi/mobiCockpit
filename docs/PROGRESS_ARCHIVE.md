@@ -2,6 +2,8 @@
 
 History only: `docs/PROGRESS.md` as it was on 2026-12-22, moved here word for word. Do not read this file whole; search it (`grep -n "<word>" docs/PROGRESS_ARCHIVE.md | cut -c1-300`). "Next action", "uncommitted" and test counts in here are out of date. When `docs/PROGRESS.md` gets too long, its older entries are added under the next heading.
 
+**mobiCockpit no longer uses StarStrings (2026-12-22).** Entries here that name it are history; see `docs/TEXTPACK_PLAN.md`.
+
 ## Entries moved here later (newest first)
 
 (none yet)
