@@ -5,11 +5,11 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-22):** `v0.6.9` is the latest release. `main` is ahead of `origin/main` with unreleased work (listed under "Since v0.6.9"); nothing is half-done. The owner is trying the build from `c2f7773` (`dist\`, port 8750). The next release would be 0.6.10, on the owner's word only (H4).
+**State (2026-12-22):** `v0.6.9` is the latest release. `main` is ahead of `origin/main` with unreleased work (listed under "Since v0.6.9"), all committed, nothing half-done. The owner has the build from `3e33829` running (`dist\`, port 8750: they Quit it from the tray before a rebuild); it does not yet have the Help wording fix that followed. The next release would be 0.6.10, on the owner's word only (H4).
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": ask what they saw in the `c2f7773` build (Server sub-tab, Loadout drawer, tab groups), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": ask what they saw in the running build (Server sub-tab, Loadout drawer, tab groups, Clear all), then offer the open work below. Nothing is mandatory.
 3. Likely next: the Graphics, Audio and Controls lists for the Options tab (the owner pastes them; `cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
@@ -18,7 +18,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Clear all deaths tells the truth (2026-12-22):** if `deaths.json` cannot be written, nothing is forgotten and the dialog says so (`DeathLog.act`); tests now cover the route, including the refusal for a LAN device. Checked in the mock and tests; not on a real failing disk.
 
-- **Agent workflow rebuilt (2026-12-22, owner request; tools and docs only):** `tools/dev.py` (parallel tests, mock start/stop, page map, `AGENTS.md` by section) and `tests/test_dev.py`; the subagent files rewritten, an `Explore` agent added, `CLAUDE.md` tiers changed, this file split from its archive. Reasons and numbers: `docs/DECISIONS.md`, 2026-12-22. Tried on real jobs: reviewer (found two real faults in `tools/dev.py`, fixed; its new file not yet tried), the new verifier, and that the new Explore file loads. Not tried: the new implementer. A running session may keep the old agent files for some minutes after an edit.
+- **Agent workflow rebuilt (2026-12-22, owner request; tools and docs only):** `tools/dev.py` (parallel tests, mock start/stop, page map, `AGENTS.md` by section) and `tests/test_dev.py`; the subagent files rewritten, an `Explore` agent added, `CLAUDE.md` tiers changed, this file split from its archive. Reasons and numbers: `docs/DECISIONS.md`, 2026-12-22. Tried on real jobs (the Clear all fix): the new reviewer (found a real timing bug) and the new verifier. Not tried: the new implementer. The owner keeps auto-compact at 400k (a 1M window was found to work against the savings).
 - **`c2f7773` Server sub-tab (2026-12-21):** Ops > Server (tab id `server`, `#srvv`) with every server and debug figure the game sends (paths 9.1 to 9.9, 9.5.x) plus the Game.log data; the On foot visor lost its loadout panel; footnotes removed. Not checked on the real game: universe time, video memory, data rates.
 - **`09e4488` Tabs, Loadout, visor shell (2026-12-21):** tab groups (`TGROUPS`: Flight = Cockpit and MFD; Ops = Activity, Hangar, Server, Options, Debug); the Vehicle drawer became the Loadout drawer with the game's item names (`cockpit/shipnames.py` items, `/api/shipnames?k=item`; every class in the live Game.log resolved); Hangar maker drop-down, Size and Columns; Deaths "Clear all" (`POST /api/deaths`); visor-shell CSS. Not checked: a real Clear all, tablet layout of On foot and Flight.
 - **`93a60f2`, `a4c6920` (2026-12-20):** glass panels on MFD, Missions, Activity, Hangar and the drawers; the HUD contracts drawer in the visor style. Not seen on the real HUD window.
