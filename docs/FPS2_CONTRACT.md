@@ -1,5 +1,7 @@
 # Competitive FPS additions, round two: the contract (2026-12-23)
 
+> **History:** what was agreed when this was built (2026-12-23). The code and `docs/ARCHITECTURE.md` win where they differ.
+
 Owner: "imagine you are a competitive star citizen player and you specialize in FPS combat ... determine features that would enhance your gameplay then add them". Builds on `docs/FPS_CONTRACT.md`. UI: `docs/UI_STANDARD.md`; clean, nothing cluttered, at a glance.
 
 ## 1. My loadout (lane A data, lane B alert, lane C page)

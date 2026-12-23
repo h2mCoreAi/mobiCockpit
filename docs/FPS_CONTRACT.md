@@ -1,5 +1,7 @@
 # FPS additions: the contract between the lanes (2026-12-22)
 
+> **History:** what was agreed when this was built (2026-12-22). The code and `docs/ARCHITECTURE.md` win where they differ.
+
 The seven items of `docs/FPS_AUDIT.md`, chosen by the owner ("Build all seven"). Every one is an alert of the existing engine (`docs/ALERTS_CONTRACT.md`), so HUD Manager, the settings dialog, HUD line and overlay window come with it. Standard for UI: `docs/UI_STANDARD.md`.
 
 ## Data: `snap["game"]["fps"]` (lane A produces, lanes B and C read)

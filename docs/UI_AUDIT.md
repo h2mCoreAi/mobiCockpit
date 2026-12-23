@@ -1,5 +1,7 @@
 # UI audit: what else could use tap-for-settings, HUD lines and overlays (2026-12-22)
 
+> **History:** every idea here was built in v0.6.10; "nothing is built" below is out of date.
+
 Ideas only; nothing here is built. Each would follow `docs/UI_STANDARD.md`. Based on reading the code and `docs/TELEMETRY.md`, not on a live flight.
 
 ## Gaps in what warns you today

@@ -38,7 +38,8 @@ Alerts
 ------
 Tap a readout (altitude, speed, fuel, shields, countermeasures, an On foot gauge, the surroundings, the contract, ping,
 the QDRV lamp, a zone chip, aUEC, the clock) to set its warnings: on/off, sound, thresholds and, in the app on this PC,
-a line on the HUD or its own overlay window. The HUD Manager tab lists them all and can arrange or reset the overlays.
+a line on the HUD or its own overlay window. The HUD Manager tab lists them all (filter by category, switched on, or
+search) and can arrange or reset the overlays. A tablet can change these settings too.
 Taps do nothing while Lock is on.
 
 Pop-outs and the HUD
@@ -54,7 +55,7 @@ Tablet
 Tray icon, "Tablet access (LAN, no login)", then open the address it shows (like
 http://192.168.1.40:8750/) on a tablet on the same Wi-Fi. There is no password: use it only on a
 network you trust. It answers private-network devices only. Windows may ask to allow the app on
-private networks the first time.
+private networks the first time. Controls are finger sized; hold a finger on anything to read what it does.
 
 Where things are saved
 ----------------------

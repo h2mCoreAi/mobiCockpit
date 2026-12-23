@@ -1,5 +1,7 @@
 # HUD / overlay: review, findings and design
 
+> Design record from 2026-12-02; the code wins. Added since: alert lines and overlay windows (`docs/ALERTS_CONTRACT.md`), the clock and location windows, the on-foot combat line and the in-ship combat line (`ship_combat_line`, `docs/SHIPCOMBAT_CONTRACT.md`). A tablet may change HUD settings except elevation and hotkeys (2026-12-23).
+
 Written 2026-12-02 after the owner's first test of the pop-outs; built the same day (commit `43159dd`, hotkey `d3d6d1b`). Rules in `AGENTS.md` still apply (read-only: the HUD only
 draws; it never sends input and never touches the game process).
 

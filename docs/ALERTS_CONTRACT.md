@@ -1,5 +1,7 @@
 # Alerts and overlays: the design (2026-12-22)
 
+> **History:** what was agreed when this was built (2026-12-22). The code and `docs/ARCHITECTURE.md` win where they differ. Since 2026-12-23 a tablet may also change HUD, overlay and opacity.
+
 Owner: "implement all findings" of `docs/UI_AUDIT.md`, following `docs/UI_STANDARD.md`. **One rule engine in Python**; the page and the overlay windows only show what it says.
 The altitude warning already works to the owner's liking: keep its behaviour, look, saved keys (`altitude`, `altitude_spot`, `altitude_size`) and take-off rule.
 

@@ -12,7 +12,7 @@
 
 A **read-only** companion dashboard for Star Citizen (LIVE 4.10). It reads the game's own local
 telemetry stream and `Game.log`, and shows your ship, flight data, vitals, contracts, loadout and
-zone on a second screen, in a floating window, or on a tablet. Separate from mobiOverlay on purpose:
+zone on a second screen, in a floating window, or on a tablet (touch-friendly). Separate from mobiOverlay on purpose:
 mobiOverlay never touches the game; this app reads the game's local API and log.
 
 It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is GitHub: a check for a
@@ -35,7 +35,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 
 - **Flight:** the view through a pilot's visor (the same glass as On foot). Top: where you are, the link (ping, packet loss, server fps), master mode and the ten status lamps. Left: shields (each face), hull, fuel and G-load. Middle: heading, speed and altitude tapes; the middle stays empty until something matters, then one big word says it (altitude, missile warning, low shields, quantum, landing, link trouble).
   **Altitude warning:** tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses (without a radar reading it shows the height above sea level and says so). The warning works while you are in a ship. Under the warning altitude (150 m at first) LOW ALTITUDE shows with one soft tone; under the emergency altitude (50 m at first) PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once (so lifting off stays quiet), unless you are about to hit the ground first. It is quiet when landed, with the gear down, or in quantum. In the app on this PC it can also show the warnings just above the in-game HUD (the HUD must be on), or in an overlay window that is shown whenever you sit in a ship; the window is click-through, except while the altitude settings are open: then drag it to move it, or drag its bottom right corner to resize it. A slider there makes it see-through.
-  **More alerts, set the same way:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout (Speed, Fuel & load, G-load, Shields, Countermeasures, an On foot gauge, the surroundings, the contract, the ping chip, the QDRV lamp, a zone chip, aUEC, the clock) or open it from the HUD Manager tab. Each window has on/off, HUD line, overlay window, opacity, sound (with Test), thresholds and, for ship alerts, separate values for the ship you are in. A tablet can change on/off, sound and thresholds, not the HUD or overlay settings. HUD Manager, Arrange overlays lets you place every overlay at once; Reset overlay positions puts them back. Taps do nothing while Lock is on.
+  **More alerts, set the same way:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout (Speed, Fuel & load, G-load, Shields, Countermeasures, an On foot gauge, the surroundings, the contract, the ping chip, the QDRV lamp, a zone chip, aUEC, the clock) or open it from the HUD Manager tab. Each window has on/off, HUD line, overlay window, opacity, sound (with Test), thresholds and, for ship alerts, separate values for the ship you are in. A tablet on your network can change these too, including the HUD and overlay settings. HUD Manager, Arrange overlays lets you place every overlay at once; Reset overlay positions puts them back. Taps do nothing while Lock is on.
   Right: weapons and countermeasures (they flash on a missile warning and show your launch key). Bottom: NAV, SCM, Gear and Lights stay in reach and the other buttons sit in tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat). Optional **ship and on-foot buttons** (Settings; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals, or on foot the helmet, flashlight, visor wipe, MobiGlas and star map; the game offers no weapon, healing, grenade or countermeasure actions).
 - **On foot:** the view through a soldier's helmet visor. Left edge: oxygen, water and food gauges, then air, pressure,
   outside and body temperature, radiation and gravity. Right edge: health, heart rate, drug level (a meter with advice and a short history) and a damage readout
@@ -48,8 +48,8 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Missions:** active contracts with every objective, finished contracts, this session's counts. A small chip with
   the region and shard number is always in the status strip, and the HUD drawer shows the same two lines.
 - **Industry:** four sub-tabs for mining, salvage and hauling work. **Haul:** delivery objectives grouped by destination with the SCU left. **Mining:** where an ore is found, or what a place holds, with odds from the game files; ship, vehicle or FPS mining is chosen from where you are. **Refinery:** timers for orders you enter. **Earnings:** net aUEC, per hour, and what each change was.
-- **Ops:** the tab for everything that is not flying: Activity, Hangar, Server, Options and Debug are its five sub-tabs. The tab bar is Flight (sub-tabs Cockpit and MFD), On foot, Missions, HUD Manager and Ops.
-- **HUD Manager:** every warning and popup window in one place; tap one for the same settings as tapping its readout. The **Hints** button in the header marks everything that can be tapped.
+- **Ops:** the tab for everything that is not flying: Activity, Hangar, Server, Options and Debug are its five sub-tabs. The tab bar is Flight (sub-tabs Cockpit and MFD), On foot, Missions, Industry, HUD Manager and Ops.
+- **HUD Manager:** every warning and popup window in one place; tap one for the same settings as tapping its readout. Filter by Flight, Ship combat, On foot, Industry or General, show only what is switched on, or search by name. The **Hints** button in the header marks everything that can be tapped.
 - **Server (under Ops):** everything the game tells us about the server you are on: region (a guess from the shard code), shard, build and build date, session environment, how long you have been connected, the server address (hidden until you click it), the last disconnect and drop, the servers you have used, and, while the game's Game Telemetry Debug Info is on, ping, packet loss, data rates, the server's frame rate, frame times and hitches, your own fps, frame times, GPU time and video memory, the game state and mode and the universe time. The game never says how many players are on a server. Bad figures on the Server tab are colored: green is fine, amber is poor, red is bad (server fps under 20 amber, under 10 red). The levels for frame times, your own fps and video memory are our own guesses.
 - **Loadout drawer:** the panel on the left (it replaced the Vehicle drawer) lists what you carry, armour first, then weapons and tools and the pens and grenades, with the game's own item names read from the game files on your PC.
 - **Activity:** a live feed of what changed (boarding, gear, warnings, contracts), and a **Deaths** card: each time you died or were downed, the last readings the game sent before it (ship or on foot, speed, G, oxygen, temperatures, zone) and how long until you were back. The game does not say why you died, so no cause is guessed. Kept on your PC in `deaths.json`. The Deaths card has a **Clear all** button; it asks before it forgets every recorded death.
@@ -57,22 +57,22 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Options:** the game's own Options menu with its six sub-tabs. **Game Settings** shows the options you chose with the value in your file, as switches, drop-downs and sliders (you can type an exact slider value). **Keybindings** (the old Keybinds tab) lists every action in the game with its default keys and your own changes on top; search or filter by device; read-only. **Comms, FOIP, VR & Head Tracking** does the same for voice, head tracking, Tobii and Faceware. Graphics, Audio and Controls are not in the app yet. Options are searchable. With the switch in Settings turned on you can change an option by clicking its value, but only while the game is closed: a dated backup is made first and one click restores it (passwords and account ids are never shown or edited).
 - **Debug:** connection status and the raw stream, with pins.
 - **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
-- Beside most tabs: the Loadout drawer on the left and a contracts rail on the right; always: a status strip and a status strip (overall state, ship status lights, zone, session, clock).
+- Beside most tabs: the Loadout drawer on the left and a contracts rail on the right; always: a status strip (overall state, ship status lights, zone, session, clock).
 - Critical warnings (PULL UP, a missile, vitals under 15% at first) sound a repeating alarm; **Silence alarm** quiets the
   current one on every screen until it ends. Ship warnings
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
   tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
 - **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.
   Telemetry connection status is at the top of the Debug tab.
-- **MFD (a sub-tab of Flight) and MFD windows:** the MFD sub-tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors) as big cells that reflow to fit the window. Size (Auto, S, M, L) and Columns can be set by hand, and you can drag a panel by its title to rearrange them (they snap into the grid; Reset order undoes it). Right-click a panel or press "New MFD window" to open panels in their own windows (up to four, for example on a second monitor); each remembers its panels, size and place, and the tray's Pop out menu can tile them on one monitor. It shows only what the game reports; ammo, heat and shield levels are not sent by the game.
+- **MFD (a sub-tab of Flight) and MFD windows:** the MFD sub-tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors) as big cells that reflow to fit the window. Size (Auto, S, M, L) and Columns can be set by hand, and you can drag a panel by its title to rearrange them (they snap into the grid; Reset order undoes it). Right-click a panel or press "New MFD window" to open panels in their own windows (up to four, for example on a second monitor); each remembers its panels, size and place, and the tray's Pop out menu can tile them on one monitor. It shows only what the game reports; ammo and weapon heat are not sent by the game.
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
   that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
   the ones open when you quit come back next time.
 - **See-through windows:** every pop-out has an opacity slider and a Pin button (always on top) under its title
   bar; the main window has the same in Settings. The tray's Pop out menu can make pop-outs click-through so the
   mouse goes to the game behind them. The title bar is dark and matches the header.
-- **Settings** (header button): four tabs. General (game folder, this window's opacity and Pin, pop-outs, sound, the tablet
-  address, the version), Alerts, HUD, and Throttle. Explanations are behind the "? Help" button.
+- **Settings** (header button): one short page (ship buttons, this window's opacity and Pin, updates, game folder, tablet
+  address, text pack, version). Warnings, the HUD and the throttle bar are on the HUD Manager tab.
 - **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs), Restore previous file, and Use the game's own text (renames the text file away); nothing is downloaded. Apply again after a game update, or tick "Rebuild it".
 - **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
   (read-only; nothing is sent to it). HUD Manager, Throttle bar, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
@@ -187,10 +187,11 @@ tab bar. Your tab choice, view and lock are remembered per device. From the tabl
 
 ## Where things are saved
 
-- `%APPDATA%\mobiCockpit\`: `settings.json` (layouts, pins, labels, sound), `labels.json` and
+- `%APPDATA%\mobiCockpit\`: `settings.json` (pins, labels, sound, alerts), `hangar.json`, `loadout.json`, `refinery.json`, caches
+  built from your game files, `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
   settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `tray.log` (where the tray menu opened).
-- Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below) in `%APPDATA%\mobiCockpit\logs`
+- Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
   contain your player name and aUEC balance: do not post them publicly.
 - The packaged app ships a `START-HERE.txt` and shows its version in the header, window title and tray tooltip.
@@ -215,8 +216,10 @@ lines the parser did not recognise (the early warning after a patch).
 ## Known limits
 
 - The HUD cannot show over exclusive fullscreen, and only over the game's window, not over other programs' fullscreen.
-- Not sent by the game on LIVE: weapon fire/ammo/heat, quantum fuel, hull and shield levels, location, and **server fps, server or
-  shard population, ping and live player fps** (the game does not write them anywhere we can read).
+- Not sent by the game: weapon fire/ammo/heat, quantum fuel, and server or shard population. LIVE 4.10 also sends no location, ping or
+  server fps; 5.0 does (ping and frame rates only with the game's Debug Info on).
+- Ship combat, the Industry tab, the altitude steadying and the tablet touch layout have been checked with fake data only, not yet in
+  the game or on a real tablet.
 - The COOL light reads "off" even with coolers powered; its meaning is unknown (cooler power is in the
   Power indicators).
 - The zone comes from HUD notices and is unknown until the first one appears after a restart.

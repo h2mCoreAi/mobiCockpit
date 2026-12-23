@@ -50,7 +50,7 @@ Known limit: with monitors at different display scaling, overlays use the primar
 | Settings window, sounds, unlock requests | `cockpit/static/index.html`: `#altdlg`, `altCfg`, `altPlace`, `altTick` |
 | Overlay: drag, resize, click-through, lease | `cockpit/hudwin.py`: `Overlay` (`drag`, `on_sizing`, `on_sized`), `Hud.place_overlay`, `_overlay_frame`, `Spots` |
 | Overlay picture and grip | `cockpit/hud.py`: `render_altitude` (every other alert: `render_card`); HUD lines in `alerts()` |
-| Saved keys | `altitude` (page may write; a tablet cannot change overlay, HUD or opacity), `altitude_spot`, `altitude_size` (app only) |
+| Saved keys | `altitude` (page may write, from the PC or a tablet), `altitude_spot`, `altitude_size` (app only) |
 | Tests | `tests/test_altitude.py` |
 
 The unlock lease, dragging, resizing, positions and sizes are shared by every alert overlay (`hudwin`): a new alert needs no window code.
