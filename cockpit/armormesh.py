@@ -20,12 +20,13 @@ import re
 import struct
 import threading
 import time
+import xml.etree.ElementTree
 
-from . import dcb, keydefaults, p4k, shipnames
+from . import cryxml, dcb, keydefaults, p4k, shipnames
 
 DIR_NAME = "meshes"
 INDEX_NAME = "index.json"
-VERSION = 3                                   # bump when the index or the mesh bytes change
+VERSION = 4                                   # bump when the index or the mesh bytes change
 MAGIC = b"MCM1"
 CLASS_RE = re.compile(r"[A-Za-z0-9_]{1,96}")     # always used with fullmatch: the class becomes a file name
 TYPE_PREFIX = "Char_Armor_"                   # the worn armor pieces and the backpack
@@ -147,11 +148,14 @@ def _strings(core, v, out, depth=0):
 
 
 def model_index(core):
-    """{lowercase class: [archive entry, kind]} for every armor item of the database that has a model."""
+    """{lowercase class: [archive entry, kind]} for every armor item and ship of the database that has a model; a ship has a third element, its outside
+    items (`shipmesh.loadout_parts`)."""
     ecd = core.struct_index("EntityClassDefinition")
     if ecd is None:
         raise dcb.DcbError("DataCore has no EntityClassDefinition")
+    from . import shipmesh
     out = {HEAD_CLASS: list(HEAD_MODEL)}
+    items = None
     for i, si in enumerate(core.record_structs()):
         if si != ecd:
             continue
@@ -172,6 +176,12 @@ def model_index(core):
             if "Geometry" in kind or "Attachable" in kind:
                 _strings(core, c, paths)
         model = pick_hull(paths) if ship else pick_model(paths)
+        if model and ship:
+            items = items or shipmesh._Items(core, ecd)
+            try:
+                model = (*model, shipmesh.loadout_parts(items, i))
+            except Exception:
+                pass                                             # an odd loadout: the hull alone
         if model:
             out[rec["name"].split(".", 1)[-1].lower()] = list(model)
     return out
@@ -237,7 +247,7 @@ class ArmorMesh:
             return
         try:
             d = json.loads((self.dir / INDEX_NAME).read_text(encoding="utf-8"))
-            if d["fp"] == fp and isinstance(d["models"], dict) and all(v is None or (isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)) for v in d["models"].values()):
+            if d["fp"] == fp and isinstance(d["models"], dict) and all(v is None or (isinstance(v, list) and len(v) in (2, 3) and all(isinstance(x, str) for x in v[:2])) for v in d["models"].values()):
                 self._index = d["models"]
                 return
         except (OSError, ValueError, KeyError, TypeError):
@@ -332,7 +342,8 @@ class ArmorMesh:
             found = p4k.find_entries(archive, names)     # one pass over the archive's list for all of them
         except Exception:
             return self._later(fp, want)
-        for key, (name, kind) in want.items():
+        for key, entry in want.items():
+            name, kind = entry[:2]
             try:
                 parts = [n for n in (name, name + "m" if kind == "ship" else name) if n in found]
                 if any(found[n]["usize"] > (MAX_HULL if kind == "ship" and n.endswith("m") else MAX_MODEL) for n in parts):
@@ -341,7 +352,9 @@ class ArmorMesh:
                     blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind) if name in found else b""
                 elif name in found and name + "m" in found:
                     from . import shipmesh
-                    blob = shipmesh.convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), p4k.read_entry(archive, found[name + "m"], limit=MAX_HULL))
+                    parts = entry[2] if len(entry) > 2 else []
+                    blob = shipmesh.convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), p4k.read_entry(archive, found[name + "m"], limit=MAX_HULL),
+                                            parts, _part_loader(archive, shipmesh.part_paths(parts)) if parts else None)
                 else:
                     blob = b""
             except (ValueError, struct.error, TypeError, MemoryError):      # a format we do not know, or too much for this PC: the same next time
@@ -350,6 +363,43 @@ class ArmorMesh:
                 self._later(fp, [key])
                 continue
             self._keep(fp, key, blob)
+
+
+def _part_loader(archive, paths):
+    """`load(path)` for `shipmesh.add_parts`: (node or bone file, mesh file) of an item's model. A `.cdf` is a list naming a skeleton and a skinned mesh.
+    One pass over the archive's list finds the models, a second what the lists name."""
+    found = p4k.find_entries(archive, [n for p in paths for n in ((p,) if p.lower().endswith(".cdf") else (p, p + "m"))])
+
+    def read(name, limit=MAX_MODEL):
+        return p4k.read_entry(archive, found[name], limit=limit)
+
+    skins = {}
+    for p in paths:
+        if p.lower().endswith(".cdf") and p in found:
+            try:
+                root = cryxml.parse(read(p))
+                chr_ = next((m.get("File", "") for m in root.iter("Model")), "").replace("\\", "/")
+                for a in root.iter("Attachment"):
+                    skin = a.get("Binding", "").replace("\\", "/")
+                    if chr_.lower().endswith(".chr") and a.get("Type") == "CA_SKIN" and skin.lower().endswith(".skin"):
+                        skins[p] = ("Data/" + chr_, "Data/" + skin + "m")
+                        break
+            except (cryxml.CryXmlError, xml.etree.ElementTree.ParseError, p4k.P4kError, ValueError, struct.error, IndexError):
+                pass
+    if skins:
+        found.update(p4k.find_entries(archive, [n for pair in skins.values() for n in pair]))
+
+    def load(path):
+        try:
+            if path in skins:
+                return (read(skins[path][0]), read(skins[path][1])) if all(n in found for n in skins[path]) else None
+            if path in found and path + "m" in found:
+                return read(path), read(path + "m")
+        except Exception:                                    # a damaged part (zlib, zstd, the disk): left out, the ship stays
+            pass
+        return None
+
+    return load
 
 
 # ---- --mock: simple solids in the right places, so the page can be checked without the game ----

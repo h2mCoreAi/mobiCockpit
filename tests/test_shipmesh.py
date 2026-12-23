@@ -99,6 +99,127 @@ def test_a_ship_goes_from_the_index_to_the_cache_and_armor_goes_first():
         p4k.find_entries, p4k.read_entry = real
 
 
+def at(x=0, y=0, z=0):
+    return (1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z)
+
+
+HULL = cga([("body", 0xFFFF, I), ("hardpoint_left", 0, at(-4)), ("hardpoint_right", 0, at(4)), ("hardpoint_far", 0, at(500))])
+POD = cga([("pod", 0xFFFF, I), ("nozzle", 0, at(0, -2))])
+
+
+def chr_file(bones):
+    """bones: [(name, position)], unrotated."""
+    data = struct.pack("<I", len(bones))
+    for _, pos in bones:
+        data += bytes(12) + struct.pack("<7f", 0, 0, 0, 1, 0, 0, 0) + struct.pack("<7f", 0, 0, 0, 1, *pos)
+    return ivo([(shipmesh.BONE_CHUNK, data + b"".join(n.encode() + b"\0" for n, _ in bones))])
+
+
+def placed(parts, models):
+    hull = shipmesh.triangles(HULL, cgam([(0, TRI)]))
+    return shipmesh.add_parts(HULL, hull, parts, models.get)[len(hull):]
+
+
+def test_parts_sit_on_the_node_of_their_port_and_items_on_their_parents():
+    models = {"pod": (POD, cgam([(0, TRI)])), "nozzle": (POD, cgam([(0, TRI)])),
+              "arm": (chr_file([("BONE_Tip", (0, 3, 0))]), cgam([(3, TRI)]))}      # a skinned mesh: its part numbers are not nodes
+    none = [0, 0, 0]
+    got = placed([["hardpoint_left", "hardpoint_left", none, "pod", [["nose", "nozzle", [0, 0, 1], "nozzle", []]]],
+                  ["hardpoint_right", "hardpoint_right", none, "arm", [["bit", "bone_tip", none, "nozzle", []]]]], models)
+    starts = [tuple(round(c, 2) for c in t[0]) for t in got]
+    assert starts == [(-4, 0, 0), (-4, -2, 1), (4, 0, 0), (4, 3, 0)], starts
+
+
+def test_a_part_that_cannot_be_placed_or_read_is_left_out_with_what_is_on_it():
+    models = {"pod": (POD, cgam([(0, TRI)])), "junk": (b"junk", b"junk")}
+    child = [["x", "nozzle", [0, 0, 0], "pod", []]]
+    none = [0, 0, 0]
+    for port, path, inside in (("hardpoint_nowhere", "pod", child), ("hardpoint_far", "pod", child), ("hardpoint_left", "junk", child),
+                               ("hardpoint_left", "missing", child)):
+        assert placed([[port, port, none, path, inside]], models) == [], (port, path)
+    assert len(placed([["hardpoint_left", "hardpoint_left", none, "pod", [["x", "gone", none, "pod", []]]]], models)) == 1
+    deep = []
+    for _ in range(50):                                          # deeper than anything real: stops
+        deep = [["x", "nozzle", none, "pod", deep]]
+    assert len(placed([["hardpoint_left", "hardpoint_left", none, "pod", deep]], models)) == shipmesh.MAX_DEPTH + 1
+    assert len(placed([["hardpoint_left", "hardpoint_left", none, "pod", []]] * 1000, models)) == shipmesh.MAX_PARTS
+
+
+class Core:
+    """Just enough of `dcb.DataCore` for `loadout_parts`: a pointer is ("ptr", struct name, properties)."""
+
+    def __init__(self, records):
+        self.records = records
+
+    def record_structs(self):
+        return [0] * len(self.records)
+
+    def record(self, i):
+        return {"name": "EntityClassDefinition." + self.records[i][0], "struct": 0, "inst": i}
+
+    def inst_off(self, si, i):
+        return i
+
+    def field(self, si, i, name):
+        return self.records[i][1]
+
+    def pointed(self, p):
+        return p[1]
+
+    def follow(self, p):
+        return (p[1], p[2]) if isinstance(p, tuple) else None
+
+
+def ptr(kind, **props):
+    return ("ptr", kind, props)
+
+
+def loadout(*entries):
+    return ptr("Manual", entries=[ptr("Entry", itemPortName=port, entityClassName=cls, loadout=inside) for port, cls, inside in entries])
+
+
+def item(kind, path="", sides=()):
+    def geo(p, tags=""):
+        return {"Geometry": {"Geometry": {"path": p}}, "Tags": tags}
+    g = dict(geo(path), SubGeometry=[ptr("Geo", **geo(p, side)) for side, p in sides])
+    return [ptr("SAttachableComponentParams", AttachDef={"Type": "enum:" + kind}), ptr("SGeometryResourceParams", Geometry=g)]
+
+
+def test_the_loadout_gives_the_outside_items_with_the_side_of_their_port():
+    ship = [ptr("SEntityComponentDefaultLoadoutParams", loadout=loadout(
+        ("Hardpoint_Thruster_Right", "Thruster", None), ("hardpoint_seat", "Seat", None), ("hardpoint_arm", "Arm", None),
+        ("hardpoint_pod_1", "Cargo_Mining_Pod", None), ("hardpoint_stored_pod_1", "Cargo_Mining_Pod_Collapsed", None)))]
+    arm = item("ToolArm", "a\\arm.cdf")
+    arm.append(ptr("SEntityComponentDefaultLoadoutParams", loadout=loadout(("tool", "Head", None))))        # the item's own default
+    arm.append(ptr("SItemPortContainerComponentParams", Ports=[ptr("Port", Name="Tool", AttachmentImplementation=ptr("Bone", Helper={"Helper": {"Name": "BONE_Bit"}}))]))
+    records = [("Ship", ship), ("Thruster", item("MainThruster", "t/a.cga", (("left", "t/l.cga"), ("right", "t/r.cga")))), ("Seat", item("Seat", "s.cga")),
+               ("Arm", arm), ("Head", item("WeaponMining", "h.cga")), ("Cargo_Mining_Pod", item("Container", "p.cga")),
+               ("Cargo_Mining_Pod_Collapsed", item("Container", "c.cga"))]
+    got = shipmesh.loadout_parts(shipmesh._Items(Core(records), 0), 0)
+    assert [(p[0], p[3]) for p in got] == [("hardpoint_thruster_right", "Data/t/r.cga"), ("hardpoint_arm", "Data/a/arm.cdf"), ("hardpoint_pod_1", "Data/p.cga")], got
+    assert got[1][4] == [["tool", "bone_bit", [0.0, 0.0, 0.0], "Data/h.cga", []]], got
+    assert shipmesh.part_paths(got) == ["Data/t/r.cga", "Data/a/arm.cdf", "Data/h.cga", "Data/p.cga"]
+
+
+def test_a_ship_with_parts_reads_their_models_from_the_archive():
+    files = {"Data/s.cga": HULL, "Data/s.cgam": cgam([(0, TRI)]), "Data/p.cga": POD, "Data/p.cgam": cgam([(0, TRI)]),
+             "Data/a.cdf": b'<CharacterDefinition><Model File="a.chr"/><AttachmentList><Attachment Type="CA_SKIN" Binding="a.skin"/></AttachmentList></CharacterDefinition>',
+             "Data/a.chr": chr_file([("root", (0, 0, 0))]), "Data/a.skinm": cgam([(0, TRI)])}
+    none = [0, 0, 0]
+    parts = [["hardpoint_left", "hardpoint_left", none, "Data/p.cga", []], ["hardpoint_right", "hardpoint_right", none, "Data/a.cdf", []]]
+    real = p4k.find_entries, p4k.read_entry
+    p4k.find_entries = lambda path, names: {n: {"name": n, "usize": len(files[n])} for n in names if n in files}
+    p4k.read_entry = lambda path, e, limit=0: files[e["name"]]
+    try:
+        m = armormesh.ArmorMesh(lambda: None, None)
+        m._fp, m._pending = [1], {"ship": 1}
+        m._make([1], None, {"ship": ["Data/s.cga", "ship", parts]}, ["ship"])
+        nv, ni = struct.unpack_from("<II", m._mem["ship"], 4)
+        assert ni == 9, ni                                       # the hull, the pod and the skinned arm
+    finally:
+        p4k.find_entries, p4k.read_entry = real
+
+
 def test_parent_loop_does_not_hang():
     assert len(shipmesh.world([("a", 1, I), ("b", 0, I)])) == 2
 

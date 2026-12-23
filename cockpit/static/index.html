@@ -364,14 +364,14 @@
   .visor.alert .fv-flash { animation:fvflash 1s ease-in-out infinite; } @keyframes fvflash { 0%,100% { opacity:0; } 50% { opacity:.75; } }
   @media (prefers-reduced-motion:reduce) { .visor.alert .fv-flash { animation:none; opacity:.5; } }
   .visor.fv-off { filter:saturate(.45) brightness(.85); }
-  .fv-in { position:relative; z-index:3; flex:1 1 auto; min-height:0; display:grid; gap:10px 26px; padding:30px 64px 34px; grid-template-columns:276px minmax(0,1fr) 276px; grid-template-rows:auto minmax(0,1fr) auto;
+  .fv-in { position:relative; z-index:3; flex:1 1 auto; min-height:0; display:grid; gap:10px 26px; padding:10px 64px 34px; grid-template-columns:276px minmax(0,1fr) 276px; grid-template-rows:auto minmax(0,1fr) auto;
     grid-template-areas:"top top top" "L M R" "rail rail rail"; }
   .fv-in .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .fv-in .chip.dim { color:var(--dim); } .fv-in .chip.seat { color:#fff; } .fv-in .chip.on { background:color-mix(in srgb, var(--cyan) 10%, #05101a); }
   .fv-top { grid-area:top; display:flex; flex-direction:column; gap:7px; min-width:0; }
-  .fv-r1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; }
-  .fv-side { flex:0 1 auto; display:flex; gap:7px; align-items:center; min-width:0; } .fv-side.r { flex:none; justify-content:flex-end; } .fv-side .chip { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; } .fv-side.r .chip { flex:none; } .fv-side .chip.fv-kills { flex:none; } .fv-side .chip[hidden] { display:none; } .fv-side:not(.r) { flex-wrap:wrap; }
+  .fv-r1 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr); align-items:center; gap:6px 12px; min-width:0; }
+  .fv-side { flex:0 1 auto; display:flex; gap:7px; align-items:center; min-width:0; } .fv-side.r { justify-content:flex-end; flex-wrap:wrap; } .fv-side .chip { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; } .fv-side.r .chip { flex:none; } .fv-side .chip.fv-kills { flex:none; } .fv-side .chip[hidden] { display:none; } .fv-side:not(.r) { flex-wrap:wrap; }
   .al-fight { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:4px 0 10px; text-align:center; } .al-fight b { display:block; font:600 22px var(--num); } .al-fight small { color:var(--dim); font-size:11px; }
-  .fv-loc { flex:1 0 100%; order:-1; min-width:0; text-align:center; }   /* own row: a long breadcrumb is never clipped by the chips beside it */ .fv-loc b { display:block; font:600 22px/1.15 var(--ui); letter-spacing:.05em; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fv-loc { min-width:0; max-width:560px; text-align:center; }   /* under the compass, between the two chip groups; a long breadcrumb wraps, it is never clipped */ .fv-loc b { display:block; font:600 22px/1.15 var(--ui); letter-spacing:.05em; color:#fff; overflow-wrap:anywhere; }
   .fv-loc small { display:block; min-height:1em; font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; }
   .fv-link { display:flex; flex:none; border:1px solid var(--edge); border-radius:999px; background:#05101a99; overflow:hidden; cursor:help; }
   .fv-link span { white-space:nowrap; padding:3px 11px; font-size:11px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; border-left:1px solid var(--edge); } .fv-link span:first-child { border-left:0; }
@@ -385,9 +385,22 @@
   .fv-in .pn { border-radius:12px; background:#05101a99; padding:8px 12px 10px; box-shadow:none; flex:none; overflow:visible; }
   .fv-in .pn-h { font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); margin-bottom:6px; padding-bottom:0; border:0; } .fv-in .pn-r { color:var(--dim); letter-spacing:.06em; font-weight:400; text-transform:none; }
   .fv-in .pn-b { overflow:visible; } .fv-in .k { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
-  .fv-sh svg { width:100%; max-height:176px; display:block; } .fv-face { fill:none; stroke-width:11; stroke-linecap:round; transition:stroke .3s, opacity .3s; } .fv-shtx text { font:600 12px var(--num); }
+  .fv-face { fill:none; stroke-width:11; stroke-linecap:round; transition:stroke .3s, opacity .3s; } .fv-shtx text { font:600 12px var(--num); }
   .fv-ship { fill:#0b1b28; stroke:#2b4d66; stroke-width:1.5; } .fv-all { font:600 21px var(--num); fill:var(--text); paint-order:stroke; stroke:#04090e; stroke-width:4px; stroke-linejoin:round; }
-  .fv-hullpic { display:none; opacity:.8; } svg.hull3d .fv-hullpic { display:inline; } svg.hull3d .fv-ship { display:none; }
+  .fv-big { display:block; text-align:center; font:600 46px/1.1 var(--num); } .fv-st { display:block; text-align:center; margin-bottom:8px; }
+  /* the ship in the middle column: the 3D hull between its two layers of SVG (shield arcs under it, their labels over it), or the small drawn ship when there is no mesh; its maker and model under it */
+  .fv-c { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .fv-stage { position:relative; flex:1 1 0; min-height:0; border-radius:14px; -webkit-user-select:none; user-select:none; }
+  .fv-stage > * { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .fv-stage canvas { touch-action:none; cursor:grab; } .fv-stage canvas:active { cursor:grabbing; }
+  .fv-ring, .fv-lab { pointer-events:none; overflow:visible; } .fv-ring .fv-face { stroke-width:6; }
+  .fv-lab text { font:600 11px var(--num); letter-spacing:.08em; text-transform:uppercase; paint-order:stroke; stroke:#04090e; stroke-width:3px; stroke-linejoin:round; }
+  .fv-stage.d3 .fv-drawn, .fv-stage:not(.d3) :is(canvas, .fv-ring, .fv-lab) { visibility:hidden; }
+  .fv-stage > .fv-drawn { max-height:340px; margin:auto 0; }
+  .fv-nm, .fv-hint { flex:none; text-align:center; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fv-nm { font:600 18px/22px var(--ui); letter-spacing:.08em; color:#fff; text-transform:uppercase; }
+  .fv-hint { height:14px; font-size:10px; line-height:14px; letter-spacing:.12em; color:var(--dim); opacity:.7; }
+  .fv-hint:empty { display:none; } body.locked .fv-hint { visibility:hidden; }
   .fv-hull { display:flex; align-items:center; gap:10px; margin-top:4px; } .fv-hull .bar { flex:1; height:9px; border-radius:5px; background:#0e1c28; overflow:hidden; } .fv-hull .bar i { display:block; height:100%; width:0; transition:width .3s; }
   .fv-hull b { font:600 16px var(--num); min-width:46px; text-align:right; }
   .fv-gs { display:flex; gap:10px; align-items:stretch; }
@@ -397,14 +410,15 @@
   .fv-vg .bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg, transparent 0 9px, #04090e 9px 11px); }
   .fv-gl { flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:3px; } .fv-gl .n { font:600 26px/1 var(--num); white-space:nowrap; } .fv-gl .m { font-size:11px; color:var(--dim); }
   .fv-M { grid-area:M; display:flex; flex-direction:column; align-items:center; min-width:0; min-height:0; }
-  .fv-th { position:relative; flex:none; width:min(640px,100%); height:62px; overflow:hidden; border-top:1px solid var(--edge); border-bottom:1px solid var(--edge); background:#04101a88;
+  .fv-hdg { position:relative; flex:none; align-self:center; width:min(880px,100%); }
+  .fv-th { position:relative; height:30px; overflow:hidden; border-top:1px solid var(--edge); border-bottom:1px solid var(--edge); background:#04101a88;
     -webkit-mask:linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask:linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
-  .fv-th .t { position:absolute; top:7px; transform:translateX(-50%); font:12px var(--num); color:var(--dim); text-align:center; } .fv-th .t::after { content:""; display:block; width:1px; height:8px; background:#2b4d66; margin:3px auto 0; } .fv-th .t.c { color:var(--cyan); font-weight:700; }
-  .fv-hb { position:relative; flex:none; margin-top:-2px; z-index:2; padding:2px 16px; border:1px solid var(--cyan); border-radius:0 0 10px 10px; background:#06121c; font:600 24px var(--num); letter-spacing:.06em; box-shadow:0 0 14px #58b0e033; }
+  .fv-th .t { position:absolute; top:4px; transform:translateX(-50%); font:11px/14px var(--num); color:var(--dim); text-align:center; } .fv-th .t::after { content:""; display:block; width:1px; height:6px; background:#2b4d66; margin:2px auto 0; } .fv-th .t.c { color:var(--cyan); font-weight:700; }
+  .fv-hb { position:absolute; left:50%; top:1px; transform:translateX(-50%); z-index:2; padding:0 14px; white-space:nowrap; border:1px solid var(--cyan); border-radius:8px; background:#06121c; font:600 18px/28px var(--num); letter-spacing:.06em; box-shadow:0 0 14px #58b0e033; }
   .fv-hb small { font-size:12px; color:var(--dim); margin-left:6px; letter-spacing:.1em; }
-  .fv-ctr { flex:none; margin-top:9px; max-width:100%; padding:5px 16px; border:1px solid var(--edge); border-radius:999px; background:#05101acc; font:12px var(--ui); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fv-ctr[hidden] { display:none; }
+  .fv-ctr { flex:none; margin-top:0; max-width:100%; padding:5px 16px; border:1px solid var(--edge); border-radius:999px; background:#05101acc; font:12px var(--ui); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fv-ctr[hidden] { display:none; }
   .fv-ctr b { color:var(--text); font-weight:600; margin:0 6px; } .fv-ctr i { color:var(--cyan); font-style:normal; }
-  .fv-mid { flex:1 1 0; width:100%; min-height:0; display:grid; grid-template-columns:150px minmax(0,1fr) 150px; gap:10px; margin-top:6px; }
+  .fv-mid { flex:1 1 0; width:100%; min-height:0; display:grid; grid-template-columns:120px minmax(0,1fr) 120px; gap:8px; margin-top:6px; }
   .fv-tape { position:relative; overflow:hidden; -webkit-mask:linear-gradient(transparent, #000 22%, #000 78%, transparent); mask:linear-gradient(transparent, #000 22%, #000 78%, transparent); }
   .fv-tape .t { position:absolute; left:0; right:0; text-align:center; font:13px var(--num); color:var(--dim); transform:translateY(-50%); }
   .fv-tape:first-child .t::after { content:" \2500"; color:#2b4d66; } .fv-tape:last-child .t::before { content:"\2500 "; color:#2b4d66; }
@@ -425,9 +439,9 @@
   [data-al="1"] { box-shadow:0 0 0 2px var(--amber) !important; } [data-al="2"] { box-shadow:0 0 0 2px var(--red), 0 0 14px var(--red) !important; }
   #silence { position:fixed; left:50%; transform:translateX(-50%); bottom:56px; z-index:95; min-height:44px; padding:8px 20px; color:var(--red); border-color:var(--red); background:#0a1420; } #silence[hidden] { display:none; }
 
-  .fv-word { align-self:center; text-align:center; margin-top:60px; position:relative; z-index:3; }
-  .fv-word b { display:block; font:700 36px/1.05 Orbitron, var(--ui); letter-spacing:.06em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
-  .fv-word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
+  .fv-word { flex:none; text-align:center; margin-top:4px; position:relative; z-index:3; pointer-events:none; }          /* under the ship and its name, never over them: the ship gives up the room */
+  .fv-word b { display:block; font:700 30px/1.05 Orbitron, var(--ui); letter-spacing:.06em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
+  .fv-word small { display:block; font:500 13px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:4px; text-shadow:none; }
   .fv-word.crit { color:var(--red); animation:pulse 1s infinite; } .fv-word.warn { color:var(--amber); } .fv-word.info { color:var(--cyan); }
   .fv-word.rrr { animation:rrrflash .8s steps(1) 3; } @keyframes rrrflash { 50% { opacity:.12; } }
   .fv-wpn .wr { padding:3px 0; border:0; gap:6px; } .fv-wpn .wr .nm { font:12px var(--ui); } .fv-wpn .wr .chip { font-size:9px; padding:1px 7px; }
@@ -447,16 +461,17 @@
   .fv-in button.cb.tg { padding-right:46px; } .fv-pin button.cb { text-align:center; font-size:13px; } .fv-pin button.cb.tg { text-align:left; padding-right:34px; }
   .fv-grp .chips { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; margin-top:8px; } .fv-grp .chips .chip { padding:3px 4px; font-size:9px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
   body.locked .fv-tabs button, body.locked .fv-in button.cb, body.locked .fv-opt { pointer-events:none; }          /* the countermeasure card stays touchable: it only silences a flashing alarm */
+  @container (max-width:1600px) { .fv-in { padding-left:34px; padding-right:34px; column-gap:14px; grid-template-columns:236px minmax(0,1fr) 236px; } .fv-gs { gap:6px; } .fv-vg .n { font-size:18px; } .fv-gl .n { font-size:20px; } .fv-gl .m { font-size:10px; } .fv-mid { grid-template-columns:104px minmax(0,1fr) 104px; gap:4px; } }
   @container (max-width:899px) {
     body.tabbed[data-tab="flight"] .view[data-view="flight"] { height:auto; }
     .visor.fv { flex:none; overflow:visible; } .fv-in { flex:none; display:flex; flex-direction:column; padding:26px 30px 30px; overflow:visible; }
-    .fv-side { flex:1 1 auto; }
-    .fv-L, .fv-R { flex-direction:row; flex-wrap:wrap; } .fv-L > .pn, .fv-R > .pn { flex:1 1 300px; } .fv-sh svg { max-height:230px; }
+    .fv-r1 { display:flex; flex-wrap:wrap; } .fv-loc { flex:1 0 100%; order:-1; max-width:none; } .fv-side { flex:1 1 auto; }
+    .fv-L, .fv-R { flex-direction:row; flex-wrap:wrap; } .fv-L > .pn, .fv-R > .pn { flex:1 1 300px; }
     .fv-M { order:1; } .fv-L { order:2; } .fv-R { order:3; } .fv-rail { order:4; grid-template-columns:minmax(0,1fr); }
-    .fv-mid { flex:none; height:320px; } .fv-pin { border-right:0; padding-right:0; } .fv-in .fv-pin .cbs { grid-template-columns:repeat(5,minmax(0,1fr)); } .fv-pin button.cb[data-n="v_flightready"] { grid-column:auto; grid-row:auto; } .fv-lampsrow { flex-wrap:wrap; gap:6px; } .fv-opts, .fv-lampsrow > .chip { position:static; transform:none; } .fv-grps { min-height:0; }
+    .fv-mid { flex:none; height:380px; } .fv-pin { border-right:0; padding-right:0; } .fv-in .fv-pin .cbs { grid-template-columns:repeat(5,minmax(0,1fr)); } .fv-pin button.cb[data-n="v_flightready"] { grid-column:auto; grid-row:auto; } .fv-lampsrow { flex-wrap:wrap; gap:6px; } .fv-lampsrow .lamps { flex-wrap:wrap; justify-content:center; } .fv-opts, .fv-lampsrow > .chip { position:static; transform:none; } .fv-grps { min-height:0; }
     .fv-in .cbs { grid-template-columns:repeat(3,minmax(0,1fr)); } .fv-tabs { flex-wrap:wrap; } .fv-tabs button { flex:1 1 110px; } .fv-tabs .tip { display:none; }
   }
-  @container (max-width:560px) { .fv-in { padding:20px 16px 22px; } .fv-mid { grid-template-columns:100px minmax(0,1fr) 100px; } .fv-word b { font-size:26px; } .fv-word.warn b { font-size:17px !important; letter-spacing:.02em; } }
+  @container (max-width:560px) { .fv-in { padding:10px 16px 22px; } .fv-mid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 130px; height:auto; } .fv-c .fv-stage { flex:none; height:270px; } .fv-c { grid-column:1 / -1; grid-row:1; } .fv-mid > .fv-tape { grid-row:2; } .fv-word b { font-size:26px; } .fv-word.warn b { font-size:17px !important; letter-spacing:.02em; } }
   .cmx { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px; }
   .cmx div { border:1px solid var(--edge); border-radius:10px; padding:10px; text-align:center; background:#08111a; }
   .cmx span.cmlast { display:block; margin-top:6px; letter-spacing:.04em; text-transform:none; font-size:12px; color:var(--text); }
@@ -2239,25 +2254,52 @@ function m3Fetch(cls) {                              // once per class; 202 (sti
     m3C.set(cls, mesh ? { state: "ok", mesh } : { state: "none" }); if (!mesh) again(120000); m3Refresh();
   }).catch(() => again(15000));
 }
+function m3Prog(gl, vs, fs) {                        // shared with the ship viewer: a linked program with "p" at attribute 0, or null
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+  gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
+  return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
+}
+const m3Rgb = (hex, k) => { const v = parseInt(hex.trim().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3").slice(1), 16) || 0; return [(v >> 16) * k / 255, (v >> 8 & 255) * k / 255, (v & 255) * k / 255]; };
+function m3Watch(cv, then) {                         // keeps a canvas at the size of its pixels on screen; `then` gets the element's box
+  const ro = new ResizeObserver(es => {
+    const e = es[es.length - 1], px = e.devicePixelContentBoxSize, z = devicePixelRatio * (Number(document.documentElement.style.zoom) || 1);
+    const w = Math.round(px ? px[0].inlineSize : e.contentRect.width * z), h = Math.round(px ? px[0].blockSize : e.contentRect.height * z);
+    if (!w || !h) return;                            // hidden: keep what is there
+    cv.width = w; cv.height = h; then(e.contentRect);
+  });
+  try { ro.observe(cv, { box: "device-pixel-content-box" }); } catch (e) { ro.observe(cv); }
+}
+function m3Turn(cv, start, move) {                   // a drag turns it (start() is kept at the press, move(kept, dx, dy) applies it); a tap still reaches what is under it
+  let d = null, moved = false;
+  cv.addEventListener("pointerdown", e => { if (e.button) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, at: start() }; moved = false; });
+  cv.addEventListener("pointermove", e => {
+    if (!d || d.id !== e.pointerId) return;
+    if (!e.buttons) { d = null; return; }
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!moved && Math.hypot(dx, dy) > 6) { moved = true; cv.setPointerCapture(e.pointerId); }
+    if (moved) move(d.at, dx, dy);
+  });
+  for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => { d = null; });
+  cv.addEventListener("click", e => { if (moved) { moved = false; e.stopPropagation(); } });
+}
 function m3Init() {                                  // the context and the shaders, made when first needed; false when this browser cannot do it
   if (m3P) return true;
   if (m3Dead || m3Lost) return false;
   const gl = m3Gl = m3Gl || m3Cv.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!gl) { m3Dead = true; return false; }
-  const p = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, `#version 300 es
+  const p = m3Prog(gl, `#version 300 es
 in vec3 p; uniform float a; uniform vec3 f; out vec3 v; out vec3 m;
-void main() { vec2 r = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); m = p; v = vec3(r.x, p.z, -r.y); gl_Position = vec4(r.x * f.x, (p.z - f.z) * f.y, r.y / 4.0, 1.0); }`],
-    [gl.FRAGMENT_SHADER, `#version 300 es
+void main() { vec2 r = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); m = p; v = vec3(r.x, p.z, -r.y); gl_Position = vec4(r.x * f.x, (p.z - f.z) * f.y, r.y / 4.0, 1.0); }`,
+    `#version 300 es
 precision highp float; in vec3 v; in vec3 m; uniform vec3 c[6]; uniform int split; out vec4 o;
 void main() {
   vec3 n = normalize(cross(dFdx(v), dFdy(v)));
   float d = max(dot(n, normalize(vec3(-0.35, 0.45, 0.82))), 0.0);
   int i = split == 1 ? (m.x < 0.0 ? 0 : 1) : m.z > 1.58 && abs(m.x) < 0.2 ? 0 : abs(m.x) > 0.23 && m.z > 0.7 ? (m.x < 0.0 ? 2 : 3) : m.z < 0.95 ? (m.x < 0.0 ? 4 : 5) : 1;
   o = vec4(c[i] * (0.22 + 0.78 * d), 1.0);
-}`]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
-  gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { m3Dead = !gl.isContextLost(); return false; }
+}`);
+  if (!p) { m3Dead = !gl.isContextLost(); return false; }
   m3P = { p, a: gl.getUniformLocation(p, "a"), f: gl.getUniformLocation(p, "f"), c: gl.getUniformLocation(p, "c[0]"), split: gl.getUniformLocation(p, "split") };
   return true;
 }
@@ -2304,7 +2346,7 @@ function m3Refresh() {                               // 3D or the drawn figure, 
   if (!on) return;
   const have = worn.filter(p => state(p) === "ok"), geo = have.map(p => p + ":" + by[p]).join(",");
   if (geo !== m3Geo) { m3Geo = geo; m3Look = ""; m3Upload(have.map(p => [p, m3C.get(by[p]).mesh])); }
-  const css = getComputedStyle(vFig), rgb = (name, k) => { const h = css.getPropertyValue(name).trim().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3"), v = parseInt(h.slice(1), 16) || 0; return [(v >> 16) * k / 255, (v >> 8 & 255) * k / 255, (v & 255) * k / 255]; };
+  const css = getComputedStyle(vFig), rgb = (name, k) => m3Rgb(css.getPropertyValue(name), k);
   const hits = FIG_PARTS.map(([part]) => inj.filter(i => String(i.part).toLowerCase() === part.toLowerCase()).sort((a, b) => (a.tier || 9) - (b.tier || 9))[0]);
   const paint = (n, k) => hits[n] ? rgb(hits[n].tier === 1 ? "--red" : "--amber", 1) : rgb("--cyan", k);
   const col = have.map(p => {
@@ -2317,26 +2359,10 @@ function m3Refresh() {                               // 3D or the drawn figure, 
   const look = geo + JSON.stringify(col);
   if (look !== m3Look) { m3Look = look; m3Col = col; m3Ask(); }
 }
-const m3Size = new ResizeObserver(es => {
-  const e = es[es.length - 1], px = e.devicePixelContentBoxSize, z = devicePixelRatio * (Number(document.documentElement.style.zoom) || 1);
-  const w = Math.round(px ? px[0].inlineSize : e.contentRect.width * z), h = Math.round(px ? px[0].blockSize : e.contentRect.height * z);
-  if (!w || !h) return;                              // hidden: keep what is there
-  m3Cv.width = w; m3Cv.height = h; m3Draw();
-});
-try { m3Size.observe(m3Cv, { box: "device-pixel-content-box" }); } catch (e) { m3Size.observe(m3Cv); }
+m3Watch(m3Cv, () => m3Draw());
 m3Cv.addEventListener("webglcontextlost", e => { e.preventDefault(); m3Lost = true; m3P = null; m3Meshes = []; m3Geo = m3Look = ""; vFig.classList.remove("d3"); m3Unseen = false; });
 m3Cv.addEventListener("webglcontextrestored", () => { m3Lost = false; m3Refresh(); });
-let m3Drag = null, m3Moved = false;                  // a sideways drag turns it; a tap still reaches the figure's own tap (Armor alert settings)
-m3Cv.addEventListener("pointerdown", e => { if (e.button) return; m3Drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: m3A }; m3Moved = false; });
-m3Cv.addEventListener("pointermove", e => {
-  if (!m3Drag || m3Drag.id !== e.pointerId) return;
-  if (!e.buttons) { m3Drag = null; return; }
-  const dx = e.clientX - m3Drag.x;
-  if (!m3Moved && Math.hypot(dx, e.clientY - m3Drag.y) > 6) { m3Moved = true; m3Cv.setPointerCapture(e.pointerId); }
-  if (m3Moved) { m3A = m3Drag.a + dx * 0.012; m3Ask(); }
-});
-for (const ev of ["pointerup", "pointercancel"]) m3Cv.addEventListener(ev, () => { m3Drag = null; });
-m3Cv.addEventListener("click", e => { if (m3Moved) { m3Moved = false; e.stopPropagation(); } });
+m3Turn(m3Cv, () => m3A, (a, dx) => { m3A = a + dx * 0.012; m3Ask(); });             // sideways only; a tap still reaches the figure's own tap (Armor alert settings)
 // the vitals, once each, under the figure (a tap opens that reading's alert settings)
 const vNums = vz(vMid, "div", "vz-nums");
 const vital = (lab, key, i) => {
@@ -2719,26 +2745,29 @@ lampBox.append(...lamps); tap(lamps[5], "quantum", "Quantum"); tap(fLink, "link"
 const fOpts = el("div", "fv-opts"); fLampRow.prepend(fOpts);
 const cRrr = vz(fOpts, "button", "chip fv-opt");
 const paintOpts = () => { const on = !!(alStates.rrr && alStates.rrr.cfg.on), t = "RRR reminder " + (on ? "on" : "off"); if (cRrr.textContent !== t) cRrr.textContent = t; cRrr.classList.toggle("on", on); };
-// left edge: shields (one ring, a ship in the middle) and hull, then fuel and G
-const fL = vz(fvIn, "div", "fv-col fv-L"), pSh = pnl(fL, "fv-sh", "Shields"), pFu = pnl(fL, "fv-fu", "Fuel & load");
-pSh.body.innerHTML = '<svg viewBox="-26 0 312 214" aria-hidden="true"><g class="fv-faces"></g><image class="fv-hullpic" x="55" y="30" width="150" height="150" preserveAspectRatio="xMidYMid meet"/><path class="fv-ship" d="M130 52 L152 96 L190 120 L190 138 L156 130 L148 158 L130 150 L112 158 L104 130 L70 138 L70 120 L108 96 Z"/>' +
-  '<text class="fv-all" x="130" y="120" text-anchor="middle">--</text><g class="fv-shtx"></g></svg><div class="fv-hull"><span class="k">Hull</span><div class="bar"><i></i></div><b>--</b></div>';
-const fFaces = pSh.body.querySelector(".fv-faces"), fShTx = pSh.body.querySelector(".fv-shtx"), fAll = pSh.body.querySelector(".fv-all"), fHullI = pSh.body.querySelector(".fv-hull i"), fHullN = pSh.body.querySelector(".fv-hull b");
+// left edge: shields (the whole ship's level) and hull, then fuel and G
+const fL = vz(fvIn, "div", "fv-col fv-L"), pSh = pnl(fL, "fv-sh", "Shields & hull"), pFu = pnl(fL, "fv-fu", "Fuel & load");
+pSh.body.innerHTML = '<b class="fv-big">--</b><span class="fv-st k"></span><div class="fv-hull"><span class="k">Hull</span><div class="bar"><i></i></div><b>--</b></div>';
+const fBig = pSh.body.querySelector(".fv-big"), fSt = pSh.body.querySelector(".fv-st"), fHullI = pSh.body.querySelector(".fv-hull i"), fHullN = pSh.body.querySelector(".fv-hull b");
 pSh.c.title = "Shield level per face when the ship has them (one value otherwise) and hull health. The game sends no armor values.";
 const fGs = vz(pFu.body, "div", "fv-gs");
 const mkG = lab => { const d = vz(fGs, "div", "fv-vg"), n = vz(d, "span", "n", "--"), bar = vz(d, "div", "bar"), i = vz(bar, "i"); vz(d, "span", "k", lab); return { d, n, i, k: "" }; };
 const gH = mkG("Hydrogen"), gB = mkG("Boost"), gQ = mkG("Quantum"); gQ.d.hidden = true;           // quantum fuel is not sent on LIVE: the gauge only shows when the game sends it
 const fGl = vz(fGs, "div", "fv-gl"); vz(fGl, "span", "k", "G-load"); const fGn = vz(fGl, "span", "n", "--"), fGm = vz(fGl, "span", "m");
-// middle: heading tape and the tracked contract, then speed | the one word | altitude
-const fM = vz(fvIn, "div", "fv-M"), fHt = vz(fM, "div", "fv-th"), fHb = vz(fM, "div", "fv-hb"), fHbN = vz(fHb, "span", "", "--"), fHbC = vz(fHb, "small");
-const fCt = vz(fM, "div", "fv-ctr"); fCt.hidden = true;
+// the compass, at the very top; then the middle: the tracked contract, then speed | the ship, its name and the one word | altitude
+const fHd = el("div", "fv-hdg"), fHt = vz(fHd, "div", "fv-th"), fHb = vz(fHd, "div", "fv-hb"), fHbN = vz(fHb, "span", "", "--"), fHbC = vz(fHb, "small"); fTop.prepend(fHd);
+const fM = vz(fvIn, "div", "fv-M"), fCt = vz(fM, "div", "fv-ctr"); fCt.hidden = true;
 const fMid = vz(fM, "div", "fv-mid"), fTs = vz(fMid, "div", "fv-tape"), fTsI = vz(fTs, "div"), fRs = vz(fTs, "div", "fv-rd");
-const fWord = vz(fMid, "div", "fv-word"), fWb = vz(fWord, "b"), fWs = vz(fWord, "small"), fTa = vz(fMid, "div", "fv-tape"), fTaI = vz(fTa, "div"), fRa = vz(fTa, "button", "fv-rd fv-altb");
+const fC = vz(fMid, "div", "fv-c"), fStage = vz(fC, "div", "fv-stage"), fNm = vz(fC, "div", "fv-nm"), fHint = vz(fC, "div", "fv-hint");
+fStage.innerHTML = '<svg class="fv-drawn" viewBox="-26 0 312 214" aria-hidden="true"><g class="fv-faces"></g><path class="fv-ship" d="M130 52 L152 96 L190 120 L190 138 L156 130 L148 158 L130 150 L112 158 L104 130 L70 138 L70 120 L108 96 Z"/>' +
+  '<text class="fv-all" x="130" y="120" text-anchor="middle">--</text><g class="fv-shtx"></g></svg><svg class="fv-ring" aria-hidden="true"></svg><canvas role="img" aria-label="Your ship in 3D with its shield faces. Drag to turn it."></canvas><svg class="fv-lab" aria-hidden="true"></svg>';
+const fFaces = fStage.querySelector(".fv-faces"), fShTx = fStage.querySelector(".fv-shtx"), fAll = fStage.querySelector(".fv-all");
+const fWord = vz(fC, "div", "fv-word"), fWb = vz(fWord, "b"), fWs = vz(fWord, "small"), fTa = vz(fMid, "div", "fv-tape"), fTaI = vz(fTa, "div"), fRa = vz(fTa, "button", "fv-rd fv-altb");
 fRa.type = "button";
-fWord.style.visibility = "hidden";
+fWord.style.display = "none";
 fRs.innerHTML = '<small>Speed</small><b>--</b><small>m/s</small><small class="sub"></small>'; fRa.innerHTML = '<small>Altitude</small><b>--</b><small>m</small><small class="sub"></small>';
 const fSpdN = fRs.querySelector("b"), fSpdS = fRs.querySelector(".sub"), fAltN = fRa.querySelector("b"), fAltU = fRa.querySelectorAll("small")[1], fAltS = fRa.querySelector(".sub"), fAltL = fRa.querySelector("small");
-tap(cRrr, "rrr", "RRR reminder"); tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fCt, "contract", "Contract"); tap(cKills, "debrief", "Fight debrief");
+tap(cRrr, "rrr", "RRR reminder"); tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fStage, "shields", "Shields and hull"); tap(fCt, "contract", "Contract"); tap(cKills, "debrief", "Fight debrief");
 // right edge: weapons and countermeasures (the card still flashes on a missile warning; a touch stops the flashing)
 const fR = vz(fvIn, "div", "fv-col fv-R"), lWpn = pnl(fR, "fv-wpn", "Weapons"), lCm = pnl(fR, "fv-cm", "Countermeasures"); lCm.c.id = "c-cm";
 const wpnCard = { body: lWpn.body, r: lWpn.r }, cmBox = el("div", "cmx"); lCm.body.append(cmBox);
@@ -2771,7 +2800,7 @@ const FV_CARD = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 function fvHTape(h) {                                      // heading tape: a label every 10 degrees, 7 px a degree, the centre is where the nose points
   if (h === null) { if (fvS.h !== null) { fvS.h = null; fHt.innerHTML = ""; } return; }
   const k = Math.round(h * 2); if (fvS.h === k) return; fvS.h = k; let t = ""; const base = Math.round(h / 10) * 10;
-  for (let d = base - 50; d <= base + 50; d += 10) { const a = ((d % 360) + 360) % 360, c = { 0: "N", 90: "E", 180: "S", 270: "W" }[a]; t += '<div class="t' + (c ? " c" : "") + '" style="left:calc(50% + ' + (d - h) * 7 + 'px)">' + (c || String(a).padStart(3, "0")) + '</div>'; }
+  for (let d = base - 70; d <= base + 70; d += 10) { const a = ((d % 360) + 360) % 360, c = { 0: "N", 90: "E", 180: "S", 270: "W" }[a]; t += '<div class="t' + (c ? " c" : "") + '" style="left:calc(50% + ' + (d - h) * 7 + 'px)">' + (c || String(a).padStart(3, "0")) + '</div>'; }
   fHt.innerHTML = t;
 }
 function fvVTape(box, key, v, step, fmt, floor) {                  // speed and altitude ladders: a label every step, 30 px apart, the number in the middle is the live value
@@ -3041,7 +3070,6 @@ function updateFlightTab(g, s) {
   const fight = g.fight || {}, fought = !!(fight.last || fight.kills || fight.disabled || fight.losses), kl = fought ? "Kills " + (fight.kills || 0) + " \u00B7 Lost " + (fight.losses || 0) : "";
   if (cKills.hidden === fought) cKills.hidden = !fought; if (cKills.textContent !== kl) cKills.textContent = kl;
   // ---- left edge: shields (a ring of up to four faces, or one ring when the ship reports one value), hull, fuel, G
-  fvShipPic(pSh.body.querySelector("svg"));
   const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length, all = haveSh ? (has(lvl) ? lvl : 0) : undefined;
   const faces = n >= 2 ? [sh[0], sh[1], n >= 4 ? sh[2] : undefined, n >= 4 ? sh[3] : undefined] : [], shOff = ship && !haveSh && (fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]));
   const sk = JSON.stringify([all === undefined ? null : Math.round(all * 100), faces.map(f => has(f) ? Math.round(f * 100) : null), shOff]);
@@ -3050,8 +3078,12 @@ function updateFlightTab(g, s) {
     if (n >= 2) faces.forEach((f, i) => { if (!has(f)) return; const c = fvLvl(f); a += '<path class="fv-face" d="' + FV_ARCS[i][0] + '" style="stroke:' + c + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>'; t += '<text x="' + FV_ARCS[i][1] + '" y="' + (FV_ARCS[i][2] + 4) + '" text-anchor="middle" style="fill:' + c + '">' + Math.round(f * 100) + '</text>'; });
     else if (has(all)) a = '<path class="fv-face" d="M130 12 A102 102 0 1 1 129.9 12" style="stroke:' + fvLvl(all) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, all))) + '"/>';
     fFaces.innerHTML = a; fShTx.innerHTML = t;
-    fAll.textContent = has(all) ? Math.round(all * 100) + "%" : shOff ? "OFF" : "--"; fAll.style.fill = has(all) ? fvLvl(all) : "";
+    fAll.textContent = fBig.textContent = has(all) ? Math.round(all * 100) + "%" : shOff ? "OFF" : "--"; fAll.style.fill = fBig.style.color = has(all) ? fvLvl(all) : "";
+    sgSh = { faces, all }; sgArcs();
   }
+  setT(fSt, !ship ? "No vehicle" : !fields["3.2.9.8"] ? "Shields off" : !haveSh ? "No shield data" : all <= 0 ? "Shields down" : "Shields");
+  const id = ship ? shipIdent() : null, nm = id ? [id.mf, id.sn].filter(Boolean).join(" ") : ""; setT(fNm, nm); fNm.title = nm;
+  fvShip(ship);
   const hull = ship ? fields["3.2.11"] : undefined, hk = has(hull) ? Math.round(hull * 100) : "-";
   if (fvS.hull !== hk) { fvS.hull = hk; const c = has(hull) ? fvLvl(hull) : "var(--dim)"; fHullN.textContent = has(hull) ? hk + "%" : "--"; fHullN.style.color = c; fHullI.style.width = has(hull) ? Math.max(0, Math.min(1, hull)) * 100 + "%" : "0%"; fHullI.style.background = c; }
   const gf = (G, p, zero) => { const f = v(p, zero); fvBar(G, has(f) ? Math.max(0, Math.min(1, f)) : undefined, has(f) ? fvLvl(Math.max(0, Math.min(1, f))) : ""); };
@@ -3087,7 +3119,8 @@ function updateFlightTab(g, s) {
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
-  if (fvS.w !== wk) { fvS.w = wk; fWord.style.visibility = main ? "" : "hidden"; if (main) { fWord.className = "fv-word " + main[1] + (main[0] === "RRR REMINDER" ? " rrr" : ""); fWb.textContent = main[0]; fWb.style.fontSize = Math.max(...main[0].split(" ").map(w => w.length)) > 8 ? "30px" : ""; fWs.textContent = sub2; } }
+  setT(fHint, !main && fStage.classList.contains("d3") ? "Drag to turn \u00B7 tap for shield and hull settings" : "");
+  if (fvS.w !== wk) { fvS.w = wk; fWord.style.display = main ? "" : "none"; if (main) { fWord.className = "fv-word " + main[1] + (main[0] === "RRR REMINDER" ? " rrr" : ""); fWb.textContent = main[0]; fWb.style.fontSize = Math.max(...main[0].split(" ").map(w => w.length)) > 8 ? "26px" : ""; fWs.textContent = sub2; } }
   const on = alertM && !cmAck, vc = "visor fv" + (on ? " alert" : "") + (!ship ? " fv-off" : ""); if (VL.className !== vc) VL.className = vc;
   if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
   const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) cmKey.textContent = kt; cmKey.classList.toggle("hot", on);
@@ -3097,54 +3130,96 @@ function updateFlightTab(g, s) {
   paintBtns(ship);
 }
 
-// ---- the ship you are in, from above, in place of the small drawn one (docs/ARMOR3D_CONTRACT.md, "Ships"): its hull's mesh comes from /api/mesh (made on the PC
-// from the player's own game files) and is painted once per ship into a picture. No ship, no mesh or an error: the drawn ship stays.
-const shipPics = new Map();                          // class -> { state: "wait" | "ok" | "none", mesh, color, url }
-function fvShipPic(svg) {
-  const cls = cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")), e = shipPics.get(cls);
+// ---- the ship you are in, in 3D, in the middle of the visor (docs/ARMOR3D_CONTRACT.md, "Ships"): its hull's mesh comes from /api/mesh (made on the PC from the
+// player's own game files; metres, +y nose, z up). Drag turns it (angle and tilt stay), a tap opens the shield settings. Like the armor viewer there is no animation
+// loop: it draws on a change, a resize and a drag. The shield faces are arcs lying flat around the hull, in SVG, turned by the same two angles. No ship, no mesh,
+// no WebGL or an error: the small drawn ship stays.
+const shipMeshes = new Map();                        // class -> { state: "wait" | "ok" | "none", mesh }
+const sgCv = fStage.querySelector("canvas"), sgRing = fStage.querySelector(".fv-ring"), sgLab = fStage.querySelector(".fv-lab");
+let sgGl = null, sgP = null, sgDead = false, sgLost = false, sgVao = null, sgBufs = [], sgN = 0, sgGeo = "", sgColor = "", sgRgb = [0, 0, 0], sgMid = [0, 0, 0], sgR = 1, sgHz = 1;
+let sgW = 0, sgH = 0, sgRaf = 0, sgA = -0.9, sgE = 0.55, sgSh = { faces: [], all: undefined };          // the start: a three-quarter view, nose up and to the right
+function fvShip(ship) {
+  const cls = ship ? cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) : "", e = shipMeshes.get(cls);
   if (/^[A-Za-z0-9_]{1,96}$/.test(cls) && !e) {
-    shipPics.set(cls, { state: "wait" });
-    const again = ms => setTimeout(() => shipPics.delete(cls), ms);
+    shipMeshes.set(cls, { state: "wait" });
+    const again = ms => setTimeout(() => { shipMeshes.delete(cls); if (fvLast) updateFlightTab(...fvLast); }, ms);
     fetch("/api/mesh?c=" + cls).then(async r => {
       if (r.status === 202) return again(3000);
       if (r.status !== 200 && r.status !== 404) return again(15000);
       const mesh = r.status === 200 ? m3Parse(await r.arrayBuffer(), 2000) : null;
-      shipPics.set(cls, mesh ? { state: "ok", mesh } : { state: "none" }); if (!mesh) again(120000);
+      shipMeshes.set(cls, mesh ? { state: "ok", mesh } : { state: "none" }); if (!mesh) again(120000); else if (fvLast) updateFlightTab(...fvLast);
     }).catch(() => again(15000));
   }
-  const ok = !!e && e.state === "ok";
-  if (ok) {
-    const color = getComputedStyle(svg).getPropertyValue("--cyan").trim();
-    if (e.color !== color) { e.color = color; e.url = shipPaint(e.mesh, color); }
-    const img = svg.querySelector(".fv-hullpic"); if (img.getAttribute("href") !== e.url) img.setAttribute("href", e.url);
-  }
-  svg.classList.toggle("hull3d", ok);
+  const on = !!e && e.state === "ok" && sgInit();
+  const wasOn = fStage.classList.contains("d3");
+  fStage.classList.toggle("d3", on);
+  if (!on) return;
+  const color = getComputedStyle(fStage).getPropertyValue("--cyan").trim(), changed = sgGeo !== cls || sgColor !== color;
+  if (sgGeo !== cls) { sgGeo = cls; sgUpload(e.mesh); }
+  if (color !== sgColor) { sgColor = color; sgRgb = m3Rgb(color, 1); }
+  if (changed || !wasOn) sgAsk();
 }
-function shipPaint({ pos, idx }, color) {            // straight down, nose up: farthest triangles first, each shaded by how it faces the light
-  const size = 480, cv = document.createElement("canvas"); cv.width = cv.height = size;
-  const g = cv.getContext("2d"), lo = [1e9, 1e9], hi = [-1e9, -1e9];
-  for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 2; k++) { lo[k] = Math.min(lo[k], pos[i + k]); hi[k] = Math.max(hi[k], pos[i + k]); }
-  const s = (size - 8) / (Math.max(hi[0] - lo[0], hi[1] - lo[1]) || 1), mx = (lo[0] + hi[0]) / 2, my = (lo[1] + hi[1]) / 2;
-  const h = color.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3"), v = parseInt(h.slice(1), 16) || 0x4fc3f7;
-  const faces = [];
-  for (let i = 0; i + 2 < idx.length; i += 3) {
-    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
-    if (a >= pos.length || b >= pos.length || c >= pos.length) continue;
-    faces.push([pos[a + 2] + pos[b + 2] + pos[c + 2], a, b, c]);
-  }
-  faces.sort((p, q) => p[0] - q[0]);
-  for (const [, a, b, c] of faces) {
-    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
-    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-    const len = Math.hypot(nx, ny, nz) || 1; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    const lit = 0.22 + 0.7 * Math.max(0, (-0.45 * nx + 0.4 * ny + 0.8 * nz) / len);
-    g.fillStyle = g.strokeStyle = "rgb(" + [v >> 16, v >> 8 & 255, v & 255].map(k => Math.round(k * lit)).join(",") + ")";
-    g.beginPath();
-    for (const p of [a, b, c]) g.lineTo(size / 2 + (pos[p] - mx) * s, size / 2 - (pos[p + 1] - my) * s);
-    g.closePath(); g.fill(); g.stroke();             // the stroke closes the hairline gaps between neighbours
-  }
-  return cv.toDataURL("image/png");
+function sgInit() {
+  if (sgP) return true;
+  if (sgDead || sgLost) return false;
+  const gl = sgGl = sgGl || sgCv.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
+  if (!gl) { sgDead = true; return false; }
+  const p = m3Prog(gl, `#version 300 es
+in vec3 p; uniform float a, e; uniform vec3 mid, f; out vec3 v;
+void main() { vec3 q = p - mid; vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+  float up = q.z * cos(e) + r.y * sin(e), d = r.y * cos(e) - q.z * sin(e); v = vec3(r.x, up, -d); gl_Position = vec4(r.x * f.x, up * f.y, d * f.z, 1.0); }`, `#version 300 es
+precision highp float; in vec3 v; uniform vec3 c; out vec4 o;
+void main() { vec3 n = normalize(cross(dFdx(v), dFdy(v))); o = vec4(c * (0.22 + 0.78 * max(dot(n, normalize(vec3(-0.35, 0.45, 0.82))), 0.0)), 1.0); }`);
+  if (!p) { sgDead = !gl.isContextLost(); return false; }
+  sgP = { p }; for (const n of ["a", "e", "mid", "f", "c"]) sgP[n] = gl.getUniformLocation(p, n);
+  return true;
 }
+function sgUpload({ pos, idx }) {                    // the hull is centred on its bounding box; sgR is its reach on the flat, sgHz its half height
+  const gl = sgGl, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pos[i + k]); hi[k] = Math.max(hi[k], pos[i + k]); }
+  sgMid = lo.map((v, k) => (v + hi[k]) / 2); sgHz = (hi[2] - lo[2]) / 2; sgR = 0.5;
+  for (let i = 0; i < pos.length; i += 3) sgR = Math.max(sgR, Math.hypot(pos[i] - sgMid[0], pos[i + 1] - sgMid[1]));
+  if (sgVao) { gl.deleteVertexArray(sgVao); for (const b of sgBufs) gl.deleteBuffer(b); }
+  sgVao = gl.createVertexArray(); sgBufs = [gl.createBuffer(), gl.createBuffer()]; sgN = idx.length;
+  gl.bindVertexArray(sgVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, sgBufs[0]); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sgBufs[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+}
+// pixels per metre: the hull and its ring fit the box at this tilt, with room for the labels
+const sgScale = () => { const rr = sgR * 1.12; return Math.max(0, Math.min((sgW / 2 - Math.min(60, sgW * 0.14)) / rr, (sgH / 2 - 18) / (rr * Math.abs(Math.sin(sgE)) + sgHz * Math.cos(sgE)))); };
+function sgDraw() {
+  cancelAnimationFrame(sgRaf); sgRaf = 0;
+  sgArcs();
+  const gl = sgGl, w = sgCv.width, h = sgCv.height;
+  if (!sgP || !sgVao || !fStage.classList.contains("d3") || !sgW || !sgH) return;
+  const s = sgScale();
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(sgP.p); gl.uniform1f(sgP.a, sgA); gl.uniform1f(sgP.e, sgE); gl.uniform3fv(sgP.mid, sgMid); gl.uniform3f(sgP.f, 2 * s / sgW, 2 * s / sgH, 0.5 / Math.hypot(sgR, sgHz)); gl.uniform3fv(sgP.c, sgRgb);
+  gl.bindVertexArray(sgVao); gl.drawElements(gl.TRIANGLES, sgN, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null);
+}
+const sgAsk = () => { if (!sgRaf) sgRaf = requestAnimationFrame(sgDraw); };
+function sgArcs() {                                  // flat on the ship's middle plane: the nose is at 90 degrees, so "front" stays at the nose from any angle
+  if (!sgW || !sgH || !sgGeo) return;
+  const rr = sgR * 1.12, s = sgScale(), ca = Math.cos(sgA), sa = Math.sin(sgA), se = Math.sin(sgE);
+  const at = (deg, k) => { const t = deg * Math.PI / 180, x = Math.cos(t) * rr * k, y = Math.sin(t) * rr * k; return [sgW / 2 + (x * ca - y * sa) * s, sgH / 2 - (x * sa + y * ca) * se * s]; };
+  const arc = (from, to) => { let d = ""; for (let i = 0; i <= 24; i++) d += (i ? "L" : "M") + at(from + (to - from) * i / 24, 1).map(v => v.toFixed(1)).join(" "); return d; };
+  const path = (d, f) => '<path class="fv-face" d="' + d + '" style="stroke:' + fvLvl(f) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>';
+  let a = "", t = "";
+  if (sgSh.faces.length) sgSh.faces.forEach((f, i) => {
+    if (!has(f)) return;
+    const mid = [90, 270, 180, 0][i], [x, y] = at(mid, 1.08), side = x - sgW / 2;                         // front, back, left, right (the game's order)
+    a += path(arc(mid - 37, mid + 37), f);
+    t += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (side > 20 ? "start" : side < -20 ? "end" : "middle") + '" style="fill:' + fvLvl(f) + '">' + ["Front", "Rear", "Left", "Right"][i] + " " + Math.round(f * 100) + "%</text>";
+  });
+  else if (has(sgSh.all)) a = path(arc(0, 360), sgSh.all);
+  sgRing.setAttribute("viewBox", "0 0 " + sgW + " " + sgH); sgLab.setAttribute("viewBox", "0 0 " + sgW + " " + sgH);
+  sgRing.innerHTML = a; sgLab.innerHTML = t;
+}
+m3Watch(sgCv, box => { sgW = box.width; sgH = box.height; sgDraw(); });
+sgCv.addEventListener("webglcontextlost", e => { e.preventDefault(); sgLost = true; sgP = null; sgVao = null; sgGeo = sgColor = ""; fStage.classList.remove("d3"); });
+sgCv.addEventListener("webglcontextrestored", () => { sgLost = false; if (fvLast) updateFlightTab(...fvLast); });
+m3Turn(sgCv, () => [sgA, sgE], ([a, e], dx, dy) => { sgA = a + dx * 0.012; sgE = Math.max(-1.2, Math.min(1.5, e + dy * 0.01)); sgAsk(); });
 // ---- shields per face (the game packs front, back, left, right; some ships send only one value), master modes, and the countermeasure card
 function shieldFaces() { const a = []; for (let i = 0; i < 4; i++) { const x = fields["3.2.10.2[" + i + "]"]; if (has(x)) a.push(x); } if (!a.length && has(fields["3.2.10.2"])) a.push(fields["3.2.10.2"]); return a; }
 const MODES = { 1: "NAV", 2: "SCM", 3: "Stealth" };
