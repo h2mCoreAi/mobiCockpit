@@ -583,3 +583,6 @@ The checklist form of this standard is in `docs/UI_STANDARD.md`.
 Owner: Flight and On foot are great; make every tab cohesive the same way, no new features. So every tab is Loadout drawer, centre, Contracts drawer, with the centre a glass pane
 holding one card style (`docs/UI_STANDARD.md`, Page framework). Ours: the Loadout drawer now has one open/folded state for all tabs (Flight and On foot each had their own);
 the Contracts drawer also shows on Missions, where it repeats the list; detached Missions and Flight windows show no drawers; no page heading, the tab bar names the page.
+
+Same day, on the owner's question about a UX agent on every commit (left to us): no separate agent, which would repeat reviewer and verifier at extra cost. Instead
+the frame is guarded by a test (`tests/test_docs.py`) and the verifier does a UX pass against the UI standard on every visible change.
