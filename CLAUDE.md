@@ -38,7 +38,7 @@ Lanes (backend / page / HUD and window / tools) own disjoint files in this same 
 
 **7. Ask the owner only when** the choice is genuinely theirs (look and feel, scope, anything outward-facing), a guideline would be exceeded (then log it in `docs/DECISIONS.md`), the change is hard to undo, or review left something `AGENTS.md` does not settle. One short question with a recommendation; go on with what does not depend on it. Never ask before tests, reviews, doc updates or preparing a commit.
 
-**8. Finish (every tier).** `tools/dev.py test` passes; go through the acceptance criteria one by one; docs per the Handover protocol (`docs/PROGRESS.md` always, an `[Unreleased]` bullet if a player would notice); `tools/release_check.py`; commit (owner, 2026-12-21); then 3-4 lines to the owner: what was verified and what was not. Push, tag and release only on the owner's word (H4). Subagents never do any of these, never build into `dist\`, never touch port 8750.
+**8. Finish (every tier).** `tools/dev.py test` passes (a full run also reviews the app's check log: follow up any `LOOK:` line, or say why not); go through the acceptance criteria one by one; docs per the Handover protocol (`docs/PROGRESS.md` always, an `[Unreleased]` bullet if a player would notice); `tools/release_check.py`; commit (owner, 2026-12-21); then 3-4 lines to the owner: what was verified and what was not. Push, tag and release only on the owner's word (H4). Subagents never do any of these, never build into `dist\`, never touch port 8750.
 
 ## Hard rules and guidelines (full text in AGENTS.md section 2; owner decision 2026-12-09)
 

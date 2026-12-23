@@ -26,7 +26,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Check log (2026-12-23, owner: verify without asking them):** `logs/checks.log` (cockpit/checklog.py, listed in docs/ARCHITECTURE.md). Spare magazine counts read the kit's `spare` field (fixed after the first launch). After a session, read it beside Game.log to verify kit counts, spare mags, combat line, recap, drug level.
 
-- **Check log in the test run (2026-12-23, owner):** a full `tools/dev.py test` (or `dev.py log`) reports the last 24 h of checks.log: alerts raised, unknown counts, a death without recap, drug level without warning, flapping. Information only. The matching line for CLAUDE.md step 8 was not added (blocked, needs the owner's OK).
+- **Check log in the test run (2026-12-23, owner):** a full `tools/dev.py test` (or `dev.py log`) reports the last 24 h of checks.log: alerts raised, unknown counts, a death without recap, drug level without warning, flapping. Information only. CLAUDE.md step 8 says so (owner approved).
 
 ## Released in v0.6.11 (2026-12-22): what was and was not verified
 
