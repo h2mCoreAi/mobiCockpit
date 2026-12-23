@@ -88,6 +88,7 @@ def test_the_male_skin_is_chosen_else_the_cga():
     assert armormesh.pick_model(skin) == ("Data/Objects/h/male_v7/m_x.skinm", "skin")
     assert armormesh.pick_model(["Objects\\pack\\x_prop.cga", "Objects/crate/x.cga", "Objects\\pack\\x.cga"]) == ("Data/Objects/pack/x.cgam", "cga")
     assert armormesh.pick_model(["Objects/h/female_v2/f_x.skin", "a.mtl"]) is None
+    assert armormesh.mock_lookup("_head")[0] == "ready"                                  # the bare head shown without a helmet
     assert armormesh.pick_model(["Objects/h/female_v7/f_x.skin"]) is None                 # "male_v7" is inside "female_v7": not a match
 
 

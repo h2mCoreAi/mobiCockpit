@@ -14,7 +14,7 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
-- **3D armor (2026-12-23, owner: "build it with the 3D models"; `docs/ARMOR3D_CONTRACT.md`):** tried on the real install with the worn heavy set (6 of 6). Not seen on the tablet; male body only; no visor glass; other backpacks unchecked. CIG not asked (see DECISIONS): ask before release.
+- **3D armor (2026-12-23, owner: "build it with the 3D models"; `docs/ARMOR3D_CONTRACT.md`):** tried on the real install with the worn heavy set (6 of 6). Not seen on the tablet; male body only; standard male head (`_head`) without a helmet, not the player's face (not checked whether their face settings are readable); no visor glass; other backpacks unchecked. CIG not asked (see DECISIONS): ask before release.
 
 - **On foot decluttered (2026-12-23, owner approved the concept):** each number once; bars, ring, trace and injuries list removed; drug and damage cards only when they matter; kit bar centred under the figure and lists every weapon (it showed only the first). Mock only.
 

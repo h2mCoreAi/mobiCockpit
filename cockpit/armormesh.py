@@ -25,7 +25,7 @@ from . import dcb, keydefaults, p4k, shipnames
 
 DIR_NAME = "meshes"
 INDEX_NAME = "index.json"
-VERSION = 1                                   # bump when the index or the mesh bytes change
+VERSION = 2                                   # bump when the index or the mesh bytes change
 MAGIC = b"MCM1"
 CLASS_RE = re.compile(r"[A-Za-z0-9_]{1,96}")     # always used with fullmatch: the class becomes a file name
 TYPE_PREFIX = "Char_Armor_"                   # the worn armor pieces and the backpack
@@ -41,6 +41,8 @@ INDEX_STREAM = (0xEECDC168, 2)                # (stream id, bytes per element)
 SKIN_STREAM = (0x91329AE9, 20)                # 3 floats first
 CGA_STREAM = (0xB3A70D5E, 16)                 # int16 x, y, z, w
 PACK_Y, PACK_Z = -0.11, 1.33                  # where the backpack's own origin sits on the body
+HEAD_CLASS = "_head"                          # not an item: the game's standard male head, drawn when no helmet is worn
+HEAD_MODEL = ["Data/objects/characters/human/heads/male/npc/male01/male01_t2_head_lod1.skinm", "skin"]
 
 
 def pack(positions, indices):
@@ -140,7 +142,7 @@ def model_index(core):
     ecd = core.struct_index("EntityClassDefinition")
     if ecd is None:
         raise dcb.DcbError("DataCore has no EntityClassDefinition")
-    out = {}
+    out = {HEAD_CLASS: list(HEAD_MODEL)}
     for i, si in enumerate(core.record_structs()):
         if si != ecd:
             continue
@@ -336,6 +338,7 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 
 MOCK_SOLIDS = {                                                  # (x0, x1, y0, y1, z0, z1); the first word found in the class wins
+    "_head": ((-0.09, 0.09, -0.10, 0.10, 1.60, 1.84),),
     "helmet": ((-0.13, 0.13, -0.14, 0.14, 1.62, 1.90),),
     "core": ((-0.23, 0.23, -0.12, 0.13, 1.02, 1.58),),
     "arms": ((-0.38, -0.25, -0.07, 0.07, 0.82, 1.52), (0.25, 0.38, -0.07, 0.07, 0.82, 1.52)),
@@ -349,7 +352,7 @@ MOCK_SOLIDS = {                                                  # (x0, x1, y0, 
 
 def mock_lookup(cls):
     """`lookup` for --mock: the `demo_` classes of `mock.FakeFps.loadout()` are solids, everything else has no mesh."""
-    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and cls.lower().startswith("demo_"):
+    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and (cls == HEAD_CLASS or cls.lower().startswith("demo_")):
         for word, boxes in MOCK_SOLIDS.items():
             if word in cls.lower():
                 pts, idx = [], []

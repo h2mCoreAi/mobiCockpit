@@ -2211,7 +2211,7 @@ const vFigT = FIG_LABELS.map(([, lab, side, y]) => { const d = vz(side === "l" ?
 for (const g of vFigG) g.addEventListener("click", e => { if (locked || !g.getAttribute("class")?.match(/warn|crit/)) return; e.stopPropagation(); openAlert("injury"); });
 // ---- the same figure in 3D (docs/ARMOR3D_CONTRACT.md): the worn armor's meshes from /api/mesh in a hand-written WebGL2 renderer. Body space: metres, z up, the character faces +y,
 // -x is their left; angle 0 looks from behind. No animation loop (the game is running on this PC): it draws on a change, a resize (which covers showing the tab) and a drag.
-const M3_PORTS = ["Armor_Undersuit", "Armor_Torso", "Armor_Legs", "Armor_Arms", "Armor_Helmet", "backpack"];
+const M3_PORTS = ["Armor_Undersuit", "Armor_Torso", "Armor_Legs", "Armor_Arms", "Armor_Helmet", "backpack", "Head"];     // "Head" is the bare head, drawn when no helmet is worn
 const m3C = new Map();                               // item class -> { state: "wait" | "ok" | "none", mesh }
 const m3Box = vz(vFigS, "div", "vz-gl"), m3Cv = vz(m3Box, "canvas");
 m3Cv.setAttribute("role", "img"); m3Cv.setAttribute("aria-label", "Your armor in 3D: armor worn and injured body parts. Drag sideways to turn it.");
@@ -2288,8 +2288,9 @@ function m3Draw() {
 const m3Ask = () => { if (!m3Raf) m3Raf = requestAnimationFrame(m3Draw); };
 function m3Refresh() {                               // 3D or the drawn figure, and a redraw only if the loadout, an injury or a colour changed
   if (!m3Last) return;
-  const { by, inj } = m3Last, worn = M3_PORTS.filter(p => by[p]), state = p => by[p] ? (m3C.get(by[p]) || {}).state : undefined;
+  const { inj } = m3Last, by = m3Last.by.Armor_Helmet ? m3Last.by : { ...m3Last.by, Head: "_head" }, worn = M3_PORTS.filter(p => by[p]), state = p => by[p] ? (m3C.get(by[p]) || {}).state : undefined;
   if (vFig.getClientRects().length) worn.forEach(p => m3Fetch(by[p]));
+  if (vFig.getClientRects().length) m3Fetch("_head");      // fetched ahead, so taking the helmet off does not flash the drawn figure
   const on = (state("Armor_Torso") === "ok" || state("Armor_Undersuit") === "ok") && worn.every(p => state(p) === "ok" || state(p) === "none") && m3Init();
   vFig.classList.toggle("d3", on); m3Unseen = false;
   if (!on) return;
@@ -2299,12 +2300,12 @@ function m3Refresh() {                               // 3D or the drawn figure, 
   const hits = FIG_PARTS.map(([part]) => inj.filter(i => String(i.part).toLowerCase() === part.toLowerCase()).sort((a, b) => (a.tier || 9) - (b.tier || 9))[0]);
   const paint = (n, k) => hits[n] ? rgb(hits[n].tier === 1 ? "--red" : "--amber", 1) : rgb("--cyan", k);
   const col = have.map(p => {
-    const sides = { Armor_Helmet: [0, 0], Armor_Torso: [1, 1], Armor_Arms: [2, 3], Armor_Legs: [4, 5] }[p];
-    const six = p === "Armor_Undersuit" ? [0, 1, 2, 3, 4, 5].map(n => paint(n, 0.45)) : sides ? [0, 1, 2, 3, 4, 5].map(n => paint(sides[n % 2], 1)) : [0, 1, 2, 3, 4, 5].map(() => rgb("--cyan", 0.8));
+    const sides = { Head: [0, 0], Armor_Helmet: [0, 0], Armor_Torso: [1, 1], Armor_Arms: [2, 3], Armor_Legs: [4, 5] }[p];
+    const six = p === "Armor_Undersuit" ? [0, 1, 2, 3, 4, 5].map(n => paint(n, 0.45)) : sides ? [0, 1, 2, 3, 4, 5].map(n => paint(sides[n % 2], p === "Head" ? 0.65 : 1)) : [0, 1, 2, 3, 4, 5].map(() => rgb("--cyan", 0.8));
     return six.flat();
   });
   const has3 = p => state(p) === "ok", suit = has3("Armor_Undersuit");
-  m3Unseen = hits.some((hit, n) => hit && !has3(FIG_PARTS[n][1]) && !(suit && n));      // an injured part with nothing to colour: the big word says it instead
+  m3Unseen = hits.some((hit, n) => hit && !has3(FIG_PARTS[n][1]) && !(n ? suit : has3("Head")));      // an injured part with nothing to colour: the big word says it instead
   const look = geo + JSON.stringify(col);
   if (look !== m3Look) { m3Look = look; m3Col = col; m3Ask(); }
 }

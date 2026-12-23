@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Your armor in 3D:** the On foot figure now shows the real shape of what you are wearing, read from your own game files on your PC (nothing from the game comes with the app). Drag to turn it; injured parts turn red or amber. The first time takes a few seconds. Without it, the drawn figure shows as before.
+- **Your armor in 3D:** the On foot figure now shows the real shape of what you are wearing, read from your own game files on your PC (nothing from the game comes with the app). Take your helmet off and a standard head shows (not your own face). Drag to turn it; injured parts turn red or amber. The first time takes a few seconds. Without it, the drawn figure shows as before.
 
 - **All your weapons on the On foot kit bar:** each with its spare magazines, not just the first one.
 
