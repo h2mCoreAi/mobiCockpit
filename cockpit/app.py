@@ -651,6 +651,7 @@ def main():
         hud_item("Clock window (left of the HUD)", "clock"), hud_item("24-hour clock (off: 12-hour)", "clock24"),
         hud_item("Location window (right of the HUD)", "place"),
         hud_item("Combat line outside armistice zones", "combat_line"),
+        hud_item("Combat line in your ship during a fight", "ship_combat_line"),
         hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
         hud_item("Hide unless Star Citizen is in front", "game_only"),
         hud_item("...but keep showing while the game is running", "game_running"),

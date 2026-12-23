@@ -263,6 +263,10 @@ def start(a, hooks=None):
     hooks["deaths"] = lambda changes: dlog.act(state.set_deaths)                               # POST /api/deaths (loopback only): {"clear": true} empties the death log
     threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(state, dlog, stop)))
     fps_clear, fake_fps = threading.Event(), mock.FakeFps() if a.mock else None
+    fake_fight = mock.FakeFight(a.mock_scene) if a.mock else None
+
+    def mock_game():                                                  # --mock --no-gamelog: there is no Game.log thread to publish these
+        state.set_game({"fps": fake_fps.view(), "fight": fake_fight.view()})
 
     loadout_requests = queue.SimpleQueue()
 
@@ -276,17 +280,27 @@ def start(a, hooks=None):
         else:                                                         # --mock never touches the saved file
             fake_fps.save() if "save" in changes else fake_fps.forget()
         if fake_fps is not None and a.no_gamelog:
-            state.set_game({"fps": fake_fps.view()})
+            mock_game()
     hooks["fps"] = change_fps
     if a.no_gamelog and fake_fps is not None:
-        state.set_game({"fps": fake_fps.view()})
+        mock_game()
+
+        def mock_fight_run():                                         # the fight events arrive over time
+            seen = None
+            while not stop.wait(0.5):
+                got = fake_fight.view()
+                if got != seen:
+                    seen = got
+                    mock_game()
+        threads.append(threading.Thread(target=mock_fight_run, daemon=True, name="mock-fight"))
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
         history = shards.ShardHistory((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "shards.json")
         threads.append(threading.Thread(target=gamelog.run, daemon=True, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),
                                         kwargs={"game_dir": lambda: setup.game_dir, "history": history, "pilot": ships.last_pilot,
                                                 "where": lambda: place.now(state.snapshot()["fields"])[1],
                                                 "facts": fpsitems.FpsItems(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).facts,
-                                                "clear": fps_clear, "fake": fake_fps,
+                                                "clear": fps_clear, "fake": fake_fps, "fake_fight": fake_fight,
+                                                "names": lambda classes: hooks["shipnames"](classes),
                                                 "cleared_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "injuries_cleared.txt",
                                                 "loadout": loadout_requests,
                                                 "loadout_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "loadout.json"}))

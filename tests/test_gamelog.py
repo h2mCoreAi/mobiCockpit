@@ -334,6 +334,7 @@ def test_reader_follows_the_game_folder_and_survives_a_bad_line():
         a.mkdir()
         b.mkdir()
         (b / "Game.log").write_bytes((HDR + "<2026-12-02T00:48:00.000Z> BOOM\n"
+                                      "<2026-12-02T00:48:00.500Z> BOOM <Vehicle Destroyed> owner SecretName killer OtherName\n"
                                       "<2026-12-02T00:48:01.814Z> Requesting game mode Frontend_Main/SC_Frontend\n").encode())
         cur, state, stop = {"d": a}, State(), threading.Event()
         saved = gamelog.find_game_log, gamelog.POLL_MISSING, gamelog.parse_line
@@ -352,7 +353,9 @@ def test_reader_follows_the_game_folder_and_survives_a_bad_line():
             time.sleep(1.2)
             g = state.snapshot()["game"]
             assert g["session"] == "menu" and g["path"].endswith("Game.log") and "B" in g["path"], g
-            assert "PARSER ERROR RuntimeError" in (pathlib.Path(d) / "unknown_events.log").read_text(encoding="utf-8")
+            logged = (pathlib.Path(d) / "unknown_events.log").read_text(encoding="utf-8")
+            assert "PARSER ERROR RuntimeError" in logged
+            assert "line not kept" in logged and "SecretName" not in logged and "OtherName" not in logged
         finally:
             stop.set()
             gamelog.find_game_log, gamelog.POLL_MISSING, gamelog.parse_line = saved
@@ -856,6 +859,103 @@ def test_fps_loadout_endpoint_and_mock():
     assert "standard" not in fake.view() and "missing" not in fake.view()
     fake.save()
     assert fake.view()["missing"] == [] and fake.view()["standard"]["medpens"] == 1
+
+
+def _destroyed(vid, cls="ANVL_Arrow_PU_AI_CRIM", owner="player", level=(0, 2), killer="Tester", reason="Combat", driver="[0]"):
+    return ("<2026-01-01T10:00:00.000Z> [Notice] <Vehicle Destroyed> Vehicle '%s_%s' [%s] class '%s' (owner %s [200000000001], driver %s) "
+            "destroyed: reason [%s] level [%d] -> [%d] flags [4066] killer '%s' [200000000002] authority [0] [Team_CGP4][Vehicle]"
+            % (cls, vid, vid, cls, owner, driver, reason, level[0], level[1], killer))
+
+
+def _fight(tr, *args, hist=False, **kw):
+    tr.handle(parse_line(_destroyed(*args, **kw)), hist=hist)
+    return tr.fight()
+
+
+def _pilot():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Tester"})
+    return tr
+
+
+def test_fight_npc_and_player_kills():
+    tr = _pilot()
+    assert tr.snapshot()["fight"] == {"kills": 0, "pvp_kills": 0, "disabled": 0, "losses": 0}
+    got = _fight(tr, "1000001", "AEGS_Gladius_PU_AI_CRIM_IK")
+    last = got.pop("last")
+    assert got == {"kills": 1, "pvp_kills": 0, "disabled": 0, "losses": 0}
+    assert last == {"seq": 1, "t": parse_line(_destroyed("1"))["t"], "kind": "kill", "ship": "Gladius", "npc": True, "by": "", "reason": "Combat"}
+    got = _fight(tr, "1000002", "DRAK_Cutlass_Black")
+    assert (got["kills"], got["pvp_kills"], got["last"]["npc"], got["last"]["ship"], got["last"]["seq"]) == (2, 1, False, "Cutlass Black", 2)
+    assert _fight(tr, "1000002", "DRAK_Cutlass_Black")["kills"] == 2             # one vehicle counts once
+    named = tr.fight(lambda c: {"names": {"DRAK_Cutlass_Black": {"name": "Drake Cutlass Black", "approx": False}}})
+    assert named["last"]["ship"] == "Drake Cutlass Black"
+    assert _fight(tr, "1000003", "AEGS_Gladius_AI_Super_CRIM")["last"]["ship"] == "Gladius"
+
+
+def test_fight_disabled_then_killed():
+    tr = _pilot()
+    got = _fight(tr, "1000001", level=(0, 1))
+    assert (got["kills"], got["disabled"], got["last"]["kind"]) == (0, 1, "disabled")
+    assert _fight(tr, "1000001", level=(0, 1))["disabled"] == 1
+    got = _fight(tr, "1000001", level=(1, 2))
+    assert (got["kills"], got["disabled"], got["last"]["kind"], got["last"]["seq"]) == (1, 0, "kill", 2)
+
+
+def test_fight_own_loss_by_the_ship_i_was_piloting():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Tester"})
+    tr.note_vehicle({"3.2.1": "AEGS_Sabre_7000001", "6.2.2": 2})          # a gunner seat is not my ship
+    tr.note_vehicle({"3.2.1": "AEGS_Gladius_7000002", "6.2.2": 1})
+    assert _fight(tr, "7000001", killer="SomeRival")["losses"] == 0
+    got = _fight(tr, "7000002", killer="SomeRival")
+    assert got["losses"] == 1 and got["last"]["by"] == "SomeRival"
+    tr.note_vehicle({"3.2.1": "AEGS_Gladius_7000003", "6.2.2": 1})
+    tr.note_vehicle({"3.2.1": "AEGS_Gladius_7000004", "6.2.2": 1})
+    assert _fight(tr, "7000003")["losses"] == 1                            # a ship I left for another is not reported
+
+
+def test_fight_own_loss():
+    tr = _pilot()
+    got = _fight(tr, "1000001", "AEGS_Gladius", owner="Tester", killer="SomeRival")
+    assert (got["kills"], got["losses"]) == (0, 1)
+    assert (got["last"]["kind"], got["last"]["by"], got["last"]["npc"]) == ("loss", "SomeRival", False)
+    got = _fight(tr, "1000002", "AEGS_Gladius", driver="Tester", killer="PU_Pilot_Criminal_200000000009")
+    assert (got["losses"], got["last"]["by"], got["last"]["npc"]) == (2, "", True)
+    got = _fight(tr, "1000003", "AEGS_Gladius", owner="Tester", reason="SelfDestruct")      # my own doing: no name, not a kill
+    assert (got["kills"], got["losses"], got["last"]["by"], got["last"]["reason"]) == (0, 3, "", "SelfDestruct")
+    got = _fight(tr, "1000004", "AEGS_Gladius", owner="Tester", level=(0, 1))                # my ship disabled: nothing
+    assert (got["disabled"], got["losses"]) == (0, 3)
+
+
+def test_fight_others_are_ignored():
+    tr = _pilot()
+    assert "last" not in _fight(tr, "1000001", killer="SomeRival")
+    assert _fight(tr, "1000002", level=(0, 1), killer="SomeRival") == {"kills": 0, "pvp_kills": 0, "disabled": 0, "losses": 0}
+    assert _fight(GameTracker(), "1000003")["kills"] == 0                                    # who "me" is not known yet
+    assert parse_line("<2026-01-01T10:00:00.000Z> [Notice] <Vehicle Destroyed> something else") is None
+
+
+def test_fight_replay_does_not_raise_seq_and_reset():
+    tr = _pilot()
+    got = _fight(tr, "1000001", hist=True)
+    assert got["kills"] == 1 and "last" not in got and tr.fight_seq == 0
+    assert _fight(tr, "1000002")["last"]["seq"] == 1
+    for kind in ("log_reset", "log_started"):
+        _fight(tr, "1000003")
+        tr.handle({"kind": kind, "t": None})
+        assert tr.fight() == {"kills": 0, "pvp_kills": 0, "disabled": 0, "losses": 0}
+    before = tr.fight_seq
+    assert _fight(tr, "1000001")["last"]["seq"] == before + 1                                # seq never goes back
+
+
+def test_fight_mock():
+    fake = mock.FakeFight("flight")
+    assert "last" not in fake.view(fake.t0)
+    got = fake.view(fake.t0 + 60)
+    assert (got["kills"], got["disabled"], got["last"]["kind"], got["last"]["seq"]) == (2, 1, "disabled", 3)
+    assert fake.view(fake.t0 + 600)["pvp_kills"] == 1
+    assert "last" not in mock.FakeFight("foot").view(fake.t0 + 600)
 
 
 if __name__ == "__main__":

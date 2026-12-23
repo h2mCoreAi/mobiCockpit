@@ -44,6 +44,7 @@ DEFAULTS = {
     "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
     "place": True,                                    # the location window to the right of the strip
     "combat_line": True,                              # on foot outside armistice zones the strip shows combat readings
+    "ship_combat_line": True,                         # in a ship in a fight (or armed, outside armistice) the flight strip shows combat readings
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
@@ -130,6 +131,7 @@ def clean_config(raw):
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
            "clock": bool(raw.get("clock", d["clock"])), "place": bool(raw.get("place", d["place"])),
            "combat_line": bool(raw.get("combat_line", d["combat_line"])),
+           "ship_combat_line": bool(raw.get("ship_combat_line", d["ship_combat_line"])),
            "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
            "game_running": bool(raw.get("game_running", d["game_running"]))}
@@ -621,6 +623,25 @@ def _icon(d, kind, cx, cy, r, color):
     elif kind == "boost":                                                   # rocket
         d.polygon([(cx + r // 2, cy - r // 2), (cx + r // 6, cy - r // 2), (cx - r // 3, cy + r // 12), (cx, cy + r // 3)], fill=color + (255,))
         d.polygon([(cx - r // 3, cy + r // 12), (cx - r // 2, cy + r // 2), (cx - r // 12, cy + r // 3)], fill=color + (255,))
+    elif kind == "hull":                                                    # a ship from above
+        d.polygon([(cx, cy - r // 2), (cx + r // 6, cy), (cx + r // 2, cy + r // 3), (cx, cy + r // 5), (cx - r // 2, cy + r // 3),
+                   (cx - r // 6, cy)], fill=color + (255,))
+    elif kind == "shield":
+        d.polygon([(cx - r // 2 + w, cy - r // 2), (cx + r // 2 - w, cy - r // 2), (cx + r // 2 - w, cy), (cx, cy + r // 2),
+                   (cx - r // 2 + w, cy)], fill=color + (255,))
+    elif kind == "decoy":                                                   # a flare: a dot with rays
+        d.ellipse((cx - r // 6, cy - r // 6, cx + r // 6, cy + r // 6), fill=color + (255,))
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            far = r // 2 if not (dx and dy) else r // 3
+            d.line((cx + dx * r // 4, cy + dy * r // 4, cx + dx * far, cy + dy * far), fill=color + (255,), width=w)
+    elif kind == "noise":                                                   # waves from a point
+        d.ellipse((cx - r // 2, cy - w, cx - r // 2 + 2 * w, cy + w), fill=color + (255,))
+        for n in (r // 2, r - w):
+            d.arc((cx - r // 2 - n + w, cy - n // 2 - w, cx - r // 2 + n + w, cy + n // 2 + w), 300, 60, fill=color + (255,), width=w + 1)
+    elif kind == "kills":                                                   # crosshair
+        d.ellipse((cx - r // 3, cy - r // 3, cx + r // 3, cy + r // 3), outline=color + (255,), width=w + 1)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            d.line((cx + dx * r // 6, cy + dy * r // 6, cx + dx * r // 2, cy + dy * r // 2), fill=color + (255,), width=w)
     elif kind == "medpen":                                                  # an injector: grip, barrel, needle
         d.rectangle((cx - r // 4, cy - r // 2, cx + r // 4, cy - r // 2 + w), fill=color + (255,))
         d.rounded_rectangle((cx - r // 6, cy - r // 3, cx + r // 6, cy + r // 4), radius=w, fill=color + (255,))
@@ -746,6 +767,62 @@ def combat_cells(snap):
     return out
 
 
+def _line_info(cfg):
+    """What the alert engine says about the ship you are in (alerts.py), {} without it."""
+    return (((cfg or {}).get("alerts") or {}).get("debrief") or {}).get("line") or {}
+
+
+def ship_combat_line(snap, cfg, ctx):
+    """True when the flight strip shows the ship combat readings: in a ship and in a fight (the engine says), or in SCM with the weapons
+    powered and known to be outside an armistice zone."""
+    f = snap.get("fields") or {}
+    if ctx != "flight" or not cfg.get("ship_combat_line", True) or not snap.get("connected") or not in_ship(f):
+        return False
+    if _line_info(cfg).get("fighting"):
+        return True
+    if f.get("3.2.12.1") != 2 or not f.get("3.2.9.3"):
+        return False
+    if any(k.startswith("6.2.6.") for k in f):
+        return not f.get("6.2.6.3")
+    return ((snap.get("game") or {}).get("zone") or {}).get("armistice") is False
+
+
+def ship_cells(snap, cfg):
+    """The ship combat strip's cells, shaped like small_cells(): hull, weakest shield face, decoys, noise, boost, speed, kills."""
+    from .alerts import DEFS, _countermeasures, _faces               # here: alerts imports this module
+    f = snap.get("fields") or {}
+    lim = {p["key"]: p["default"] for ident in ("shields", "countermeasures") for p in DEFS[ident]["params"]}
+    lim.update(_line_info(cfg))
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)      # noqa: E731
+    pct = lambda v: max(0.0, min(1.0, v)) * 100                                     # noqa: E731
+    level = lambda pc, warn, crit: RED if pc < crit else AMBER if pc < warn else WHITE  # noqa: E731
+    hull = f.get("3.2.11")
+    out = [("hull", "%d%%" % round(pct(hull)), level(pct(hull), lim["hull_warn"], lim["hull_crit"]), "") if number(hull)
+           else ("hull", "--", DIM, "")]
+    faces, whole = _faces(f), f.get("3.2.10.1")
+    if not f.get("3.2.9.8") and any(k.startswith("3.2.9.") for k in f):
+        out.append(("shield", "OFF", AMBER, ""))
+    elif faces or number(whole):
+        i = min(range(len(faces)), key=faces.__getitem__) if faces else 0
+        pc = pct(faces[i] if faces else whole)
+        out.append(("shield", ("FBLR"[i] + " " if len(faces) == 4 else "") + "%d%%" % round(pc), level(pc, lim["shield_warn"], lim["shield_crit"]), ""))
+    else:
+        out.append(("shield", "--", DIM, ""))
+    have = _countermeasures(f)
+    for icon, key in (("decoy", "decoys"), ("noise", "noise")):
+        n = have.get(key)
+        out.append((icon, "--", DIM, "") if n is None else (icon, "%d" % n, RED if n <= 0 else AMBER if n < lim[key] else WHITE, ""))
+    flight = any(k.startswith("3.2.8.3.") for k in f)                # inside a block that is sent, a missing value is 0
+    boost = val(f, "3.2.8.3.5.3", flight)
+    out.append(("boost", "%d%%" % round(pct(boost)), _level_color(pct(boost) / 100, accent_for(snap)), "") if number(boost)
+               else ("boost", "--", DIM, ""))
+    speed = val(f, "3.2.8.3.1", flight)
+    out.append(("speed", "%d" % round(speed) if number(speed) else "--", WHITE, "m/s"))
+    kills = ((snap.get("game") or {}).get("fight") or {}).get("kills")
+    out.append(("kills", "%d" % kills if number(kills) else "--", WHITE if number(kills) else DIM, ""))
+    return out
+
+
 def small_chips(snap, labels=None, accent=ACCENT):
     """Flight state pills at the right end of the flight strip: [(icon, text, colour)] (empty when not in a ship)."""
     f = snap.get("fields") or {}
@@ -761,6 +838,7 @@ def small_chips(snap, labels=None, accent=ACCENT):
 
 SMALL_CELL_W = {"foot": (70, 70, 70, 70, 54, 80), "flight": (72, 86, 66, 66, 96, 96, 122)}   # logical px per cell; a cell is 27 + its widest text + 14 (the 2 px dividers made the old widths look crowded)
 COMBAT_CELL_W = {"health": 72, "oxygen": 72, "heart": 62, "medpen": 52, "grenade": 52, "mag": 56, "drug": 48}   # relative: percentages need the room
+SHIP_CELL_W = {"hull": 72, "shield": 90, "decoy": 56, "noise": 56, "boost": 72, "speed": 86, "kills": 56}        # relative, like the above
 SMALL_CHIP_W = (86, 64, 100)                                                       # flight pills: LANDED/IN FLIGHT, GEAR, (DE)COUPLED
 SMALL_PAD = 12
 
@@ -771,11 +849,12 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     W, H = main_size(ctx, k, thr)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    combat = combat_line(snap, cfg, ctx)
+    ship = ship_combat_line(snap, cfg, ctx)
+    combat = ship or combat_line(snap, cfg, ctx)
     if combat:                                                             # same strip, its width shared by however many cells there are
-        cells = combat_cells(snap)
-        share = sum(SMALL_CELL_W[ctx]) / sum(COMBAT_CELL_W[c[0]] for c in cells)
-        widths = tuple(COMBAT_CELL_W[c[0]] * share for c in cells)
+        cells, table = (ship_cells(snap, cfg), SHIP_CELL_W) if ship else (combat_cells(snap), COMBAT_CELL_W)
+        share = (sum(SMALL_CELL_W[ctx]) + (THR_CELL_W if thr else 0)) / sum(table[c[0]] for c in cells)
+        widths = tuple(table[c[0]] * share for c in cells)
     else:
         cells = small_cells(snap, ctx, labels, thr, acc)
         widths = SMALL_CELL_W[ctx][:4] + (THR_CELL_W,) + SMALL_CELL_W[ctx][4:] if thr else SMALL_CELL_W[ctx]
@@ -796,7 +875,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
         _text(vd, (W // 2, mid), "WAITING FOR THE GAME", "num", u(10), DIM, "mm")
     else:
         for x, (icon, text, color, sub) in zip(starts, cells):
-            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost", "medpen", "grenade", "mag", "drug") else acc)
+            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost", "medpen", "grenade", "mag", "drug", "hull", "shield", "decoy", "noise") else acc)
             tx = u(x + 27)
             if sub:
                 _text(vd, (tx, mid - u(7)), text, "num", u(10), color, "lm")

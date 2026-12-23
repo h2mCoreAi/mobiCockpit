@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Ship combat HUD line:** in a fight the HUD strip shows hull, weakest shield face, decoys, noise, boost, speed and kills. Switch it in HUD settings.
+- **Shield face callout:** the shield warning names the weak face and the strongest one to turn toward the enemy.
+- **Target down and score:** ship kills and disables are confirmed from the game log, with a session tally on the Flight tab; a lost ship is reported.
+- **Ship check** when you leave armistice low on countermeasures, hull or fuel, and a **fight debrief** after each fight.
+
 ## [0.6.12] - 2026-12-22
 
 - **Combat HUD line:** on foot outside armistice zones the HUD strip shows health, med pens, grenades, spare magazines and drug level in place of food, water and temperature. Switch it in HUD settings.

@@ -903,6 +903,42 @@ def test_combat_line():
             assert img.size == hud.main_size("foot", k) and img.getbbox() is not None
 
 
+def test_ship_combat_line():
+    assert CFG["ship_combat_line"] is True and hud.clean_config({"ship_combat_line": False})["ship_combat_line"] is False
+    f = {"3.2.2": "AEGS_Gladius_1", "3.2.8.3.1": 214.0, "3.2.8.3.5.3": 0.62, "3.2.9.3": True, "3.2.9.8": True, "3.2.11": 0.45,
+         "3.2.12.1": 2, "4.5[0].1": 1, "4.5[0].2": 6, "4.5[1].1": 2, "6.2.6.2.2": "x"}
+    f.update({"3.2.10.2[%d]" % i: v for i, v in enumerate((0.9, 0.8, 0.8, 0.4))})
+    s = {"connected": True, "fields": f, "game": {"fight": {"kills": 3}}}
+    assert hud.ship_combat_line(s, CFG, "flight")
+    got = [(c[0], c[1], c[2]) for c in hud.ship_cells(s, CFG)]
+    assert got == [("hull", "45%", hud.AMBER), ("shield", "R 40%", hud.WHITE), ("decoy", "6", hud.WHITE), ("noise", "0", hud.RED),
+                   ("boost", "62%", hud.ACCENT if hud.accent_for(s) == hud.ACCENT else hud.accent_for(s)), ("speed", "214", hud.WHITE),
+                   ("kills", "3", hud.WHITE)]
+    # the alert settings give the thresholds
+    mine = dict(CFG, alerts={"debrief": {"line": {"shield_warn": 50, "shield_crit": 45, "hull_warn": 40, "hull_crit": 10, "decoys": 8, "noise": 4}}})
+    assert [c[2] for c in hud.ship_cells(s, mine)][:3] == [hud.WHITE, hud.RED, hud.AMBER]
+    empty = {"connected": True, "fields": {"3.2.2": "AEGS_Gladius_1"}, "game": {}}
+    assert [c[1] for c in hud.ship_cells(empty, CFG)] == ["--"] * 7
+    assert hud.ship_cells(dict(s, fields=dict(f, **{"3.2.9.8": False})), CFG)[1][1] == "OFF"
+    # not: NAV, weapons off, in armistice, zone unknown, on foot view, switched off, disconnected, not in a ship
+    for change in ({"3.2.12.1": 1}, {"3.2.9.3": False}, {"6.2.6.3": True}):
+        assert not hud.ship_combat_line(dict(s, fields=dict(f, **change)), CFG, "flight"), change
+    unknown = dict(s, fields={k: v for k, v in f.items() if not k.startswith("6.")})
+    assert not hud.ship_combat_line(unknown, CFG, "flight")
+    assert hud.ship_combat_line(dict(unknown, game={"zone": {"armistice": False}}), CFG, "flight")
+    assert not hud.ship_combat_line(s, CFG, "foot") and not hud.ship_combat_line(s, hud.clean_config({"ship_combat_line": False}), "flight")
+    assert not hud.ship_combat_line(dict(s, connected=False), CFG, "flight")
+    assert not hud.ship_combat_line(dict(s, fields={"6.1.1.1": 1.0}), CFG, "flight")
+    # in a fight it shows whatever the mode and zone, and goes when the fight does
+    nav = dict(s, fields=dict(f, **{"3.2.12.1": 1, "6.2.6.3": True}))
+    assert hud.ship_combat_line(nav, dict(CFG, alerts={"debrief": {"line": {"fighting": True}}}), "flight")
+    assert not hud.ship_combat_line(nav, dict(CFG, alerts={"debrief": {"line": {"fighting": False}}}), "flight")
+    for k in (0.7, 1.0, 1.8):
+        for cfg in (CFG, dict(CFG, throttle=dict(CFG["throttle"], enabled=True))):
+            img = hud.render_main(s, cfg, k, 0.0, 1.0)
+            assert img.size == hud.main_size("flight", k, cfg is not CFG) and img.getbbox() is not None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

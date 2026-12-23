@@ -96,6 +96,7 @@ off until you do.
   taskbar; untick Snap in HUD Manager, In-game HUD to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
   on by default), drag to move (HUD Manager, In-game HUD, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
 - **Clock window:** an optional small window with your local time to the left of the HUD strip (HUD Manager, In-game HUD; 12 or 24 hour).
+- **Ship combat:** a combat HUD line in a fight, shield face callouts, kill confirmations and a tally, a ship check on leaving armistice and a fight debrief.
 - **Combat extras:** a combat HUD line outside armistice zones, a saved loadout with a missing-kit warning, a death recap and a drug level warning.
 - **Location window:** the same kind of box to the right of the strip, showing where you are.
 - **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
