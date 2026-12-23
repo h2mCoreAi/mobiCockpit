@@ -215,6 +215,14 @@ def test_loadout_swap_replaces_and_ignores_local():
     assert len([r for r in tr.loadout() if r["port"] == "Armor_Helmet"]) == 1
 
 
+def test_loadout_lists_a_tool_held_in_the_hand():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    for t, port in ((3.0, "utility_attach_1"), (20.0, "weapon_attach_hand_right")):
+        tr.handle({"kind": "attach", "t": t, "player": "Me", "cls": "grin_multitool_01", "id": "7", "status": "persistent", "port": port})
+    assert worn(tr) == {"utility_attach_1": "grin_multitool_01"}
+
+
 def test_loadout_respawn_burst_resyncs_and_store_removes():
     tr = replay_to(LOAD, "<StoreItem>")
     w = worn(tr)

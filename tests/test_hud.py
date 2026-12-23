@@ -388,6 +388,14 @@ def test_strip_position():
     assert hudwin.placement(hud.position_of(small), mon, (400, 80), 1.0) == (30, 40)
 
 
+def test_the_throttle_bar_needs_a_vehicle_seat():
+    seat = lambda connected=True, **f: hud.in_vehicle_seat({"connected": connected, "fields": {k.replace("f", "").replace("_", "."): v for k, v in f.items()}})
+    assert seat(f3_2_1="AEGS_Gladius", f6_2_1=3) and seat(f3_2_2="AEGS_Gladius_123456789")          # seated in a ship; no actor block is not "standing"
+    assert seat(f6_2_1=3, f6_2_3="TMBL_Cyclone_SCItem_Seat_Driver_983224208827")                     # a ground vehicle
+    assert not seat(f3_2_1="AEGS_Gladius", f6_2_1=1) and not seat(f6_2_1=3) and not seat()           # walking aboard, sitting on a chair, on foot
+    assert not seat(connected=False, f3_2_1="AEGS_Gladius", f6_2_1=3)
+
+
 def test_throttle_settings_live_in_the_hud_config_and_state_carries_the_picture():
     from cockpit.state import State
     assert CFG["throttle"]["enabled"] is False and CFG["throttle"]["axis"] == "Z"                  # off by default
@@ -454,6 +462,13 @@ def test_throttle_bar_window_follows_the_settings():
     try:
         mons = hudwin.monitors()
         k = 1.0
+        h._throttle_frame(box["cfg"], 0.0, mons, k)
+        assert not h.thr.shown                                                                                  # not in a vehicle seat
+        set_cfg({"edit": True})
+        h._throttle_frame(box["cfg"], 0.0, mons, k)
+        assert h.thr.shown                                                                                      # arranging the HUD: shown, to be placed
+        set_cfg({"edit": False})
+        h._seated = True
         h._throttle_frame(box["cfg"], 0.0, mons, k)
         assert h.thr.shown and h.thr.size == hud.throttle_size({}, k) and h.thr.is_click_through() is True      # on, default size, click-through
         l, t, r, b = h.thr.rect()

@@ -715,7 +715,7 @@ class GameTracker:
         if ev["port"] == _HAND:
             self.hand_id = ev["id"]
             old = self.items.get(ev["id"])
-            if old and old["port"].startswith("wep_"):
+            if old and old["port"].startswith(("wep_", "utility_attach")):
                 self.home[ev["id"]] = old["port"]
         if ev["port"] == "Armor_Helmet":
             self.helmet_id = ev["id"]
@@ -880,6 +880,9 @@ class GameTracker:
 
     def loadout(self):
         rows = [dict(v, id=i) for i, v in self.items.items() if _SHOW.match(v["port"])]
+        held, taken = self.items.get(self.hand_id), {r["port"] for r in rows}
+        if held and held["port"] == _HAND and self.home.get(self.hand_id) not in taken | {None}:      # in your hand, still carried: listed where it came from
+            rows.append(dict(held, id=self.hand_id, port=self.home[self.hand_id]))
         rows.sort(key=lambda r: (_order(r["port"]), r["port"]))
         return rows
 
