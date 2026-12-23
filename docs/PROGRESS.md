@@ -18,7 +18,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Industry tools (2026-12-23, owner; docs/INDUSTRY_CONTRACT.md):** unreleased. Tests and mock only. Not confirmed in game: haul fail/cancel lines, relog behaviour, commodity price fields (last seen in Sept logs), mining odds against scanning. Mining cold read peaks near 0.8 GB, once per game build.
 
-- **Mining sub-tab (2026-12-23, owner: "nobody would refer to it as prospect"):** was Prospect (ids unchanged). Kind follows the seat (`indContext`); ground vehicles by class list. Not checked in a ground vehicle.
+- **Mining sub-tab (2026-12-23, owner: "nobody would refer to it as prospect"):** was Prospect (ids unchanged). Kind follows the seat (`indContext`); ground vehicles by class list. Not checked in a ground vehicle. A seat with no vehicle block also counts as ground vehicle.
 
 ## Released in v0.6.12 (2026-12-22): what was and was not verified
 
