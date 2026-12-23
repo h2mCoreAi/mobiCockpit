@@ -178,9 +178,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if not 0 < n <= 1024 * 1024:
                     raise ValueError("bad length")
                 changes = json.loads(self.rfile.read(n))
-                if self.path == "/api/fps":                         # a tablet may too; the only change is emptying the injury list we keep
-                    if changes != {"clear": "injuries"}:
-                        raise ValueError("expected {\"clear\": \"injuries\"}")
+                if self.path == "/api/fps":                         # a tablet may too; it only changes what we keep: the injury list and the standard loadout
+                    if changes not in ({"clear": "injuries"}, {"clear": "loadout"}, {"save": "loadout"}):
+                        raise ValueError("expected {\"clear\": \"injuries\" or \"loadout\"} or {\"save\": \"loadout\"}")
                     hooks["fps"](changes)
                     return self._send(200, "application/json", b'{"ok": true}')
                 if self.path == "/api/hud":

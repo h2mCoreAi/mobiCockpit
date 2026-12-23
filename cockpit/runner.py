@@ -1,6 +1,7 @@
 """Shared startup: used by `python -m cockpit` (browser) and `python -m cockpit.app` (native window)."""
 import argparse
 import pathlib
+import queue
 import socket
 import sys
 import threading
@@ -263,13 +264,20 @@ def start(a, hooks=None):
     threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(state, dlog, stop)))
     fps_clear, fake_fps = threading.Event(), mock.FakeFps() if a.mock else None
 
-    def clear_injuries(_changes):                                     # POST /api/fps
-        fps_clear.set()                                               # the Game.log thread owns the list
-        if fake_fps is not None:
-            fake_fps.clear()
-            if a.no_gamelog:
-                state.set_game({"fps": fake_fps.view()})
-    hooks["fps"] = clear_injuries
+    loadout_requests = queue.SimpleQueue()
+
+    def change_fps(changes):                                          # POST /api/fps (web.py has checked the body)
+        if changes == {"clear": "injuries"}:
+            fps_clear.set()                                           # the Game.log thread owns the list
+            if fake_fps is not None:
+                fake_fps.clear()
+        elif fake_fps is None:
+            loadout_requests.put("save" if "save" in changes else "clear")    # and the standard loadout
+        else:                                                         # --mock never touches the saved file
+            fake_fps.save() if "save" in changes else fake_fps.forget()
+        if fake_fps is not None and a.no_gamelog:
+            state.set_game({"fps": fake_fps.view()})
+    hooks["fps"] = change_fps
     if a.no_gamelog and fake_fps is not None:
         state.set_game({"fps": fake_fps.view()})
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
@@ -279,7 +287,9 @@ def start(a, hooks=None):
                                                 "where": lambda: place.now(state.snapshot()["fields"])[1],
                                                 "facts": fpsitems.FpsItems(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).facts,
                                                 "clear": fps_clear, "fake": fake_fps,
-                                                "cleared_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "injuries_cleared.txt"}))
+                                                "cleared_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "injuries_cleared.txt",
+                                                "loadout": loadout_requests,
+                                                "loadout_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "loadout.json"}))
     threads.append(threading.Thread(target=alerts.run, daemon=True, name="alerts", args=(state, settings, labels, stop)))
     for t in threads:
         t.start()

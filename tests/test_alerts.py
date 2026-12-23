@@ -16,7 +16,7 @@ LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": 
           "3.2.13.1": {"enum": {"0": "Q_UNSPECIFIED", "1": "Q_OFF", "2": "Q_IDLE", "3": "Q_ALIGNING", "4": "Q_TRAVELING", "5": "Q_COOLDOWN"}}}
 IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload",
        "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
-       "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat"]
+       "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs"]
 ALL_ON = {"alerts": {i: {"on": True} for i in IDS}}
 
 
@@ -45,7 +45,7 @@ def test_shapes_and_defaults():
         assert set(d) == {"id", "title", "group", "note", "params", "defaults"} and d["group"] in ("ship", "suit", "info")
         assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is False and d["defaults"]["opacity"] == 100
         assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr",
-                                                    "damage", "injury", "kitcheck", "trespass", "armor", "combat"))
+                                                    "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs"))
         assert d["defaults"]["on"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
@@ -457,7 +457,7 @@ def test_the_new_alerts_can_be_switched_off():
     g = game(injuries=[{"part": "Head", "tier": 1}], area={"state": "private"})
     run(actor(), off, engine=e, now=0, game=g)
     got = run(actor(_6_1_1_1=50.0), off, engine=e, now=1, game=g)
-    assert all(got[i]["level"] == 0 for i in IDS[-7:])
+    assert all(got[i]["level"] == 0 for i in IDS[-9:])
     assert not got["damage"]["show"] and not got["trespass"]["show"]
 
 
@@ -470,6 +470,125 @@ def test_a_further_injury_sounds_again_and_the_temperature_does_not_chatter():
     armor = {"fps": {"armor": {"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100}}}
     at = lambda t: run(actor(_6_3_1=t), engine=e, game=armor)["armor"]["level"]             # noqa: E731
     assert [at(t) for t in (99, 101, 99.5, 101, 97)] == [0, 1, 1, 1, 0]
+
+
+STANDARD = {"weapons": [{"cls": "x", "name": "P4-AR", "mags": 5}], "medpens": 4, "oxypens": 1, "grenades": 2, "t": 1}
+MISSING = [{"what": "Med pens", "have": 1, "want": 4}, {"what": "P4-AR magazines", "have": 3, "want": 5}]
+
+
+def loadout(missing, **more):
+    return game(kit=KIT, standard=STANDARD, missing=missing, **more)
+
+
+def test_the_saved_loadout_decides_the_kit_check():
+    inside, outside = actor(_6_2_6_3=True), actor(_6_2_6_1="x")
+    e = alerts.Engine()
+    run(inside, engine=e, now=0, game=loadout(MISSING))
+    a = run(outside, engine=e, now=1, game=loadout(MISSING))["kitcheck"]
+    assert a["level"] == 1 and a["word"] == "CHECK YOUR KIT" and a["text"] == "MISSING: 3 Med pens, P4-AR magazines x2"
+    assert a["stats"] == [["Med pens", "1/4", True], ["P4-AR magazines", "3/5", True]]
+    assert run(outside, engine=e, now=16.5, game=loadout(MISSING))["kitcheck"]["level"] == 0
+    many = MISSING + [{"what": "F55", "have": 0, "want": 1}, {"what": "Grenades", "have": 1, "want": 2}]
+    e = alerts.Engine()
+    run(inside, engine=e, now=0, game=loadout(many))
+    assert run(outside, engine=e, now=1, game=loadout(many))["kitcheck"]["text"] == "MISSING: 3 Med pens, P4-AR magazines x2, F55 +1"
+    # complete, or the kit not known: quiet, even under the old thresholds
+    low = dict(KIT, medpens=0)
+    for g in (game(kit=low, standard=STANDARD, missing=[]), game(kit=low, standard=STANDARD)):
+        e = alerts.Engine()
+        run(inside, engine=e, now=0, game=g)
+        assert run(outside, engine=e, now=1, game=g)["kitcheck"]["level"] == 0
+
+
+def test_the_kit_card_against_the_saved_loadout():
+    a = run(actor(), game=loadout(MISSING))["kit"]
+    assert a["value"] == "P4-AR" and a["stats"][:2] == [["Med pens", "1/4", True], ["P4-AR magazines", "3/5", True]] and len(a["stats"]) <= 8
+    assert not any(r[2] for r in a["stats"][2:])
+    b = run(actor(), game=loadout([]))["kit"]
+    assert b["value"] == "READY" and not any(r[2] for r in b["stats"])
+    assert run(actor(), game=game(kit=KIT))["kit"]["value"] == "P4-AR"
+
+
+def test_kit_check_after_a_respawn():
+    inside = actor(_6_2_6_3=True)
+    e = alerts.Engine()
+    at = lambda now, g: run(inside, engine=e, now=now, game=g)["kitcheck"]                  # noqa: E731
+    assert at(0, loadout(MISSING, spawn_seq=1))["level"] == 0 and at(10, loadout(MISSING, spawn_seq=1))["level"] == 0   # history
+    assert at(20, game(kit={"known": False}, standard=STANDARD, spawn_seq=2))["level"] == 0                             # not there yet
+    assert at(22, loadout(MISSING, spawn_seq=2))["level"] == 0                                                          # settling
+    a = at(25.5, loadout(MISSING, spawn_seq=2))
+    assert a["level"] == 1 and a["sub"] == "After respawn" and a["text"].startswith("MISSING: ")
+    assert at(41, loadout(MISSING, spawn_seq=2))["level"] == 0
+    at(50, loadout([], spawn_seq=3))
+    assert at(54, loadout([], spawn_seq=3))["level"] == 0 and at(60, loadout(MISSING, spawn_seq=3))["level"] == 0      # it came complete
+
+
+def hurt(engine, now, health, events=(), **more):
+    f = actor(_6_1_1_1=health) if health else {"6.1.1.2": 100.0, "6.2.1": 1}
+    f.update({"6.2.6.1[0].2": "Stanton", "6.2.6.1[1].2": "Lorville"})
+    f.update(more)
+    return run(f, engine=engine, now=now, events=list(events))["recap"]
+
+
+def test_death_recap():
+    e = alerts.Engine()
+    assert hurt(e, 0, 100.0)["level"] == 0
+    hurt(e, 1, 90.0)                                   # an earlier run: more than 5 s before the next
+    hurt(e, 10, 70.0)
+    hurt(e, 11, 25.0)
+    hurt(e, 12, 25.0)
+    assert hurt(e, 11.5, 15.0)["level"] == 0
+    a = hurt(e, 12.3, 0)
+    assert a["level"] == 1 and a["show"] and a["word"] == "DEATH RECAP" and a["value"] == "2.3 s" and a["sub"] == "Lorville"
+    assert a["text"] == "DOWN IN 2.3 s - 4 hits"
+    assert [r[1] for r in a["stats"]] == ["2.3 s", "Lorville", "4", "45%", "--", "1"]
+    assert hurt(e, 12.3, 0)["seq"] == a["seq"] and hurt(e, 100, 0)["level"] == 1
+    hurt(e, 110, 100.0)                                # back
+    assert hurt(e, 169, 100.0)["level"] == 1
+    assert hurt(e, 171, 100.0)["level"] == 0
+    hurt(e, 200, 50.0)                                 # the next life: alive time and the death count
+    b = hurt(e, 201, 0, [{"t": 5.0, "type": 2}])
+    assert b["level"] == 1 and b["stats"][4][1] == "1:31" and b["stats"][5][1] == "2"
+    assert hurt(e, 380, 0, [{"t": 5.0, "type": 2}])["level"] == 1
+    assert hurt(e, 382, 0, [{"t": 5.0, "type": 2}])["level"] == 0                         # three minutes at most
+
+
+def test_death_recap_on_events_and_not_without_a_death():
+    e = alerts.Engine()
+    hurt(e, 0, 100.0, [{"t": 1.0, "type": 2}])                                             # an old event is history
+    assert hurt(e, 1, 100.0, [{"t": 1.0, "type": 2}])["level"] == 0
+    hurt(e, 2, 40.0)
+    a = hurt(e, 3, 40.0, [{"t": 3.0, "type": 6}])
+    assert a["level"] == 1 and a["text"] == "DOWN IN 1.0 s - 1 hit" and a["stats"][5][1] == "0"       # downed is no death yet
+    b = hurt(e, 4, 0, [{"t": 3.0, "type": 6}, {"t": 4.0, "type": 2}])
+    assert b["seq"] == a["seq"] and b["stats"][5][1] == "1"
+    c = hurt(e, 5, 100.0, [{"t": 5.0, "type": 5}])
+    assert c["level"] == 1 and hurt(e, 66, 100.0)["level"] == 0
+    # the gauge lost altogether: a menu (no recap), or a death whose event comes a moment later
+    gone = lambda now, events=(): run({"6.2.1": 1}, engine=e, now=now, events=list(events))["recap"]     # noqa: E731
+    hurt(e, 100, 60.0)
+    assert gone(101)["level"] == 0 and gone(110)["level"] == 0
+    assert hurt(e, 111, 100.0)["level"] == 0
+    hurt(e, 112, 60.0)
+    assert gone(113)["level"] == 0
+    assert gone(114, [{"t": 114.0, "type": 2}])["level"] == 1
+    e = alerts.Engine()
+    hurt(e, 0, 50.0)
+    assert run(actor(), engine=e, now=1, connected=False)["recap"]["level"] == 0
+    assert hurt(e, 2, 0)["level"] == 0
+
+
+def test_drug_level():
+    for level in (None, 0, 1):
+        got = run(actor() if level is None else actor(_6_1_10=level))["drugs"]
+        assert got["level"] == 0 and got["text"] == "" and got["show"] is (level == 1)
+    e = alerts.Engine()
+    a = run(actor(_6_1_10=2), engine=e)["drugs"]
+    assert a["level"] == 1 and a["text"] == "DRUG LEVEL HIGH - next pen may overdose" and a["value"] == "2 / 3"
+    b = run(actor(_6_1_10=3), engine=e)["drugs"]
+    assert b["level"] == 2 and b["text"] == "OVERDOSE" and b["seq"] == a["seq"] + 1
+    c = run(actor(), engine=e)["drugs"]
+    assert c["level"] == 0 and not c["show"]
 
 
 if __name__ == "__main__":

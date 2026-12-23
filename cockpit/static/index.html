@@ -692,6 +692,8 @@
   @container (min-width:900px) { .vz-hlt { overflow-y:auto; scrollbar-width:none; } .vz-hp { flex:0 1 200px; min-height:140px; width:auto; height:200px; max-width:100%; } .vz-hlt > :not(.vz-hp) { flex:none; } }
   .vz-kl { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 18px; min-width:0; } .vz-kc { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 18px; padding:2px 10px; border-radius:6px; min-width:0; max-width:100%; }
   .vz-kc[hidden] { display:none; } .vz-ki { display:flex; align-items:baseline; gap:6px; min-width:0; } .vz-ki small { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; } .vz-ki b { font:600 14px var(--ui); overflow-wrap:anywhere; min-width:0; }
+  .vz-miss small, .vz-miss b { color:var(--amber); }
+  #al-std { margin:0 0 6px; overflow-wrap:anywhere; } #al-stdbtns { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--line); }
   /* bottom: the activity feed, the combat kit, the money */
   .vz-mt { flex:none; align-self:center; width:min(100%,520px); display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-mt .vz-ct { width:100%; align-self:stretch; }
   .vz-feed { display:flex; flex-direction:column; justify-content:flex-start; gap:3px; min-width:0; max-height:7.6em; padding:0 6px; font-size:12px; text-align:left; overflow:hidden; } .vz-feed:empty { display:none; }
@@ -1296,8 +1298,8 @@ syncSound();
 // ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
 const VITAL_IDS = ["health", "oxygen", "food", "water"];
 const urgent = id => id === "altitude" || id === "threat";           // these two repeat faster
-const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr", "kit", "kitcheck", "trespass", "armor", "combat"];
-const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "health", "injury", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
+const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr", "kit", "kitcheck", "trespass", "armor", "combat", "recap"];
+const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "health", "injury", "drugs", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
 const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
 const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
@@ -1522,6 +1524,7 @@ function buildHudSettings() {
   hudCheck(box, "Clock window: local time to the left of the HUD", "clock");
   hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (h.clock24 === false ? "12" : "24"), v => hudPost({ clock24: v === "24" }));
   hudCheck(box, "Location window: where you are, to the right of the HUD", "place");
+  hudCheck(box, "Combat line outside armistice zones", "combat_line");
   let g = group(box, "Fade");
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
   hudSlider(g, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
@@ -2274,6 +2277,13 @@ function flashHit(size) {                         // a red edge flash on a hit; 
   vzHit.style.setProperty("--hs", Math.min(0.95, 0.4 + size * 2.2));
   vzHit.classList.add("on"); clearTimeout(vzS.hitT); vzS.hitT = setTimeout(() => vzHit.classList.remove("on"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 90);
 }
+const KIT_COUNTED = ["Med pens", "Grenades", "Oxy pens"];
+function missText(list) {                         // what the saved loadout has that you do not (game.fps.missing): at most three, then +N
+  list = list || [];
+  const out = list.slice(0, 3).map(m => { const short = (m.want || 0) - (m.have || 0);
+    return KIT_COUNTED.includes(m.what) ? short + " " + m.what : String(m.what).endsWith(" magazines") ? m.what + " x" + short : String(m.what); });
+  return out.join(", ") + (list.length > 3 ? " +" + (list.length - 3) : "");
+}
 function footFps(fps) {                           // injuries, kit line, armour class, combat objective
   fps = fps || {};
   const inj = [...(fps.injuries || [])].sort((a, b) => (a.tier || 9) - (b.tier || 9)), ik = JSON.stringify(inj.map(i => [i.part, i.severity, i.tier]));
@@ -2282,16 +2292,18 @@ function footFps(fps) {                           // injuries, kit line, armour 
     for (const i of inj) vz(vInjL, "b", i.tier === 1 ? "crit" : "warn", (i.part || "Unknown part") + (i.tier ? " T" + i.tier : "")).title = i.severity || "";
   }
   const kit = fps.kit || {}, ar = fps.armor || null, c = alStates.combat, obj = alLive() && c && c.show ? "Objective " + (c.value && c.value !== "--" ? c.value : "active") : "";
-  const kk = JSON.stringify([kit, ar && ar.weight, !!ar]);
+  const kk = JSON.stringify([kit, ar && ar.weight, !!ar, fps.missing]);
   if (vzS.kit !== kk) {
     vzS.kit = kk; vKlK.textContent = ""; const n = x => x === undefined || x === null ? "--" : String(x);
-    const item = (label, value) => { const e = vz(vKlK, "span", "vz-ki"); vz(e, "small", "", label); vz(e, "b", "", value); };
+    const item = (label, value) => { const e = vz(vKlK, "span", "vz-ki"); vz(e, "small", "", label); vz(e, "b", "", value); return e; };
     if (!kit.known) item("Kit", "not seen yet");
     else {
       const w = kit.hand || (kit.weapons || [])[0];
       item(kit.hand ? "In hand" : "Weapon", w ? w.name || "Unknown" : "none");
       if (w) item("Mags", n(w.spare));
       item("Med pens", n(kit.medpens)); item("Grenades", n(kit.grenades));
+      const miss = missText(fps.missing);
+      if (miss) item("Missing", miss).className = "vz-ki vz-miss";
     }
     vKlA.textContent = ""; vKlA.hidden = !ar;
     if (ar) { const e = vz(vKlA, "span", "vz-ki"); vz(e, "small", "", "Armour"); vz(e, "b", "", ar.weight || "worn"); }
@@ -2570,6 +2582,7 @@ function alPaint() {
     const c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, k); c.disabled = !!off; const l = el("label", "row"); l.append(c, " " + text); box.append(l);
     c.onchange = async () => { const v = c.checked; await alWrite(id, o => { o[k] = v; }); alertTick(); };
   };
+  if (id === "kit") loadoutBox(box);
   if (!card) { check("on", "Alerts on"); check("hud", "Show warnings above the in-game HUD", !appInfo.hud); }
   check("overlay", "Overlay window", !appInfo.hud);
   const op = el("input"), out = el("output"); op.type = "range"; op.min = 25; op.max = 100; op.step = 5; op.value = alVal(def, "opacity") ?? 100; op.disabled = !appInfo.hud; out.textContent = op.value + "%";
@@ -2628,6 +2641,31 @@ async function openAlert(id) {
   alPaint(); if (!$("aldlg").open) $("aldlg").showModal();
   alPlace(id);
 }
+// Combat kit dialog: the saved loadout (game.fps.standard), stored and compared by the app (POST /api/fps)
+function paintLoadout() {
+  const line = $("al-std"); if (!line) return;
+  const fps = (lastState && lastState.game && lastState.game.fps) || {}, st = fps.standard, live = pageUp;
+  const count = (n, what) => (n || 0) + " " + what;
+  const text = !live ? "The dashboard is not answering." : st
+    ? "Saved: " + [...(st.weapons || []).map(w => (w.name || "Unknown weapon") + " (" + count(w.mags, "mags") + ")"), count(st.medpens, "med pens"), count(st.oxypens, "oxy pens"), count(st.grenades, "grenades")].join(", ")
+    : fps.kit && fps.kit.known ? "No loadout saved." : "No loadout saved. Your kit has not been seen yet.";
+  if (line.textContent !== text) line.textContent = text;
+  $("al-save").disabled = !live || !(fps.kit && fps.kit.known); $("al-forget").hidden = !live || !st;
+}
+function loadoutBox(box) {
+  const line = el("div", "note"), row = el("div", ""); line.id = "al-std"; line.setAttribute("role", "status"); row.id = "al-stdbtns";
+  const button = (id, text, body) => {
+    const b = el("button", "hbtn", text); b.type = "button"; b.id = id; row.append(b);
+    b.onclick = async () => {
+      let ok = false; b.disabled = true;
+      try { ok = (await fetch("/api/fps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).ok; } catch (e) {}
+      if (!ok) { tapFail(); b.textContent = "Not done"; setTimeout(() => { b.textContent = text; }, 1300); }
+      b.disabled = false; paintLoadout();
+    };
+  };
+  button("al-save", "Save as my loadout", { save: "loadout" }); button("al-forget", "Forget", { clear: "loadout" });
+  box.append(line, row); paintLoadout();
+}
 // HUD Manager tab: every alert as a card that opens the same dialog as its readout
 const HM_GROUPS = [["ship", "Ship"], ["suit", "On foot"], ["info", "Information"]];
 async function buildHudManager() {
@@ -2673,7 +2711,7 @@ $("aldlg").addEventListener("close", () => alPlace(false));
 const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
-  if ($("aldlg").open) alPlace(alId); else if (arranging && curTab === "hudm") alPlace("*");
+  if ($("aldlg").open) { paintLoadout(); alPlace(alId); } else if (arranging && curTab === "hudm") alPlace("*");
 }, 1000);
 window.addEventListener("pagehide", () => { if ($("aldlg").open || arranging) alPlace(false); });
 let fvLast = null;
