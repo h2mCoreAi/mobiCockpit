@@ -6,10 +6,9 @@ both of those checks can be switched off.
 
 ## What stays on your PC
 
-- The app reads the game's local telemetry stream (a port on your own PC), the game's `Game.log`, your keybind file (`actionmaps.xml`) and, for the Keybinds tab, the game's default keybinds and
+- The app reads the game's local telemetry stream (a port on your own PC), the game's `Game.log`, your keybind file (`actionmaps.xml`) and, for the Keybindings list, the game's default keybinds and
+  action names out of `Data.p4k` and `global.ini`, all read-only. It never sends input to the game (except the opt-in ship buttons below, through the game's own calls), never reads the game's memory, and never talks to Cloud Imperium Games' servers.
 - The Options tab reads the game's option list from `Data.p4k`, your `attributes.xml` and `user.cfg`. Only when you tick the switch in Settings, and only on this PC while the game is closed, it can also change one option at a time in those two files (backup first; each change is logged in options.log with the option name and values, never a secret). Values whose names say they are secrets (the telemetry passphrase, tokens, account ids, hashes) are blanked on this PC before anything reaches the page. The rest of your option values are shown; with tablet access on, anyone on your network who can open the dashboard can read them.
-  action names out of `Data.p4k` and `global.ini`, all read-only. It never sends input to the
-  game, never reads the game's memory, and never talks to Cloud Imperium Games' servers.
 - Everything it learns is shown on your screen and kept in files on your PC only:
   - `%APPDATA%\mobiCockpit\`: your settings, window and HUD layout, the field names generated from your own game files, the game's default keybinds read from `Data.p4k` (`keybind_defaults.json`, rebuilt after a game update), your death log (`deaths.json`: when it happened and the last readings the telemetry sent before, such as speed and oxygen; no handle, address or item id), and a tray log.
   - `%APPDATA%\mobiCockpit\loadout.json`, only if you press Save as my loadout: weapon names and classes, item counts and the time.
@@ -18,10 +17,16 @@ both of those checks can be switched off.
   - `%APPDATA%\mobiCockpit\refinery.json`, only if you add a refinery order: its name, place and timer.
   - `%APPDATA%\mobiCockpit\logs\checks.log`: what the combat features showed (kit counts, weapon names, injuries, alerts, deaths) with times. No player
     name or balance. Capped at about 1 MB.
+  - `%APPDATA%\mobiCockpit\hangar.json` (ships you piloted, your notes) and `shards.json` (your recent server connections, no address).
+  - `%APPDATA%\mobiCockpit\telemetry.json`, only if you type the game's telemetry passphrase into the app. It is never shown again or logged.
+  - Caches built from your own game files (ship and item names, weapon and armour facts, mining data), rebuilt after a game update.
   - Updater messages in `updater.log` next to your settings.
+- Your aUEC changes and hauling list (Industry tab) and ship kill tally are held in memory only and end when the app closes.
 - There are no accounts, no analytics, no usage statistics and no crash reports.
 - The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
-  other devices on your own network can open the dashboard without a login until you switch it off, and can change some of its settings, including the in-game HUD and overlay windows.
+  other devices on your own network can open the dashboard without a login until you switch it off. They see what the dashboard shows (including your aUEC and, after you lose a ship, the name of the player who
+  destroyed it) and can change alerts, the in-game HUD and overlay windows, the saved kit, injuries, refinery orders and the earnings list.
+  Traffic on your network is not encrypted.
 
 ## What the app sends over the internet
 
@@ -30,7 +35,7 @@ and the usual request details. It is described in [GitHub's privacy statement](h
 
 | What | Where to | What is sent | Default | Turn it off |
 |---|---|---|---|---|
-| Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start and every few hours | Settings, Updates, untick "Check for updates automatically" |
+| Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start, about hourly and when the window comes back | Settings, Updates, untick "Check for updates automatically" |
 | Install an update | the same releases | a download of the new installer package, verified against its SHA-256; **only after you click Update now**, and only for a copy installed with the installer | never automatic | do not click it |
 
 Nothing else is contacted. The app does not phone home, and a copy that is not installed with the installer (the plain zip) only shows a

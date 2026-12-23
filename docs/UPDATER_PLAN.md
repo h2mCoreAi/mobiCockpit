@@ -1,5 +1,7 @@
 # In-app updater plan (proposal, 2026-12-06; nothing built, not yet approved as a rule)
 
+> **History:** built and in use (rule 14 of `AGENTS.md`); "nothing built" below is out of date. The open items after phase 7 are still useful.
+
 Goal (owner): run the app, it notices a newer GitHub release, shows a small banner near the top of the window, one click
 downloads it, applies it and relaunches the new version. Settings stay (they live in `%APPDATA%\mobiCockpit`, outside the app).
 

@@ -1,5 +1,7 @@
 # Industrial tools: the contract (2026-12-23)
 
+> **History:** what was agreed when this was built (2026-12-23). The code and `docs/ARCHITECTURE.md` win where they differ. The Prospect sub-tab is now shown as **Mining** (ids unchanged) and also picks the kind from your seat. Not yet verified in game.
+
 Owner: "take on the profession of an industrial player pursuing mining, salvaging, hauling, etc. The app doesn't have any tools specific to those players ... review all data sources ... and build in additional tools". UI: `docs/UI_STANDARD.md`; clean, at a glance, nothing cluttered.
 
 **Not available, so never invented or implied:** the scanned rock's mass/resistance/composition, laser power, cargo or hopper contents, salvage yield, market prices or stock, refinery order contents, cost and time, ship coordinates. Amounts and names are shown on the owner's screen only: never written to the check log or any other log; player names and ids in log lines are dropped at the parser.

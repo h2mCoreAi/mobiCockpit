@@ -1,5 +1,7 @@
 # FPS combat: what the app has and what could be added (2026-12-22)
 
+> **History:** the owner chose seven items, built in v0.6.12 (`docs/FPS_CONTRACT.md`); "nothing is built" below is out of date.
+
 Sources: the On foot code, the SDK 5.0.4 protos and about 50 minutes of 5.0 telemetry logs; 623 `Game.log` files (July to December, 4.8 to 4.10); a read-only DataCore query. Nothing here is built.
 
 ## Today

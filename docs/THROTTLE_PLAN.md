@@ -1,5 +1,7 @@
 # Throttle bar in mobiCockpit: plan and verification gates
 
+> **History:** built and released in v0.2.0; "nothing built" below is out of date.
+
 Status: PLAN, nothing built. Written 2026-12-03 after reviewing the standalone mobiThrottle app (owner's, MIT, by TheRealKestryl;
 `..\mobiThrottle`, v0.2.0). The owner wants all of it inside mobiCockpit: device auto-detect, axis pulldown,
 setup guide, the bar, detents, home chirp, disconnect alert, two saved positions, hotkeys.

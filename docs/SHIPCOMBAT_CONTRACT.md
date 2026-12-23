@@ -1,5 +1,7 @@
 # Ship combat additions: the contract (2026-12-23)
 
+> **History:** what was agreed when this was built (2026-12-23). The code and `docs/ARCHITECTURE.md` win where they differ. Not yet verified in game.
+
 Owner: "put yourself into the seat of a professional star citizen pilot that regularly does dog fights against other players but also does ship fighting against NPCs. Review the app and add the feature that you need". UI: `docs/UI_STANDARD.md`; clean, at a glance, nothing cluttered. The game reports no ammo, weapon heat, target or enemy data: do not invent any.
 
 ## Data (lane A: gamelog.py, runner.py, mock.py, tests/test_gamelog.py)

@@ -69,6 +69,18 @@ Observed end sequences (2026-12-02):
   `logs/unknown_events.log`. **Unresolved:** what an expired timed mission writes (once seen as
   `Abandon / Player left`, unclear if the player abandoned it).
 
+## Ship combat and Industry lines (added 2026-12-23)
+
+Patterns are in `cockpit/gamelog.py` and `cockpit/industry.py`; tests use synthetic lines. Player names are never written to any file of ours.
+
+| Line | Use | State |
+|---|---|---|
+| `<Vehicle Destroyed> Vehicle ... class ... (owner ..., driver ...) destroyed: reason [..] level [a] -> [b] ... killer ...` | ship kills (level 2), disables (level 1), losses | NPC and player kills seen; how your own loss is logged is **not seen** |
+| notice `New Objective: Deliver x/y SCU of <what> to <dest>` | hauling drop-offs | fail, abandon and relog behaviour **not confirmed** |
+| notices `Awarded N aUEC`, `Fined N UEC`; `SendShopBuyRequest` / `RmShopFlowResponse` | name an aUEC change | |
+| `SendCommodityBuyRequest` / `SendCommoditySellRequest` | name a commodity trade | last seen in September logs |
+| notice `N Refinery Work Orders have been Completed at <place>` | refinery ready | |
+
 ## Zone notices (same notification tag, zero GUID)
 
 `Entered Monitored Space`, `Exited Monitored Space`, `Entering Armistice Zone - Combat Prohibited`,
