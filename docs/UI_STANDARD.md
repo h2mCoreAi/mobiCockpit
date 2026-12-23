@@ -42,6 +42,13 @@ Known limit: with monitors at different display scaling, overlays use the primar
 - [ ] 21. Every alert or popup window is listed on the HUD Manager tab (automatic for anything in `alerts.REGISTRY`) and opens the same settings dialog from there. **Touch first (owner uses a tablet):** every control at least 44px by a finger, nothing only on hover, right-click, double-click or keyboard (holding shows the `title`). Give a new id its category in `HM_CATS` (a test checks); a new HUD piece that is not an alert gets a card in `HM_PARTS`.
 - [ ] 22. Keep Settings to one short page (owner: long settings make people give up). A new warning or overlay is configured on the HUD Manager, not in Settings; anything bigger than a row or two gets its own window.
 
+## Page framework (owner, 2026-12-23: every tab feels like one app)
+
+- Every tab is three columns in `#dash`: the Loadout drawer (`#rail`), the centre (`#center`) and the Contracts drawer (`#contracts`). Under 900 px they stack, centre first. Drawers are open or folded the same way on every tab. Detached windows show the content only.
+- A new tab puts its body **inside `#center`** and only switches its own `display`. No margins, scrolling, width cap or frame of its own: the centre pane provides them. Flight and On foot fill the centre with their visor instead.
+- Panels in the centre use one of the card classes listed at the "Page frame" rule in `index.html` (`.card`, `.tl`, `.ind-card`, ...); add a new kind to that list. Buttons are `.hbtn`; the selected one takes `.on`.
+- Do not repeat the tab's name as a heading: the tab bar says it.
+
 ## Reference build: the altitude warning
 
 | Part | Where |

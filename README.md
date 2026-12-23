@@ -57,7 +57,7 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Options:** the game's own Options menu with its six sub-tabs. **Game Settings** shows the options you chose with the value in your file, as switches, drop-downs and sliders (you can type an exact slider value). **Keybindings** (the old Keybinds tab) lists every action in the game with its default keys and your own changes on top; search or filter by device; read-only. **Comms, FOIP, VR & Head Tracking** does the same for voice, head tracking, Tobii and Faceware. Graphics, Audio and Controls are not in the app yet. Options are searchable. With the switch in Settings turned on you can change an option by clicking its value, but only while the game is closed: a dated backup is made first and one click restores it (passwords and account ids are never shown or edited).
 - **Debug:** connection status and the raw stream, with pins.
 - **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
-- Beside most tabs: the Loadout drawer on the left and a contracts rail on the right; always: a status strip (overall state, ship status lights, zone, session, clock).
+- Beside every tab: the Loadout drawer on the left and a contracts rail on the right; always: a status strip (overall state, ship status lights, zone, session, clock).
 - Critical warnings (PULL UP, a missile, vitals under 15% at first) sound a repeating alarm; **Silence alarm** quiets the
   current one on every screen until it ends. Ship warnings
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
