@@ -699,7 +699,7 @@ def test_fps_area_and_crime():
     assert "crime" not in tr.fps()
 
 
-def test_fps_kit_weapons_magazines_hand_and_armour():
+def test_fps_kit_weapons_magazines_hand_and_armor():
     tr = GameTracker()
     tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
     assert tr.fps()["kit"] == {"known": False, "hand": None, "weapons": [], "medpens": 0, "oxypens": 0, "grenades": 0}

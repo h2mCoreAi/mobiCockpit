@@ -982,6 +982,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
             d["fight"] = fake_fight.view()
         if fake is not None:
             d["fps"] = fake.view()
+            d["loadout"] = fake.loadout()
         d.update({"status": status, "path": str(p) if p else None, "shards": history.view(tracker.server_view())})
         key = repr(d)
         if key != last:

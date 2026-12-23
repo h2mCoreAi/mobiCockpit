@@ -277,7 +277,7 @@ def start(a, hooks=None):
     fake_fight = mock.FakeFight(a.mock_scene) if a.mock else None
 
     def mock_game():                                                  # --mock --no-gamelog: there is no Game.log thread to publish these
-        state.set_game({"fps": fake_fps.view(), "fight": fake_fight.view(), "industry": fake_industry.view()})
+        state.set_game({"fps": fake_fps.view(), "loadout": fake_fps.loadout(), "fight": fake_fight.view(), "industry": fake_industry.view()})
 
     loadout_requests = queue.SimpleQueue()
 

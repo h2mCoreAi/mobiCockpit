@@ -25,11 +25,11 @@ SHIP = "AEGS_Gladius_1234567890123"
 
 
 class FakeFps:
-    """What --mock shows as snap["game"]["fps"] (docs/FPS_CONTRACT.md): one injury, a kit, armour and a saved standard loadout that the kit is short of, so the page and HUD can be checked."""
+    """What --mock shows as snap["game"]["fps"] (docs/FPS_CONTRACT.md): one injury, a kit, armor and a saved standard loadout that the kit is short of, so the page and HUD can be checked."""
 
     def __init__(self):
         self.t = time.time()
-        self.injuries = [{"part": "Left arm", "severity": "Severe", "tier": 1, "t": self.t}]
+        self.injuries = [{"part": "Left arm", "severity": "Severe", "tier": 1, "t": self.t}, {"part": "Right leg", "severity": "Moderate", "tier": 2, "t": self.t}]
         self.standard = dict(gamelog.standard_from(self._kit(), self.t), medpens=3)      # two med pens short
 
     def save(self):
@@ -45,6 +45,11 @@ class FakeFps:
         rifle = {"cls": "behr_rifle_ballistic_01", "name": "P4-AR", "fire": ["Rapid", "Single"], "rpm": 810, "mag": 40, "spare": 4}
         pistol = {"cls": "klwe_pistol_energy_01", "name": "Arclight", "fire": ["Burst", "Single"], "rpm": 700, "mag": 60, "spare": 1}
         return {"known": True, "hand": None, "weapons": [rifle, pistol], "medpens": 1, "oxypens": 1, "grenades": 2}
+
+    def loadout(self):
+        worn = (("Armor_Helmet", "demo_heavy_helmet_01"), ("Armor_Torso", "demo_heavy_core_01"), ("Armor_Arms", "demo_heavy_arms_01"),
+                ("Armor_Undersuit", "demo_undersuit_01"), ("backpack", "demo_backpack_01"))          # no legs: an empty slot to see
+        return [{"port": p, "cls": c, "id": str(n)} for n, (p, c) in enumerate(worn)]
 
     def view(self):
         kit, standard = self._kit(), self.standard

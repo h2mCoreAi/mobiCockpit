@@ -91,7 +91,7 @@ REGISTRY = [
     _d("kitcheck", "Kit check", "suit", "When you leave an armistice zone, says if you are short of med pens or magazines.",
        [_p("medpens", "Med pens below", "", 0, 20, 1, 2), _p("mags", "Spare magazines below", "", 0, 20, 1, 3)], hud=True, sound="chirp"),
     _d("trespass", "Restricted area", "info", "Warns in a restricted area or on private property, and when you commit a crime.", hud=True, sound="low"),
-    _d("armor", "Armour and weather", "suit", "Warns when it is too hot or too cold outside for your armour.",
+    _d("armor", "Armor and weather", "suit", "Warns when it is too hot or too cold outside for your armor.",
        [_p("margin", "Margin past the range", "\u00b0C", 0, 100, 1, 0)], hud=True),
     _d("combat", "Combat contract", "info", "Shows the objective of a tracked combat contract while you are on foot.", hud=True, sound="none"),
     _d("recap", "Death recap", "suit", "After a death or a knock-down, says how fast it went and how many hits it took.", sound="none"),
@@ -404,7 +404,7 @@ class Engine:
         self.peak, self.peak_ship = 0.0, None
         self.was_travelling = False
         self.hurt = set()                     # (part, tier) seen injured, so a new or worse injury sounds again
-        self.too_temp = ""                    # the armour temperature warning now up
+        self.too_temp = ""                    # the armor temperature warning now up
         self.shields_up = False               # shields are still charging after boarding until they have once been above the warning
         self.armistice = self.monitored = self.crime = self.money = None
         self.since, self.reminded, self.interval = None, 0, None
@@ -966,10 +966,10 @@ class Engine:
             margin, word = cfg["armor"]["margin"], ""
             if foot and temp is not None:
                 back = lambda w: 2 if self.too_temp == w else 0               # noqa: E731  once up, 2 degrees back inside ends it
-                if tmax is not None and temp > tmax + margin - back("TOO HOT FOR ARMOUR"):
-                    word = "TOO HOT FOR ARMOUR"
-                elif tmin is not None and temp < tmin - margin + back("TOO COLD FOR ARMOUR"):
-                    word = "TOO COLD FOR ARMOUR"
+                if tmax is not None and temp > tmax + margin - back("TOO HOT FOR ARMOR"):
+                    word = "TOO HOT FOR ARMOR"
+                elif tmin is not None and temp < tmin - margin + back("TOO COLD FOR ARMOR"):
+                    word = "TOO COLD FOR ARMOR"
             self.too_temp = word
             outside = "Outside %d \u00b0C" % round(temp) if temp is not None else ""
             st["armor"] = _state(int(bool(word)), word, word, str(armor.get("weight") or "--"), outside, show=foot)

@@ -41,7 +41,7 @@ Made with the built-in fake telemetry (`--mock`); no real player data.
 
 ## The tabs
 
-Every tab has the same layout: the **Loadout** drawer on the left (what you carry: armour, weapons, tools, pens and grenades),
+Every tab has the same layout: the **Loadout** drawer on the left (what you carry: armor, weapons, tools, pens and grenades),
 the tab in the middle and the **Contracts** drawer on the right. A status strip along the bottom shows overall state, ship status
 lights, zone and clock.
 

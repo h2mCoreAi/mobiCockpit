@@ -28,7 +28,7 @@ VERSION = 3                                   # bump when the cached shape chang
 PREFIX = "vehicle_name"
 DCB_ENTRY = "Data/Game2.dcb"
 EXTRA = ("vehicle_class_", "vehicle_focus_")      # role and career texts
-ITEM = "item_name"                            # weapons, armour and gadgets: `item_NameBEHR_Rifle_Ballistic_01`
+ITEM = "item_name"                            # weapons, armor and gadgets: `item_NameBEHR_Rifle_Ballistic_01`
 MAX_INI = 64 * 1024 * 1024                    # the real file is about 12 MB
 _CLS = re.compile(r"^[A-Za-z0-9_]{3,80}$")
 _TAGS = re.compile(r"<[^>]*>")
@@ -224,7 +224,7 @@ class ShipNames:
 
     def lookup(self, classes, items=False):
         """GET /api/shipnames?c=A,B: {"state", "message", "names": {class: {"name", "approx"}}}; classes with no text are left out.
-        `items=True` (`&k=item`, the Loadout) answers from the weapon, armour and gadget names only: an item class is never given a ship's name."""
+        `items=True` (`&k=item`, the Loadout) answers from the weapon, armor and gadget names only: an item class is never given a ship's name."""
         data, st = self._get()
         out = {}
         if data:
