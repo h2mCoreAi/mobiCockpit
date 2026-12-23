@@ -96,9 +96,11 @@ def test_fuel_shields_and_countermeasures():
     st, bare = State(), {"3.2.2": "DRAK_Cutlass_Red", "3.2.8.3.1": 0.0}
     st.update(bare)
     assert "3.2.8.3.2" not in st.snapshot()["fields"]                                       # never sent for this ship: stays unknown
-    st.update(dict(bare, **{"3.2.8.3.2": 0.3})); st.update(bare)
-    assert st.snapshot()["fields"]["3.2.8.3.2"] == 0.0                                      # sent before: the missing one is a real zero
-    st.update(dict(bare, **{"3.2.2": "AEGS_Gladius", "3.2.8.3.2": 0.5})); st.update(bare)           # another ship in between
+    st.update(dict(bare, **{"3.2.8.3.2": 0.8})); st.update(bare)
+    assert "3.2.8.3.2" not in st.snapshot()["fields"]                                       # it was far from empty: a gap is not a zero
+    st.update(dict(bare, **{"3.2.8.3.2": 0.02})); st.update(bare)
+    assert st.snapshot()["fields"]["3.2.8.3.2"] == 0.0                                      # nearly out, then left out: a real zero
+    st.update(dict(bare, **{"3.2.2": "AEGS_Gladius", "3.2.8.3.2": 0.5})); st.update(bare)   # another ship in between
     assert st.snapshot()["fields"]["3.2.8.3.2"] == 0.0
     st.update(dict(bare, **{"3.2.2": "ANVL_Arrow"}))
     assert "3.2.8.3.2" not in st.snapshot()["fields"]

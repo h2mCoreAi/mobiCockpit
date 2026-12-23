@@ -123,7 +123,7 @@ No server name, shard, region, server or client fps, ping, packet loss or popula
 
 A recorder polled the running app twice a second while the owner flew an Aegis Vanguard Sentinel (723 samples; the owner also spent 440 samples on foot). It counted, per field, how many frames carried it and the distinct values. **Only one ship was flown, so a field missing here is not proven missing everywhere.** Raw numbers stayed out of the repo (they hold item ids).
 
-**Hydrogen can be missing altogether** (2026-12-22, Cutlass Red, full tank: every other flight reading came, no `3.2.8.3.2`). A zero is also left out, so `state.py` reads a missing level as 0 only in a ship class that has sent one.
+**Hydrogen can be missing altogether** (2026-12-22, Cutlass Red, full tank: every other flight reading came, no `3.2.8.3.2`). A zero is also left out, so `state.py` reads a missing level as 0 only when that ship class last sent 5 % or less (seen later that day: the same ship reported 83 %, falling as it flew).
 
 **Moves (live data):** speed, vertical speed, altitude, radar altitude, atmospheric density, heading, G current and max, hydrogen, boost reserves and **boost output** (`3.2.8.3.5.2`, 0.23 to 1.0 while boosting; the MFD did not show it before), all annunciators except PWR/COOL/HIT/MISL (those stayed constant on this ship: PWR, HIT and MISL nominal, COOL off), gear (all four states seen), `vtol` (stayed deployed), `is_landed` (a few frames), **weapons `preset_index` (`4.2`, values 1, 2 and 4; zero is omitted)**, the weapon list (the order and the item names change when the preset changes).
 

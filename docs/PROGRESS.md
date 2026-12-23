@@ -16,7 +16,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Since v0.6.10 (not released)
 
-- **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder blinks and sounds (played by the app's HUD loop, follows the HUD "rrr" setting and Sound on/off); missing hydrogen reads unknown. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).
+- **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder blinks and sounds (played by the app's HUD loop, follows the HUD "rrr" setting and Sound on/off); missing hydrogen reads unknown (0 only after a reading of 5 % or less); the owner saw 83 % in game later, matching the ship. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).
 
 ## Released in v0.6.10 (2026-12-22): what was and was not verified
 

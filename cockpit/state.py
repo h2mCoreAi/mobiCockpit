@@ -32,7 +32,7 @@ class State:
         self.hangar = {}                      # ships piloted (cockpit/hangar.py)
         self._cdetails, self._crev = {}, None  # the tracked contract's details, kept between frames (the game sends them once per revision)
         self.contract = {}                    # what the page shows of it; {} when no contract is tracked
-        self._fuel_ships = set()              # the ship classes the game has sent a hydrogen level for: only there does a missing value mean an empty tank
+        self._fuel = {}                       # ship class: the last hydrogen level the game sent for it
         self.auth = {"state": "", "source": ""}   # the telemetry passphrase: state '' (fine), 'needed' or 'refused'; source 'user.cfg', 'typed' or ''. Never the passphrase itself
 
     def set_setup(self, setup):
@@ -82,19 +82,20 @@ class State:
                     self.events.append({"t": self._ev_t, "type": t})
             self._prev_events = cur
             self._track_contract(frame)
-            self.frame = self._fuel(frame)
+            self.frame = self._fill_fuel(frame)
             self.seq += 1
             self._times = [t for t in self._times if now - t < 3] + [now]
             if len(self._times) > 1:
                 self.fps = (len(self._times) - 1) / (now - self._times[0])
             self.cond.notify_all()
 
-    def _fuel(self, f):
+    def _fill_fuel(self, f):
         """The stream leaves a zero out, and it also leaves out a level the game never fills in (seen 2026-12-22: a full Cutlass Red with every
-        other flight reading and no hydrogen). So a missing level counts as 0 only in a ship that has sent one; otherwise it stays unknown."""
+        other flight reading and no hydrogen). So a missing level counts as 0 only when this ship's last level was nearly 0; else it stays unknown."""
+        ship = f.get("3.2.2")
         if "3.2.8.3.2" in f:
-            self._fuel_ships.add(f.get("3.2.2"))
-        elif f.get("3.2.2") in self._fuel_ships and any(k.startswith("3.2.8.3.") for k in f):
+            self._fuel[ship] = f["3.2.8.3.2"]
+        elif self._fuel.get(ship, 1.0) <= 0.05 and any(k.startswith("3.2.8.3.") for k in f):
             return dict(f, **{"3.2.8.3.2": 0.0})
         return f
 
