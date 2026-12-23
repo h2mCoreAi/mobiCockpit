@@ -4,7 +4,7 @@
 `.venv/Scripts/python.exe tools/dev.py doc 0,1,3,10,12` and `... doc 2` (two calls: one would be cut off). Read the rest when a task touches it (`tools/dev.py doc 8,11 <word>` before any edit; 3b before a release).
 
 In one line: a Star Citizen dashboard (telemetry stream + `Game.log`, LIVE 4.10), served as
-a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tablet. Read-only by default. Released as v0.6.10 (MIT).
+a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tablet. Read-only by default. Released as v0.6.11 (MIT).
 
 **UI work:** any new or changed HUD element, overlay or settings window follows `docs/UI_STANDARD.md` (the owner's checklist, 2026-12-22).
 

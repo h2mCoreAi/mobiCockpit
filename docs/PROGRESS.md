@@ -5,16 +5,16 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-22):** `v0.6.10` is released (the owner's word: "commit -> push -> release"), nothing half-done. The next release would be 0.6.11, on the owner's word only (H4).
+**State (2026-12-22):** `v0.6.11` is released (the owner's word: "commit -> push -> release"), nothing half-done. The next release would be 0.6.12, on the owner's word only (H4).
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": ask what they saw in game with 0.6.10 (alerts, overlays, HUD lines, HUD Manager, altitude warning, Connection card), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": ask what they saw in game with 0.6.11 (alerts, overlays, HUD lines, HUD Manager, altitude warning, Connection card), then offer the open work below. Nothing is mandatory.
 3. Likely next: fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
-## Since v0.6.10 (not released)
+## Released in v0.6.11 (2026-12-22): what was and was not verified
 
 - **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder is now alert `rrr` (19 alerts) with HUD line and overlay; blinks, and the app's HUD loop plays its sound; missing hydrogen reads unknown (0 only after a reading of 5 % or less); the owner saw 83 % in game later, matching the ship. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).
 

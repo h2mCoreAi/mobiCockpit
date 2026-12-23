@@ -5,8 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Silence alarm** now also quiets PULL UP and missile warnings (for landing at an outpost), on the PC and the tablet together; the next warning sounds as usual.
+## [0.6.11] - 2026-12-22
 
+- **Silence alarm** now also quiets PULL UP and missile warnings (for landing at an outpost), on the PC and the tablet together; the next warning sounds as usual.
 - A button tapped on a tablet now ticks on your PC (in your headset) instead of on the tablet.
 - The RRR reminder is now a warning like the others, on HUD Manager (or tap its chip on the Flight tab): on/off, sound, HUD line and its own popup window. It blinks when it appears and the app plays its sound on your PC.
 - **Fixed:** hydrogen showing 0% with a low-fuel alarm when the game sends no fuel level: it now shows "--".
@@ -360,6 +361,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.11
 [0.6.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.10
 [0.6.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.9
 [0.6.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.8
