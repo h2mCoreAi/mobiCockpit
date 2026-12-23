@@ -845,6 +845,15 @@ def test_a_refinery_timer_runs_out_with_the_game_closed():
     assert shut(140.0)["level"] == 0
 
 
+def test_every_alert_has_a_hud_manager_category():
+    import pathlib
+    import re
+    page = (pathlib.Path(__file__).resolve().parents[1] / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    cats = page[page.index("const HM_CATS = "):page.index("const hmCat = ")]
+    listed = [x for block in re.findall(r'\["[a-z]+", "[^"]+", \[([^\]]*)\]\]', cats) for x in re.findall(r'"([a-z]+)"', block)]
+    assert sorted(listed) == sorted(d["id"] for d in alerts.REGISTRY), set(listed) ^ {d["id"] for d in alerts.REGISTRY}
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

@@ -134,6 +134,7 @@
   body.tabbed #hmv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; } body.tabbed[data-tab="hudm"] #hmv { display:block; } body.tabbed[data-tab="hudm"] #dash { display:none; }
   #hm-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } #hm-list h3 { margin:16px 0 8px; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
   .hm-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,260px),1fr)); gap:10px; }
+  .hm-filter { display:flex; flex-wrap:wrap; gap:6px; flex:1 0 100%; } .hm-filter input { flex:1 1 160px; max-width:280px; } .hm-grid[hidden], .hmc[hidden], button.hm[hidden], #hm-list h3[hidden] { display:none; }
   .hmc { position:relative; display:grid; } .hm-sw { position:absolute; top:4px; right:4px; padding:8px; cursor:pointer; } .hm-sw input { width:18px; height:18px; accent-color:var(--cyan); cursor:pointer; } .hmc button.hm b { padding-right:30px; }
   body.locked .hm-sw { pointer-events:none; opacity:.5; }
   button.hm { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:96px; padding:12px 14px; text-align:left; font:inherit; color:var(--text); border:1px solid var(--edge); border-radius:12px; background:#0b1823; cursor:pointer; touch-action:manipulation; }
@@ -2731,7 +2732,41 @@ function fightBox(box) {
   box.append(grid); paintFight();
 }
 // HUD Manager tab: every alert as a card that opens the same dialog as its readout
-const HM_GROUPS = [["ship", "Ship"], ["suit", "On foot"], ["info", "Information"]];
+// HUD Manager categories: every id in alerts.REGISTRY is listed here (tests/test_alerts.py), so a new HUD can be found by what you are doing
+const HM_CATS = [["flight", "Flight", ["altitude", "gearup", "fuel", "gload", "quantum", "rrr"]],
+  ["combat", "Ship combat", ["threat", "shields", "countermeasures", "target", "shipcheck", "debrief"]],
+  ["foot", "On foot", ["oxygen", "health", "food", "water", "surroundings", "damage", "injury", "drugs", "kit", "kitcheck", "armor", "combat", "recap"]],
+  ["industry", "Industry", ["haul", "refinery", "money"]],
+  ["general", "General", ["link", "zones", "contract", "playtime", "trespass"]]];
+const hmCat = id => (HM_CATS.find(c => c[2].includes(id)) || ["general"])[0];
+const HM_PARTS = [["clock", "Clock window", "Local time, left of the HUD.", "general"], ["place", "Location window", "Where you are, right of the HUD.", "general"],
+  ["drawer", "Contracts drawer", "A slim tab at the screen edge with your contracts.", "general"], ["combat_line", "Combat HUD line", "On foot outside armistice: kit counts instead of food and water.", "foot"],
+  ["ship_combat_line", "Ship combat HUD line", "In a fight: hull, shield face, countermeasures and kills.", "combat"]];
+let hmPick = lget("hmcat", "all"), hmOnly = lget("hmonly", "") === "1", hmFind = "";
+function hmFilter() {
+  const box = $("hm-list"), words = hmFind.toLowerCase().split(/\s+/).filter(Boolean); let any = false;
+  for (const c of box.querySelectorAll("[data-cat]")) {
+    c.hidden = !((hmPick === "all" || c.dataset.cat === hmPick) && (!hmOnly || c.dataset.on === "1") && words.every(w => c.dataset.find.includes(w)));
+    any = any || !c.hidden;
+  }
+  for (const g of box.querySelectorAll(".hm-grid")) g.hidden = g.previousElementSibling.hidden = !g.querySelector("[data-cat]:not([hidden])");
+  $("hm-none").hidden = any;
+}
+function hmBar(head) {
+  const bar = el("div", "hm-filter"), chips = [];
+  const chip = (text, on, fn) => { const b = el("button", "hbtn", text); b.type = "button"; b.onclick = () => { fn(); for (const [c, is] of chips) c.classList.toggle("on", is()); hmFilter(); }; b.classList.toggle("on", on()); chips.push([b, on]); bar.append(b); };
+  for (const [id, text] of [["all", "All"]].concat(HM_CATS)) chip(text, () => hmPick === id, () => { hmPick = id; lset("hmcat", id); });
+  chip("Switched on", () => hmOnly, () => { hmOnly = !hmOnly; lset("hmonly", hmOnly ? "1" : ""); });
+  const find = el("input", "os-sel"); find.type = "search"; find.placeholder = "Find a HUD"; find.value = hmFind; find.setAttribute("aria-label", "Find a HUD");
+  find.oninput = () => { hmFind = find.value; hmFilter(); };
+  bar.append(find); head.append(bar);
+}
+const hmTag = (node, cat, on, text) => { node.dataset.cat = cat; node.dataset.on = on ? "1" : ""; node.dataset.find = text.toLowerCase(); return node; };
+const hmSwitch = (wrap, name, checked, write) => {
+  const sw = el("label", "hm-sw"), c = el("input"); c.type = "checkbox"; c.checked = checked; c.setAttribute("aria-label", name + ": on"); sw.title = "On";
+  c.onchange = async () => { if (locked) { c.checked = !c.checked; return; } if ((await write(c.checked)) !== "keep") buildHudManager(); };
+  sw.append(c); wrap.append(sw);
+};
 async function buildHudManager() {
   await alHudState(); await alRefresh("alerts"); await alRefresh("altitude"); const ok = await alFetch();
   if (curTab !== "hudm") return;
@@ -2742,34 +2777,42 @@ async function buildHudManager() {
   arr.classList.toggle("on", arranging);
   button("Reset overlay positions", () => alSend({ overlay_reset: "*" }), !appInfo.hud);
   if (!appInfo.hud) head.append(el("span", "note", "Overlay windows and the HUD are set up in the app on the PC that runs mobiCockpit."));
+  hmBar(head);
   if (appInfo.hud && hudState) {
     const grid = el("div", "hm-grid");
-    for (const [id, name, what] of [["huddlg", "In-game HUD", "The panel and contracts drawer over the game."], ["thrsetdlg", "Throttle bar", "Where your throttle is, on a bar over the game."]]) {
-      const b = el("button", "hm"); b.type = "button"; b.append(el("b", "", name), el("small", "", what)); b.onclick = () => { if (!locked) openHudDlg(id); }; grid.append(b);
+    const tile = (name, what, dlg) => { const b = el("button", "hm"); b.type = "button"; b.append(el("b", "", name), el("small", "", what)); b.onclick = () => { if (!locked) openHudDlg(dlg); }; return b; };
+    grid.append(hmTag(tile("In-game HUD", "The panel and contracts drawer over the game.", "huddlg"), "general", hudState.enabled, "In-game HUD panel"),
+      hmTag(tile("Throttle bar", "Where your throttle is, on a bar over the game.", "thrsetdlg"), "flight", (hudState.throttle || {}).enabled, "Throttle bar"));
+    for (const [key, name, what, cat] of HM_PARTS) {
+      const b = tile(name, what, "huddlg"); b.classList.toggle("active", !!hudState[key]);
+      const wrap = hmTag(el("div", "hmc"), cat, hudState[key], name + " " + what); wrap.append(b);
+      // no rebuild: it would read the settings back before this change has been sent
+      hmSwitch(wrap, name, !!hudState[key], async v => { hudPost({ [key]: v }); b.classList.toggle("active", v); wrap.dataset.on = v ? "1" : ""; hmFilter(); return "keep"; });
+      grid.append(wrap);
     }
     box.append(el("h3", "", "Over the game"), grid);
   }
-  for (const [group, title] of HM_GROUPS) {
+  for (const [cat, title] of HM_CATS) {
     const grid = el("div", "hm-grid");
-    for (const def of alDefs.filter(d => d.group === group)) {
+    for (const def of alDefs.filter(d => hmCat(d.id) === cat)) {
       const card = def.id === "contract" || def.id === "kit", parts = [];
       if (!card) parts.push(alVal(def, "on") ? "Alerts on" : "Alerts off");
       if (!card && alVal(def, "on") && alVal(def, "hud")) parts.push("HUD");
       if (alVal(def, "overlay")) parts.push("Overlay");
-      const b = el("button", "hm" + ((card ? alVal(def, "overlay") : alVal(def, "on")) ? " active" : "")); b.type = "button"; b.dataset.hm = def.id;
+      const lit = card ? alVal(def, "overlay") : alVal(def, "on");
+      const b = el("button", "hm" + (lit ? " active" : "")); b.type = "button"; b.dataset.hm = def.id;
       b.append(el("b", "", def.title), el("small", "", def.note || ""), el("span", "", parts.join(" \u00B7 ") || "Overlay off"));
       b.onclick = () => { if (!locked) openAlert(def.id); };
-      const wrap = el("div", "hmc"); wrap.append(b); grid.append(wrap);
-      if (!card) {
-        const sw = el("label", "hm-sw"), c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, "on"); c.setAttribute("aria-label", def.title + ": alerts on"); sw.title = "Alerts on";
-        c.onchange = async () => { if (locked) { c.checked = !c.checked; return; } const v = c.checked; await alWrite(def.id, o => { o.on = v; }); alertTick(); buildHudManager(); };
-        sw.append(c); wrap.append(sw);
-      }
+      const wrap = hmTag(el("div", "hmc"), cat, lit, def.title + " " + (def.note || "")); wrap.append(b); grid.append(wrap);
+      if (!card) hmSwitch(wrap, def.title, !!alVal(def, "on"), async v => { await alWrite(def.id, o => { o.on = v; }); alertTick(); });
     }
     if (grid.children.length) box.append(el("h3", "", title), grid);
   }
+  const none = el("div", "note", "Nothing matches. Tap All, or clear the search."); none.id = "hm-none"; box.append(none);
+  hmFilter();
 }
 $("aldlg").addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });
+for (const id of ["huddlg", "thrsetdlg"]) $(id).addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });   // their switches are on the cards too
 $("al-close").onclick = () => $("aldlg").close();
 $("aldlg").addEventListener("close", () => alPlace(false));
 const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
