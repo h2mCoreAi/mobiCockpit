@@ -366,7 +366,7 @@
   .visor.fv-off { filter:saturate(.45) brightness(.85); }
   .fv-in { position:relative; z-index:3; flex:1 1 auto; min-height:0; display:grid; gap:10px 26px; padding:30px 64px 34px; grid-template-columns:276px minmax(0,1fr) 276px; grid-template-rows:auto minmax(0,1fr) auto;
     grid-template-areas:"top top top" "L M R" "rail rail rail"; }
-  .fv-in .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .fv-in .chip.dim { color:var(--dim); } .fv-in .chip.on { background:color-mix(in srgb, var(--cyan) 10%, #05101a); }
+  .fv-in .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .fv-in .chip.dim { color:var(--dim); } .fv-in .chip.seat { color:#fff; } .fv-in .chip.on { background:color-mix(in srgb, var(--cyan) 10%, #05101a); }
   .fv-top { grid-area:top; display:flex; flex-direction:column; gap:7px; min-width:0; }
   .fv-r1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; }
   .fv-side { flex:0 1 auto; display:flex; gap:7px; align-items:center; min-width:0; } .fv-side.r { flex:none; justify-content:flex-end; } .fv-side .chip { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; } .fv-side.r .chip { flex:none; } .fv-side .chip.fv-kills { flex:none; } .fv-side .chip[hidden] { display:none; } .fv-side:not(.r) { flex-wrap:wrap; }
@@ -3019,7 +3019,7 @@ function updateFlightTab(g, s) {
   setChip(cMode, qtOn ? "QT " + qtx : has(mm) ? (MODES[mm] || "Mode " + mm) + (spool ? " (spooling)" : "") : "", qtOn || spool ? "warn" : "on");
   const role = ship && fields["6.2.1"] === 3 && has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "", seatM0 = ship && has(fields["6.2.5"]) ? title(enumName("6.2.5", fields["6.2.5"])) : "", seatM = /^\d*$/.test(seatM0) ? "" : seatM0;          // the game names its seat modes; a bare number means this build has no label for it
   paintOpts();
-  setChip(cSeat, ship ? [shipIdent().sn, role, seatM].filter(Boolean).join(" \u00B7 ") : "", "dim");
+  setChip(cSeat, ship ? [shipIdent().sn, role, seatM].filter(Boolean).join(" \u00B7 ") : "", "seat");
   setT(fPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported"));
   const jur = z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "";
   setT(fJur, [jur, z.armistice === true ? "Armistice zone" : "", z.monitored === true ? "Monitored space" : ""].filter(Boolean).join(" \u00B7 "));
