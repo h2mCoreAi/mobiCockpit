@@ -464,7 +464,8 @@ def main():
     spots = hudwin.Spots(settings)
     hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
                          get_alerts=lambda: alerts.ENGINE.evaluate(rstate.snapshot(), settings.get(), rsetup.labels),
-                         get_spot=spots.get, set_spot=spots.set, reset_spots=spots.reset)
+                         get_spot=spots.get, set_spot=spots.set, reset_spots=spots.reset,
+                         ring=lambda kind: chirp.play(kind) if settings.get().get("sound", True) else None)
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
@@ -648,7 +649,7 @@ def main():
     items += [pystray.MenuItem("HUD", pystray.Menu(
         hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
         hud_item("Clock window (left of the HUD)", "clock"), hud_item("24-hour clock (off: 12-hour)", "clock24"),
-        hud_item("RRR reminder above the HUD", "rrr"),
+        hud_item("RRR reminder after landing (HUD line and sound)", "rrr"),
         hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
         hud_item("Hide unless Star Citizen is in front", "game_only"),
         hud_item("...but keep showing while the game is running", "game_running"),

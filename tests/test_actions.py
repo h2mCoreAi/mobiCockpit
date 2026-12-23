@@ -149,6 +149,27 @@ def test_a_tablet_needs_its_own_switch():
     assert not a.lan_ok()                                                                           # the tablet switch means nothing while the buttons are off
 
 
+def test_a_tablet_s_tap_ticks_on_the_pc_and_the_pc_s_own_does_not():
+    from cockpit import web
+    a, game, clock, cfg = make()
+    heard, real = [], web.is_loopback
+    srv = make_server("127.0.0.1", 8788, State(), hooks={"action": a.act, "action_lan": a.lan_ok, "tap_sound": heard.append})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    def tap(name):
+        r = urllib.request.Request("http://127.0.0.1:8788/api/action", data=json.dumps({"press": name}).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(r, timeout=5) as f:
+            return json.loads(f.read())
+    try:
+        assert tap("v_power_toggle_shields")["ok"] and heard == []                       # the PC's page makes its own tick
+        cfg["actions_lan"] = True
+        web.is_loopback = lambda ip: False                                                # as if the tap came from a tablet
+        assert not tap("no_such_button")["ok"] and heard == [False]
+    finally:
+        web.is_loopback = real
+        srv.shutdown()
+        srv.server_close()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

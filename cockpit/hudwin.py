@@ -587,7 +587,8 @@ class Hud:
 
     def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None,
                  get_alerts=lambda: {}, get_spot=lambda aid: (None, 1.0), set_spot=lambda aid, x=None, y=None, size=None: None,
-                 reset_spots=lambda aid: None):
+                 reset_spots=lambda aid: None, ring=lambda kind: None):
+        self.ring, self._rrr_on = ring, False
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self.get_alerts, self.get_spot, self.set_spot, self.reset_spots = get_alerts, get_spot, set_spot, reset_spots
@@ -972,6 +973,13 @@ class Hud:
         if (round(eng.value, 3), eng.connected, now < eng.flash_until) != self._thr_sig:
             self._throttle_frame(self.get_cfg(), now, *self._thr_ctx)
 
+    def _rrr_sound(self, cfg):
+        """One short sound when the RRR reminder appears."""
+        on = bool(hud._RRR.update(self.get_snapshot() or {}, time.time()))
+        if on and not self._rrr_on and cfg.get("rrr", True):
+            self.ring("rrr")
+        self._rrr_on = on
+
     def _frame(self, now, dt):
         self._lock_expired()
         cfg = self.get_cfg()
@@ -995,6 +1003,7 @@ class Hud:
             states = {}
             self.info["alerts_error"] = "%s: %s" % (type(e).__name__, e)
         self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
+        self._rrr_sound(cfg)                                # nor does the reminder's sound need the panel
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:

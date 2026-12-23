@@ -90,7 +90,18 @@ def test_fuel_shields_and_countermeasures():
     assert run(ship(_3_2_8_3_2=0.09))["fuel"]["level"] == 2
     empty = ship()
     del empty["3.2.8.3.2"]
-    assert run(empty)["fuel"]["value"] == "0%" and run(actor())["fuel"]["show"] is False
+    assert run(empty)["fuel"]["level"] == 0 and run(empty)["fuel"]["show"] is False          # no level sent: unknown, never "empty"
+    assert run(ship(_3_2_8_3_2=0.0))["fuel"]["value"] == "0%" and run(actor())["fuel"]["show"] is False
+    from cockpit.state import State
+    st, bare = State(), {"3.2.2": "DRAK_Cutlass_Red", "3.2.8.3.1": 0.0}
+    st.update(bare)
+    assert "3.2.8.3.2" not in st.snapshot()["fields"]                                       # never sent for this ship: stays unknown
+    st.update(dict(bare, **{"3.2.8.3.2": 0.3})); st.update(bare)
+    assert st.snapshot()["fields"]["3.2.8.3.2"] == 0.0                                      # sent before: the missing one is a real zero
+    st.update(dict(bare, **{"3.2.2": "AEGS_Gladius", "3.2.8.3.2": 0.5})); st.update(bare)           # another ship in between
+    assert st.snapshot()["fields"]["3.2.8.3.2"] == 0.0
+    st.update(dict(bare, **{"3.2.2": "ANVL_Arrow"}))
+    assert "3.2.8.3.2" not in st.snapshot()["fields"]
     f = ship(_3_2_10_1=0.9, _3_2_9_8=True, _3_2_11=0.87)
     f.update({"3.2.10.2[%d]" % i: v for i, v in enumerate((0.9, 0.2, 0.8, 0.7))})
     a = run(f)["shields"]

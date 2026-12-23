@@ -402,6 +402,7 @@
   .fv-word b { display:block; font:700 36px/1.05 Orbitron, var(--ui); letter-spacing:.06em; text-transform:uppercase; text-shadow:0 0 22px currentColor; }
   .fv-word small { display:block; font:500 15px/1.3 var(--ui); letter-spacing:.06em; color:var(--text); opacity:.85; margin-top:10px; text-shadow:none; }
   .fv-word.crit { color:var(--red); animation:pulse 1s infinite; } .fv-word.warn { color:var(--amber); } .fv-word.info { color:var(--cyan); }
+  .fv-word.rrr { animation:rrrflash .8s steps(1) 3; } @keyframes rrrflash { 50% { opacity:.12; } }
   .fv-wpn .wr { padding:3px 0; border:0; gap:6px; } .fv-wpn .wr .nm { font:12px var(--ui); } .fv-wpn .wr .chip { font-size:9px; padding:1px 7px; }
   .fv-cm .cmx { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .fv-cm .cmx div { padding:6px 0 7px; background:#04101a; } .fv-cm .cmx b { font-size:36px; } .fv-cm .cmx span { font-size:10px; letter-spacing:.2em; }
   .fv-cm .cmkey { margin-top:7px; font-size:11px; text-align:center; }
@@ -1279,8 +1280,8 @@ function tone(freq, dur, delay = 0, wave = "square") {
 }
 const alarm = () => { for (let i = 0; i < 3; i++) tone(1040, .12, i * .2); };                    // emergency: triple chirp
 const SOUNDS = { soft: () => tone(620, .3, 0, "sine"), chirp: () => (tone(880, .12), tone(1320, .12, .14)), triple: alarm, low: () => tone(260, .3), high: () => tone(1560, .25) };
-const tapSound = () => { tone(1320, .035); tone(1980, .05, .04); };                               // a button tap went out: a short double tick (own pitch, never like an alarm)
-const tapFail = () => tone(260, .14);                                                              // the game or the app refused the tap: one low note
+const tapSound = () => { if (appInfo.local) { tone(1320, .035); tone(1980, .05, .04); } };        // a button tap went out: a short double tick; a tablet stays quiet, the PC ticks for it
+const tapFail = () => { if (appInfo.local) tone(260, .14); };                                                             // the game or the app refused the tap: one low note
 $("soundbtn").onclick = () => { soundOn = !soundOn; save("sound", soundOn); unlockAudio(); syncSound(); if (soundOn) setTimeout(() => tone(660, .15), 50); };
 syncSound();
 
@@ -1510,7 +1511,7 @@ function buildHudSettings() {
   hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
   hudCheck(box, "Clock window: local time to the left of the HUD", "clock");
-  hudCheck(box, "RRR reminder above the HUD (after landing in an armistice zone)", "rrr");
+  hudCheck(box, "RRR reminder above the HUD, with a short sound (after landing in an armistice zone)", "rrr");
   hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (h.clock24 === false ? "12" : "24"), v => hudPost({ clock24: v === "24" }));
   let g = group(box, "Fade");
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
@@ -2672,7 +2673,7 @@ function updateFlightTab(g, s) {
   const hull = ship ? fields["3.2.11"] : undefined, hk = has(hull) ? Math.round(hull * 100) : "-";
   if (fvS.hull !== hk) { fvS.hull = hk; const c = has(hull) ? fvLvl(hull) : "var(--dim)"; fHullN.textContent = has(hull) ? hk + "%" : "--"; fHullN.style.color = c; fHullI.style.width = has(hull) ? Math.max(0, Math.min(1, hull)) * 100 + "%" : "0%"; fHullI.style.background = c; }
   const gf = (G, p, zero) => { const f = v(p, zero); fvBar(G, has(f) ? Math.max(0, Math.min(1, f)) : undefined, has(f) ? fvLvl(Math.max(0, Math.min(1, f))) : ""); };
-  gf(gH, "3.2.8.3.2", true); gf(gB, "3.2.8.3.5.3", true); const hasQ = ship && has(fields["3.2.8.3.3"]); if (gQ.d.hidden === hasQ) gQ.d.hidden = !hasQ; if (hasQ) gf(gQ, "3.2.8.3.3", false);
+  gf(gH, "3.2.8.3.2", false); gf(gB, "3.2.8.3.5.3", true); const hasQ = ship && has(fields["3.2.8.3.3"]); if (gQ.d.hidden === hasQ) gQ.d.hidden = !hasQ; if (hasQ) gf(gQ, "3.2.8.3.3", false);
   const gc = v("3.2.8.3.4.1", true), gm = v("3.2.8.3.4.2");
   setT(fGn, has(gc) ? fx(gc, 1) + " G" : "--"); fGn.style.color = has(gc) && has(gm) && gm > 0 ? (gc > .85 * gm ? "var(--red)" : gc > .6 * gm ? "var(--amber)" : "") : ""; setT(fGm, has(gm) ? "max " + fx(gm, 1) + " G" : "");
   // ---- middle: heading, tracked contract, speed and altitude
@@ -2706,11 +2707,11 @@ function updateFlightTab(g, s) {
     if (qtOn && !aLv("quantum")) conds.push(["QUANTUM", "info", [title(qtx), has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" \u00B7 "), "Quantum " + qtx]);
     if (!landed && dep2 === "deployed" && has(ra) && ra < 150) conds.push(["LANDING", "info", "Gear down \u00B7 radar altitude " + Math.round(ra) + " m", "Landing"]);
   }
-  if (rrrShow) { const hf = v("3.2.8.3.2", true); conds.push(["RRR REMINDER", "info", "Repair, rearm and refuel before you leave" + [has(hull) && hull < .99 ? "  \u00B7  hull " + Math.round(hull * 100) + "%" : "", has(hf) && hf < .95 ? "hydrogen " + Math.round(hf * 100) + "%" : ""].filter(Boolean).join(" \u00B7 "), "RRR reminder"]); }
+  if (rrrShow) { const hf = v("3.2.8.3.2"); conds.push(["RRR REMINDER", "info", "Repair, rearm and refuel before you leave" + [has(hull) && hull < .99 ? "  \u00B7  hull " + Math.round(hull * 100) + "%" : "", has(hf) && hf < .95 ? "hydrogen " + Math.round(hf * 100) + "%" : ""].filter(Boolean).join(" \u00B7 "), "RRR reminder"]); }
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
-  if (fvS.w !== wk) { fvS.w = wk; fWord.style.visibility = main ? "" : "hidden"; if (main) { fWord.className = "fv-word " + main[1]; fWb.textContent = main[0]; fWb.style.fontSize = Math.max(...main[0].split(" ").map(w => w.length)) > 8 ? "30px" : ""; fWs.textContent = sub2; } }
+  if (fvS.w !== wk) { fvS.w = wk; fWord.style.visibility = main ? "" : "hidden"; if (main) { fWord.className = "fv-word " + main[1] + (main[0] === "RRR REMINDER" ? " rrr" : ""); fWb.textContent = main[0]; fWb.style.fontSize = Math.max(...main[0].split(" ").map(w => w.length)) > 8 ? "30px" : ""; fWs.textContent = sub2; } }
   const on = alertM && !cmAck, vc = "visor fv" + (on ? " alert" : "") + (!ship ? " fv-off" : ""); if (VL.className !== vc) VL.className = vc;
   if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
   const kt = on ? keyTxt + " (touch to stop flashing)" : keyTxt; if (cmKey.textContent !== kt) cmKey.textContent = kt; cmKey.classList.toggle("hot", on);

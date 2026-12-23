@@ -14,6 +14,10 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
+## Since v0.6.10 (not released)
+
+- **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder blinks and sounds (played by the app's HUD loop, follows the HUD "rrr" setting and Sound on/off); missing hydrogen reads unknown. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).
+
 ## Released in v0.6.10 (2026-12-22): what was and was not verified
 
 - **Every idea in `docs/UI_AUDIT.md` built (2026-12-22, owner):** one engine `cockpit/alerts.py` (18 alerts), overlay windows and HUD lines for each, tap-for-settings, Alerts tab,
