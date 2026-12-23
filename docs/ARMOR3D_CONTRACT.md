@@ -19,6 +19,9 @@ Positions are in body space, metres: z up (feet at 0, head about 1.9), +y the wa
 `--mock`: classes starting `demo_` answer 200 with simple made-up solids in the right places (helmet, core, arms, undersuit, backpack), so the page can be
 checked without the game.
 
+`c=_head` is not an item: it is the game's standard male head (not the player's own face), which the page adds when no `Armor_Helmet` is worn.
+`--mock` answers it too.
+
 ## Page
 
 The canvas takes the drawn figure's place when WebGL2 is there and every worn piece that should show has a mesh or a final 404, and at least the core or the
