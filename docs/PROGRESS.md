@@ -14,7 +14,7 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
-- **On foot decluttered (2026-12-23, owner approved the concept):** each number once; bars, ring, trace and injuries list removed; drug and damage cards only when they matter; kit bar centred under the figure. Mock only.
+- **On foot decluttered (2026-12-23, owner approved the concept):** each number once; bars, ring, trace and injuries list removed; drug and damage cards only when they matter; kit bar centred under the figure and lists every weapon (it showed only the first). Mock only.
 
 - **Suit figure (2026-12-23, owner: "build the drawn armor figure with injuries"):** On foot centre (`footFigure`). Mock only; injury part names from the real log beyond the six assumed ones are not seen. Owner spells it "armor". Idea asked about, not agreed: renders from `Data.p4k`.
 
