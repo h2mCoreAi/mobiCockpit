@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Industry tab** for miners, salvagers and haulers: a hauling board by destination with a "deliver here" popup, a prospecting guide from the game files, refinery order timers, and an earnings ledger.
+- **Industry tab** for miners, salvagers and haulers: a hauling board by destination with a "deliver here" popup, a mining guide from the game files that follows your seat (ship, ground vehicle or on foot), refinery order timers, and an earnings ledger.
 
 - **Ship combat HUD line:** in a fight the HUD strip shows hull, weakest shield face, decoys, noise, boost, speed and kills. Switch it in HUD settings.
 - **Shield face callout:** the shield warning names the weak face and the strongest one to turn toward the enemy.
