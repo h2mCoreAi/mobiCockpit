@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-23
+
 - The 3D armor on the On foot tab now starts facing you, not from behind.
 
 ## [0.7.1] - 2026-12-23
@@ -406,6 +408,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.2
 [0.7.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.1
 [0.7.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.0
 [0.6.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.13
