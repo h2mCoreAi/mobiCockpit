@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **HUD from your tablet:** with LAN access on, a tablet can now change HUD and overlay settings and arrange overlays. The drawer hotkey, restart as administrator, pop-outs, updates and Launch Game stay on the PC.
 - **Better on a tablet:** bigger tabs, buttons, checkboxes and fields; the top bar wraps instead of shrinking; hold a finger on anything to read what it does.
 - Fixed: the Options tab could stop with an error when no options file was found.
 

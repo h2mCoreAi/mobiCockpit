@@ -183,7 +183,7 @@ Tray menu, **Tablet access (LAN, no login)**, then open the address it shows (li
 `http://192.168.1.40:8750/`) on a tablet on the same Wi-Fi. There is no password, so use it only on a
 network you trust; it only answers devices on private networks. Windows may ask to allow the app on
 private networks the first time. `/?tab=flight` shows one tab, and `&bare=1` hides the header and
-tab bar. Your tab choice, view and lock are remembered per device.
+tab bar. Your tab choice, view and lock are remembered per device. From the tablet you can also change the HUD and overlay windows; pop-outs, updates, Launch Game and the drawer hotkey stay on the PC.
 
 ## Where things are saved
 

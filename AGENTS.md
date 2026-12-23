@@ -320,7 +320,7 @@ functions. Two views share all data code:
 - Settings dialog (`#setdlg`, header Settings button): three tabs (General, HUD, Throttle; the last two only in the app). General holds the game
   folder (`/api/setup`; disabled with a note on a non-PC device), This window (opacity, Pin), Pop out (only when `popout`), sound, the text
   pack (`/api/textpack`), Updates (rule 14: Check now, Install when one is waiting, the auto-check tick, `/api/update`; local only), tablet access (read-only state and address), version and the branding line. HUD
-  and Throttle are built from `/api/hud` (the throttle also has its guide dialog `#thrdlg`). Errors show in red in `#setnote`. No LAN control on purpose. `appInfo` / `loadAppInfo()` hold `/api/app`.
+  and Throttle are built from `/api/hud` (the throttle also has its guide dialog `#thrdlg`). Errors show in red in `#setnote`. A LAN client may use `/api/hud` (owner, 2026-12-23) except `web.HUD_PC_ONLY`; every other setup endpoint stays loopback only. `appInfo` / `loadAppInfo()` hold `/api/app`.
 - Window look: native frame kept (resize, snap, maximise all work) but the title bar is dark and header-coloured
   (`winfx.style_titlebar`: Windows 11 caption/text/border colours, dark mode on 10), with the "mC" app icon. Pop-outs
   start with `#popbar` (flush under the title bar, same colour; opacity slider and Pin, quiet until hovered);
