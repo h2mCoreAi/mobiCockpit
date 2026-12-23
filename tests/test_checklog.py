@@ -11,7 +11,7 @@ def test_lines_only_on_change():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d) / "checks.log"
         log, cfg = checklog.CheckLog(path), hud.clean_config({})
-        kit = {"known": True, "medpens": 3, "oxypens": 1, "grenades": 2, "hand": None, "weapons": [{"name": "P4-AR", "mags": 4}]}
+        kit = {"known": True, "medpens": 3, "oxypens": 1, "grenades": 2, "hand": None, "weapons": [{"name": "P4-AR", "spare": 4}]}
         snap = {"connected": True, "fields": {"6.2.1": 1}, "events": [{"t": 5.0, "type": 2}], "game": {"fps": {"kit": kit, "missing": []}}}
         states = {"recap": {"level": 0, "text": ""}}
         log.feed(snap, states, cfg)

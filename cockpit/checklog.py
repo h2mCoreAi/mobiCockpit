@@ -49,7 +49,7 @@ class CheckLog:
         if kit.get("known"):
             self._change("kit", "medpens %s, oxypens %s, grenades %s, in hand %s" % (kit.get("medpens"), kit.get("oxypens"), kit.get("grenades"),
                                                                               (kit.get("hand") or {}).get("name") if isinstance(kit.get("hand"), dict) else kit.get("hand")), now)
-            self._change("weapons", "; ".join("%s: %s spare" % (w.get("name"), w.get("mags")) for w in kit.get("weapons") or []) or "none", now)
+            self._change("weapons", "; ".join("%s: %s spare" % (w.get("name"), w.get("spare")) for w in kit.get("weapons") or []) or "none", now)
         if "missing" in fp:
             self._change("missing", ", ".join("%s %s/%s" % (m.get("what"), m.get("have"), m.get("want")) for m in fp["missing"]) or "nothing", now)
         if "injuries" in fp:

@@ -24,7 +24,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Competitive FPS additions (2026-12-23, owner; docs/FPS2_CONTRACT.md):** combat HUD line, saved loadout, death recap, drug warning. Tests and mock only; none seen in game.
 
-- **Check log (2026-12-23, owner: verify without asking them):** `logs/checks.log` (cockpit/checklog.py, listed in docs/ARCHITECTURE.md). After a session, read it beside Game.log to verify kit counts, spare mags, combat line, recap, drug level.
+- **Check log (2026-12-23, owner: verify without asking them):** `logs/checks.log` (cockpit/checklog.py, listed in docs/ARCHITECTURE.md). Spare magazine counts read the kit's `spare` field (fixed after the first launch). After a session, read it beside Game.log to verify kit counts, spare mags, combat line, recap, drug level.
 
 ## Released in v0.6.11 (2026-12-22): what was and was not verified
 
