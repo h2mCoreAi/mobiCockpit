@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -290,7 +290,8 @@ def start(a, hooks=None):
                                                 "cleared_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "injuries_cleared.txt",
                                                 "loadout": loadout_requests,
                                                 "loadout_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "loadout.json"}))
-    threads.append(threading.Thread(target=alerts.run, daemon=True, name="alerts", args=(state, settings, labels, stop)))
+    check = None if a.no_log or a.mock else checklog.CheckLog(pathlib.Path(a.log_dir) / "checks.log")
+    threads.append(threading.Thread(target=alerts.run, daemon=True, name="alerts", args=(state, settings, labels, stop, check)))
     for t in threads:
         t.start()
     print("Dashboard: http://127.0.0.1:%d  (telemetry: %s%s)" % (a.port, target, ", MOCK" if a.mock else ""))
