@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Your ship on the Flight tab:** the shields card shows the real shape of the ship you are in, from above, made on your PC from your own game files (nothing from the game comes with the app). The first time takes a few seconds; without it the small drawn ship stays.
+
 - **Your kit, as a list:** on the On foot tab it now sits under the tracked contract: weapons with their spare magazines, other gear such as your med gun and multitool, and supplies.
 - **Throttle bar only when seated:** it shows while you sit in a ship or ground vehicle (and while you arrange the HUD).
 
