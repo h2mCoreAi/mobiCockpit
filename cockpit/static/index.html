@@ -2233,7 +2233,7 @@ const M3_PORTS = ["Armor_Undersuit", "Armor_Torso", "Armor_Legs", "Armor_Arms", 
 const m3C = new Map();                               // item class -> { state: "wait" | "ok" | "none", mesh }
 const m3Box = vz(vFigS, "div", "vz-gl"), m3Cv = vz(m3Box, "canvas");
 m3Cv.setAttribute("role", "img"); m3Cv.setAttribute("aria-label", "Your armor in 3D: armor worn and injured body parts. Drag sideways to turn it.");
-let m3Gl = null, m3P = null, m3Dead = false, m3Lost = false, m3Meshes = [], m3Geo = "", m3Look = "", m3Col = [], m3Last = null, m3Raf = 0, m3A = 0, m3R = 0.82, m3Top = 2, m3Bot = -0.03, m3Unseen = false;
+let m3Gl = null, m3P = null, m3Dead = false, m3Lost = false, m3Meshes = [], m3Geo = "", m3Look = "", m3Col = [], m3Last = null, m3Raf = 0, m3A = Math.PI /* starts facing you; a model faces +y */, m3R = 0.82, m3Top = 2, m3Bot = -0.03, m3Unseen = false;
 let m3Held = 0, m3HeldT = 0;                          // since when the last 3D picture has stood in for a loadout that is not ready yet
 function m3Parse(buf, far = 10) {                    // untrusted bytes: "MCM1", u32 points, u32 indices, float32 xyz, uint16 indices; anything off is no mesh
   if (buf.byteLength < 12) return null;
