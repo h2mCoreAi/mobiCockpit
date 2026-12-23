@@ -68,7 +68,6 @@ Tests and the mock for all of it; the location box, the restricted area fix, the
 - Unconfirmed: how your own ship's loss is logged; whether NAV mode reports weapons power off (the ship check would nag); hauling fail, abandon and relog; commodity buy/sell log lines (last seen September); ground-vehicle detection by class list.
 - LAN access has no passcode and is not encrypted.
 - Proposed to the owner, **not built:** a Debug mode (one opt-in structured debug.log plus a Mark button).
-- Stale outside the docs (not changed): `CLAUDE.md` says `actionmaps.xml` is read "later" (it is read now).
 
 ## For the owner to decide
 
