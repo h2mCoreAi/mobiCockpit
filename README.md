@@ -14,7 +14,7 @@ A companion app for **Star Citizen** (LIVE 4.10). It puts your ship or suit, you
 second screen, a floating window or a tablet, warns you when something needs attention, and can draw a see-through HUD
 over the game. It works from the game's own local telemetry stream, `Game.log` and the game files on your PC.
 
-- **Cockpit and helmet visor:** flight data, shields, fuel and weapons in a ship; vitals, suit and surroundings on foot. It switches by itself.
+- **Cockpit and helmet visor:** flight data, shields, fuel and weapons in a ship; vitals, suit and surroundings on foot. It switches by itself. Your ship and the armor you wear show in 3D, made on your PC from your own game files; drag them to turn them.
 - **Alerts you set by tapping:** altitude, fuel, shields, missiles, oxygen, health and more, each with its own sound, HUD line and overlay window.
 - **Contracts and industry:** objectives, hauling drop-offs, where to mine each ore, refinery timers and your aUEC per hour.
 - **In-game HUD:** a see-through panel, contracts drawer and warning overlays (game windowed or borderless).
@@ -105,7 +105,7 @@ The HUD is opt-in and **needs the game windowed or borderless**: no overlay can 
 your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
 The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the install folder (`%LOCALAPPDATA%\mobiCockpit`) and it finishes the update.
 
-**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.7.0-win64.zip` from the
+**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.7.1-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
 `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
 certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the
