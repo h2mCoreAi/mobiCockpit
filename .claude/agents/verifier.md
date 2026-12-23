@@ -19,7 +19,8 @@ localStorage.qa = `(async()=>{const out={w:innerWidth};for(const [t] of TABS){se
 ```
    It lists cut-off content and sideways scroll; an empty result is clean. It does not see overlaps: take one screenshot of each changed tab at 1920 and at 820 for that.
 2. One batch: walk through what the prompt says should be seen or work: normal data, empty data, and the action itself (click it, then read the result). Use `javascript_tool` for facts.
-3. `read_console_messages` with `onlyErrors`. Connection refused or reset errors come from restarting the mock: ignore them.
+3. **UX pass on the changed screens** (owner, 2026-12-23): read `docs/UI_STANDARD.md` ("Page framework", "Discoverability"). Does each look like the other tabs: drawer, centre, drawer; the same cards, buttons and selected look; no repeated heading? At 1024x768 with touch, is every control at least 44px, also with both drawers open? Report what is out of line.
+4. `read_console_messages` with `onlyErrors`. Connection refused or reset errors come from restarting the mock: ignore them.
 
 **Already known, do not report or investigate:** `footer#bottom` is cut off at 1024 and at 390 when its fields are filled; the alert banner covers the sub-tabs at 820; the 390 emulation really measures about 465 px (say so); the headless mock has no text-pack hook, so `/api/textpack` answers 404.
 

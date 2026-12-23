@@ -132,6 +132,21 @@ def test_the_menu_bar_never_wraps_and_keeps_one_size_on_every_tab():
     assert "hb / s" in fit and "hd.scrollWidth > hd.clientWidth" in fit, "fit() must cancel the tab's zoom on the header and shrink it until it fits on one row"
 
 
+def test_every_tab_keeps_the_one_page_frame():
+    """Owner, 2026-12-23: every tab is drawer, centre, drawer (docs/UI_STANDARD.md, "Page framework"). Guard the two ways a new tab would leave it:
+    a body outside #center, and a per-tab rule that hides a column (only detached "bare" windows may)."""
+    html = (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    after = html[html.index("</footer>") + len("</footer>"):html.index("<script>")]
+    assert not re.sub(r"<!--.*?-->", "", after, flags=re.S).strip(), "page bodies go inside <main id=\"center\">, not after the footer"
+    css = re.sub(r"/\*.*?\*/", "", html[html.index("<style>"):html.index("</style>")], flags=re.S)
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not re.search(r"display\s*:\s*none", body):
+            continue
+        for sel in re.split(r",(?![^()]*\))", selectors):               # commas inside :is(...) do not separate rules
+            if re.search(r"data-(tab|grp)", sel) and re.search(r"#(dash|rail|contracts|center)\)?\s*$", sel.strip()):
+                assert ".bare" in sel, "a tab must not hide a column of the page frame: " + sel.strip()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

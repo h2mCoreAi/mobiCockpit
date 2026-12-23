@@ -14,7 +14,7 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
-- **One page frame (2026-12-23, owner: "make the app feel fully cohesive"):** every tab is drawer, centre, drawer (`docs/UI_STANDARD.md`, Page framework). Unreleased. Mock only, touch emulated; not seen on the tablet.
+- **One page frame (2026-12-23, owner: "make the app feel fully cohesive"):** every tab is drawer, centre, drawer (`docs/UI_STANDARD.md`, Page framework). Unreleased. A test guards the frame and the verifier does a UX pass (no separate UX agent). Mock only, touch emulated; not seen on the tablet.
 
 - **Ship combat additions (2026-12-23, owner; docs/SHIPCOMBAT_CONTRACT.md):** unreleased. Tests and mock only. Real logs showed NPC and player kills; how your own loss is logged is not seen yet. Watch: whether NAV mode reports weapons power off (ship check would then nag).
 
