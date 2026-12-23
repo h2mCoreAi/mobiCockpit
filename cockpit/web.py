@@ -130,6 +130,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/silence":
                 pass
+            elif self.path == "/api/fps" and "fps" in hooks:
+                pass
             elif self.path == "/api/show" and "show" in hooks:
                 pass
             elif self.path == "/api/popout" and "popout" in hooks:
@@ -159,7 +161,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap a button only when the player turned that on (rule 1)
-            if self.path not in ("/api/settings", "/api/silence") and not lan_tap and not is_loopback(self.client_address[0]):
+            if self.path not in ("/api/settings", "/api/silence", "/api/fps") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
             if self.path == "/api/silence":                        # quiets the alarms that are sounding now; a tablet may too
@@ -176,6 +178,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if not 0 < n <= 1024 * 1024:
                     raise ValueError("bad length")
                 changes = json.loads(self.rfile.read(n))
+                if self.path == "/api/fps":                         # a tablet may too; the only change is emptying the injury list we keep
+                    if changes != {"clear": "injuries"}:
+                        raise ValueError("expected {\"clear\": \"injuries\"}")
+                    hooks["fps"](changes)
+                    return self._send(200, "application/json", b'{"ok": true}')
                 if self.path == "/api/hud":
                     if not isinstance(changes, dict):
                         raise ValueError("expected a JSON object of HUD settings")

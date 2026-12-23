@@ -13,6 +13,10 @@ from . import altitude, gamelog
 
 SOUNDS = ("none", "soft", "chirp", "triple", "low", "high")
 EVENT_SECONDS = 6.0                         # how long a transient event (arrived, left armistice, money, playtime) stays at level 1
+KITCHECK_SECONDS = 15.0                     # the kit check stays longer: it is something to read and act on
+FALL_SECONDS, HIT_SECONDS = 5.0, 6.0        # damage: the window a fall is measured over, and how long it holds after the last one
+CRIME_RECENT = 30.0                         # a crime line older than this is history (log read again), not news
+_HOSTILES = re.compile(r"hostile|eliminat", re.I)
 OPACITY_RANGE = altitude.OPACITY_RANGE
 MAX_SHIPS = 100
 _SHIP_KEY = re.compile(r"^[A-Za-z0-9_]{1,80}$")
@@ -66,6 +70,16 @@ REGISTRY = [
     _d("playtime", "Play time", "info", "Time connected this session, with a reminder now and then.",
        [_p("minutes", "Remind every", "min", 5, 600, 5, 60)], on=False),
     _d("rrr", "RRR reminder", "ship", "After you land at a pad in an armistice zone, reminds you to repair, rearm and refuel.", hud=True, sound="chirp"),
+    _d("damage", "Taking damage", "suit", "Warns when your health is falling fast.",
+       [_p("drop", "Health lost in 5 s", "%", 1, 100, 1, 8), _pct("critical", "Critical below health", 35)], hud=True, sound="high"),
+    _d("injury", "Injuries", "suit", "Lists your injuries until they are healed.", hud=True, sound="chirp"),
+    _d("kit", "Combat kit", "suit", "Shows the weapons and supplies you carry (needs a spawn seen in the game log).", sound="none"),
+    _d("kitcheck", "Kit check", "suit", "When you leave an armistice zone, says if you are short of med pens or magazines.",
+       [_p("medpens", "Med pens below", "", 0, 20, 1, 2), _p("mags", "Spare magazines below", "", 0, 20, 1, 3)], hud=True, sound="chirp"),
+    _d("trespass", "Restricted area", "info", "Warns in a restricted area or on private property, and when you commit a crime.", hud=True, sound="low"),
+    _d("armor", "Armour and weather", "suit", "Warns when it is too hot or too cold outside for your armour.",
+       [_p("margin", "Margin past the range", "\u00b0C", 0, 100, 1, 0)], hud=True),
+    _d("combat", "Combat contract", "info", "Shows the objective of a tracked combat contract while you are on foot.", hud=True, sound="none"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
 # (low, high): the first value may never be above the second
@@ -223,6 +237,54 @@ def _below(x, warn, crit):
     return 2 if x < crit else 1 if x < warn else 0
 
 
+def _dict(v):
+    return v if isinstance(v, dict) else {}
+
+
+def _plural(n, word):
+    return "%d %s%s" % (n, word, "" if n == 1 else "s")
+
+
+def _weapons(kit):
+    w = kit.get("weapons")
+    return [x for x in w if isinstance(x, dict) and x.get("name")] if isinstance(w, list) else []
+
+
+def _kit_short(kit, c):
+    """What the kit is short of, as words: ["1 med pen", "2 magazines"]. Magazines are the primary weapon's; an unknown count is not short."""
+    out = []
+    pens = _num(kit, "medpens")
+    if pens is not None and pens < c["medpens"]:
+        out.append(_plural(pens, "med pen"))
+    weapons = _weapons(kit)
+    spare = _num(weapons[0], "spare") if weapons else None
+    if spare is not None and spare < c["mags"]:
+        out.append(_plural(spare, "magazine"))
+    return out
+
+
+def _kit_rows(kit, c):
+    """[label, reading, is it short] for the kit card: at most eight rows."""
+    weapons = _weapons(kit)[:3]
+    rows = []
+    for w in weapons:
+        spare = _num(w, "spare")
+        rows.append([str(w["name"]), _plural(spare, "mag") if spare is not None else "--", spare is not None and spare < c["mags"]])
+    if weapons:
+        first = weapons[0]
+        fire = first.get("fire")
+        if isinstance(fire, list) and fire:
+            rows.append(["Fire", ", ".join(str(x) for x in fire), False])
+        rate, mag = _num(first, "rpm"), _num(first, "mag")
+        got = (["%d rpm" % rate] if rate else []) + (["%d rounds" % mag] if mag else [])
+        if got:
+            rows.append(["Rate, magazine", " \u00b7 ".join(got), False])
+    for key, label in (("medpens", "Med pens"), ("grenades", "Grenades"), ("oxypens", "Oxy pens")):
+        n = _num(kit, key)
+        rows.append([label, "%d" % n if n is not None else "--", key == "medpens" and n is not None and n < c["medpens"]])
+    return rows
+
+
 def _countermeasures(f):
     got = {}
     for path, v in f.items():
@@ -255,9 +317,14 @@ class Engine:
         self.gear_arm = altitude.Arming()
         self.peak, self.peak_ship = 0.0, None
         self.was_travelling = False
+        self.hurt = set()                     # (part, tier) seen injured, so a new or worse injury sounds again
+        self.too_temp = ""                    # the armour temperature warning now up
         self.shields_up = False               # shields are still charging after boarding until they have once been above the warning
         self.armistice = self.monitored = self.crime = self.money = None
         self.since, self.reminded, self.interval = None, 0, None
+        self.health = []                      # [[last seen, health %]] of the last few seconds, oldest first
+        self.hit = None                       # (holds until, level) after a fall
+        self.crime_line = None                # seq of the last crime line seen
 
     def silence(self):
         """Quiet every alarm that is critical now. It sounds again the next time: after the warning has ended (altitude: all of it, so
@@ -283,11 +350,41 @@ class Engine:
         self.events[ident] = (now, fields)
         self.seqs[ident] += 1
 
-    def _transient(self, ident, now):
+    def _transient(self, ident, now, seconds=EVENT_SECONDS):
         e = self.events.get(ident)
-        if e and now - e[0] < EVENT_SECONDS:
+        if e and now - e[0] < seconds:
             return e[1]
         return None
+
+    def _damage(self, st, f, c, now):
+        """Health falling fast. The same frame twice is no new fall. No health reading (no actor, or death) forgets everything."""
+        top = _num(f, "6.1.1.2")
+        if not top or top <= 0 or _num(f, "6.1.1.1") is None:
+            self.health, self.hit = [], None
+            return
+        x = round(_clamp01(_num(f, "6.1.1.1") / top) * 100, 3)
+        seen = self.health
+        while len(seen) > 1 and now - seen[0][0] > FALL_SECONDS:
+            seen.pop(0)
+        fell = bool(seen) and x < seen[-1][1]
+        if seen and seen[-1][1] == x:
+            seen[-1][0] = now
+        else:
+            seen.append([now, x])
+        if self.hit and now - self.hit[0] >= 0:
+            self.hit = None
+        if fell:
+            lost = max(v for _, v in seen) - x
+            lv = self.hit[1] if self.hit else 0
+            if lost >= c["drop"]:
+                lv = max(lv, 2 if x < c["critical"] or lost >= 2 * c["drop"] else 1)
+            elif lv and x < c["critical"]:
+                lv = 2
+            if lv:
+                self.hit = (now + HIT_SECONDS, lv)
+        lv, pc = self.hit[1] if self.hit else 0, "%d%%" % round(x)
+        st["damage"] = _state(lv, "TAKING DAMAGE - health " + pc, "TAKING DAMAGE", pc, "Health", frac=x / 100,
+                              show=bool(lv and c["on"]))
 
     def _evaluate(self, snap, all_settings, labels, now):
         from . import hud                         # here: hud may import this module
@@ -433,6 +530,7 @@ class Engine:
             why = (["ping %d ms" % round(ping)] if slow else []) + (["loss %.1f %%" % loss] if lossy else []) + (["server %d fps" % round(fps)] if lag else [])
             st["link"] = _state(int(bad), "LINK UNSTABLE: %s" % ", ".join(why), "LINK UNSTABLE", "%d ms" % round(ping) if net else "%d fps" % round(fps),
                                 ", ".join(parts), show=True)
+            st["link"]["ok"] = "LINK OK"
             st["link"]["stats"] = [["Ping", "%d ms" % round(ping) if net else "--", bool(slow)],               # [label, reading, is it a cause]
                                    ["Packet loss", "%.1f %%" % loss if net else "--", bool(lossy)],
                                    ["Server FPS", "%d" % round(fps) if srv else "--", bool(lag)],
@@ -451,6 +549,7 @@ class Engine:
             st["quantum"] = _state(value=_pc(x), sub="ETA %d s" % round(eta) if eta else "Travelling", frac=x, show=True)
 
         # ---- zones (compared only between frames that say something)
+        left_armistice = back_armistice = False
         if live:
             official = any(k.startswith("6.2.6.") for k in f)
             zone = (snap.get("game") or {}).get("zone") or {}
@@ -458,7 +557,9 @@ class Engine:
             monitored = zone.get("monitored")
             crime = _num(f, "6.2.8", 0)
             said = []
-            if self.armistice is True and armistice is False:
+            left_armistice = self.armistice is True and armistice is False
+            back_armistice = self.armistice is False and armistice is True
+            if left_armistice:
                 said.append(("LEFT ARMISTICE", "ARMISTICE", "Left the armistice zone"))
             if self.monitored is True and monitored is False:
                 said.append(("UNMONITORED SPACE", "UNMONITORED", "Entered unmonitored space"))
@@ -502,12 +603,89 @@ class Engine:
                 event("playtime", text="PLAYING FOR " + long.upper(), word="BREAK?", value=played, sub="Connected " + long)
             st["playtime"] = _state(value=played, sub="Connected this session", show=True)
 
+        # ---- on foot: what Game.log and the game files say (snap["game"]["fps"]; any part may be missing)
+        fps = _dict(_dict(snap.get("game")).get("fps")) if connected else {}
+        foot = live and not ship
+        self._damage(st, f, cfg["damage"], now)
+
+        hurt = [x for x in fps.get("injuries") or [] if isinstance(x, dict) and x.get("part")]
+        if hurt:
+            tier = lambda x: _num(x, "tier", 99)                                        # noqa: E731  tier 1 is the worst
+            hurt.sort(key=lambda x: (tier(x), -_num(x, "t", 0)))
+            name = lambda x: "%s T%d" % (x["part"], x["tier"]) if _num(x, "tier") else str(x["part"])      # noqa: E731
+            first, more = name(hurt[0]), len(hurt) - 1
+            st["injury"] = _state(1, "INJURED: %s%s" % (first, " +%d" % more if more else ""), "INJURED", first,
+                                  "+%d more" % more if more else "", show=True)
+            st["injury"]["stats"] = [[str(x["part"]), "Tier %d" % x["tier"] if _num(x, "tier") else "--", tier(x) == tier(hurt[0])]
+                                     for x in hurt]
+        now_hurt = {(str(x["part"]), _num(x, "tier", 99)) for x in hurt}
+        if self.hurt and now_hurt - self.hurt:                      # the first injury raises seq by the level; this is a further one
+            self.seqs["injury"] += 1
+        self.hurt = now_hurt
+
+        kit = _dict(fps.get("kit"))
+        if kit.get("known"):
+            weapons, hand = _weapons(kit), str(_dict(kit.get("hand")).get("name") or "")
+            st["kit"] = _state(value=hand or (str(weapons[0]["name"]) if weapons else "--"), show=foot)
+            st["kit"]["stats"] = _kit_rows(kit, cfg["kitcheck"])
+            if hand:
+                st["kit"]["ok"] = "IN HAND: " + hand
+
+        if back_armistice:
+            self.events.pop("kitcheck", None)
+        short = _kit_short(kit, cfg["kitcheck"]) if left_armistice and kit.get("known") else []
+        if short:
+            said = ", ".join(short)
+            event("kitcheck", text="CHECK YOUR KIT: " + said, word="CHECK YOUR KIT", value=said, sub="Leaving the armistice zone")
+
+        crime = _dict(fps.get("crime"))
+        line, when = _num(crime, "seq"), _num(crime, "t")
+        if line is not None and line != self.crime_line:
+            news = now - when < CRIME_RECENT if when is not None else self.crime_line is not None
+            self.crime_line = line
+            if news and crime.get("text"):
+                said = str(crime["text"])
+                event("trespass", text=said, word=said, value=said, sub="Crime")
+        area = _dict(fps.get("area"))
+        said = {"restricted": "RESTRICTED AREA", "private": "PRIVATE PROPERTY"}.get(area.get("state"))
+        if said:
+            st["trespass"] = _state(1, said, said, said, str(area.get("text") or ""), show=cfg["trespass"]["on"])
+
+        armor = _dict(fps.get("armor"))
+        if armor:
+            tmin, tmax, cut = _num(armor, "tmin"), _num(armor, "tmax"), _num(armor, "reduction")
+            temp = _num(f, "6.3.1", 0) if live else _num(f, "6.3.1")
+            margin, word = cfg["armor"]["margin"], ""
+            if foot and temp is not None:
+                back = lambda w: 2 if self.too_temp == w else 0               # noqa: E731  once up, 2 degrees back inside ends it
+                if tmax is not None and temp > tmax + margin - back("TOO HOT FOR ARMOUR"):
+                    word = "TOO HOT FOR ARMOUR"
+                elif tmin is not None and temp < tmin - margin + back("TOO COLD FOR ARMOUR"):
+                    word = "TOO COLD FOR ARMOUR"
+            self.too_temp = word
+            outside = "Outside %d \u00b0C" % round(temp) if temp is not None else ""
+            st["armor"] = _state(int(bool(word)), word, word, str(armor.get("weight") or "--"), outside, show=foot)
+            bound = lambda v: "%d" % round(v) if v is not None else "--"                 # noqa: E731
+            st["armor"]["stats"] = [["Protection", _pc(cut) if cut is not None else "--", False],
+                                    ["Range", "%s to %s \u00b0C" % (bound(tmin), bound(tmax)), bool(word)]]
+            st["armor"]["ok"] = outside.upper()
+
+        objective = str(ct.get("objective") or "")
+        if foot and _HOSTILES.search(objective):
+            done, total = _num(ct, "done", 0), _num(ct, "total", 0)
+            st["combat"] = _state(1, objective, "OBJECTIVE", "%d / %d" % (done, total) if total else "--", objective, show=cfg["combat"]["on"])
+            st["combat"]["wrap"] = True                                                  # the card shows the objective under the count
+
         # ---- transient events over the standing state
         for ident in ("quantum", "zones", "money", "playtime"):
             e = self._transient(ident, now)
             if e:
                 st[ident] = _state(1, **e)
                 st[ident]["show"] = True
+        for ident, seconds in (("kitcheck", KITCHECK_SECONDS), ("trespass", EVENT_SECONDS)):
+            e = self._transient(ident, now, seconds)
+            if e:
+                st[ident] = _state(1, show=True, **e)
 
         # ---- repair, rearm, refuel: once per landing, after an armistice zone
         if self.rrr is None:

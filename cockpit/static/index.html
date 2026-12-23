@@ -683,12 +683,21 @@
   .vz-dmg .kv[hidden] { display:none; }
   .vz-dmg .kv { padding:2px 0; border:0; font-size:12px; } .vz-dmg .kv b { font-size:14px; } .vz-dmg .kv b.crit { color:var(--red); } .vz-dmg .kv b.ok { color:var(--green); }
   .vz-dr .kv { padding:2px 0; border:0; font-size:12px; } .vz-dr .kv b { font-size:14px; } .vz-dr .kv b.crit { color:var(--red); } .vz-dr .kv b.warn { color:var(--amber); }
+  .vz-dmgb, .vz-injl { border-radius:6px; } .vz-inj { display:flex; align-items:center; gap:8px; margin-top:4px; padding-top:4px; border-top:1px solid var(--edge); }
+  .vz-injl { flex:1 1 auto; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; min-width:0; padding:3px 8px; font-size:12px; } .vz-injl .vz-injk { color:var(--dim); margin-right:auto; }
+  .vz-injl b { font:600 13px var(--ui); overflow-wrap:anywhere; min-width:0; } .vz-injl b.crit { color:var(--red); } .vz-injl b.warn { color:var(--amber); }
+  button.vz-clr { flex:none; padding:2px 8px; } button.vz-clr[hidden] { display:none; }
+  @media (pointer:coarse) { button.vz-clr { min-height:calc(40px / var(--z,1)); } }
+  /* a full right column shrinks the health ring first, then scrolls; it never runs over the money below */
+  @container (min-width:900px) { .vz-hlt { overflow-y:auto; scrollbar-width:none; } .vz-hp { flex:0 1 200px; min-height:140px; width:auto; height:200px; max-width:100%; } .vz-hlt > :not(.vz-hp) { flex:none; } }
+  .vz-kl { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 18px; min-width:0; } .vz-kc { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 18px; padding:2px 10px; border-radius:6px; min-width:0; max-width:100%; }
+  .vz-kc[hidden] { display:none; } .vz-ki { display:flex; align-items:baseline; gap:6px; min-width:0; } .vz-ki small { font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; } .vz-ki b { font:600 14px var(--ui); overflow-wrap:anywhere; min-width:0; }
   /* bottom: the activity feed, the combat kit, the money */
   .vz-mt { flex:none; align-self:center; width:min(100%,520px); display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-mt .vz-ct { width:100%; align-self:stretch; }
   .vz-feed { display:flex; flex-direction:column; justify-content:flex-start; gap:3px; min-width:0; max-height:7.6em; padding:0 6px; font-size:12px; text-align:left; overflow:hidden; } .vz-feed:empty { display:none; }
   .vz-feed div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); transition:opacity .6s; } .vz-feed .t { color:var(--dim); margin-right:8px; }
   .vz-feed .a0 { opacity:1; } .vz-feed .a1 { opacity:.6; } .vz-feed .a2 { opacity:.3; } .vz-feed .l1 { color:var(--amber); } .vz-feed .l2 { color:var(--red); } .vz-feed .ev { color:var(--cyan); }
-  .vz-kit { grid-area:kit; position:relative; display:flex; flex-direction:column; gap:8px; align-self:end; min-width:0; padding:8px 36px 10px 14px; border:1px solid var(--edge); border-radius:12px; background:#05101a99; }
+  .vz-kit { grid-area:kit; position:relative; display:flex; flex-direction:column; gap:8px; align-self:end; min-width:0; padding:8px 14px 10px; border:1px solid var(--edge); border-radius:12px; background:#05101a99; }
   .vz-kitrows { display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-kr { display:flex; flex-wrap:wrap; gap:6px 20px; align-items:flex-end; justify-content:center; min-width:0; }
   .kt { display:flex; flex-direction:column; gap:2px; min-width:0; max-width:100%; } .kt small { font-size:10px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
   .kt b { font:600 14px var(--ui); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kt b.none { color:#2f4556; font-weight:400; }
@@ -709,7 +718,7 @@
   .vz-eco { grid-area:eco; align-self:end; text-align:right; display:flex; flex-direction:column; gap:3px; min-width:0; }
   .vz-eco .k { font-size:11px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; } .vz-eco .n { font:600 20px var(--num); font-variant-numeric:tabular-nums; } .vz-eco .n small { font:500 12px var(--ui); margin-left:6px; }
   .vz-eco .d { font-size:12px; color:var(--dim); }
-  body.locked .vg, body.locked .vz-hp, body.locked .vz-ab { pointer-events:none; }
+  body.locked .vg, body.locked .vz-hp, body.locked .vz-ab, body.locked .vz-clr { pointer-events:none; }
   @container (max-width:899px) { .vz-hlt { align-items:stretch; } .vz-hp { align-self:flex-end; } }
   /* a detached On foot window is only the visor */
   body.tabbed.bare[data-tab="foot"] #rail, body.tabbed.bare[data-tab="foot"] #contracts, body.tabbed.bare[data-tab="foot"] #bottom { display:none; }
@@ -794,8 +803,7 @@
   .vz-lo { position:relative; align-self:center; width:min(100%,640px); padding:10px 34px 12px 14px; border:1px solid var(--edge); border-radius:14px; background:#05101ab3; text-align:left; min-width:0; }
   .vz-loh { text-align:center; font-size:10px; font-weight:600; letter-spacing:.3em; text-transform:uppercase; color:color-mix(in srgb, var(--cyan) 85%, #fff); margin-bottom:8px; }
   .vz-lo .empty { text-align:center; } .vz-lo .vz-note { padding:8px 0 0; }
-  .vz-kit:not(:has(.vz-act:not([hidden]))) { display:none; }
-  /* Activity: Clear all */
+    /* Activity: Clear all */
   .card-h .dclr { margin-left:12px; padding:1px 10px; font-size:10px; letter-spacing:.14em; } .card-h .dclr:hover:not(:disabled) { color:var(--red); border-color:var(--red); } .card-h .dclr:disabled { opacity:.4; cursor:default; }
   /* Hangar: size and columns */
   #hg-cols { display:flex; margin:0; } #hg-cols .hbtn.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
@@ -1288,8 +1296,8 @@ syncSound();
 // ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
 const VITAL_IDS = ["health", "oxygen", "food", "water"];
 const urgent = id => id === "altitude" || id === "threat";           // these two repeat faster
-const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr"];
-const ALERT_ORDER = ["altitude", "threat", "gearup", "shields", "health", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
+const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr", "kit", "kitcheck", "trespass", "armor", "combat"];
+const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "health", "injury", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
 const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
 const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
@@ -2066,7 +2074,8 @@ function updateRail(g) {
 
 // ---- On foot tab: the view through a soldier's helmet visor (owner, 2026-12-19). One fixed layout that scales with the window, no cards to move.
 // Everything shown is what the game sends or what Game.log says. The damage readout is worked out here from the health gauge and says so (hitTrack).
-// The game sends no ammo, magazine, weapon in hand, weapon heat, stamina, armour values, compass heading, hit source or cause of death on foot: none of that is shown or guessed.
+// The game sends no ammo count, weapon heat, stamina, compass heading, hit source or cause of death on foot: none of that is shown or guessed. Injuries, carried kit and
+// armour class come from the app (game.fps: Game.log and the game's files).
 const VF = $("v-foot"), PAGE_T = Date.now() / 1000;
 const vz = (parent, tag, cls, text) => { const e = el(tag, cls, text); parent.append(e); return e; };
 const vzIn = el("div", "vz-in"), vzHit = el("div", "vz-hit"), vzLow = el("div", "vz-low");
@@ -2075,8 +2084,8 @@ VF.append(vzIn, vzHit, vzLow, ...["ctl", "ctr", "cbl", "cbr"].map(c => el("span"
 const vTop = vz(vzIn, "div", "vz-top"), vR1 = vz(vTop, "div", "vz-r1");
 const vcLoco = vz(vR1, "span", "chip"), vcArm = vz(vR1, "span", "chip"), vcMon = vz(vR1, "span", "chip"), vcCrime = vz(vR1, "span", "chip");
 const vLoc = vz(vR1, "div", "vz-loc"), vPlace = vz(vLoc, "b", "", "--"), vJur = vz(vLoc, "small");       // the breadcrumb: system > planet > moon > place, with the jurisdiction under it
-const vcMode = vz(vR1, "span", "chip"), vLink = vz(vR1, "div", "fv-link"), vLc = [0, 1, 2].map(() => vz(vLink, "span"));      // the same link readout as the Flight tab
-for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode]) c.style.display = "none"; vLink.style.display = "none";
+const vcMode = vz(vR1, "span", "chip"), vcCombat = vz(vR1, "span", "chip"), vLink = vz(vR1, "div", "fv-link"), vLc = [0, 1, 2].map(() => vz(vLink, "span"));      // the same link readout as the Flight tab
+for (const c of [vcArm, vcMon, vcCrime, vcLoco, vcMode, vcCombat]) c.style.display = "none"; vLink.style.display = "none";
 vcCrime.title = "CrimeStat rating in the jurisdiction you are in, as the game's HUD shows it";
 const vcPilot = vz(vR1, "button", "chip vz-pilot", "Pilot"), vClock = vz(vR1, "span", "vz-clock");
 vcPilot.title = "Open the Loadout drawer"; vcPilot.onclick = () => $("r-toggle").click();
@@ -2114,14 +2123,28 @@ vDrH.title = "The game sends one number, 0 to 3 (sober, mildly intoxicated, into
 const vDrSeg = vz(vDr, "div", "dseg"), vDrI = [0, 1, 2].map(() => vz(vDrSeg, "i")), vDrW = vz(vDr, "b", "dw", "--"), vDrA = vz(vDr, "div", "da");
 const drRow = l => { const r = vz(vDr, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
 const vDrFor = drRow("At this level"), vDrPk = drRow("Highest seen"); const vDrLog = vz(vDr, "div", "dlog");
-const vDmg = vz(vHlt, "div", "vz-dmg"), vDh = vz(vDmg, "h4", "", "Damage"); vz(vDh, "small", "", "worked out: last 5 hits");
+const vDmg = vz(vHlt, "div", "vz-dmg"), vDmgB = vz(vDmg, "div", "vz-dmgb"), vDh = vz(vDmgB, "h4", "", "Damage"), vDhN = vz(vDh, "small", "", "worked out: last 5 hits");
 vDh.title = "Worked out here from how the health gauge moves. The game does not send damage, who hit you or from where.";
-const dmRow = l => { const r = vz(vDmg, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
-const dmHits = []; for (let i = 0; i < 5; i++) { const r = vz(vDmg, "div", "kv hit"), l = vz(r, "span"), v = vz(r, "b"); r.hidden = i > 0; dmHits.push({ r, l, v }); }   // the last five hits, newest first
+const dmRow = l => { const r = vz(vDmgB, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
+const dmHits = []; for (let i = 0; i < 5; i++) { const r = vz(vDmgB, "div", "kv hit"), l = vz(r, "span"), v = vz(r, "b"); r.hidden = i > 0; dmHits.push({ r, l, v }); }   // the last five hits, newest first
 const dmWin = dmRow("Past 10 s"), dmReg = dmRow("Recovery");
+// injuries, under the damage readout (game.fps.injuries, read from the game's notices): one wrapping line, worst first
+const vInj = vz(vDmg, "div", "vz-inj"), vInjL = vz(vInj, "div", "vz-injl"); vz(vInjL, "span", "vz-injk", "Injuries");
+const vInjN = vz(vInjL, "span", "", "none seen"), vInjC = vz(vInj, "button", "hbtn vz-clr", "Clear"); vInjC.type = "button"; vInjC.hidden = true;
+vInjC.title = "Forget the listed injuries (they also clear on a med bed heal or a respawn)";
+vInjC.onclick = async () => {
+  let ok = false; vInjC.disabled = true;
+  try { ok = (await fetch("/api/fps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: "injuries" }) })).ok; } catch (e) {}
+  if (!ok) { tapFail(); vInjC.textContent = "Not cleared"; }
+  setTimeout(() => { vInjC.textContent = "Clear"; vInjC.disabled = false; }, 1300);
+};
+tap(vDmgB, "damage", "Taking damage"); tap(vInjL, "injury", "Injury");
 // bottom: the activity feed, the combat kit from Game.log, the money and the deaths
 const vFeed = vz(vMt, "div", "vz-feed");      // under the contract card, newest first, fading
 const vKit = vz(vzIn, "div", "vz-kit");
+// one line of what you carry (game.fps.kit and .armor); no full loadout here (owner)
+const vKl = vz(vKit, "div", "vz-kl"), vKlK = vz(vKl, "span", "vz-kc"), vKlA = vz(vKl, "span", "vz-kc"); vKlA.hidden = true;
+tap(vKlK, "kit", "Combat kit"); tap(vKlA, "armor", "Armour and weather"); tap(vcCombat, "combat", "Combat contract");
 const FOOT_BTNS = ["toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap"];      // the on-foot actions the game lists (cockpit/actions.py, group foot); none has a state in the telemetry, so none is ever drawn lit
 const FOOT_LBL = { toggleEquipHelmet: "Helmet", toggle_flashlight: "Flashlight", visor_wipe: "Visor wipe", mobiglas: "MobiGlas", v_starmap: "Star map" };
 const vAct = vz(vKit, "div", "vz-act"); vAct.hidden = true; const vzBtn = {};
@@ -2250,6 +2273,31 @@ function flashHit(size) {                         // a red edge flash on a hit; 
   vzHit.style.setProperty("--hs", Math.min(0.95, 0.4 + size * 2.2));
   vzHit.classList.add("on"); clearTimeout(vzS.hitT); vzS.hitT = setTimeout(() => vzHit.classList.remove("on"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 90);
 }
+function footFps(fps) {                           // injuries, kit line, armour class, combat objective
+  fps = fps || {};
+  const inj = [...(fps.injuries || [])].sort((a, b) => (a.tier || 9) - (b.tier || 9)), ik = JSON.stringify(inj.map(i => [i.part, i.severity, i.tier]));
+  if (vzS.inj !== ik) {
+    vzS.inj = ik; vInjC.hidden = !inj.length; while (vInjL.children.length > 1) vInjL.lastChild.remove(); if (!inj.length) vInjL.append(vInjN);
+    for (const i of inj) vz(vInjL, "b", i.tier === 1 ? "crit" : "warn", (i.part || "Unknown part") + (i.tier ? " T" + i.tier : "")).title = i.severity || "";
+  }
+  const kit = fps.kit || {}, ar = fps.armor || null, c = alStates.combat, obj = alLive() && c && c.show ? "Objective " + (c.value && c.value !== "--" ? c.value : "active") : "";
+  const kk = JSON.stringify([kit, ar && ar.weight, !!ar]);
+  if (vzS.kit !== kk) {
+    vzS.kit = kk; vKlK.textContent = ""; const n = x => x === undefined || x === null ? "--" : String(x);
+    const item = (label, value) => { const e = vz(vKlK, "span", "vz-ki"); vz(e, "small", "", label); vz(e, "b", "", value); };
+    if (!kit.known) item("Kit", "not seen yet");
+    else {
+      const w = kit.hand || (kit.weapons || [])[0];
+      item(kit.hand ? "In hand" : "Weapon", w ? w.name || "Unknown" : "none");
+      if (w) item("Mags", n(w.spare));
+      item("Med pens", n(kit.medpens)); item("Grenades", n(kit.grenades));
+    }
+    vKlA.textContent = ""; vKlA.hidden = !ar;
+    if (ar) { const e = vz(vKlA, "span", "vz-ki"); vz(e, "small", "", "Armour"); vz(e, "b", "", ar.weight || "worn"); }
+  }
+  setChip(vcCombat, obj, "on");
+  vDmgB.dataset.al = aLv("damage"); vInjL.dataset.al = aLv("injury"); vKlK.dataset.al = aLv("kitcheck"); vKlA.dataset.al = aLv("armor");
+}
 function updateFootTab(g, s) {
   g = g || {}; s = s || {};
   const now = Date.now(), live = has(fields["6.1.1.2"]), loco = fields["6.2.1"], zv = p => live ? (fields[p] ?? 0) : undefined, z = zoneNow(g), tx = Math.min(3, Math.max(0, Math.round(zv("6.1.10") || 0)));
@@ -2279,6 +2327,7 @@ function updateFootTab(g, s) {
     vCtB.hidden = pr === null; if (vCtBi.style.width !== pw) vCtBi.style.width = pw; vCtB.title = ck.total ? (ck.done || 0) + " of " + ck.total + " objectives done" : "";
     vCt.title = [title, ck.objective].filter(Boolean).join(" \u00B7 "); if (vCt.className !== "vz-ct") vCt.className = "vz-ct";
   } else { setT(vCtT, "No tracked contract"); setT(vCtG, ""); setT(vCtO, ""); setT(vCtL, ""); vCtB.hidden = true; vCt.title = ""; if (vCt.className !== "vz-ct none") vCt.className = "vz-ct none"; }
+  footFps(g.fps);
   // ---- left edge
   for (const v of VG) {
     const f = vfrac(VIT[v.i][1], VIT[v.i][2]), k = f === null ? "-" : Math.round(f * 1000) + vcol(v.id, f); if (v.k === k) continue; v.k = k;
@@ -2312,7 +2361,8 @@ function updateFootTab(g, s) {
   }
   const log = ht.log, win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
   const recent = log.filter(h => now - h.t1 < 600000);        // only the last ten minutes: an old hit never shows
-  dmHits.forEach((d, i) => { const h = recent[recent.length - 1 - i]; d.r.hidden = !h && i > 0; setT(d.l, h ? agoMs(now - h.t1) : "Hits"); setT(d.v, h ? "\u2212" + pct1(h.size) : "none seen"); setC(d.v, h && now - h.t1 < 4000 ? "crit" : ""); });
+  const hitMax = vInjC.hidden ? 5 : 3; setT(vDhN, "worked out: last " + hitMax + " hits");      // fewer while injuries need the room
+  dmHits.forEach((d, i) => { const h = recent[recent.length - 1 - i]; d.r.hidden = (!h && i > 0) || i >= hitMax; setT(d.l, h ? agoMs(now - h.t1) : "Hits"); setT(d.v, h ? "\u2212" + pct1(h.size) : "none seen"); setC(d.v, h && now - h.t1 < 4000 ? "crit" : ""); });
   setT(dmWin, win > 0 ? "\u2212" + pct1(win) : "none"); setC(dmWin, win > 0 ? "crit" : "");
   const rate = ht.rises.filter(r => now - r[0] < 3000).reduce((a, r) => a + r[1], 0) / 3;
   setT(dmReg, hp === null ? "--" : hp >= 0.995 ? "full" : rate > 0 ? "+" + (rate * 100).toFixed(1) + " %/s" : "none seen"); setC(dmReg, hp !== null && hp < 0.995 && rate > 0 ? "ok" : "");
@@ -2489,7 +2539,7 @@ function tap(node, id, what) {            // off while Lock is on
   node.addEventListener("click", e => { if (locked) return; e.stopPropagation(); openAlert(id); });
   if (node.tagName !== "BUTTON") node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); node.click(); } });
 }
-const alCond = a => [a.id === "rrr" ? "RRR REMINDER" : a.word || a.title, INFO_IDS.includes(a.id) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" || a.id === "rrr" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
+const alCond = a => [a.id === "rrr" ? "RRR REMINDER" : a.word || a.title, INFO_IDS.includes(a.id) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" || a.id === "rrr" || a.id === "combat" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
 let alDefs = [], alSet = {}, alShip = "", alId = null, alHud = true, arranging = false;
 const alKey = id => id === "altitude" ? "altitude" : "alerts";
 const alOwn = id => (id === "altitude" ? load("altitude", {}) : (load("alerts", {}) || {})[id]) || {};       // what is stored for one alert
@@ -2513,7 +2563,7 @@ function alPaint() {
   const def = alDefs.find(d => d.id === alId), box = $("al-body"); box.textContent = "";
   $("al-title").textContent = def ? def.title : "Alert settings";
   if (!def) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings. Close this and try again.")); return; }
-  const id = def.id, card = id === "contract";                  // the contract card never alerts: only its overlay applies
+  const id = def.id, card = id === "contract" || id === "kit";  // the contract and kit cards never alert: only their overlay applies
   const row = (text, ...nodes) => { const l = el("label", "row"); l.append(...(text ? [text] : []), ...nodes); box.append(l); return l; };
   const check = (k, text, off) => {
     const c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, k); c.disabled = !!off; const l = el("label", "row"); l.append(c, " " + text); box.append(l);
@@ -2599,7 +2649,7 @@ async function buildHudManager() {
   for (const [group, title] of HM_GROUPS) {
     const grid = el("div", "hm-grid");
     for (const def of alDefs.filter(d => d.group === group)) {
-      const card = def.id === "contract", parts = [];
+      const card = def.id === "contract" || def.id === "kit", parts = [];
       if (!card) parts.push(alVal(def, "on") ? "Alerts on" : "Alerts off");
       if (!card && alVal(def, "on") && alVal(def, "hud")) parts.push("HUD");
       if (alVal(def, "overlay")) parts.push("Overlay");
@@ -3184,7 +3234,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   hangar: "Ops, Hangar: the ships you have piloted.", server: "Ops, Server: everything the game tells us about the server you are on.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "The view through a pilot's visor. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
-  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm) and the suit's surroundings. Tap a gauge, health, the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. The surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. The game sends no ammo, weapon, stamina or armour values on foot, so none are shown. The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
+  foot: "The view through a helmet visor. Left edge: oxygen, water and food gauges (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm) and the suit's surroundings. Tap a gauge, health, the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. The surroundings: air, pressure, outside and body temperature, radiation, gravity. Right edge: health, heart rate, intoxication and a damage readout (the last five hits, the past 10 seconds, recovery) that is worked out from the health gauge, since the game does not report damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, connection figures when the game sends them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a red tick for each hit. Bottom: the last events, aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). The very middle stays empty until something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. Injuries (with a clear button), a one-line combat kit and your armour class come from Game.log and the game's files; tap damage, injuries, kit, armour or the objective chip to set their alerts (no ammo count or stamina is sent). The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts.",
   hudm: "Every warning and popup window the app has. Tap one for the same settings window you get by tapping its readout on the other tabs. Arrange overlays lets you drag and resize all that are switched on.",

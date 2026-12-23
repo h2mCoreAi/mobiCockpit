@@ -854,6 +854,17 @@ def test_the_rrr_reminder_blinks_and_sounds_once():
     assert heard == ["chirp"]
 
 
+def test_the_tables_fit_long_names():
+    rows = [["An Extraordinarily Long Weapon Name %d" % i, "12 mags", i == 0] for i in range(8)]
+    state = {"title": "Combat kit", "stats": rows, "cfg": {"on": True}}
+    assert hud.render_card(state).size == (hud.CARD_SIZE[0], hud.STATS_TOP + 8 * hud.STATS_ROW + 36)
+    font = hud._font("semi", 11)
+    cut = hud._clip(rows[0][0], font, 100)
+    assert cut.endswith("...") and font.getlength(cut) <= 100 and hud._clip("P4-AR", font, 100) == "P4-AR"
+    wrap = {"title": "Combat contract", "value": "1 / 3", "sub": "Eliminate all hostiles " * 6, "wrap": True, "level": 1, "word": "OBJECTIVE"}
+    assert hud.render_card(wrap).size[1] == hud.CARD_SIZE[1] + hud.WRAP_H
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

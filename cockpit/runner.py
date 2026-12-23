@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, chirp, client, deaths, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -261,11 +261,25 @@ def start(a, hooks=None):
     dlog = deaths.DeathLog((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "deaths.json")
     hooks["deaths"] = lambda changes: dlog.act(state.set_deaths)                               # POST /api/deaths (loopback only): {"clear": true} empties the death log
     threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(state, dlog, stop)))
+    fps_clear, fake_fps = threading.Event(), mock.FakeFps() if a.mock else None
+
+    def clear_injuries(_changes):                                     # POST /api/fps
+        fps_clear.set()                                               # the Game.log thread owns the list
+        if fake_fps is not None:
+            fake_fps.clear()
+            if a.no_gamelog:
+                state.set_game({"fps": fake_fps.view()})
+    hooks["fps"] = clear_injuries
+    if a.no_gamelog and fake_fps is not None:
+        state.set_game({"fps": fake_fps.view()})
     if not a.no_gamelog:                        # an explicit --game-log wins; otherwise the reader follows the game folder
         history = shards.ShardHistory((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "shards.json")
         threads.append(threading.Thread(target=gamelog.run, daemon=True, args=(a.game_log, state, stop, None if a.no_log else a.log_dir),
                                         kwargs={"game_dir": lambda: setup.game_dir, "history": history, "pilot": ships.last_pilot,
-                                                "where": lambda: place.now(state.snapshot()["fields"])[1]}))
+                                                "where": lambda: place.now(state.snapshot()["fields"])[1],
+                                                "facts": fpsitems.FpsItems(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).facts,
+                                                "clear": fps_clear, "fake": fake_fps,
+                                                "cleared_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "injuries_cleared.txt"}))
     threads.append(threading.Thread(target=alerts.run, daemon=True, name="alerts", args=(state, settings, labels, stop)))
     for t in threads:
         t.start()

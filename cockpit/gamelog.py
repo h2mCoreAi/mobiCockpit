@@ -44,6 +44,17 @@ _STORE = re.compile(r"<StoreItem> Request\[\d+\] store '[^']*' \[(\d+)\] by '([^
 _ZONES = (("monitored", True, re.compile(r"^Entered Monitored Space$")), ("monitored", False, re.compile(r"^Exited Monitored Space$")),
           ("armistice", True, re.compile(r"^Entering Armistice Zone")), ("armistice", False, re.compile(r"^Leaving Armistice Zone")),
           ("jurisdiction", None, re.compile(r"^Entered (.+) Jurisdiction$")))
+# FPS (docs/FPS_CONTRACT.md): injury notices, restricted areas, crimes, med bed heals, regeneration
+_INJURY = re.compile(r"^(\w+) Injury Detected - (.+?) - Tier (\d+)")
+_AREAS = (("private", True, "Entering Private Property"), ("private", False, "Leaving Private Property"),
+          ("restricted", True, "Restricted Area"), ("restricted", False, "Leaving Restricted Area"))
+_HEALED = (("head", "Head"), ("torso", "Torso"), ("leftArm", "Left arm"), ("rightArm", "Right arm"), ("leftLeg", "Left leg"), ("rightLeg", "Right leg"))
+_MEDBED_ACTOR = re.compile(r"Actor: ([^\s(]+)")
+_REGEN_TAG = "Adding non kept item [CSCActorCorpseUtils::PopulateItemPortForItemRecoveryEntitlement]"
+_KEPT = re.compile(r"KeptId: '(\d+)'")
+# firearms by class name, only for when the game's item facts are not (yet) there
+_FIREARM = re.compile(r"_(rifle|smg|pistol|shotgun|sniper|lmg|hmg|launcher|glauncher|railgun)_", re.I)
+_HAND = "weapon_attach_hand_right"
 _LOAD = re.compile(r"Loading GameModeRecord='(\w+)'")
 # server / connection facts (docs/GAMELOG.md "Server")
 _BUILD = re.compile(r'^<[^>]+> BackupNameAttachment="\s*(?:\w+ )?Build\((\d+)\)')
@@ -97,7 +108,7 @@ _QUIET = ("UpdateNotificationItem", "CMissionLogEntry", "CommsNotifications", "S
           "Subsumption", "SHUDEvent_OnNotification", "CContractGenerator", "CLocalMissionPhaseMarker",
           "SpawnCommsEntity", "LocalPlayerNotifications", "Comms Bindings", "CSCPlayerMissionLog", "CSCItem", "ObjectiveUpserted", "MissionEnded", "EndMission", "PlayerLeft")
 # loadout: ports that hold one item at a time, ports worth showing, and the burst size that means "full respawn"
-_SINGLE = re.compile(r"^(Armor_|backpack$|wep_|utility_attach|medPen_attach|oxyPen_attach|grenade_attach|Body_ItemPort$)")
+_SINGLE = re.compile(r"^(Armor_|backpack$|wep_|utility_attach|medPen_attach|oxyPen_attach|grenade_attach|magazine_attach_\d|Body_ItemPort$)")
 _SHOW = re.compile(r"^(Armor_|backpack$|wep_|utility_attach|medPen_attach|oxyPen_attach|grenade_attach)")
 _ORDER = ("Armor_Helmet", "Armor_Torso", "Armor_Arms", "Armor_Legs", "Armor_Undersuit", "backpack", "wep_sidearm", "wep_")
 RESYNC_MIN = 15
@@ -256,6 +267,13 @@ def parse_line(entry):
         mm = _ATTACH.search(entry)
         return {"kind": "attach", "t": t, "player": mm.group(1), "cls": mm.group(3), "id": mm.group(4),
                 "status": mm.group(5), "port": mm.group(6)} if mm else None
+    if tag == "MED BED HEAL":
+        parts = [name for key, name in _HEALED if re.search(r"\b%s: true\b" % key, entry)]
+        mm = _MEDBED_ACTOR.search(entry)
+        return {"kind": "medbed", "t": t, "parts": parts, "actor": mm.group(1) if mm else None} if parts and "Success" in entry else None
+    if tag == _REGEN_TAG:
+        mm = _KEPT.search(entry)
+        return {"kind": "regen", "t": t, "id": mm.group(1)} if mm else None
     if tag == "StoreItem":
         mm = _STORE.search(entry)
         return {"kind": "store", "t": t, "id": mm.group(1), "player": mm.group(2)} if mm else None
@@ -284,6 +302,14 @@ def parse_line(entry):
             zm = rx.match(text)
             if zm:
                 return {"kind": "zone", "t": t, "what": what, "value": zm.group(1) if val is None else val, "text": text}
+        im = _INJURY.match(text)
+        if im:
+            return {"kind": "injury", "t": t, "severity": im.group(1), "part": im.group(2), "tier": int(im.group(3))}
+        if text.startswith("Crime Committed:"):
+            return {"kind": "crime", "t": t, "text": text}
+        for what, entered, prefix in _AREAS:
+            if text.startswith(prefix):
+                return {"kind": "area", "t": t, "what": what, "entered": entered, "text": text}
         return {"kind": "notice", "t": t, "text": text, "mission_id": mid}
     if tag == "ObjectiveUpserted":
         mm = _UPSERT.search(entry)
@@ -330,6 +356,12 @@ class GameTracker:
         self.last_place = None                            # {"text", "t"}: the last place the telemetry reported (`note_place`)
         self.last_ship = None                             # {"cls", "t"}: the last ship the player piloted, noted from the telemetry (`note_ship`)
         self.last_t = None                                # time of the newest event seen
+        self.injuries = {}                                # body part: {"part", "severity", "tier", "t"}
+        self.cleared_t = 0.0                              # when the player last pressed Clear: older notices in a replayed log stay gone
+        self.home = {}                                    # entity id: the carry port an item left for the right hand
+        self.hand_id = None                               # the entity last attached to the right hand
+        self.area_seq = self.crime_seq = 0                # never reset: readers tell new events by the number
+        self.areas, self.area, self.crime = set(), None, None
 
     @staticmethod
     def _new_server(keep=None):
@@ -414,7 +446,10 @@ class GameTracker:
                 self.last_t = None
             self._clear_active(t)
             self.session, self.zone, self.session_t = None, {}, None
-            self.items.clear()
+            self._drop_items()
+            self.injuries.clear()
+            self._clear_area()
+            self.crime = None
             self.server = self._new_server(self.server if k == "log_started" else None)
         elif k == "header":
             for f in ("build", "built", "environment", "env_session"):
@@ -427,6 +462,7 @@ class GameTracker:
             sv.update(address=ev["address"], port=ev["port"], shard=ev["shard"], joined_at=t, connected=True)
             self.conn = {"shard": ev["shard"], "joined_at": t}
             self.zone = {}                            # the areas entered on the previous server say nothing about this one
+            self._clear_area()
         elif k == "shard":
             self.server["shard"] = ev["shard"]
             if self.conn:
@@ -452,8 +488,9 @@ class GameTracker:
             if self.session != "menu":
                 self.server["connected"] = False
                 self._clear_active(t)
-                self.items.clear()                    # loadout is rebuilt by the burst on the next spawn
+                self._drop_items()                    # loadout is rebuilt by the burst on the next spawn
                 self.zone = {}
+                self._clear_area()
             self.session = "menu"
         elif k == "game":
             if self.conn:                                 # joining logs a menu event first, then this: that menu was not a return to it
@@ -466,7 +503,31 @@ class GameTracker:
             self._attach(ev)
         elif k == "store":
             if not self.player or ev["player"] == self.player:
-                self.items.pop(ev["id"], None)
+                gone = self.items.pop(ev["id"], None)
+                if gone and gone["port"] in ("Armor_Torso", "Armor_Undersuit"):    # its magazines go with it, with no line of their own
+                    for i in [i for i, v in self.items.items() if v["port"].startswith("magazine_attach_")]:
+                        del self.items[i]
+        elif k == "injury":
+            if t and t <= self.cleared_t:
+                return []
+            self.injuries[ev["part"]] = {"part": ev["part"], "severity": ev["severity"], "tier": ev["tier"], "t": t}
+        elif k == "medbed":
+            if not self.player or not ev["actor"] or ev["actor"] == self.player:
+                for part in ev["parts"]:
+                    self.injuries.pop(part, None)
+        elif k == "regen":
+            if ev["id"] in self.items:                # the line also appears for other bodies: only our own items count
+                self.injuries.clear()
+                self._clear_area()
+        elif k == "area":
+            if ev["entered"]:
+                self.areas.add(ev["what"])
+            else:
+                self.areas.discard(ev["what"])
+            self._set_area(ev["text"] if ev["entered"] else "", t)
+        elif k == "crime":
+            self.crime_seq += 1
+            self.crime = {"text": ev["text"], "seq": self.crime_seq, "t": t}
         elif k == "accepted":
             m = self.missions.get(mid)
             new = m is None
@@ -529,6 +590,11 @@ class GameTracker:
         g["t"] = ev["t"]
         item = {"port": ev["port"], "cls": ev["cls"]}
         g["items"][ev["id"]] = item
+        if ev["port"] == _HAND:
+            self.hand_id = ev["id"]
+            old = self.items.get(ev["id"])
+            if old and old["port"].startswith("wep_"):
+                self.home[ev["id"]] = old["port"]
         if ev["port"] == "Armor_Helmet":
             self.helmet_id = ev["id"]
         if _SINGLE.match(ev["port"]):                 # one item per port: the newest replaces the old
@@ -538,6 +604,80 @@ class GameTracker:
         if len(g["items"]) >= RESYNC_MIN and not self._resynced:
             self._resynced = True                     # a full spawn burst: drop anything it did not list
             self.items = dict(g["items"])
+
+    def _drop_items(self):
+        self.items.clear()
+        self.home.clear()
+        self.hand_id = None
+
+    def _set_area(self, text, t):
+        state = "restricted" if "restricted" in self.areas else "private" if "private" in self.areas else ""
+        self.area_seq += 1
+        self.area = {"state": state, "text": text, "seq": self.area_seq, "t": t}
+
+    def _clear_area(self):
+        if self.areas:
+            self.areas.clear()
+            self._set_area("", self.last_t)
+
+    def clear_injuries(self):
+        self.injuries.clear()
+        self.cleared_t = time.time()
+
+    def _weapon(self, cls, facts, spares):
+        f = facts.get(cls.lower()) or {}
+        w = {"cls": cls, "name": f.get("name") or cls}
+        for key in ("fire", "rpm", "mag"):
+            if f.get(key):
+                w[key] = f[key]
+        base = cls.lower()
+        if f.get("magcls"):
+            w["spare"] = sum(1 for m in spares if m == f["magcls"])
+        else:                                          # no facts: the magazine's name starts like the weapon's
+            w["spare"] = sum(1 for m in spares if "_mag" in m and (base + "_").startswith(m.split("_mag")[0] + "_"))
+        return w
+
+    def _is_firearm(self, cls, facts):
+        f = facts.get(cls.lower())
+        if f and f.get("type"):
+            return f["type"] == "WeaponPersonal" and bool(f.get("gun"))
+        return bool(_FIREARM.search(cls))
+
+    def fps(self, facts=None):
+        """snap["game"]["fps"] (docs/FPS_CONTRACT.md). `facts`: {lowercase class: item facts} from cockpit/fpsitems.py; may be empty."""
+        facts = facts or {}
+        items = self.items
+        ports = {v["port"] for v in items.values()}
+        known = bool(ports & {"Body_ItemPort", "Armor_Undersuit"})
+        of = lambda *p: [v["cls"] for v in items.values() if v["port"].startswith(p)]        # noqa: E731
+        spares = [c.lower() for c in of("magazine_attach_")]
+        carried = []
+        for i, v in items.items():
+            port = v["port"]
+            if port == _HAND:
+                port = self.home.get(i)
+                if port in ports:                      # something else is in that holster now
+                    continue
+            if port and port.startswith("wep_") and self._is_firearm(v["cls"], facts):
+                carried.append((port.startswith("wep_sidearm"), port, v["cls"]))
+        held = items.get(self.hand_id)
+        hand = self._weapon(held["cls"], facts, spares) if held and held["port"] == _HAND and self._is_firearm(held["cls"], facts) else None
+        pens = [c.lower() for c in of("medPen_attach", "oxyPen_attach")]
+        kit = {"known": known, "hand": hand, "weapons": [self._weapon(c, facts, spares) for _, _, c in sorted(carried)],
+               "medpens": sum("healing" in c for c in pens), "oxypens": sum("oxygen" in c for c in pens), "grenades": len(of("grenade_attach"))}
+        armor = None
+        for port in ("Armor_Torso", "Armor_Undersuit"):      # the torso piece speaks for the set, else the undersuit
+            f = next((facts[c.lower()] for c in of(port) if "reduction" in facts.get(c.lower(), {})), None)
+            if f:
+                armor = {"weight": f["sub"] if port == "Armor_Torso" and f.get("sub") in ("Light", "Medium", "Heavy") else "",
+                         "reduction": f["reduction"], "tmin": f.get("tmin"), "tmax": f.get("tmax")}
+                break
+        out = {"injuries": sorted(self.injuries.values(), key=lambda x: x["t"] or 0), "kit": kit, "armor": armor}
+        if self.area:
+            out["area"] = dict(self.area)
+        if self.crime:
+            out["crime"] = dict(self.crime)
+        return out
 
     def summary(self):
         """Missions finished since this in-game session started (cleared-by-logout and unverified not counted)."""
@@ -558,7 +698,7 @@ class GameTracker:
         rows.sort(key=lambda r: (_order(r["port"]), r["port"]))
         return rows
 
-    def snapshot(self):
+    def snapshot(self, facts=None):
         def view(m):
             d = {k: v for k, v in m.items() if k != "objectives"}
             d["objectives"] = [o for o in m["objectives"].values()]
@@ -568,7 +708,7 @@ class GameTracker:
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
                 "feed": list(self.feed), "loadout": self.loadout(), "helmet": self.helmet(),
-                "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view()}
+                "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view(), "fps": self.fps(facts)}
 
     def server_view(self):
         sv = dict(self.server, disconnects=list(self.server["disconnects"]))
@@ -616,27 +756,37 @@ def find_game_log(explicit=None):
     return None
 
 
-def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None, where=None):
+def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None, where=None,
+        facts=None, clear=None, fake=None, cleared_file=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
     currently in use (it can change while running, from the setup form); common install folders are the fallback.
     pilot: optional callable returning (ship class, epoch seconds) of the ship the player is piloting or piloted last (cockpit/hangar.py).
     history: a shards.ShardHistory (finished connections are added to it; the old logs in logbackups are read once in the
-    background); None keeps a memory-only one."""
+    background); None keeps a memory-only one.
+    facts: optional callable returning the item facts read so far (cockpit/fpsitems.py; never blocks). clear: optional threading.Event,
+    set to empty the injury list (POST /api/fps). fake: optional object whose view() replaces the fps block (--mock)."""
     from . import shards
     history = history if history is not None else shards.ShardHistory(None)
     backfilled = set()
     missions_log = _SideLog(pathlib.Path(log_dir) / "missions.log" if log_dir else None)
     unknown_log = _SideLog(pathlib.Path(log_dir) / "unknown_events.log" if log_dir else None)
     tracker, tail, seen_tags, last = GameTracker(), None, set(), None
+    cleared_file = pathlib.Path(cleared_file) if cleared_file else None
+    try:
+        tracker.cleared_t = float(cleared_file.read_text())
+    except (AttributeError, OSError, ValueError):
+        pass
     live = False                                  # False while the initial replay of the file runs
     auto, errors = None, 0
 
     def publish(status, p):
         nonlocal last
         history.merge(tracker.drain_closed())
-        d = tracker.snapshot()
+        d = tracker.snapshot(facts() if facts is not None else None)
+        if fake is not None:
+            d["fps"] = fake.view()
         d.update({"status": status, "path": str(p) if p else None, "shards": history.view(tracker.server_view())})
         key = repr(d)
         if key != last:
@@ -657,6 +807,13 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     while not stop.is_set():
         wait = POLL
         try:
+            if clear is not None and clear.is_set():
+                clear.clear()
+                tracker.clear_injuries()
+                try:
+                    cleared_file.write_text(str(tracker.cleared_t))
+                except (AttributeError, OSError):
+                    pass
             p = locate()
             if not p or not p.exists():
                 publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)

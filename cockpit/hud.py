@@ -758,7 +758,9 @@ def _alert_strip(ad, snap, W, top, u, t, cfg=None):
             color, on = ACCENT, r is None or r.lit(time.time())      # calm blue; a new one blinks a couple of times
         if on:
             ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))
-            _text(ad, (W // 2, top // 2), "  /  ".join(a[1] for a in al[:2]), "num", u(11), (20, 8, 8), "mm")
+            said = "  /  ".join(a[1] for a in al[:2])                    # a contract objective can be longer than the panel
+            px = _fit(said, "num", 11, W - u(16), u(1000) / 1000)
+            _text(ad, (W // 2, top // 2), _clip(said, _font("num", px), W - u(16)), "num", px, (20, 8, 8), "mm")
 
 
 def render_main(snap, cfg, k, t=0.0, fade=1.0, labels=None):
@@ -848,6 +850,16 @@ def _card_bars(state):
 
 
 STATS_TOP, STATS_ROW = 30, 16
+WRAP_H = 30                                             # two lines of `sub` under the value, for a state with `wrap`
+
+
+def _clip(s, font, width):
+    """`s`, cut with "..." when it is wider than `width`."""
+    if font.getlength(s) <= width:
+        return s
+    while s and font.getlength(s.rstrip() + "...") > width:
+        s = s[:-1]
+    return s.rstrip() + "..."
 
 
 def card_size(state, k):
@@ -861,6 +873,8 @@ def card_size(state, k):
         h += (56 if faces else 0) + 13 * len(rows)
         if not faces and not rows and state.get("frac") is not None:
             h += 10
+        if state.get("wrap"):
+            h += WRAP_H
     return int(w * k), int(h * k)
 
 
@@ -918,9 +932,13 @@ def render_card(state, move=False, k=1.0, t=0.0, layers=None, snap=None):
             if cause:                                                    # what makes the link unstable: boxed, never faded
                 ad.rounded_rectangle((u(7), u(y), W - u(8), u(y + 15)), radius=u(4), fill=AMBER + (235,))
                 d, ink, dim = ad, (20, 8, 8), (20, 8, 8)
-            _text(d, (u(12), u(y + 8)), str(label), "semi", u(11), dim, "lm")
-            _text(d, (W - u(12), u(y + 8)), str(reading), "semi", u(11), ink, "rm")
-        under = word if level else quiet or "LINK OK"
+            font = _font("semi", u(11))
+            reading = _clip(str(reading), font, (W - u(24)) * 0.6)
+            room = W - u(30) - font.getlength(reading)                   # what the reading leaves for the name
+            px = _fit(str(label), "semi", 11, room, k)
+            _text(d, (u(12), u(y + 8)), _clip(str(label), _font("semi", px), room), "semi", px, dim, "lm")
+            _text(d, (W - u(12), u(y + 8)), reading, "semi", u(11), ink, "rm")
+        under = word if level else quiet or str(state.get("ok") or "")
         line(ad, H / k - 18, under, "num" if level else "semi", 11, AMBER if level else acc if move else DIM)
     else:
         shown = value or "--"
@@ -947,13 +965,16 @@ def render_card(state, move=False, k=1.0, t=0.0, layers=None, snap=None):
             y += 13
         if not faces and not rows and state.get("frac") is not None:
             _bar(vd, u(10), u(y + 1), W - u(21), u(5), max(0.0, min(1.0, state["frac"])), color if level else acc)
+        if state.get("wrap"):
+            for i, s in enumerate(_wrap(str(state.get("sub") or ""), _font("semi", u(11)), W - u(20), 2)):
+                _text(vd, (W // 2, u(y + 4 + i * 14)), s, "semi", u(11), WHITE, "mm")
         base = H / k - 32                                                # the state line: the same box as the altitude card's
         if level:
             if lit:
                 ad.rounded_rectangle((u(10), u(base), W - u(11), u(base + 22)), radius=u(6), fill=color + (235,))
                 line(ad, base + 11, word, "num", 11, (20, 8, 8))
         else:
-            under = quiet or str(state.get("sub") or "")
+            under = quiet or ("" if state.get("wrap") else str(state.get("sub") or ""))
             if under:
                 line(ad, base + 11, under, "semi", 11, acc if move else DIM)
     if move:

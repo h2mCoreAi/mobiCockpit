@@ -15,7 +15,8 @@ from cockpit.state import State  # noqa: E402
 LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": "G_DEPLOYING", "3": "G_DEPLOYED", "4": "G_RETRACTING"}},
           "3.2.13.1": {"enum": {"0": "Q_UNSPECIFIED", "1": "Q_OFF", "2": "Q_IDLE", "3": "Q_ALIGNING", "4": "Q_TRAVELING", "5": "Q_COOLDOWN"}}}
 IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload",
-       "link", "quantum", "zones", "contract", "money", "playtime", "rrr"]
+       "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
+       "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat"]
 ALL_ON = {"alerts": {i: {"on": True} for i in IDS}}
 
 
@@ -43,7 +44,8 @@ def test_shapes_and_defaults():
     for d in alerts.REGISTRY:
         assert set(d) == {"id", "title", "group", "note", "params", "defaults"} and d["group"] in ("ship", "suit", "info")
         assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is False and d["defaults"]["opacity"] == 100
-        assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr"))
+        assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr",
+                                                    "damage", "injury", "kitcheck", "trespass", "armor", "combat"))
         assert d["defaults"]["on"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
@@ -320,6 +322,154 @@ def test_a_silenced_pull_up_stays_quiet_until_the_warning_is_over():
     assert a["level"] == 1 and a["muted"] is True                                           # hovering up to LOW ALTITUDE keeps it quiet
     assert step(20.0)["muted"] is True
     assert step(900.0)["muted"] is False and step(20.0)["muted"] is False
+
+
+GUN = {"cls": "behr_rifle", "name": "P4-AR", "fire": ["Rapid", "Single"], "rpm": 810, "mag": 40, "spare": 5}
+KIT = {"known": True, "hand": None, "weapons": [GUN], "medpens": 4, "oxypens": 1, "grenades": 2}
+
+
+def game(**fps):
+    return {"fps": fps}
+
+
+def test_damage():
+    e = alerts.Engine()
+    hp = lambda v, now: run(actor(_6_1_1_1=v), engine=e, now=now)["damage"]               # noqa: E731
+    assert hp(100.0, 0)["level"] == 0 and hp(93.0, 1)["level"] == 0                       # 7 is under the 8
+    a = hp(92.0, 2)
+    assert a["level"] == 1 and a["show"] and a["word"] == "TAKING DAMAGE" and a["text"] == "TAKING DAMAGE - health 92%" and a["value"] == "92%"
+    assert hp(92.0, 2)["seq"] == a["seq"] and hp(92.0, 7.9)["level"] == 1                 # the same frame twice; holds 6 s
+    b = hp(92.0, 8.1)
+    assert b["level"] == 0 and not b["show"]
+    assert hp(91.0, 9)["level"] == 0
+    assert hp(75.0, 10)["level"] == 2                                                     # twice the drop
+    assert hp(74.0, 15)["level"] == 2 and hp(74.0, 20.5)["level"] == 2                    # a further fall holds it longer
+    assert hp(74.0, 21.5)["level"] == 0
+    e = alerts.Engine()
+    hp(40.0, 0)
+    assert hp(30.0, 1)["level"] == 2                                                      # under the critical health
+    assert run({"6.1.1.2": 100.0, "6.2.1": 1}, engine=e, now=2)["damage"]["level"] == 0     # no health sent (death): over
+    assert hp(100.0, 3)["level"] == 0
+    e = alerts.Engine()
+    for t in range(8):                                                                    # slow loss never adds up to 8 in 5 s
+        assert hp(100.0 - t, t)["level"] == 0
+
+
+def test_injuries():
+    e = alerts.Engine()
+    two = [{"part": "Right leg", "severity": "Minor", "tier": 3, "t": 5}, {"part": "Left arm", "severity": "Severe", "tier": 1, "t": 1}]
+    a = run(actor(), engine=e, game=game(injuries=two))["injury"]
+    assert a["level"] == 1 and a["show"] and a["word"] == "INJURED" and a["text"] == "INJURED: Left arm T1 +1"
+    assert a["stats"] == [["Left arm", "Tier 1", True], ["Right leg", "Tier 3", False]]
+    assert run(actor(), engine=e, game=game(injuries=two))["injury"]["seq"] == a["seq"]
+    for g in (game(injuries=[]), game(), {}):
+        b = run(actor(), engine=e, game=g)["injury"]
+        assert b["level"] == 0 and not b["show"] and "stats" not in b
+    assert run(actor(), connected=False, game=game(injuries=two))["injury"]["level"] == 0
+
+
+def test_kit_card():
+    a = run(actor(), game=game(kit=KIT))["kit"]
+    assert a["level"] == 0 and a["show"] and a["value"] == "P4-AR"
+    assert a["stats"][0] == ["P4-AR", "5 mags", False] and ["Med pens", "4", False] in a["stats"] and len(a["stats"]) <= 8
+    three = dict(KIT, weapons=[GUN, dict(GUN, name="B"), dict(GUN, name="C", spare=1)], hand=dict(GUN, name="C"))
+    a = run(actor(), game=game(kit=three))["kit"]
+    assert len(a["stats"]) == 8 and a["value"] == "C" and a["stats"][2] == ["C", "1 mag", True]
+    bare = run(actor(), game=game(kit={"known": True}))["kit"]
+    assert bare["value"] == "--" and bare["show"]
+    assert not run(ship(), game=game(kit=KIT))["kit"]["show"]
+    for g in (game(kit={"known": False}), game(), {}):
+        assert not run(actor(), game=g)["kit"]["show"]
+
+
+def test_kit_check():
+    inside, outside = actor(_6_2_6_3=True), actor(_6_2_6_1="x")
+    short = game(kit=dict(KIT, medpens=1, weapons=[dict(GUN, spare=2)]))
+    e = alerts.Engine()
+    assert run(inside, engine=e, now=0, game=short)["kitcheck"]["level"] == 0
+    a = run(outside, engine=e, now=1, game=short)["kitcheck"]
+    assert a["level"] == 1 and a["show"] and a["word"] == "CHECK YOUR KIT" and a["text"] == "CHECK YOUR KIT: 1 med pen, 2 magazines"
+    b = run(outside, engine=e, now=15, game=short)["kitcheck"]
+    assert b["level"] == 1 and b["seq"] == a["seq"]
+    assert run(outside, engine=e, now=16.5, game=short)["kitcheck"]["level"] == 0
+    for g in (game(kit=KIT), game(kit=dict(short["fps"]["kit"], known=False)), {}):
+        e = alerts.Engine()
+        run(inside, engine=e, now=0, game=g)
+        got = run(outside, engine=e, now=1, game=g)["kitcheck"]
+        assert got["level"] == 0 and not got["show"]
+    e = alerts.Engine()
+    run(inside, engine=e, now=0, game=short)
+    run(outside, engine=e, now=1, game=short)
+    assert run(inside, engine=e, now=2, game=short)["kitcheck"]["level"] == 0             # back inside: over
+
+
+def test_trespass():
+    e = alerts.Engine()
+    area = game(area={"state": "private", "text": "Private Property - x", "seq": 1, "t": 1})
+    a = run(actor(), engine=e, now=100, game=area)["trespass"]
+    assert a["level"] == 1 and a["show"] and a["text"] == "PRIVATE PROPERTY"
+    assert run(actor(), engine=e, game=game(area={"state": "restricted"}))["trespass"]["text"] == "RESTRICTED AREA"
+    for g in (game(area={"state": ""}), game(), {}):
+        got = run(actor(), engine=e, game=g)["trespass"]
+        assert got["level"] == 0 and not got["show"]
+    crime = game(crime={"text": "Crime Committed: Trespassing", "seq": 1, "t": 199})
+    e = alerts.Engine()
+    a = run(actor(), engine=e, now=200, game=crime)["trespass"]
+    assert a["level"] == 1 and a["text"] == "Crime Committed: Trespassing"
+    assert run(actor(), engine=e, now=205, game=crime)["trespass"]["seq"] == a["seq"]
+    assert run(actor(), engine=e, now=207, game=crime)["trespass"]["level"] == 0
+    b = run(actor(), engine=e, now=300, game=game(crime={"text": "Crime Committed: Murder", "seq": 2, "t": 300}))["trespass"]
+    assert b["level"] == 1 and b["seq"] == a["seq"] + 1
+    assert run(actor(), now=5000, game=crime)["trespass"]["level"] == 0                   # an old line is no news
+
+
+def test_armour_and_weather():
+    suit = game(armor={"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100})
+    hot = run(actor(_6_3_1=101.0), game=suit)["armor"]
+    assert hot["level"] == 1 and hot["text"] == "TOO HOT FOR ARMOUR" and hot["value"] == "Medium" and hot["show"]
+    assert hot["stats"][0] == ["Protection", "30%", False] and hot["stats"][1][1] == "-70 to 100 \u00b0C"
+    assert run(actor(_6_3_1=-90.0), game=suit)["armor"]["text"] == "TOO COLD FOR ARMOUR"
+    ok = run(actor(_6_3_1=100.0), game=suit)["armor"]
+    assert ok["level"] == 0 and ok["show"]
+    wide = dict(ALL_ON["alerts"], armor={"margin": 20})
+    assert run(actor(_6_3_1=110.0), {"alerts": wide}, game=suit)["armor"]["level"] == 0
+    aboard = run(ship(_6_3_1=500.0, _6_1_1_1=1.0), game=suit)["armor"]
+    assert aboard["level"] == 0 and not aboard["show"]
+    open_ = run(actor(_6_3_1=500.0), game=game(armor={"weight": "", "reduction": 0.1, "tmin": None, "tmax": None}))["armor"]
+    assert open_["level"] == 0 and open_["value"] == "--"
+    assert not run(actor(), game=game(armor=None))["armor"]["show"] and not run(actor())["armor"]["show"]
+
+
+def test_combat_contract():
+    ct = {"revision": 1, "title": "Bounty", "objective": "Eliminate the hostiles", "done": 1, "total": 3}
+    a = run(actor(), contract=ct)["combat"]
+    assert a["level"] == 1 and a["show"] and a["word"] == "OBJECTIVE" and a["value"] == "1 / 3"
+    assert a["text"] == a["sub"] == "Eliminate the hostiles"
+    assert run(actor(), contract=dict(ct, objective="Neutralize Hostiles", total=0))["combat"]["value"] == "--"
+    for fields, c in ((actor(), dict(ct, objective="Deliver the box")), (ship(), ct), (actor(), {})):
+        got = run(fields, contract=c)["combat"]
+        assert got["level"] == 0 and not got["show"]
+
+
+def test_the_new_alerts_can_be_switched_off():
+    e = alerts.Engine()
+    off = {"alerts": {i: {"on": False} for i in IDS}}
+    g = game(injuries=[{"part": "Head", "tier": 1}], area={"state": "private"})
+    run(actor(), off, engine=e, now=0, game=g)
+    got = run(actor(_6_1_1_1=50.0), off, engine=e, now=1, game=g)
+    assert all(got[i]["level"] == 0 for i in IDS[-7:])
+    assert not got["damage"]["show"] and not got["trespass"]["show"]
+
+
+def test_a_further_injury_sounds_again_and_the_temperature_does_not_chatter():
+    e = alerts.Engine()
+    hurt = lambda *parts: {"fps": {"injuries": [{"part": p, "tier": 2, "t": 1} for p in parts]}}       # noqa: E731
+    first = run(actor(), engine=e, game=hurt("Left arm"))["injury"]["seq"]
+    assert run(actor(), engine=e, game=hurt("Left arm"))["injury"]["seq"] == first
+    assert run(actor(), engine=e, game=hurt("Left arm", "Torso"))["injury"]["seq"] == first + 1
+    armor = {"fps": {"armor": {"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100}}}
+    at = lambda t: run(actor(_6_3_1=t), engine=e, game=armor)["armor"]["level"]             # noqa: E731
+    assert [at(t) for t in (99, 101, 99.5, 101, 97)] == [0, 1, 1, 1, 0]
 
 
 if __name__ == "__main__":
