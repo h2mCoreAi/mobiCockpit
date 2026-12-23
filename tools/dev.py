@@ -2,6 +2,8 @@
 
     .venv/Scripts/python tools/dev.py test                 all test files, side by side; prints only failures and one summary line
     .venv/Scripts/python tools/dev.py test hangar docs     only tests/test_hangar.py and tests/test_docs.py
+                                                           a full run also reviews the app's check log (read only)
+    .venv/Scripts/python tools/dev.py log                  that review alone
     .venv/Scripts/python tools/dev.py mock start [--scene fight] [--set actions_on=true] [--game-dir DIR]
                                                            test instance on 8751; without --game-dir it sees an empty game folder
     .venv/Scripts/python tools/dev.py mock stop            stops what listens on 8751, and nothing else
@@ -30,6 +32,59 @@ WORKERS = 6
 TIMEOUT = 180
 # these open real windows or measure drawing time, so they never run at the same moment as each other
 SCREEN = {"test_hud.py", "test_splash.py", "test_winfx.py"}
+
+
+# ---------- the check log (cockpit/checklog.py): what the owner's app showed
+
+CHECKS = pathlib.Path(os.environ.get("APPDATA") or "-") / "mobiCockpit" / "logs" / "checks.log"
+HOURS, FLAPS, WITHIN = 24, 6, 15.0            # how far back; this many changes in a minute is flapping; seconds an alert may take
+LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\S+) +(.*)$")
+
+
+def review(lines, now):
+    """Report lines for the last day of the check log: what was raised, then anything that looks wrong."""
+    rows = []
+    for line in lines:
+        m = LINE.match(line)
+        if m:
+            t = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+            if now - t <= HOURS * 3600:
+                rows.append((t, m.group(1)[11:], m.group(2), m.group(3)))
+    if not rows:
+        return []
+    raised, odd, recent, up = {}, [], {}, {}
+    for i, (t, at, what, text) in enumerate(rows):
+        key = what
+        if what == "start":
+            recent, up = {}, {}
+            continue
+        if what == "alert":
+            aid, _, level = text.split()[:3]
+            key, up[aid] = "alert " + aid, level != "0"
+            if up[aid]:
+                raised[aid] = raised.get(aid, 0) + 1
+        if re.search(r"\bNone spare\b|\b(?:medpens|oxypens|grenades) None\b", text):
+            odd.append("%s %s unknown: %s" % (at, what, text))
+        near = [r for r in rows[i:] if r[0] - t <= WITHIN]
+        said = lambda aid: up.get(aid) or any(r[2] == "alert" and r[3].startswith(aid + " level ") and not r[3].startswith(aid + " level 0") for r in near)  # noqa: E731
+        if what == "event" and text in ("died", "downed") and not said("recap"):
+            odd.append("%s %s but no death recap" % (at, text))
+        if what == "druglevel" and text in ("2", "3") and not said("drugs"):
+            odd.append("%s drug level %s but no warning" % (at, text))
+        times = recent[key] = [x for x in recent.get(key, []) if t - x <= 60] + [t]
+        if len(times) == FLAPS:
+            odd.append("%s %s changed %d times in a minute" % (at, key, FLAPS))
+    head = "check log, last %d h: %d lines; raised: %s" % (HOURS, len(rows), ", ".join("%s %d" % x for x in sorted(raised.items())) or "nothing")
+    return [head] + (["  LOOK: " + o for o in odd[-8:]] or ["  nothing looks wrong"])
+
+
+def show_log():
+    try:
+        out = review(CHECKS.read_text(encoding="utf-8", errors="replace").splitlines(), time.time())
+    except OSError:                           # no app log on this machine (CI, a fresh install)
+        return 0
+    print("\n".join(out or ["check log: nothing in the last %d h" % HOURS]))
+    return 0
 
 
 # ---------- test
@@ -234,6 +289,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("test").add_argument("names", nargs="*")
+    sub.add_parser("log")
     m = sub.add_parser("mock")
     m.add_argument("what", choices=["start", "stop"])
     m.add_argument("--scene", default="demo")
@@ -245,7 +301,12 @@ def main(argv):
     d.add_argument("word", nargs="?")
     a = ap.parse_args(argv)
     if a.cmd == "test":
-        return run_tests(a.names)
+        code = run_tests(a.names)
+        if not a.names:                       # what the app showed for real; information only, never fails the tests
+            show_log()
+        return code
+    if a.cmd == "log":
+        return show_log()
     if a.cmd == "mock":
         return mock_start(a.scene, a.set, a.game_dir) if a.what == "start" else mock_stop()
     return show_map(a.word) if a.cmd == "map" else show_doc(a.number, a.word)
