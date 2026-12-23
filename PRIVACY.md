@@ -21,7 +21,7 @@ both of those checks can be switched off.
   - Updater messages in `updater.log` next to your settings.
 - There are no accounts, no analytics, no usage statistics and no crash reports.
 - The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
-  other devices on your own network can open the dashboard without a login until you switch it off.
+  other devices on your own network can open the dashboard without a login until you switch it off, and can change some of its settings, including the in-game HUD and overlay windows.
 
 ## What the app sends over the internet
 

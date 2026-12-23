@@ -304,7 +304,7 @@ def test_a_take_off_is_quiet_until_the_ship_has_been_up_to_the_warning_altitude(
     assert at(200) == 0 and altitude.level({"connected": True, "fields": {"6.2.1": 1}}, cfg, "")[0] == 0 and at(30) == 0      # left the ship
 
 
-def test_a_tablet_cannot_change_what_shows_over_the_game():
+def test_a_tablet_may_change_what_shows_over_the_game():
     import json
     import tempfile
     import threading
@@ -325,7 +325,7 @@ def test_a_tablet_cannot_change_what_shows_over_the_game():
     try:
         web.is_loopback = lambda host: False                             # as a device on the network would be seen
         got = post({"warn": 300, "overlay": False, "hud": True, "on": False, "opacity": 25})
-        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is True and got["hud"] is False and got["opacity"] == 100
+        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is False and got["hud"] is True and got["opacity"] == 25   # allowed since 2026-12-23
         web.is_loopback = real
         assert post({"overlay": False})["overlay"] is False     # the PC itself may
     finally:

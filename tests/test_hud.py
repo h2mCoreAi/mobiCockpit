@@ -716,6 +716,9 @@ def test_hotkey_follows_the_hud_state():
         h.main.destroy()
 
 
+from cockpit import web
+
+
 def _req(url, body=None, headers=None):
     r = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers=headers or {})
     try:
@@ -812,6 +815,18 @@ def test_hud_endpoint():
         assert got["scale"] == hud.SCALE_RANGE[1]                                                  # clamped by the merge, not trusted
         assert _req(base + "/api/hud", ["x"])[0] == 400 and _req(base + "/api/hud", "text")[0] == 400
         assert _req(base + "/api/hud", {"enabled": False}, {"Origin": "http://evil.example"})[0] == 403 and cur["v"]["enabled"] is True
+        real = web.is_loopback
+        web.is_loopback = lambda ip: False                                                          # as a tablet on the network
+        try:
+            assert json.loads(_req(base + "/api/app")[1])["hud"] is True and _req(base + "/api/hud")[0] == 200
+            assert _req(base + "/api/hud", {"clock": False})[0] == 200 and cur["v"]["clock"] is False
+            for key in sorted(web.HUD_PC_ONLY):
+                assert _req(base + "/api/hud", {key: True, "enabled": False})[0] == 403 and cur["v"]["enabled"] is True, key
+            for key in sorted(web.THROTTLE_PC_ONLY):
+                assert _req(base + "/api/hud", {"throttle": {key: "Ctrl+C"}})[0] == 403, key
+            assert "hotkey_last" not in web.hud_for_lan({"hotkey_last": {"front": "a window"}, "clock": True})
+        finally:
+            web.is_loopback = real
     finally:
         srv.shutdown()
         srv.server_close()

@@ -266,12 +266,12 @@ def test_a_device_on_the_network_is_restricted():
         web.is_loopback = lambda host: False
         got = post({"alerts": {"fuel": {"hud": True, "overlay": False, "opacity": 25, "warn": 40, "sound": "low"}, "threat": {"hud": False}, "nope": {}}})
         f = got["alerts"]["fuel"]
-        assert (f["hud"], f["overlay"], f["opacity"], f["warn"], f["sound"]) == (False, True, 60, 40, "low")
-        assert got["alerts"]["threat"]["hud"] is True and got["alerts"]["gload"] == {"on": True} and "nope" not in got["alerts"]
+        assert (f["hud"], f["overlay"], f["opacity"], f["warn"], f["sound"]) == (True, False, 25, 40, "low")                     # a tablet may set these (owner, 2026-12-23)
+        assert got["alerts"]["threat"]["hud"] is False and got["alerts"]["gload"] == {"on": True} and "nope" not in got["alerts"]
         got = post({"alerts": None, "altitude": None})
         assert got["alerts"]["fuel"]["warn"] == 40
         got = post({"alerts": {"altitude": {"overlay": True, "warn": 200}}})
-        assert got["altitude"]["warn"] == 200 and got["altitude"]["overlay"] is False and "altitude" not in got["alerts"]
+        assert got["altitude"]["warn"] == 200 and got["altitude"]["overlay"] is True and "altitude" not in got["alerts"]
         web.is_loopback = real
         got = post({"alerts": {"fuel": {"overlay": False, "ships": {"AEGS_Gladius": {"warn": 50}}}}})
         assert got["alerts"]["fuel"]["overlay"] is False and got["alerts"]["fuel"]["warn"] == 40

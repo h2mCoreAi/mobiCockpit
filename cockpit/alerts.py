@@ -175,15 +175,11 @@ def settings_for(all_settings, ident, ship_class=""):
 
 def apply_post(stored, changes, local):
     """What POST /api/settings should write for the "alerts" and "altitude" keys. A posted alert is merged over the stored one (its "ships"
-    is replaced as a whole when posted). A device on the network (local False) never changes hud, overlay or opacity, and deletes nothing."""
+    is replaced as a whole when posted). A device on the network (local False) deletes nothing (it may set hud, overlay and opacity: owner, 2026-12-23)."""
     out = dict(changes)
 
     def merged(ident, cfg):
-        new = clean(ident, dict(_stored(stored, ident), **(cfg or {})))
-        if not local:
-            old = settings_for(stored, ident)
-            new.update({k: old[k] for k in ("hud", "overlay", "opacity")})
-        return new
+        return clean(ident, dict(_stored(stored, ident), **(cfg or {})))
 
     def altitude_entry(cfg):
         new = merged("altitude", cfg)

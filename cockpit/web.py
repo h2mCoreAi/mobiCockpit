@@ -30,6 +30,21 @@ def allowed_client(ip):
     return not a.is_global
 
 
+# /api/hud keys that stay with the person at the PC, whatever a tablet sends: elevation, and the keys the app watches
+HUD_PC_ONLY = frozenset(("restart_admin", "hotkey", "hotkey_mode", "hotkey_pause"))
+THROTTLE_PC_ONLY = frozenset(("hotkey_toggle", "hotkey_spot"))
+
+
+def hud_pc_only(changes):
+    thr = changes.get("throttle")
+    return bool(HUD_PC_ONLY & changes.keys() or (isinstance(thr, dict) and THROTTLE_PC_ONLY & thr.keys()))
+
+
+def hud_for_lan(out):
+    """What a tablet may read: not the title of the window that was in front when the hotkey was pressed."""
+    return {k: v for k, v in out.items() if k != "hotkey_last"}
+
+
 def is_loopback(ip):
     try:
         a = ipaddress.ip_address(str(ip).split("%")[0])
@@ -163,7 +178,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap a button only when the player turned that on (rule 1)
-            if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry") and not lan_tap and not is_loopback(self.client_address[0]):
+            if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry", "/api/hud") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
             if self.path == "/api/silence":                        # quiets the alarms that are sounding now; a tablet may too
@@ -190,7 +205,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if self.path == "/api/hud":
                     if not isinstance(changes, dict):
                         raise ValueError("expected a JSON object of HUD settings")
-                    return self._send(200, "application/json", json.dumps(hooks["hud"](changes)).encode())
+                    if hud_pc_only(changes) and not is_loopback(self.client_address[0]):     # a tablet may change the HUD (owner, 2026-12-23)
+                        return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
+                    out = hooks["hud"](changes)
+                    return self._send(200, "application/json", json.dumps(out if is_loopback(self.client_address[0]) else hud_for_lan(out)).encode())
                 if self.path == "/api/textpack":                    # loopback only (checked above); our own text pack: build, apply or restore, and its options
                     opts = changes.get("options") if isinstance(changes, dict) else None
                     if (not isinstance(changes, dict) or set(changes) - {"action", "options", "keep", "language"}
@@ -290,7 +308,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
                 with saving:
                     if isinstance(changes, dict) and ("alerts" in changes or "altitude" in changes):
-                        # a tablet may set thresholds, sounds and switch alerts, never what appears over the game on the PC
+                        # a tablet may change alerts, including what appears over the game (owner, 2026-12-23), but deletes nothing
                         changes = alerts.apply_post(settings.get(), changes, is_loopback(self.client_address[0]))
                     n = settings.update(changes)
                 self._send(200, "application/json", json.dumps({"ok": n}).encode())
@@ -310,8 +328,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 saved = settings.get()
                 self._send(200, "application/json", json.dumps({"defs": alerts.REGISTRY, "ship": alerts.ship_class(state.snapshot()["fields"]),
                                                                 "settings": {d["id"]: alerts.settings_for(saved, d["id"]) for d in alerts.REGISTRY}}).encode())
-            elif self.path == "/api/hud" and "hud" in hooks and is_loopback(self.client_address[0]):
-                self._send(200, "application/json", json.dumps(hooks["hud"](None)).encode())
+            elif self.path == "/api/hud" and "hud" in hooks:
+                out = hooks["hud"](None)
+                self._send(200, "application/json", json.dumps(out if is_loopback(self.client_address[0]) else hud_for_lan(out)).encode())
             elif self.path == "/api/textpack" and "textpack" in hooks and is_loopback(self.client_address[0]):
                 self._send(200, "application/json", json.dumps(hooks["textpack"](None)).encode())
             elif self.path == "/api/update" and "update" in hooks and is_loopback(self.client_address[0]):
@@ -343,7 +362,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200 if got is not None else 404, "application/json", json.dumps(got or {}).encode())
             elif self.path == "/api/app":                    # what this page may offer (Settings dialog, pop-outs)
                 local = is_loopback(self.client_address[0])
-                info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": local and "hud" in hooks,
+                info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": "hud" in hooks,
                         "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
                         "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks, "optionedit": local and "optionedit" in hooks,
                         "lan": None, "lan_urls": []}

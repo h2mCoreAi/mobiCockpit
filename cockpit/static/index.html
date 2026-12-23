@@ -1512,6 +1512,7 @@ function hotkeyName(code) {
   return ({ Space: "Space", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Backquote: "Backquote", Tab: "Tab" })[code] || null;
 }
 function hudHotkeyRow(box) {
+  if (!appInfo.local) { box.append(el("div", "hudhint", "The drawer hotkey and running as administrator are set on the PC.")); return; }
   const h = hudState, r = el("div", "row"), cur = el("code", "", h.hotkey || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear");
   const msg = el("div", "hudhint help", "Toggles the drawer from anywhere while the HUD shows. Compatibility (recommended) only watches the keys, takes nothing from the game and works over a game run as administrator: a plain F-key such as F10 is fine, but the game also receives it. Standard hands the combination to mobiCockpit so the game never sees it, needs Ctrl, Alt or Shift, and may not work over a game run as administrator.");
   r.append(el("span", "note", "Drawer hotkey"), cur, rec, clr); box.append(r, msg);
@@ -1714,6 +1715,7 @@ function thrSounds(box) {
   box.append(el("div", "hudhint help", "Short sounds through your normal audio output, so you can find the centre without looking. They only play while the throttle bar is on."));
 }
 function thrHotkeyRow(box, label, key, live) {
+  if (!appInfo.local) return;
   const r = el("div", "row"), cur = el("code", "", thrCfg()[key] || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear"), msg = el("div", "hudhint", "");
   r.append(el("span", "note", label), cur, rec, clr); box.append(r, msg);
   const paint = () => {
