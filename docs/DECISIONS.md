@@ -577,3 +577,9 @@ closing it makes it click-through. So that it can never stay clickable over the 
 The rules settled on the altitude warning apply to future HUD elements and settings windows. Written in `docs/HUD.md`, pointed to from `AGENTS.md`. Existing HUD pieces are not changed to match unless the owner asks.
 
 The checklist form of this standard is in `docs/UI_STANDARD.md`.
+
+## 2026-12-23: one page frame for every tab (owner)
+
+Owner: Flight and On foot are great; make every tab cohesive the same way, no new features. So every tab is Loadout drawer, centre, Contracts drawer, with the centre a glass pane
+holding one card style (`docs/UI_STANDARD.md`, Page framework). Ours: the Loadout drawer now has one open/folded state for all tabs (Flight and On foot each had their own);
+the Contracts drawer also shows on Missions, where it repeats the list; detached Missions and Flight windows show no drawers; no page heading, the tab bar names the page.

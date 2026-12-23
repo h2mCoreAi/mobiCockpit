@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **One layout on every tab:** the Loadout drawer on the left, the tab's content in a framed centre and the Contracts drawer on the right, with the same cards and selected buttons everywhere. A drawer stays open or folded as you move between tabs.
+
 ## [0.6.13] - 2026-12-23
 
 - **Steadier altitude warning:** it no longer flickers between PULL UP and LOW ALTITUDE over broken ground or buildings. It still sounds at once, and steps down after 3 seconds of higher readings.

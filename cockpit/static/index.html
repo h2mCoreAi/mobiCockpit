@@ -92,27 +92,25 @@
   body.tabbed #tabs { flex-wrap:nowrap; }
   body.tabbed #hsp { flex:1 1 0; min-width:0; }
   /* Debug: two windows side by side (Server | raw stream and pins); they stack when there is no room for two */
-  #dbgsplit { display:grid; grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)); gap:14px; align-items:start; margin-top:10px; }
+  #dbgsplit { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,440px),1fr)); gap:14px; align-items:start; margin-top:10px; }
   #dbgsplit > div { min-width:0; } #dbg-srv .card { overflow:visible; } #dbg-raw { border:1px solid var(--edge); border-radius:12px; padding:4px 14px 12px; background:var(--card); } #dbg-raw #tiles { margin-top:6px; }
   #tstat { margin:8px 0 4px; color:var(--dim); font-size:13px; } #tstat b { color:var(--text); font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:12px; margin-right:6px; } #tstat-fps { margin-left:10px; }
   #tstat.bad #tstat-st { color:var(--amber); } #tstat.ok #tstat-st { color:var(--green); }
   #launchbtn { color:var(--green); border-color:#4be3a066; } #launchbtn:hover { color:#04080d; background:var(--green); border-color:var(--green); } #launchbtn[hidden] { display:none; }
   body.tabbed #dash { display:grid; flex:1; min-height:0; grid-template-columns:var(--railw,300px) minmax(0,1fr) 330px; gap:12px; padding:12px 14px; }
-  body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]):not([data-tab="mfd"]) #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
-  body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash { grid-template-columns:300px minmax(0,1fr); }
-  body.tabbed[data-tab="missions"] #contracts, body.tabbed[data-tab="log"] #contracts, body.tabbed[data-tab="mfd"] #contracts, body.tabbed[data-tab="debug"] #dash, body.tabbed[data-tab="opts"] #dash, body.tabbed[data-tab="hangar"] #dash { display:none; }
-  body.tabbed #dbg { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed.c-closed #dash { grid-template-columns:var(--railw,300px) minmax(0,1fr) 46px; }
+  body.tabbed #dbg { display:none; }
   body.tabbed[data-tab="debug"] #dbg { display:block; }
   /* Keybinds tab: read-only list of the player's own binds, searchable */
-  body.tabbed #kbv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed #kbv { display:none; }
   body.tabbed[data-tab="opts"][data-sub="keys"] #kbv { display:block; }
   /* Options tab: the game's own options, read-only and searchable (cockpit/gamesettings.py) */
-  body.tabbed #osv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed #osv { display:none; }
   body.tabbed[data-tab="opts"][data-sub="game"] #osv, body.tabbed[data-tab="opts"][data-sub="comms"] #osv { display:block; }
-  body.tabbed #os-subbar { display:none; gap:8px; flex-wrap:wrap; margin:12px 14px 0; } body.tabbed[data-tab="opts"] #os-subbar { display:flex; }
+  body.tabbed #os-subbar { display:none; gap:8px; flex-wrap:wrap; margin:0 0 12px; } body.tabbed[data-tab="opts"] #os-subbar { display:flex; }
   #os-subbar button { background:transparent; border:1px solid var(--edge); border-radius:8px; color:var(--dim); font:inherit; font-size:13px; letter-spacing:.06em; text-transform:uppercase; padding:8px 14px; cursor:pointer; } #os-subbar button:hover { color:var(--text); border-color:var(--cyan); } #os-subbar button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
-  body.tabbed #oss { display:none; margin:12px 14px; padding:24px; border:1px dashed var(--edge); border-radius:12px; color:var(--dim); } body.tabbed[data-tab="opts"]:not([data-sub="game"]):not([data-sub="comms"]):not([data-sub="keys"]) #oss { display:block; }
-  #os-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
+  body.tabbed #oss { display:none; padding:24px; border:1px dashed var(--edge); border-radius:12px; color:var(--dim); } body.tabbed[data-tab="opts"]:not([data-sub="game"]):not([data-sub="comms"]):not([data-sub="keys"]) #oss { display:block; }
+  #os-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:-20px; z-index:2; background:#08131d; padding:2px 0 10px; }
   #osq { flex:1 1 260px; min-width:200px; } #os-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #os-chips { display:flex; flex-wrap:wrap; gap:6px; } #os-chips button.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #os-ro { border:1px solid var(--amber); border-radius:10px; background:#ffb54a12; color:var(--amber); font-size:13px; padding:8px 14px; margin:0 0 10px; } #os-ro b { letter-spacing:.14em; text-transform:uppercase; margin-right:8px; }
@@ -124,14 +122,14 @@
   .os-rng { width:150px; vertical-align:middle; accent-color:var(--cyan); } .os-rv { display:inline-block; min-width:56px; text-align:right; font:13px ui-monospace,Consolas,monospace; margin-left:8px; } .os-q { display:inline-block; margin-left:8px; width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%; border:1px solid var(--amber); color:var(--amber); font-size:11px; cursor:help; }
   .os-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:5px; } .os-btns button { font-size:12px; padding:2px 10px; }
   #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
-  .osgrid.one { grid-template-columns:1fr; max-width:900px; } .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
+  .osgrid.one { grid-template-columns:1fr; max-width:900px; } .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,380px),1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
   .osrow { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:6px 0; border-top:1px solid var(--edge); } .osrow:first-of-type { border-top:0; }
   .osrow .onm { min-width:0; overflow-wrap:anywhere; } .osrow .onm small { display:block; color:var(--dim); font-size:11px; font-family:ui-monospace,Consolas,monospace; } .osrow .onm i { font-style:normal; color:var(--amber); font-size:11px; margin-left:6px; }
   .osrow .ov.my { width:330px; max-width:60%; } .ov.my .ovr { display:flex; align-items:center; gap:12px; } .ov.my .os-onoff { flex:1; margin:0; text-align:left; font-size:13px; color:var(--text); } .ov.my .os-rv { flex:none; margin:0 auto 0 0; min-width:0; text-align:right; width:80px; max-width:96px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 8px; font:13px ui-monospace,Consolas,monospace; } .ov.my .os-rv:focus { border-color:var(--cyan); outline:0; } .ov.my .os-rv:disabled { opacity:.55; } .ov.my .os-sw, .ov.my .os-rng { flex:none; } .ov.my .os-rng { width:160px; } .ov.my .os-sel { width:100%; max-width:none; }
   .osrow .ov { flex:none; text-align:right; max-width:50%; overflow-wrap:anywhere; } .osrow .ov small { display:block; color:var(--dim); font-size:11px; }
   .osv-val { font-family:ui-monospace,Consolas,monospace; font-size:13px; border:1px solid var(--edge); border-radius:6px; padding:1px 8px; color:var(--dim); border-style:dashed; } .osv-val.yours { color:var(--cyan); border-style:solid; font-weight:700; } .osv-val.hidden { color:var(--dim); font-style:italic; border-style:solid; }
   /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
-  body.tabbed #hmv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; } body.tabbed[data-tab="hudm"] #hmv { display:block; } body.tabbed[data-tab="hudm"] #dash { display:none; }
+  body.tabbed #hmv { display:none; } body.tabbed[data-tab="hudm"] #hmv { display:block; }
   #hm-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } #hm-list h3 { margin:16px 0 8px; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
   .hm-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,260px),1fr)); gap:10px; }
   .hm-filter { display:flex; flex-wrap:wrap; gap:6px; flex:1 0 100%; } .hm-filter input { flex:1 1 160px; max-width:280px; } .hm-grid[hidden], .hmc[hidden], button.hm[hidden], #hm-list h3[hidden] { display:none; }
@@ -141,12 +139,12 @@
   button.hm:hover, button.hm:focus-visible { border-color:var(--cyan); } button.hm b { letter-spacing:.06em; } button.hm small { color:var(--dim); font-size:12px; line-height:1.35; }
   button.hm span { margin-top:auto; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } button.hm.active span { color:var(--cyan); }
   body.locked button.hm { pointer-events:none; opacity:.5; }
-  body.tabbed #hgv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
+  body.tabbed #hgv { display:none; }
   body.tabbed[data-tab="hangar"] #hgv { display:block; }
   /* Industry tab (hauling, mining, refinery, earnings): one plain list per sub-tab */
-  body.tabbed #indv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; }
-  body.tabbed[data-grp="industry"] #indv { display:block; } body.tabbed[data-grp="industry"] #dash { display:none; }
-  #indv > div { display:none; max-width:1100px; margin:0 auto; }
+  body.tabbed #indv { display:none; }
+  body.tabbed[data-grp="industry"] #indv { display:block; }
+  #indv > div { display:none; }
   body[data-tab="haul"] #indv > #ind-haul, body[data-tab="prospect"] #indv > #ind-prospect, body[data-tab="refinery"] #indv > #ind-refinery, body[data-tab="earnings"] #indv > #ind-earnings { display:block; }
   #indv > #ind-off { display:block; color:var(--amber); font-size:13px; margin-bottom:8px; } #indv > #ind-off[hidden] { display:none; }
   .ind-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,320px),1fr)); gap:12px; align-items:start; }
@@ -183,7 +181,7 @@
   .hgc .hg-bar { height:5px; border-radius:3px; background:color-mix(in srgb, var(--cyan2) 22%, #0a121a); margin:4px 0 2px; overflow:hidden; } .hgc .hg-bar i { display:block; height:100%; background:var(--cyan); }
   .hgc .hg-note { width:100%; margin-top:4px; background:#050b12; color:var(--text); border:1px solid var(--edge); border-radius:6px; padding:5px 8px; font:12px var(--ui); } .hgc .hg-note::placeholder { color:var(--dim); }
   #hg-note { color:var(--dim); font-size:12px; margin-top:14px; }
-  #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:2; background:var(--bg,#05080d); padding:2px 0 10px; }
+  #kb-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:-20px; z-index:2; background:#08131d; padding:2px 0 10px; }
   #kbq { flex:1 1 260px; min-width:200px; } #kb-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #kb-bound.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
   #kb-cols { display:flex; margin:0; } #kb-cols .hbtn.on { color:#04080d; background:var(--cyan); border-color:var(--cyan); }
@@ -194,7 +192,7 @@
   .kbcat { margin:0 0 14px; } .kbcat > h3 { display:flex; align-items:baseline; gap:10px; margin:0 0 8px; padding:6px 2px; cursor:pointer; user-select:none; font-size:15px; letter-spacing:.04em; border-bottom:1px solid var(--edge); }
   .kbcat > h3 .arr { color:var(--cyan); width:14px; } .kbcat > h3 small { color:var(--dim); font-weight:400; font-size:12px; } .kbcat > h3 .why { color:var(--dim); font-weight:400; font-size:12px; margin-left:auto; }
   .kbcat.shut > .kbgrid { display:none; }
-  .kbgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:12px; align-items:start; }
+  .kbgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,420px),1fr)); gap:12px; align-items:start; }
   #kb-list { display:block; }
   .kbmap { border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:6px 14px 10px; min-width:0; }
   .kbmap h4 { margin:8px 0 4px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); font-weight:600; }
@@ -470,6 +468,7 @@
   .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
   .g-log { grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
   .g-log .c-deaths { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-deaths .card-b { flex:1; min-height:0; overflow:auto; }
+  @container (max-width:560px) { .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(240px,1fr) minmax(220px,auto); } }          /* both drawers open on a small tablet */
   .dth { padding:8px 0; border-bottom:1px solid var(--line); } .dth:last-child { border-bottom:0; }
   .dth b { font-size:14px; } .dth.died b { color:var(--red); } .dth.downed b { color:var(--amber); }
   .dth .dw, .dth .dr { font-size:12px; color:var(--dim); margin-top:2px; } .dth .dr { color:var(--text); opacity:.85; }
@@ -495,15 +494,14 @@
   body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:none; }
   body.c-closed #c-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; }
   body.c-closed #c-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.c-closed #c-toggle .sp { display:none; }
-  /* left rail: a drawer on Flight and On foot; on Missions and Activity it folds to a strip on the left (click to open) */
+  /* left rail: a drawer on every tab; folded it is a strip on the left (click to open) */
   #r-toggle { display:none; align-items:center; gap:10px; width:100%; flex:none; padding:0 0 12px; background:none; border:none; border-bottom:1px solid var(--edge); color:var(--cyan); cursor:pointer;
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
   #r-toggle .sp { flex:1; }
-  body.tabbed[data-tab="missions"] #r-toggle, body.tabbed[data-tab="log"] #r-toggle, body.tabbed[data-tab="mfd"] #r-toggle, body.tabbed[data-tab="flight"] #r-toggle, body.tabbed[data-tab="foot"] #r-toggle { display:flex; }
-  body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="mfd"] #dash { grid-template-columns:46px minmax(0,1fr); }
+  body.tabbed #r-toggle { display:flex; }
   @media (min-width:900px) {
-  body.tabbed.r-closed:is([data-tab="flight"],[data-tab="foot"]) #dash { grid-template-columns:46px minmax(0,1fr) 330px; }          /* the pilot is a drawer on Flight and On foot: folded to the left unless opened */
-  body.tabbed.r-closed.c-closed:is([data-tab="flight"],[data-tab="foot"]):not([data-a]):not([data-b]):not([data-c]) #dash { grid-template-columns:46px minmax(0,1fr) 46px; }
+  body.tabbed.r-closed #dash { grid-template-columns:46px minmax(0,1fr) 330px; }          /* the pilot drawer, folded to the left unless opened */
+  body.tabbed.r-closed.c-closed #dash { grid-template-columns:46px minmax(0,1fr) 46px; }
   }
   body.r-closed #rail { padding:0; gap:0; }
   body.r-closed #rail > :not(#r-toggle) { display:none; }
@@ -570,7 +568,7 @@
     body.tabbed h1 { font-size:17px; }
   }
   @media (max-width:899px) {
-    body.tabbed #dash, body.tabbed.c-closed:not([data-tab="missions"]):not([data-tab="log"]):not([data-tab="mfd"]) #dash, body.tabbed[data-tab="missions"] #dash, body.tabbed[data-tab="log"] #dash, body.tabbed[data-tab="mfd"] #dash, body.tabbed.r-closed[data-tab="missions"] #dash, body.tabbed.r-closed[data-tab="log"] #dash, body.tabbed.r-closed[data-tab="mfd"] #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
+    body.tabbed #dash, body.tabbed.c-closed #dash, body.tabbed.r-closed #dash, body.tabbed.r-closed.c-closed #dash { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-content:start; }
     body.tabbed #dash > * { min-height:auto; overflow:visible; }
     body.tabbed .view { min-height:auto !important; }
     body.tabbed #center { order:1; } body.tabbed #contracts { order:2; } body.tabbed #rail { order:3; }
@@ -582,6 +580,7 @@
     #c-toggle .ch::before, #r-toggle .ch::before { content:"\25B4"; }
     body.r-closed #rail { padding:0; }
     #bottom .hide-s { display:none; }
+    body.tabbed #os-head, body.tabbed #kb-head { top:-12px; }
     .g-log .c-log { min-height:70vh; }
     .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; } .g-log .c-deaths { min-height:40vh; }
   }
@@ -599,6 +598,8 @@
   body.tabbed.bare[data-tab="mfd"] #rail, body.tabbed.bare[data-tab="mfd"] #contracts, body.tabbed.bare[data-tab="mfd"] #bottom { display:none; }       /* a detached MFD window is only its panels */
   body.tabbed.bare[data-tab="mfd"] .view[data-view="mfd"] { height:100%; min-height:0; }
   body.tabbed.bare[data-tab="mfd"] #dash { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding:8px; }
+  body.tabbed.bare:is([data-tab="missions"],[data-tab="flight"]) :is(#rail, #contracts) { display:none; }                                              /* nor have detached Missions and Flight windows drawers */
+  body.tabbed.bare:is([data-tab="missions"],[data-tab="flight"]) #dash { grid-template-columns:minmax(0,1fr) !important; padding:8px; }
   .g-mfd { grid-template-columns:repeat(auto-fit, minmax(min(280px,100%),1fr)); grid-auto-rows:minmax(140px,1fr); }
   .g-mfd[data-cols="1"] { grid-template-columns:minmax(0,1fr); } .g-mfd[data-cols="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); } .g-mfd[data-cols="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .g-mfd .card { container-type:inline-size; }
@@ -761,7 +762,7 @@
   /* ===== Glass panels (owner, 2026-12-20): MFD, Missions, Activity, Hangar and the Vehicle and Contracts drawers wear the visor's glass in a lighter form: a gradient pane, a faint diagonal
      reflection, scanlines, corner brackets, an inset rim, spaced cyan captions with a fading rule, lit tiles and segmented bars. Not identical to the visors (no big curved shell). ===== */
   :root { --brk:color-mix(in srgb, var(--cyan) 56%, transparent); --rim:#1d3549; }
-  #rail, #contracts, body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) :is(.card,.tl), .hgc {
+  #rail, #contracts, body.tabbed:not(.bare):not([data-tab="flight"]):not([data-tab="foot"]) #center {
     border:1px solid var(--rim); border-radius:16px;
     background:
       linear-gradient(var(--brk),var(--brk)) left 9px top 9px/16px 2px no-repeat, linear-gradient(var(--brk),var(--brk)) left 9px top 9px/2px 16px no-repeat,
@@ -772,11 +773,24 @@
       linear-gradient(112deg, rgba(150,215,255,.05) 0 12%, transparent 12.3% 100%),
       radial-gradient(125% 100% at 50% 22%, #0c1b28 0%, #07111a 58%, #03070b 100%);
     box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c, 0 0 0 1px #0a1520; }
-  body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) .card, #contracts { padding-left:20px; padding-right:20px; }
+  #contracts { padding-left:20px; padding-right:20px; }
+  /* ===== Page frame (docs/UI_STANDARD.md "Page framework"): every tab is drawer | centre | drawer. Flight and On foot fill the centre with their visor;
+     every other tab puts its content in the centre pane above, which does the scrolling. Panels inside it share one card look and one selected-button look. ===== */
+  body.tabbed:not([data-tab="flight"]):not([data-tab="foot"]) #center { display:flex; flex-direction:column; }
+  body.tabbed:not(.bare):not([data-tab="flight"]):not([data-tab="foot"]) #center { padding:20px 22px; }
+  body.tabbed:not([data-tab="flight"]):not([data-tab="foot"]) #center > * { flex:none; }
+  @media (max-width:1100px) { body.tabbed:not(.bare):not([data-tab="flight"]):not([data-tab="foot"]) #center { padding:14px 12px; } body.tabbed #os-head, body.tabbed #kb-head { top:-14px; } }
+  #rows td { overflow-wrap:anywhere; }
+  body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) #center > .view { flex:1 0 auto; min-height:0; }
+  :where(#center) :is(.card, .tl, .ind-card, button.hm, .osgrid, .kbgrid, .hgc), #dbg-raw { border:1px solid var(--rim); border-radius:12px; background:linear-gradient(180deg, #0d1c2a, #07111a);
+    box-shadow:inset 0 1px 0 rgba(150,215,255,.07), inset 0 0 18px #0006; }
+  :where(#center) .hbtn { border-radius:8px; }
+  #os-subbar button { font-size:12px; letter-spacing:.1em; }
+  #center :is(.hbtn.on, #os-subbar button.on, #os-chips button.on, #kb-chips button.on) { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 14%, #0b1823); box-shadow:0 0 14px -2px var(--cyan); }
+  #center .hbtn.hg-star.on { color:#ffd24a; border-color:#ffd24a; box-shadow:0 0 14px -2px #ffd24a; }          /* a pinned ship stays gold */
   #rail { padding:20px; }
-  .hgc { padding:16px 18px; border-top:1px solid var(--rim); }
+  .hgc { padding:16px 18px; }
   .hgc::before { content:""; position:absolute; left:18px; right:18px; top:0; height:2px; background:linear-gradient(90deg, transparent, var(--cyan), transparent); }
-  .hgc.fav { box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c, 0 0 0 1px color-mix(in srgb, var(--cyan) 55%, transparent), 0 0 18px -4px color-mix(in srgb, var(--cyan) 50%, transparent); }
   .hgc .hg-badge { border-radius:6px; box-shadow:inset 0 -3px 0 var(--cyan2), inset 0 1px 0 #fff5, 0 0 10px -2px var(--cyan); letter-spacing:.14em; }
   .hgc .hg-bar, .tl-bar, .bar { position:relative; }
   .hgc .hg-bar::after, .bar::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #04080dcc calc(10% - 1px) 10%); }
@@ -806,11 +820,11 @@
   .ct-o::before { box-shadow:0 0 6px color-mix(in srgb, var(--cyan) 50%, transparent); } .ct-o.done::before { box-shadow:none; }
   .ct-f { margin-top:6px; }
   /* activity log rows */
-  .lg { padding:4px 8px; margin:0 -8px; border-bottom:1px solid #0e1c28; border-radius:6px; } .lg:hover { background:#0c1a27; }
+  .lg { padding:4px 8px; margin:0; border-bottom:1px solid #0e1c28; border-radius:6px; } .lg:hover { background:#0c1a27; }
   .lg .t { font-variant-numeric:tabular-nums; letter-spacing:.04em; }
   /* Ops > Server */
-  body.tabbed #srvv { display:none; flex:1; min-height:0; overflow:auto; margin:12px 14px; } body.tabbed[data-tab="server"] #srvv { display:block; } body.tabbed[data-tab="server"] #dash { display:none; }
-  #srvv .card { max-width:980px; overflow:visible; } #srvv .card-b { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px,1fr)); gap:0 36px; align-content:start; } #srvv .card-b > .sv-verdict, #srvv .card-b > .sv-recent { grid-column:1 / -1; }
+  body.tabbed #srvv { display:none; } body.tabbed[data-tab="server"] #srvv { display:block; }
+  #srvv .card { overflow:visible; } #srvv .card-b { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,380px),1fr)); gap:0 36px; align-content:start; } #srvv .card-b > .sv-verdict, #srvv .card-b > .sv-recent { grid-column:1 / -1; }
   #srvv .kv b.ok { color:var(--green); } #srvv .kv b.warn, #srvv .kv b.crit { padding:0 8px; border-radius:6px; }
   #srvv .kv b.warn { color:var(--amber); background:#ffb54a1f; } #srvv .kv b.crit { color:var(--red); background:#ff5c5c26; }
   /* ===== Loadout (owner, 2026-12-20): the drawer that replaced the Vehicle panel, and the same tiles in the middle of the On foot visor ===== */
@@ -879,10 +893,8 @@
       linear-gradient(112deg, rgba(150,215,255,.05) 0 12%, transparent 12.3% 100%), radial-gradient(125% 100% at 50% 22%, #0e2030 0%, #08121c 60%, #04080d 100%); padding:22px 26px; }
   dialog h3 { letter-spacing:.26em; text-shadow:0 0 14px color-mix(in srgb, var(--cyan) 55%, transparent); }
   /* Ops and Flight panels the glass block did not reach */
-  body.tabbed[data-tab="debug"] .card, #dbg-raw, #dbg > summary { border-radius:16px; }
-  body.tabbed[data-tab="debug"] .card, #dbg-raw { border:1px solid var(--rim); box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c, 0 0 0 1px #0a1520; background:linear-gradient(112deg, rgba(150,215,255,.05) 0 12%, transparent 12.3% 100%), radial-gradient(125% 100% at 50% 22%, #0c1b28 0%, #07111a 58%, #03070b 100%); }
+  #dbg { margin:0; padding:0; border:0; background:none; } #dbg > summary { display:none; }          /* the tab already names the page */
   #os-subbar button.on, #hg-cols .hbtn.on, #kb-cols .hbtn.on { box-shadow:0 0 14px -2px var(--cyan); }
-  .osgrid, .kbgrid { border-radius:16px; box-shadow:inset 0 0 0 3px #04080d, inset 0 0 44px 3px #000c; }
   @media (max-width:899px) { #tabs button { padding:0 14px; letter-spacing:.14em; } #subtabs { overflow-x:auto; } #subtabs button { padding:10px 16px 9px; letter-spacing:.16em; white-space:nowrap; } body.tabbed::after { display:none; } }
   @media (max-width:899px) { #tabs { max-width:100%; min-width:0; overflow-x:auto; } #tabs button { flex:none; } }
   @media (max-width:520px) { html body header #tabs { width:100%; gap:2px; } html body.tabbed header #tabs button { flex:1 1 auto; min-width:0; margin:0; padding:0 2px; font-size:10px; letter-spacing:0; line-height:1.2; clip-path:none; transform:none; } html body header #tabs button * { transform:none; } body.tabbed #subtabs { padding:0 4px; } #subtabs button { padding:10px 9px 9px; letter-spacing:.1em; } }
@@ -993,27 +1005,6 @@
     <section class="view" data-view="mfd"><div class="vnote">Not in a vehicle</div><div class="mfdbar" id="mfdbar"></div><div class="grid g-mfd" id="v-mfd"></div></section>
     <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
     <section class="view" data-view="log"><div class="grid g-log" id="v-log"></div></section>
-  </main>
-  <aside id="contracts">
-    <button id="c-toggle" title="Fold the contracts rail away or open it again"><span class="n" id="c-count">0</span><span class="v">Contracts</span><span class="sp"></span><span class="ch"></span></button>
-    <div class="c-body" id="c-list"></div>
-    <div class="c-src">From Game.log</div>
-  </aside>
-</div>
-<div id="alertfloat"></div>
-<footer id="bottom">
-  <span id="overall"><span class="dot"></span><span id="overalltxt">All clear</span></span>
-  <span id="annun"></span>
-  <span class="sp"></span>
-  <span id="ctx" class="hide-s"></span>
-  <span id="zonechips" class="hide-s"></span>
-  <span id="srvchip" class="hide-s" title="Server shard from Game.log. The region name is a guess from the code."></span>
-  <span class="sep hide-s">|</span>
-  <span id="sess" class="hide-s"></span>
-  <span class="sep">|</span>
-  <span id="clock"></span>
-</footer>
-
 <section id="srvv"><div id="dbg-srv"></div></section>
 
 <details id="dbg" open>
@@ -1086,6 +1077,27 @@
   <div id="kb-list"></div>
 </section>
 <section id="oss"><b id="oss-t"></b><div id="oss-b"></div></section>
+  </main>
+  <aside id="contracts">
+    <button id="c-toggle" title="Fold the contracts rail away or open it again"><span class="n" id="c-count">0</span><span class="v">Contracts</span><span class="sp"></span><span class="ch"></span></button>
+    <div class="c-body" id="c-list"></div>
+    <div class="c-src">From Game.log</div>
+  </aside>
+</div>
+<div id="alertfloat"></div>
+<footer id="bottom">
+  <span id="overall"><span class="dot"></span><span id="overalltxt">All clear</span></span>
+  <span id="annun"></span>
+  <span class="sp"></span>
+  <span id="ctx" class="hide-s"></span>
+  <span id="zonechips" class="hide-s"></span>
+  <span id="srvchip" class="hide-s" title="Server shard from Game.log. The region name is a guess from the code."></span>
+  <span class="sep hide-s">|</span>
+  <span id="sess" class="hide-s"></span>
+  <span class="sep">|</span>
+  <span id="clock"></span>
+</footer>
+
 
 <script>
 const $ = id => document.getElementById(id);
@@ -2050,7 +2062,7 @@ const OS_SUBS = [["game", "Game Settings"], ["gfx", "Graphics"], ["audio", "Audi
 let osSub = lget("ossub", "game"); if (!OS_SUBS.some(x => x[0] === osSub)) osSub = "game";
 if (qp.get("tab") === "keys" || lget("tab", null) === "keys") { osSub = "keys"; lset("ossub", "keys"); lset("tab", "opts"); }      // the Keybinds tab now lives inside Options
 let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
-let rOpen = lget("ropen", false), rOpenF = lget("ropen-flight", false), rOpenFoot = lget("ropen-foot", false);     // left rail on Missions/Activity (and the Flight and On foot drawers, each remembered on its own): folded unless the player opened it
+let rOpen = lget("ropen", false);     // the pilot drawer (left): folded unless the player opened it, the same on every tab
 let cClosed = lget("cclosed", true);                     // the contracts rail starts folded away; one click opens it and the choice is remembered
 if (qp.get("bare") === "1") document.body.classList.add("bare");
 document.body.classList.toggle("c-closed", cClosed);
@@ -3514,9 +3526,8 @@ addEventListener("pointermove", e => { if (!tipHeld && tipAt && Math.hypot(e.cli
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { if (!tipHeld) clearTimeout(tipTimer); }, true);
 addEventListener("click", e => { if (tipHeld) { tipHeld = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 addEventListener("contextmenu", e => { if (tipHeld) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-const RAIL_FOLDS = ["missions", "log", "mfd", "flight", "foot"];              // tabs that do not need the vehicle panel (the On foot visor shows the same vitals)
-function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !(curTab === "flight" ? rOpenF : curTab === "foot" ? rOpenFoot : rOpen)); }
-$("r-toggle").onclick = () => { if (curTab === "flight") { rOpenF = !rOpenF; lset("ropen-flight", rOpenF); } else if (curTab === "foot") { rOpenFoot = !rOpenFoot; lset("ropen-foot", rOpenFoot); } else { rOpen = !rOpen; lset("ropen", rOpen); } syncRail(); };
+function syncRail() { document.body.classList.toggle("r-closed", !rOpen); }
+$("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
 $("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
