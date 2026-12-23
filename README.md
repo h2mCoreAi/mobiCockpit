@@ -10,14 +10,22 @@
 > Working on this with an AI agent or taking over the project? Start with [`AGENTS.md`](AGENTS.md)
 > (the single handover file), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
-A **read-only** companion dashboard for Star Citizen (LIVE 4.10). It reads the game's own local
-telemetry stream and `Game.log`, and shows your ship, flight data, vitals, contracts, loadout and
-zone on a second screen, in a floating window, or on a tablet (touch-friendly). Separate from mobiOverlay on purpose:
-mobiOverlay never touches the game; this app reads the game's local API and log.
+A companion app for **Star Citizen** (LIVE 4.10). It puts your ship or suit, your contracts and your industry work on a
+second screen, a floating window or a tablet, warns you when something needs attention, and can draw a see-through HUD
+over the game. It works from the game's own local telemetry stream, `Game.log` and the game files on your PC.
 
-It never sends input to the game, never reads its memory, and never talks to CIG's servers. Its only network use is GitHub: a check for a
-newer version of this app (on by default, one tick in Settings turns it off). A new version is only
-installed when you click Update now, and only if you installed the app with the installer.
+- **Cockpit and helmet visor:** flight data, shields, fuel and weapons in a ship; vitals, suit and surroundings on foot. It switches by itself.
+- **Alerts you set by tapping:** altitude, fuel, shields, missiles, oxygen, health and more, each with its own sound, HUD line and overlay window.
+- **Contracts and industry:** objectives, hauling drop-offs, where to mine each ore, refinery timers and your aUEC per hour.
+- **In-game HUD:** a see-through panel, contracts drawer and warning overlays (game windowed or borderless).
+- **Made for touch:** one layout on every tab, big targets on a tablet, and a Lock button against stray taps.
+
+**What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard, and it sends your data nowhere.
+Its only internet use is GitHub, to check for a newer version (one tick turns that off).
+
+**Out of the box it only reads.** A few extras change something, and each happens only when you switch it on or ask for it:
+ship and on-foot buttons (one tap sends one action the game itself offers), editing the game's options while the game is closed
+(backup first), and building your own text pack from your own game files (backup first).
 
 ## Screenshots
 
@@ -29,84 +37,55 @@ Made with the built-in fake telemetry (`--mock`); no real player data.
 |---|---|
 | ![On foot tab](docs/img/foot.png) | ![Missions tab](docs/img/missions.png) |
 
-## What you see
+![HUD Manager tab](docs/img/hudmanager.png)
 
-Tabs along the top, auto-switching between **Flight** and **On foot** when you board or leave a ship:
+## The tabs
 
-- **Flight:** the view through a pilot's visor (the same glass as On foot). Top: where you are, the link (ping, packet loss, server fps), master mode and the ten status lamps. Left: shields (each face), hull, fuel and G-load. Middle: heading, speed and altitude tapes; the middle stays empty until something matters, then one big word says it (altitude, missile warning, low shields, quantum, landing, link trouble).
-  **Altitude warning:** tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses (without a radar reading it shows the height above sea level and says so). The warning works while you are in a ship. Under the warning altitude (150 m at first) LOW ALTITUDE shows with one soft tone; under the emergency altitude (50 m at first) PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once (so lifting off stays quiet), unless you are about to hit the ground first. It is quiet when landed, with the gear down, or in quantum. In the app on this PC it can also show the warnings just above the in-game HUD (the HUD must be on), or in an overlay window that is shown whenever you sit in a ship; the window is click-through, except while the altitude settings are open: then drag it to move it, or drag its bottom right corner to resize it. A slider there makes it see-through.
-  **More alerts, set the same way:** gear up, fuel, shields and hull, countermeasures, missile and hit, oxygen, health, food, water, surroundings, G-load, connection, quantum, zones and CrimeStat, contract, aUEC changes and play time. Tap the readout (Speed, Fuel & load, G-load, Shields, Countermeasures, an On foot gauge, the surroundings, the contract, the ping chip, the QDRV lamp, a zone chip, aUEC, the clock) or open it from the HUD Manager tab. Each window has on/off, HUD line, overlay window, opacity, sound (with Test), thresholds and, for ship alerts, separate values for the ship you are in. A tablet on your network can change these too, including the HUD and overlay settings. HUD Manager, Arrange overlays lets you place every overlay at once; Reset overlay positions puts them back. Taps do nothing while Lock is on.
-  Right: weapons and countermeasures (they flash on a missile warning and show your launch key). Bottom: NAV, SCM, Gear and Lights stay in reach and the other buttons sit in tabs (Power, Computer, Ship, Sensors, Aim, Travel, Seat). Optional **ship and on-foot buttons** (Settings; off by default; one tap sends one action the game itself offers, such as shield power, NAV/SCM, gear or gimbals, or on foot the helmet, flashlight, visor wipe, MobiGlas and star map; the game offers no weapon, healing, grenade or countermeasure actions).
-- **On foot:** the view through a soldier's helmet visor. Left edge: oxygen, water and food gauges, then air, pressure,
-  outside and body temperature, radiation and gravity. Right edge: health, heart rate, drug level (a meter with advice and a short history) and a damage readout
-  (last hit, the past 10 seconds, recovery) that is worked out from the health gauge, because the game does not report
-  damage. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode, ping and packet loss when the game sends
-  them, and your tracked contract. Lower middle: a 60-second trace of health, oxygen and heart rate with a tick for each hit. Bottom: the last events, aUEC and deaths, and, when the buttons are on, taps for helmet, flashlight, visor wipe, MobiGlas and star map. The middle stays
-  empty until something matters (DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN, NO AIR); a red edge flash shows each
-  hit and a slow pulse warns while health is critical (a steady tint if your system asks for reduced motion). The game sends no
-  ammo, weapon, stamina or armour values on foot, so none are shown.
-- **Missions:** active contracts with every objective, finished contracts, this session's counts. A small chip with
-  the region and shard number is always in the status strip, and the HUD drawer shows the same two lines.
-- **Industry:** four sub-tabs for mining, salvage and hauling work. **Haul:** delivery objectives grouped by destination with the SCU left. **Mining:** where an ore is found, or what a place holds, with odds from the game files; ship, vehicle or FPS mining is chosen from where you are. **Refinery:** timers for orders you enter. **Earnings:** net aUEC, per hour, and what each change was.
-- **Ops:** the tab for everything that is not flying: Activity, Hangar, Server, Options and Debug are its five sub-tabs. The tab bar is Flight (sub-tabs Cockpit and MFD), On foot, Missions, Industry, HUD Manager and Ops.
-- **HUD Manager:** every warning and popup window in one place; tap one for the same settings as tapping its readout. Filter by Flight, Ship combat, On foot, Industry or General, show only what is switched on, or search by name. The **Hints** button in the header marks everything that can be tapped.
-- **Server (under Ops):** everything the game tells us about the server you are on: region (a guess from the shard code), shard, build and build date, session environment, how long you have been connected, the server address (hidden until you click it), the last disconnect and drop, the servers you have used, and, while the game's Game Telemetry Debug Info is on, ping, packet loss, data rates, the server's frame rate, frame times and hitches, your own fps, frame times, GPU time and video memory, the game state and mode and the universe time. The game never says how many players are on a server. Bad figures on the Server tab are colored: green is fine, amber is poor, red is bad (server fps under 20 amber, under 10 red). The levels for frame times, your own fps and video memory are our own guesses.
-- **Loadout drawer:** the panel on the left (it replaced the Vehicle drawer) lists what you carry, armour first, then weapons and tools and the pens and grenades, with the game's own item names read from the game files on your PC.
-- **Activity:** a live feed of what changed (boarding, gear, warnings, contracts), and a **Deaths** card: each time you died or were downed, the last readings the game sent before it (ship or on foot, speed, G, oxygen, temperatures, zone) and how long until you were back. The game does not say why you died, so no cause is guessed. Kept on your PC in `deaths.json`. The Deaths card has a **Clear all** button; it asks before it forgets every recorded death.
-- **Hangar:** the ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so it starts from when mobiCockpit first logged your flights). Ground vehicles (Cyclone, Ursa) count when you drive them. Each card has the game's own name for the ship (read from the game's text file on your PC, never uploaded; where the game has no text for that exact version the closest name is shown with a ≈, and the ship class stays under the name), a badge and the maker's colours, when you last flew it, how many sittings, the time you have piloted it and your longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits; counted from when you first ran this version), and a note you can type. The star pins a ship to the top; filter by maker; Remove takes a ship off the list (it returns only if you pilot it again). Saved in `hangar.json`. Choose one maker from the drop-down, and set the card Size (S, M, L) and Columns (Auto, 1 to 4) as on the MFD sub-tab.
-- **Options:** the game's own Options menu with its six sub-tabs. **Game Settings** shows the options you chose with the value in your file, as switches, drop-downs and sliders (you can type an exact slider value). **Keybindings** (the old Keybinds tab) lists every action in the game with its default keys and your own changes on top; search or filter by device; read-only. **Comms, FOIP, VR & Head Tracking** does the same for voice, head tracking, Tobii and Faceware. Graphics, Audio and Controls are not in the app yet. Options are searchable. With the switch in Settings turned on you can change an option by clicking its value, but only while the game is closed: a dated backup is made first and one click restores it (passwords and account ids are never shown or edited).
-- **Debug:** connection status and the raw stream, with pins.
-- **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
-- Beside every tab: the Loadout drawer on the left and a contracts rail on the right; always: a status strip (overall state, ship status lights, zone, session, clock).
-- Critical warnings (PULL UP, a missile, vitals under 15% at first) sound a repeating alarm; **Silence alarm** quiets the
-  current one on every screen until it ends. Ship warnings
-  (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
-  tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
-- **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.
-  Telemetry connection status is at the top of the Debug tab.
-- **MFD (a sub-tab of Flight) and MFD windows:** the MFD sub-tab shows ship-system panels (flight data, power, status lights, flight computer, weapons, countermeasures, gear and doors) as big cells that reflow to fit the window. Size (Auto, S, M, L) and Columns can be set by hand, and you can drag a panel by its title to rearrange them (they snap into the grid; Reset order undoes it). Right-click a panel or press "New MFD window" to open panels in their own windows (up to four, for example on a second monitor); each remembers its panels, size and place, and the tray's Pop out menu can tile them on one monitor. It shows only what the game reports; ammo and weapon heat are not sent by the game.
-- **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu, or Settings) to open
-  that tab in its own window, for example on a second monitor. Each pop-out remembers where you put it, and
-  the ones open when you quit come back next time.
-- **See-through windows:** every pop-out has an opacity slider and a Pin button (always on top) under its title
-  bar; the main window has the same in Settings. The tray's Pop out menu can make pop-outs click-through so the
-  mouse goes to the game behind them. The title bar is dark and matches the header.
-- **Settings** (header button): one short page (ship buttons, this window's opacity and Pin, updates, game folder, tablet
-  address, text pack, version). Warnings, the HUD and the throttle bar are on the HUD Manager tab.
-- **Your own text pack (off by default; Settings, Text pack):** builds the game's text file on your PC from your own game files (component class/size/grade names, missile tags, contract reputation and blueprint info). Preview, Apply (backup kept, refused while the game runs), Restore previous file, and Use the game's own text (renames the text file away); nothing is downloaded. Apply again after a game update, or tick "Rebuild it".
-- **Throttle bar (opt-in):** a bar over the game that shows where your joystick throttle is. It only reads your own game controller
-  (read-only; nothing is sent to it). HUD Manager, Throttle bar, Setup guide: pick the controller, let Detect find the axis, Reverse if needed,
-  then place the bar (two saved spots, hotkeys to hide it or swap spots, short sounds for home, detents and a lost controller).
+Every tab has the same layout: the **Loadout** drawer on the left (what you carry: armour, weapons, tools, pens and grenades),
+the tab in the middle and the **Contracts** drawer on the right. A status strip along the bottom shows overall state, ship status
+lights, zone and clock.
 
-## HUD (opt-in)
+| Tab | What is there |
+|---|---|
+| **Flight**: Cockpit | The view through a pilot's visor: location, ping and server fps, master mode and status lamps, shields, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. The middle stays empty until something matters. |
+| **Flight**: MFD | Ship-system panels for a second screen. Choose size and columns, drag to rearrange, open up to four in their own windows. |
+| **On foot** | The view through a helmet visor: oxygen, water and food, surroundings, health, heart rate, drug level, a damage readout and a 60-second trace, with your tracked contract. |
+| **Missions** | Active contracts with every objective, finished contracts and this session's counts. |
+| **Industry**: Haul | Deliveries grouped by destination, with the SCU left. |
+| **Industry**: Mining | Where an ore is found, or what a place holds, with odds from the game files. Ship, vehicle or FPS mining follows where you are. |
+| **Industry**: Refinery | Timers for the work orders you enter. |
+| **Industry**: Earnings | Net aUEC, per hour, and what each change was. |
+| **HUD Manager** | Every warning and popup window in one place, with filters and search. |
+| **Ops**: Activity | What changed, and each death with the last readings before it (the game does not say why you died). |
+| **Ops**: Hangar | The ships you have piloted, with time flown, last flown and your notes. |
+| **Ops**: Server | Region and shard, connection history and, with the game's Debug Info on, ping, packet loss, frame rates and frame times. |
+| **Ops**: Options | The game's own options, searchable, and every keybinding with your changes on top. Voice and head tracking included; Graphics, Audio and Controls are not yet. |
+| **Ops**: Debug | Connection status and the raw telemetry stream. |
 
-A see-through overlay for the game. **The game must run windowed or borderless**; no overlay can show over exclusive
-fullscreen. Start it with the header **HUD** button, a right-click on a tab, the tray's HUD menu or Settings; it is
-off until you do.
+The header **Help** button (or `?`) explains the tab you are on, and **Hints** marks everything that can be tapped.
 
-- **Main panel:** flight (speed, altitude, heading, G-load, hydrogen/quantum/boost, gear, MISL/HIT) or on foot (health,
-  oxygen, food, water, heart rate, body temperature); it switches by itself when you board or leave a ship. Warnings
-  flash in a strip above it at full strength.
-- **Contracts drawer:** a slim tab at the screen edge with your contract count. Click it to slide out the active
-  contracts and their open objectives; click again, or move away for a few seconds, to close it. An optional
-  **hotkey** (record it in HUD Manager, In-game HUD) does the same.
-- **Fade each part separately:** Backdrop, Outline, Labels and Values have their own sliders, so you can drop the
-  background and keep the numbers solid (Values stay at 30 % or more). **Fade when calm** dims everything while nothing
-  is wrong and the pointer is away. Alerts never fade.
-- **Also:** the HUD snaps to the bottom middle of the screen by default (flight or on foot, always fully visible above the
-  taskbar; untick Snap in HUD Manager, In-game HUD to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
-  on by default), drag to move (HUD Manager, In-game HUD, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
-- **Clock window:** an optional small window with your local time to the left of the HUD strip (HUD Manager, In-game HUD; 12 or 24 hour).
-- **Ship combat:** a combat HUD line in a fight, shield face callouts, kill confirmations and a tally, a ship check on leaving armistice and a fight debrief.
-- **Combat extras:** a combat HUD line outside armistice zones, a saved loadout with a missing-kit warning, a death recap and a drug level warning.
-- **Location window:** the same kind of box to the right of the strip, showing where you are.
-- **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
-  while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
-  combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as
-  administrator (then use Compatibility, or Restart as administrator in HUD Manager, In-game HUD or the tray).
-- **Safety:** the HUD only reads this app's own data and draws its own window. It never touches the game process or its
-  renderer, never sends input and never takes focus. CIG has published no overlay policy, so it is unofficial and at your
-  own risk; the research and design are in [`docs/HUD.md`](docs/HUD.md).
+## Alerts
+
+Tap a readout (Speed, Fuel, Shields, a gauge, a zone chip, the clock...) or open it from the HUD Manager. Each alert has on/off,
+thresholds, sound with a Test button, a line in the in-game HUD and its own overlay window with opacity. Ship alerts can have
+separate values for each ship.
+
+- **Flying:** altitude (a soft warning, then a repeating PULL UP, from your height above the ground), gear up, fuel, G-load, quantum, landing reminders.
+- **Ship combat:** shield faces and hull, countermeasures, missiles and hits, kill confirmations and tally, a ship check on leaving armistice and a fight debrief.
+- **On foot:** oxygen, health, food, water, surroundings, drug level, a missing-kit warning and a death recap.
+- **Everything else:** connection, zones and CrimeStat, contracts, aUEC changes and play time.
+
+Critical warnings repeat until they clear; **Silence alarm** quiets the current one.
+
+## HUD and windows
+
+The HUD is opt-in and **needs the game windowed or borderless**: no overlay can show over exclusive fullscreen.
+
+- **Main panel** that follows you between ship and suit, a **contracts drawer** at the screen edge (with an optional hotkey), and optional clock and location boxes.
+- **Fade** backdrop, outline, labels and values separately; click-through by default; move and resize the pieces to taste.
+- **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu) to put it on another monitor, with opacity, always on top and click-through.
+- **Throttle bar** (opt-in): shows where your joystick throttle is, read from the controller only.
+- **Safety:** the HUD draws its own window and never touches the game process or its renderer. CIG has published no overlay policy, so it is unofficial and at your own risk; see [`docs/HUD.md`](docs/HUD.md).
 
 ## Troubleshooting
 
@@ -201,8 +180,8 @@ tab bar. Your tab choice, view and lock are remembered per device. From the tabl
 - **Schema-light.** The game's `.proto` is embedded in `StarCitizen.exe` and can change every patch,
   so frames are decoded from the raw wire format into `path -> value` (e.g. `6.1.1.1`). Real names come
   from a schema the app extracts from your own exe (read-only, never the running process).
-- **Read-only by construction.** The client only calls `TelemetryStream`; there is no code for
-  `ListTriggerableActions` / `TriggerGameAction`. `Game.log` is only ever read.
+- **Read-only unless you say otherwise.** The telemetry client only listens, and `Game.log` is only ever read. The optional ship and
+  on-foot buttons call the actions the game itself offers, one per tap; they are off until you turn them on.
 - **Local by default.** Tablet/LAN access is opt-in and unauthenticated.
 - Nothing from the game's files is shipped: no ship models, no `labels.json`, no logs.
 
