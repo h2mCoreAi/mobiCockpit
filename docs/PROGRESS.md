@@ -14,6 +14,8 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
+- **2026-12-23, owner:** Flight tab's ship / seat / mode chip in white.
+
 - **2026-12-23, owner:** ship hull on the Flight tab (`cockpit/shipmesh.py`): converted 6 real ships in 1 to 7 s, seen in a test copy (not in game or on the tablet); hull only, no weapons; `.cga`-based ships only.
 
 - **2026-12-23, owner:** throttle bar only in a vehicle seat (`hud.in_vehicle_seat`; not seen in game); On foot kit is a list under the tracked contract (checked with the real loadout in a test copy; not on the tablet).
