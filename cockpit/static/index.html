@@ -1288,7 +1288,7 @@ syncSound();
 // ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
 const VITAL_IDS = ["health", "oxygen", "food", "water"];
 const urgent = id => id === "altitude" || id === "threat";           // these two cannot be silenced, only switched off
-const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime"];
+const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr"];
 const ALERT_ORDER = ["altitude", "threat", "gearup", "shields", "health", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
 const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
@@ -1315,7 +1315,7 @@ function alertTick() {                    // runs on every state and on a timer,
   const now = Date.now();
   for (const id in alStates) {
     const a = alStates[id], lv = aLv(id), m = alMem[id] = alMem[id] || { lv: 0, seq: null, seen: 0, rang: 0 };
-    const name = (a.cfg && a.cfg.sound) || "none";
+    const name = id === "rrr" ? "none" : (a.cfg && a.cfg.sound) || "none";      // the app plays the RRR sound itself (hudwin.py)
     if (lv) {
       const fresh = a.seq !== m.seq;
       if (fresh) { m.seq = a.seq; logAdd(a.text || a.title, "l" + lv); }
@@ -1511,7 +1511,6 @@ function buildHudSettings() {
   hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
   hudCheck(box, "Clock window: local time to the left of the HUD", "clock");
-  hudCheck(box, "RRR reminder above the HUD, with a short sound (after landing in an armistice zone)", "rrr");
   hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (h.clock24 === false ? "12" : "24"), v => hudPost({ clock24: v === "24" }));
   let g = group(box, "Fade");
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
@@ -2416,11 +2415,8 @@ const fLampRow = vz(fTop, "div", "fv-lampsrow"), lampBox = vz(fLampRow, "div", "
 lampBox.append(...lamps); tap(lamps[5], "quantum", "Quantum"); tap(fLink, "link", "Connection"); tap(fLoc, "zones", "Zone"); tap(fClock, "playtime", "Play time");
 // a switch for the visor's own reminder (kept in this browser): repair, rearm, refuel
 const fOpts = el("div", "fv-opts"); fLampRow.prepend(fOpts);
-let optRrr = lget("rrr", true);
 const cRrr = vz(fOpts, "button", "chip fv-opt");
-const paintOpts = () => { cRrr.textContent = "RRR reminder " + (optRrr ? "on" : "off"); cRrr.classList.toggle("on", optRrr); };
-cRrr.title = "After you land at a pad in an armistice zone, reminds you to repair, rearm and refuel before you leave.";
-cRrr.onclick = () => { optRrr = !optRrr; lset("rrr", optRrr); paintOpts(); }; paintOpts();
+const paintOpts = () => { const on = !!(alStates.rrr && alStates.rrr.cfg.on), t = "RRR reminder " + (on ? "on" : "off"); if (cRrr.textContent !== t) cRrr.textContent = t; cRrr.classList.toggle("on", on); };
 // left edge: shields (one ring, a ship in the middle) and hull, then fuel and G
 const fL = vz(fvIn, "div", "fv-col fv-L"), pSh = pnl(fL, "fv-sh", "Shields"), pFu = pnl(fL, "fv-fu", "Fuel & load");
 pSh.body.innerHTML = '<svg viewBox="-26 0 312 214" aria-hidden="true"><g class="fv-faces"></g><path class="fv-ship" d="M130 52 L152 96 L190 120 L190 138 L156 130 L148 158 L130 150 L112 158 L104 130 L70 138 L70 120 L108 96 Z"/>' +
@@ -2440,7 +2436,7 @@ fRa.type = "button";
 fWord.style.visibility = "hidden";
 fRs.innerHTML = '<small>Speed</small><b>--</b><small>m/s</small><small class="sub"></small>'; fRa.innerHTML = '<small>Altitude</small><b>--</b><small>m</small><small class="sub"></small>';
 const fSpdN = fRs.querySelector("b"), fSpdS = fRs.querySelector(".sub"), fAltN = fRa.querySelector("b"), fAltU = fRa.querySelectorAll("small")[1], fAltS = fRa.querySelector(".sub"), fAltL = fRa.querySelector("small");
-tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fCt, "contract", "Contract");
+tap(cRrr, "rrr", "RRR reminder"); tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fCt, "contract", "Contract");
 // right edge: weapons and countermeasures (the card still flashes on a missile warning; a touch stops the flashing)
 const fR = vz(fvIn, "div", "fv-col fv-R"), lWpn = pnl(fR, "fv-wpn", "Weapons"), lCm = pnl(fR, "fv-cm", "Countermeasures"); lCm.c.id = "c-cm";
 const wpnCard = { body: lWpn.body, r: lWpn.r }, cmBox = el("div", "cmx"); lCm.body.append(cmBox);
@@ -2484,7 +2480,6 @@ function fvVTape(box, key, v, step, fmt, floor) {                  // speed and 
 const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
 
 // repair, rearm, refuel reminder: remember an armistice zone for ten minutes; when the ship then settles on a pad (landed for 5 s) show the reminder for 15 s, once per landing.
-const rrr = { armAt: 0, landedAt: 0, armed: false, done: false, was: false };
 // ---- alert settings (docs/ALERTS_CONTRACT.md, docs/UI_STANDARD.md): one dialog for every alert, built from /api/alerts. A tap on a readout opens it.
 const qtName = () => has(fields["3.2.13.1"]) ? enumName("3.2.13.1", fields["3.2.13.1"]) : "";
 function tap(node, id, what) {            // off while Lock is on
@@ -2493,7 +2488,7 @@ function tap(node, id, what) {            // off while Lock is on
   node.addEventListener("click", e => { if (locked) return; e.stopPropagation(); openAlert(id); });
   if (node.tagName !== "BUTTON") node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); node.click(); } });
 }
-const alCond = a => [a.word || a.title, INFO_IDS.includes(a.id) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
+const alCond = a => [a.id === "rrr" ? "RRR REMINDER" : a.word || a.title, INFO_IDS.includes(a.id) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" || a.id === "rrr" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
 let alDefs = [], alSet = {}, alShip = "", alId = null, alHud = true, arranging = false;
 const alKey = id => id === "altitude" ? "altitude" : "alerts";
 const alOwn = id => (id === "altitude" ? load("altitude", {}) : (load("alerts", {}) || {})[id]) || {};       // what is stored for one alert
@@ -2640,6 +2635,7 @@ function updateFlightTab(g, s) {
   const qtx = ship ? qtName() : "", qtOn = !!qtx && qtx !== "idle", spool = has(mm) && has(spooled) && !spooled;
   setChip(cMode, qtOn ? "QT " + qtx : has(mm) ? (MODES[mm] || "Mode " + mm) + (spool ? " (spooling)" : "") : "", qtOn || spool ? "warn" : "on");
   const role = ship && fields["6.2.1"] === 3 && has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "", seatM0 = ship && has(fields["6.2.5"]) ? title(enumName("6.2.5", fields["6.2.5"])) : "", seatM = /^\d*$/.test(seatM0) ? "" : seatM0;          // the game names its seat modes; a bare number means this build has no label for it
+  paintOpts();
   setChip(cSeat, ship ? [shipIdent().sn, role, seatM].filter(Boolean).join(" \u00B7 ") : "", "dim");
   setT(fPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported"));
   const jur = z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "";
@@ -2696,18 +2692,12 @@ function updateFlightTab(g, s) {
   if (ship && Date.now() - cmKeysAt > 120000) loadCmKeys();
   const keyTxt = !ship ? "" : cmKeys && (cmKeys.decoy || cmKeys.noise) ? "Launch: decoys " + (cmKeys.decoy || "unbound") + " \u00B7 noise " + (cmKeys.noise || "unbound") : "Launch with your countermeasure keys";
   const conds = [], dep2 = ship ? dep("3.2.8.1.2") : "";
-  if (ship && z.armistice === true) rrr.armAt = now;
-  if (ship && landed && !rrr.was) { rrr.landedAt = now; rrr.armed = now - rrr.armAt < 600000; rrr.done = false; }
-  rrr.was = !!(ship && landed);
-  const rrrShow = optRrr && ship && landed && rrr.armed && !rrr.done && now - rrr.landedAt >= 5000;
-  if (rrrShow && now - rrr.landedAt > 20000) rrr.done = true;
   for (const a of activeAlerts()) { const c = alCond(a); if (a.id === "threat" && alertM) c[2] += " \u00B7 " + keyTxt + (cmAck ? "" : " \u00B7 touch the countermeasures card to stop the flashing"); conds.push(c); }
   if (!ship) conds.push(["NOT IN A VEHICLE", "info", "This view wakes up when you sit in a ship", "No vehicle"]);
   else {
     if (qtOn && !aLv("quantum")) conds.push(["QUANTUM", "info", [title(qtx), has(fields["3.2.13.2"]) && fields["3.2.13.2"] > 0 ? Math.round(fields["3.2.13.2"] * 100) + "%" : "", has(fields["3.2.13.5"]) ? "ETA " + Math.round(fields["3.2.13.5"]) + " s" : ""].filter(Boolean).join(" \u00B7 "), "Quantum " + qtx]);
     if (!landed && dep2 === "deployed" && has(ra) && ra < 150) conds.push(["LANDING", "info", "Gear down \u00B7 radar altitude " + Math.round(ra) + " m", "Landing"]);
   }
-  if (rrrShow) { const hf = v("3.2.8.3.2"); conds.push(["RRR REMINDER", "info", "Repair, rearm and refuel before you leave" + [has(hull) && hull < .99 ? "  \u00B7  hull " + Math.round(hull * 100) + "%" : "", has(hf) && hf < .95 ? "hydrogen " + Math.round(hf * 100) + "%" : ""].filter(Boolean).join(" \u00B7 "), "RRR reminder"]); }
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";

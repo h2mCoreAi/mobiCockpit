@@ -65,6 +65,7 @@ REGISTRY = [
        [_p("minimum", "At least", "aUEC", 1, 1000000000, 100, 1000)], on=False),
     _d("playtime", "Play time", "info", "Time connected this session, with a reminder now and then.",
        [_p("minutes", "Remind every", "min", 5, 600, 5, 60)], on=False),
+    _d("rrr", "RRR reminder", "ship", "After you land at a pad in an armistice zone, reminds you to repair, rearm and refuel.", hud=True, sound="chirp"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
 # (low, high): the first value may never be above the second
@@ -249,6 +250,7 @@ class Engine:
     def _reset(self):
         """Forget everything that only holds while connected."""
         self.events = {}                          # id -> (start time, state fields)
+        self.rrr = None                           # hud.RrrReminder, made on the first frame
         self.gear_arm = altitude.Arming()
         self.peak, self.peak_ship = 0.0, None
         self.was_travelling = False
@@ -496,6 +498,15 @@ class Engine:
             if e:
                 st[ident] = _state(1, **e)
                 st[ident]["show"] = True
+
+        # ---- repair, rearm, refuel: once per landing, after an armistice zone
+        if self.rrr is None:
+            self.rrr = hud.RrrReminder()
+        note = self.rrr.update(dict(snap, fields=f), now)
+        if note:
+            more = ["%s %s" % (name, _pc(_clamp01(x))) for name, x in (("hull", _num(f, "3.2.11")), ("fuel", _num(f, "3.2.8.3.2")))
+                    if x is not None and x < .99]
+            st["rrr"] = _state(1, note, "REPAIR, REARM, REFUEL", "RRR", " \u00b7 ".join(["Repair, rearm and refuel before you leave"] + more), show=True)
 
         # ---- on/off, the counters and what goes with every state
         for d in REGISTRY:

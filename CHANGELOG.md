@@ -6,7 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - A button tapped on a tablet now ticks on your PC (in your headset) instead of on the tablet.
-- The RRR reminder blinks a couple of times and plays a short sound on your PC (the app; switch it in HUD settings).
+- The RRR reminder is now a warning like the others, on HUD Manager (or tap its chip on the Flight tab): on/off, sound, HUD line and its own popup window. It blinks when it appears and the app plays its sound on your PC.
 - **Fixed:** hydrogen showing 0% with a low-fuel alarm when the game sends no fuel level: it now shows "--".
 
 ## [0.6.10] - 2026-12-22

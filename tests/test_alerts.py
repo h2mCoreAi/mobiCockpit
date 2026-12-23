@@ -15,7 +15,7 @@ from cockpit.state import State  # noqa: E402
 LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": "G_DEPLOYING", "3": "G_DEPLOYED", "4": "G_RETRACTING"}},
           "3.2.13.1": {"enum": {"0": "Q_UNSPECIFIED", "1": "Q_OFF", "2": "Q_IDLE", "3": "Q_ALIGNING", "4": "Q_TRAVELING", "5": "Q_COOLDOWN"}}}
 IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload",
-       "link", "quantum", "zones", "contract", "money", "playtime"]
+       "link", "quantum", "zones", "contract", "money", "playtime", "rrr"]
 ALL_ON = {"alerts": {i: {"on": True} for i in IDS}}
 
 
@@ -43,7 +43,7 @@ def test_shapes_and_defaults():
     for d in alerts.REGISTRY:
         assert set(d) == {"id", "title", "group", "note", "params", "defaults"} and d["group"] in ("ship", "suit", "info")
         assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is False and d["defaults"]["opacity"] == 100
-        assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water"))
+        assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr"))
         assert d["defaults"]["on"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
@@ -287,6 +287,15 @@ def test_the_mock_alert_scene_raises_alerts():
     got = run(fields)
     for ident in ("fuel", "shields", "countermeasures", "threat", "oxygen"):
         assert got[ident]["level"] > 0, ident
+
+
+def test_the_rrr_reminder_is_an_alert_like_the_others():
+    e = alerts.Engine()
+    f = {"3.2.1": 1, "3.2.8.1.1": True, "6.2.6.3": True, "6.2.6.1.2": "Area18", "6.1.1.1": 1}
+    assert run(f, engine=e, now=0)["rrr"]["level"] == 0                                     # just landed: wait 5 s
+    a = run(f, engine=e, now=6)["rrr"]
+    assert a["level"] == 1 and a["show"] and a["word"].startswith("REPAIR") and a["cfg"]["hud"] and a["cfg"]["sound"] == "chirp"
+    assert run(f, engine=e, now=30)["rrr"]["level"] == 0                                    # once per landing
 
 
 if __name__ == "__main__":
