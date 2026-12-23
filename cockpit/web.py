@@ -207,7 +207,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                         raise ValueError("expected {\"press\": action name} or {\"set\": {\"actions_on\": bool, \"actions_lan\": bool}}")
                     if sw and not is_loopback(self.client_address[0]):
                         return self._send(403, "text/plain", b"The action switches can only be changed on the PC that runs mobiCockpit.")
-                    return self._send(200, "application/json", json.dumps(hooks["action"](changes)).encode())
+                    res = hooks["action"](changes)
+                    if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
+                        hooks["tap_sound"](bool(res.get("ok")))            # a tablet's tap is heard on the PC (in the player's headset), not on the tablet
+                    return self._send(200, "application/json", json.dumps(res).encode())
                 if self.path == "/api/optionedit":                  # rule 2 update 2026-12-21: loopback only (checked above); one option at a time, or a restore, or the switch
                     ok = isinstance(changes, dict) and len(changes) == 1 and (
                         (isinstance(changes.get("set"), dict) and set(changes["set"]) == {"options_edit"} and isinstance(changes["set"]["options_edit"], bool))

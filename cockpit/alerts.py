@@ -320,7 +320,7 @@ class Engine:
 
         # ---- hydrogen
         c = cfg["fuel"]
-        if flight:
+        if flight and "3.2.8.3.2" in f:                       # missing is unknown, not empty (state.py fills in a real 0)
             x = _clamp01(_num(f, "3.2.8.3.2", 0))
             lv = _below(x * 100, c["warn"], c["critical"])
             st["fuel"] = _state(lv, "LOW FUEL %s" % _pc(x), "LOW FUEL", _pc(x), "Hydrogen", frac=x, show=True)

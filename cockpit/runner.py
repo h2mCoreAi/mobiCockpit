@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, client, deaths, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, chirp, client, deaths, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -238,6 +238,7 @@ def start(a, hooks=None):
                            None if a.no_log else pathlib.Path(a.log_dir) / "actions.log")
     hooks["action"] = acts.act                                         # /api/action (rule 1): GET the allowed buttons, POST one tap (a tablet only if the player allowed it)
     hooks["action_lan"] = acts.lan_ok
+    hooks["tap_sound"] = lambda ok: chirp.play("tap" if ok else "tapfail") if settings.get().get("sound", True) else None
     gset = gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None))
     hooks["gamesettings"] = gset.snapshot                              # GET /api/gamesettings: the game's options, read-only
     editor = optionedit.OptionEditor(lambda: setup.game_dir, lambda k: settings.get().get(k), lambda d: settings.update(d, trusted=True), lambda: gset.snapshot()["rows"],

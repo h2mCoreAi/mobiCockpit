@@ -841,6 +841,25 @@ def test_overlays_scale_with_the_screen():
 
 
 
+def test_the_rrr_reminder_blinks_and_sounds_once():
+    from cockpit import chirp, hudwin
+    r = hud.RrrReminder()
+    r.landed_at = 100.0 - r.DELAY_S
+    assert [r.lit(100.0 + t) for t in (0.1, 0.5, 0.9, 1.3, 1.7, 2.5, 3.0)] == [True, False, True, False, True, True, True]
+    for name in ("tap", "tapfail", "rrr"):
+        assert chirp.wav_for(name)[:4] == b"RIFF" and chirp.play(name, start=False) is not None
+    heard, parked = [], {"fields": {"3.2.1": 1, "3.2.8.1.1": True, "6.2.6.3": True, "6.2.6.1.2": "Area18"}}
+    h = hudwin.Hud(lambda: parked, lambda: {}, lambda d: None, ring=heard.append)
+    hud._RRR = hud.RrrReminder()
+    hud._RRR.update(parked, time.time() - 6)                              # landed six seconds ago
+    h._rrr_sound({"rrr": True}); h._rrr_sound({"rrr": True})
+    assert heard == ["rrr"]                                               # once, when it appears
+    h._rrr_on = False
+    h._rrr_sound({"rrr": False})
+    assert heard == ["rrr"]                                               # off with the setting
+    hud._RRR = hud.RrrReminder()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

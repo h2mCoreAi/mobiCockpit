@@ -1,4 +1,5 @@
-"""The throttle bar's sounds: a short tick when the throttle comes home, one at a detent, a lower tone when the controller is lost.
+"""The app's own sounds: the throttle bar's (a short tick when the throttle comes home, one at a detent, a lower tone when the controller is
+lost), the tick for a tablet's button tap and the RRR reminder.
 
 Made in memory (22 kHz mono sine with a 5 ms fade, as in the owner's mobiThrottle) and played through the Windows `PlaySoundW`, which
 shares the audio device, so it works while a game has the window. Each play is a short-lived thread (a chirp is 45 ms), so nothing
@@ -14,6 +15,8 @@ import wave
 
 RATE = 22050
 KINDS = {"home": (1400, 45), "detent": (900, 35), "lost": (520, 170)}      # (Hz, ms); lost is lower and longer so it sounds different
+SEQUENCES = {"tap": [(1320, 35), (0, 5), (1980, 50)], "tapfail": [(260, 140)],      # several notes in one sound; 0 Hz is a gap
+             "rrr": [(784, 110), (0, 30), (988, 110), (0, 30), (1175, 180)]}
 VOLUME = 0.35
 GAP_MS = 60
 SND_MEMORY, SND_NODEFAULT = 0x4, 0x2
@@ -22,14 +25,19 @@ _lock = threading.Lock()
 _dll = None
 
 
-def make_wav(freq=1400, ms=45, volume=VOLUME):
-    """A WAV file (bytes) holding one sine chirp."""
+def _samples(freq, ms, volume):
     n = int(RATE * ms / 1000)
     fade = max(1, int(0.005 * RATE))
     frames = []
     for i in range(n):
         f = i / fade if i < fade else (n - i) / fade if i > n - fade else 1.0
         frames.append(int(math.sin(2 * math.pi * freq * i / RATE) * volume * min(1.0, f) * 32767))
+    return frames
+
+
+def make_wav(freq=1400, ms=45, volume=VOLUME, notes=None):
+    """A WAV file (bytes) holding one sine chirp, or the `notes` [(Hz, ms)] one after another."""
+    frames = [s for hz, length in notes or [(freq, ms)] for s in _samples(hz, length, volume)]
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
@@ -42,7 +50,7 @@ def make_wav(freq=1400, ms=45, volume=VOLUME):
 def wav_for(kind):
     with _lock:
         if kind not in _cache:
-            _cache[kind] = make_wav(*KINDS[kind])
+            _cache[kind] = make_wav(notes=SEQUENCES[kind]) if kind in SEQUENCES else make_wav(*KINDS[kind])
         return _cache[kind]
 
 
@@ -70,8 +78,8 @@ def _run(kind, count, play_once):
 
 
 def play(kind, count=1, play_once=_play_once, start=True):
-    """Play `kind` ('home', 'detent', 'lost') `count` times, in a short thread. Returns the thread (or None for a bad request)."""
-    if kind not in KINDS or not isinstance(count, int) or count < 1:
+    """Play `kind` ('home', 'detent', 'lost', or a name in SEQUENCES) `count` times, in a short thread. Returns the thread (or None for a bad request)."""
+    if (kind not in KINDS and kind not in SEQUENCES) or not isinstance(count, int) or count < 1:
         return None
     t = threading.Thread(target=_run, args=(kind, min(count, 10), play_once), daemon=True, name="chirp")
     if start:

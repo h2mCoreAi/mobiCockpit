@@ -271,6 +271,9 @@ def vital_color(frac):
     return RED if frac < .15 else AMBER if frac < .35 else YELLOW if frac < .6 else GREEN
 
 
+RRR_TEXT = "RRR REMINDER: REPAIR, REARM, REFUEL"
+
+
 class RrrReminder:
     """Same rule as the Flight tab (owner 2026-12-21): an armistice zone seen in the last 10 minutes arms it; when the ship then settles on a pad
     (landed for 5 s) the reminder shows for 15 s, once per landing. Needs the clock, so it is a small object, not part of the pure `alerts`."""
@@ -296,7 +299,12 @@ class RrrReminder:
         if now - self.landed_at > self.SHOW_S:
             self.done = True
             return None
-        return "RRR REMINDER: REPAIR, REARM, REFUEL"
+        return RRR_TEXT
+
+    def lit(self, now):
+        """False during the two off beats that make a new reminder flash; steady afterwards."""
+        age = now - self.landed_at - self.DELAY_S
+        return age >= 2.0 or int(age / 0.4) % 2 == 0
 
 
 _RRR = RrrReminder()
@@ -669,7 +677,7 @@ def small_cells(snap, ctx, labels=None, thr=False, accent=ACCENT):
                ("g", ("%.1f" % gl) if gl is not None else "--", WHITE, "G")]
         if thr:
             out.append(("throttle", throttle_text(snap), WHITE, "THR"))
-        for icon, name, p, zero in (("fuel", "H2", "3.2.8.3.2", True), ("qt", "QT", "3.2.8.3.3", False), ("boost", "BOOST", "3.2.8.3.5.3", True)):
+        for icon, name, p, zero in (("fuel", "H2", "3.2.8.3.2", False), ("qt", "QT", "3.2.8.3.3", False), ("boost", "BOOST", "3.2.8.3.5.3", True)):
             v = val(f, p, zero) if ship else None
             fr = max(0.0, min(1.0, v)) if isinstance(v, (int, float)) else None
             out.append((icon, "%s %s" % (name, ("%d%%" % round(fr * 100)) if fr is not None else "--%"), _level_color(fr, accent), ""))
@@ -749,6 +757,8 @@ def _alert_strip(ad, snap, W, top, u, t, cfg=None):
     al = alerts(snap, cfg)
     if al:
         on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 and 0 stay on
+        if al[0][1] == RRR_TEXT:
+            on = _RRR.lit(time.time())                                  # a new reminder blinks a couple of times to be seen
         color = RED if al[0][0] >= 2 else AMBER if al[0][0] == 1 else ACCENT
         if on:
             ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))

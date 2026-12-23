@@ -5,6 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- A button tapped on a tablet now ticks on your PC (in your headset) instead of on the tablet.
+- The RRR reminder blinks a couple of times and plays a short sound on your PC (the app; switch it in HUD settings).
+- **Fixed:** hydrogen showing 0% with a low-fuel alarm when the game sends no fuel level: it now shows "--".
+
 ## [0.6.10] - 2026-12-22
 
 - The Connection overlay lists every connection reading and highlights the ones making the link unstable.
