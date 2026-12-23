@@ -5,7 +5,7 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-23):** `v0.6.12` is the latest release. The commits after it (ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying, documentation) are local: **not pushed, not released**. The next release would be 0.6.13, on the owner's word only (H4). The owner mainly uses a tablet: touch first (`docs/UI_STANDARD.md`).
+**State (2026-12-23):** `v0.6.13` is the latest release (ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
 
 Steps:
 1. If the owner's message names a task, do that.
@@ -27,6 +27,10 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 - **HUD settings from a tablet (2026-12-23, owner: "allow"):** `/api/hud` open to LAN clients except `HUD_PC_ONLY`.
 
 - **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
+
+## Released in v0.6.13 (2026-12-23): what was and was not verified
+
+- Released on the owner's word after they used the build on their PC and tablet. Tests, mock and, for some parts, real logs; the items under "Open items and not verified in game" still apply.
 
 ## Released in v0.6.12 (2026-12-22): what was and was not verified
 

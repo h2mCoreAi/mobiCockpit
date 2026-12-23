@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.13] - 2026-12-23
+
 - **Steadier altitude warning:** it no longer flickers between PULL UP and LOW ALTITUDE over broken ground or buildings. It still sounds at once, and steps down after 3 seconds of higher readings.
 
 - **HUD from your tablet:** with LAN access on, a tablet can now change HUD and overlay settings and arrange overlays. The drawer hotkey, restart as administrator, pop-outs, updates and Launch Game stay on the PC.
@@ -387,6 +389,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.13
 [0.6.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.12
 [0.6.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.11
 [0.6.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.10
