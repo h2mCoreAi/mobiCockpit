@@ -217,6 +217,19 @@ def test_clock_window():
                 assert img.size == hud.clock_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
 
 
+def test_location_window():
+    assert hud.clean_config({})["place"] is True and hud.clean_config({"place": False})["place"] is False
+    fields = {"6.2.6.1[0].2": "Stanton", "6.2.6.1[1].2": "Crusader", "6.2.6.1[2].2": "Seraphim Station"}
+    assert hud.place_name({"fields": fields}) == "Seraphim Station" and hud.place_name({"fields": {}}) == "--"
+    for name in ("Area18", "Seraphim Station", "A very long place name that could never fit in the box at all"):
+        text, size = hud.fit_text(name, "num", 12, 150, 1.0)
+        assert hud._font("num", size).getlength(text) <= 150 and 6 <= size <= 12
+        for ctx in ("flight", "foot"):
+            for k in (0.7, 1.0, 1.8):
+                img = hud.render_place(name, CFG, k, 1.0, ctx)
+                assert img.size == hud.place_size(ctx, k) and img.size[1] == hud.main_size(ctx, k)[1] and img.getbbox() is not None
+
+
 def _alpha(img, x, y):
     return img.getpixel((x, y))[3]
 

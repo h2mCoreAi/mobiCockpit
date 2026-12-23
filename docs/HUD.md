@@ -89,6 +89,7 @@ independent fading of backdrop, outline, labels and values, real click-through, 
    **Colour:** every HUD piece takes the manufacturer's colour while you are in a ship (`hud.accent_for`, the same table as the dashboard, `cockpit/makers.py`; manufacturers the dashboard leaves at its default keep the HUD's own light blue; on foot it is the default). The throttle bar keeps its own look.
    **Drawer animation:** the HUD loop runs at 15 fps, but while the drawer slides only the drawer is redrawn, about 60 times a second, eased (`_drawer_fast`).
    A **clock window** sits directly to its left (same look: clock icon, the PC's local time, LOCAL TIME below). Settings `clock` (on by default) and `clock24` (24-hour by default; off gives 12-hour with AM/PM), in Settings and the tray. It reads the PC's clock, nothing from the game.
+The location window (setting `place`) is the same box against the strip's right edge: only the last part of the location, in a fixed width, the name shrinking to fit.
 2. **Contracts drawer** at a screen edge: a slim tab (count badge) that brightens on hover; a click slides it out to list
    every active contract with its open objectives; a click on it, or leaving it for a few seconds, closes it. It is the
    only clickable part (the game keeps every other click).
