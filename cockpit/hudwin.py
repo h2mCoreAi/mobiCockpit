@@ -612,6 +612,7 @@ class Hud:
                      "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
         self.poller = None
         self._thr_ctx, self._thr_sig = None, None        # monitors and scale of the last full frame; what the bar last drew
+        self._seated = False                            # sitting in a ship or ground vehicle, as of the last frame
         self.thr_pollers = {}                           # throttle hotkey name -> HotkeyPoller (compatibility method)
         self.info["thr_hotkeys"] = {k: {"active": False, "error": None, "presses": 0} for k in THR_HOTKEY_IDS}
         self._cmd = []
@@ -833,7 +834,8 @@ class Hud:
     def _throttle_frame(self, cfg, now, mons, k):
         t = cfg["throttle"]
         eng = self.get_throttle()
-        if not (t["enabled"] and t["bar_visible"] and eng is not None and self._front_ok(cfg)):
+        if not (t["enabled"] and t["bar_visible"] and eng is not None and self._front_ok(cfg)
+                and (cfg["edit"] or self._seated)):                 # arranging the HUD shows it anywhere, so it can be placed
             self.thr.hide()
             return
         look = {"orientation": t["orientation"], "w": t["bar_w"], "h": t["bar_h"], "bg_opacity": t["bg_opacity"],
@@ -1003,6 +1005,7 @@ class Hud:
         k = max(0.5, _load()["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
         self._thr_ctx = (mons, k)
         self._sync_thr_hotkeys(cfg)
+        self._seated = hud.in_vehicle_seat(self.get_snapshot())
         self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
         try:
             states = self.get_alerts() or {}                # every frame, shown or not: the take-off rule follows the whole flight

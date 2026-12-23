@@ -206,6 +206,14 @@ def in_ship(f):
     return "3.2.1" in f or "3.2.2" in f
 
 
+def in_vehicle_seat(snap):
+    """Sitting in a ship or a ground vehicle, which is when the throttle bar shows. Standing or floating (6.2.1 of 1 or 2) never counts, aboard a ship or not."""
+    f = (snap or {}).get("fields") or {}
+    if not (snap or {}).get("connected") or f.get("6.2.1") in (1, 2):
+        return False
+    return in_ship(f) or gamelog.seat_vehicle(f) is not None
+
+
 # Manufacturer colours, from the ship's class-name prefix: the one shared table (`cockpit/makers.py`, which the dashboard page also reads): (primary, secondary).
 MFR_COLORS = makers.COLORS
 ACCENT2 = (152, 200, 232)                               # the default secondary (mobiGlass, picked from a screenshot)
