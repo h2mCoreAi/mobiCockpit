@@ -17,7 +17,7 @@ from concurrent import futures
 
 import grpc
 
-from . import actions, gamelog
+from . import actions, gamelog, industry
 from .wire import encode
 
 SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight")
@@ -78,6 +78,32 @@ class FakeFight:
             at, kind, ship, npc = done[-1]
             out["last"] = {"seq": len(done), "t": self.t0 + at, "kind": kind, "ship": ship, "npc": npc, "by": "", "reason": "Combat"}
         return out
+
+
+def fake_industry(now=None):
+    """What --mock shows as snap["game"]["industry"] (docs/INDUSTRY_CONTRACT.md A): two drop-offs, a few ledger rows and one refinery order.
+    It has no file and ignores the telemetry and Game.log."""
+    now = time.time() if now is None else now
+    out = industry.Industry(None)
+    out.fed = False
+    out.haul = {("mock-1", "a"): {"dest": "HUR-L1 Green Glade Station", "what": "Pressurized Ice", "done": 0, "total": 11},
+                ("mock-1", "b"): {"dest": "HUR-L1 Green Glade Station", "what": "Processed Food", "done": 4, "total": 25},
+                ("mock-2", "a"): {"dest": "Seraphim Station", "what": "Construction Salvage", "done": 0, "total": 32}}
+    out.since, out.online_s, out.net = now - 3600, 3600.0, 96250
+    out.rows = [{"t": now - ago, "amount": amount, "kind": kind, "what": what, "cls": None, "qty": None} for ago, amount, kind, what in
+                ((120, 41500, "contract", "Small Cargo Haul"), (600, -2000, "fine", "Fine"), (1500, 68000, "sold", "commodity"),
+                 (2400, -11250, "bought", "commodity"))]
+    out.add_order("Quantanium run", "HUR-L1 Green Glade Station", 42)
+    return out
+
+
+def mining_view():
+    """What --mock answers on GET /api/mining (docs/INDUSTRY_CONTRACT.md B): invented odds."""
+    ores = [{"name": "Quantanium", "kind": "ship", "instability": 900.0, "resistance": 0.9, "places": [{"place": "Aberdeen", "chance": 0.12}]},
+            {"name": "Hadanite", "kind": "fps", "instability": None, "resistance": None, "places": [{"place": "Aberdeen", "chance": 0.3}]}]
+    return {"state": "ready", "ores": ores,
+            "places": [{"place": "Aberdeen", "ores": [{"name": o["name"], "kind": o["kind"], "chance": o["places"][0]["chance"]} for o in ores]}],
+            "refining": [{"name": "Dinyx Solventation", "speed": "Very Slow", "cost": "Low", "yield": "High"}]}
 
 
 def _drop_zero(d):

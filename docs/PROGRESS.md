@@ -16,6 +16,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Ship combat additions (2026-12-23, owner; docs/SHIPCOMBAT_CONTRACT.md):** unreleased. Tests and mock only. Real logs showed NPC and player kills; how your own loss is logged is not seen yet. Watch: whether NAV mode reports weapons power off (ship check would then nag).
 
+- **Industry tools (2026-12-23, owner; docs/INDUSTRY_CONTRACT.md):** unreleased. Tests and mock only. Not confirmed in game: haul fail/cancel lines, relog behaviour, commodity price fields (last seen in Sept logs), mining odds against scanning. Mining cold read peaks near 0.8 GB, once per game build.
+
 ## Released in v0.6.12 (2026-12-22): what was and was not verified
 
 Tests and the mock for all of it; the location box, the restricted area fix, the FPS warnings, combat HUD line, loadout, recap and drug warning are not confirmed in a fight or by the owner on screen.

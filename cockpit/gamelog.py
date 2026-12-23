@@ -16,6 +16,8 @@ import time
 from collections import deque
 from datetime import datetime, timezone
 
+from .industry import Industry
+
 POLL = 0.5              # seconds between reads while the file exists
 POLL_MISSING = 5.0      # seconds between looks while it does not
 MAX_BYTES = 1024 * 1024  # missions.log / unknown_events.log rotation
@@ -71,6 +73,9 @@ _ENVSESS = re.compile(r"\[Trace\] @env_session:\s+'([^']+)'")
 _JOIN = re.compile(r"<Join PU> address\[([\d.]+)\] port\[(\d+)\] shard\[([^\]]+)\](?: locationId\[(\d+)\])?")
 _SHARDID = re.compile(r"<Update Shard Id> New Shard Id: (\S+?)\.(?:\s|$)")
 _SHARD = re.compile(r"^([a-z]+)_([a-z]+\d)([a-z]?)_(\d+)_(\d+)$")
+# money (docs/INDUSTRY_CONTRACT.md A): only the item, quantity and result are taken; the player id, shop id and kiosk id stay behind
+_SHOPBUY = re.compile(r"itemName\[([^\]]*)\] quantity\[(\d+)\]")
+_SHOPRESULT = re.compile(r"result\[(\w+)\]")
 _CAUSE, _REASON, _FRAME, _UPTIME = (re.compile(p) for p in (r"cause=(\d+)", r'reason="([^"]*)"', r"frame=(\d+)", r"uptime_secs=([\d.]+)"))
 _HOST, _MAP = re.compile(r'hostType="(\w+)"'), re.compile(r'map="([^"]*)"')
 # region code letters -> a readable name. These are GUESSES from the code (the log gives only the code), shown as such.
@@ -294,6 +299,16 @@ def parse_line(entry):
         vid, cls, owner, driver, reason, was, level, killer = mm.groups()
         return {"kind": "destroyed", "t": t, "id": vid, "cls": ship_class(cls), "owner": owner, "driver": driver,
                 "reason": reason, "was": int(was), "level": int(level), "killer": killer}
+    if tag.endswith("::SendShopBuyRequest"):
+        mm = _SHOPBUY.search(entry)
+        return {"kind": "shop_buy", "t": t, "item": mm.group(1), "quantity": int(mm.group(2))} if mm else None
+    if tag.endswith("::RmShopFlowResponse"):
+        mm = _SHOPRESULT.search(entry)
+        return {"kind": "shop_failed", "t": t} if mm and mm.group(1) != "Success" else None
+    if tag.endswith("::SendCommoditySellRequest"):
+        return {"kind": "sold", "t": t}
+    if tag.endswith("::SendCommodityBuyRequest"):
+        return {"kind": "bought", "t": t}
     if tag == "StoreItem":
         mm = _STORE.search(entry)
         return {"kind": "store", "t": t, "id": mm.group(1), "player": mm.group(2)} if mm else None
@@ -445,6 +460,7 @@ class GameTracker:
         self.standard = None                              # the saved standard loadout (POST /api/fps), else None
         self.spawn_seq = 0                                # rises when the fresh loadout after a regeneration arrives; never reset
         self._respawning = False                          # our regeneration was logged and its loadout has not arrived yet
+        self.industry = Industry()                        # hauling, ledger, refinery; run() hands in the saved one
         self.fight_seq = 0                                # rises with each live fight event; never reset
         self.my_ship = None                               # entity id of the ship the player piloted last (`note_vehicle`)
         self._reset_fight()
@@ -478,6 +494,7 @@ class GameTracker:
             del self.missions[k]
 
     def _clear_active(self, t):
+        self.industry.park()
         for m in list(self.missions.values()):        # _finish() drops old missions from the dict
             if m["status"] == "active":
                 self._finish(m, "cleared_by_logout", t)
@@ -535,6 +552,7 @@ class GameTracker:
         mid = ev.get("mission_id")
         if t is not None and k not in ("log_started", "log_reset") and (self.last_t is None or t > self.last_t):    # a new log's own time says nothing about when the old one ended
             self.last_t = t
+        self.industry.handle(ev, hist)
         if ev.get("player"):
             self.player = ev["player"] if k in ("menu", "game") else self.player
         if k == "log_started" or k == "log_reset":
@@ -876,7 +894,7 @@ class GameTracker:
         return {"session": self.session, "missions": [view(m) for m in active + done],
                 "feed": list(self.feed), "loadout": self.loadout(), "helmet": self.helmet(),
                 "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view(), "fps": self.fps(facts),
-                "fight": self.fight(names)}
+                "fight": self.fight(names), "industry": self.industry.view(names)}
 
     def server_view(self):
         sv = dict(self.server, disconnects=list(self.server["disconnects"]))
@@ -925,7 +943,7 @@ def find_game_log(explicit=None):
 
 
 def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None, where=None,
-        facts=None, clear=None, fake=None, cleared_file=None, loadout=None, loadout_file=None, names=None, fake_fight=None):
+        facts=None, clear=None, fake=None, cleared_file=None, loadout=None, loadout_file=None, names=None, fake_fight=None, industry=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
@@ -936,7 +954,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     facts: optional callable returning the item facts read so far (cockpit/fpsitems.py; never blocks). clear: optional threading.Event,
     set to empty the injury list (POST /api/fps). fake: optional object whose view() replaces the fps block (--mock). loadout: optional
     queue.SimpleQueue of "save" / "clear" requests for the standard loadout, which is kept in loadout_file. names: optional ShipNames.lookup
-    for the ship in the fight block. fake_fight: optional object whose view() replaces the fight block (--mock)."""
+    for the ship in the fight block. fake_fight: optional object whose view() replaces the fight block (--mock). industry: the
+    cockpit/industry.py Industry that POST /api/industry changes (--mock hands in a fixed sample)."""
     from . import shards
     history = history if history is not None else shards.ShardHistory(None)
     backfilled = set()
@@ -944,6 +963,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     unknown_log = _SideLog(pathlib.Path(log_dir) / "unknown_events.log" if log_dir else None)
     tracker, tail, seen_tags, last = GameTracker(), None, set(), None
     cleared_file = pathlib.Path(cleared_file) if cleared_file else None
+    if industry is not None:
+        tracker.industry = industry
     try:
         tracker.cleared_t = float(cleared_file.read_text())
     except (AttributeError, OSError, ValueError):
@@ -987,6 +1008,10 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
             if loadout_file is not None:
                 write_standard(loadout_file, tracker.standard)
 
+    def money():
+        snap, sv = state.snapshot(), tracker.server
+        tracker.industry.sample(snap["fields"], snap["connected"], (sv["shard"], sv["joined_at"]))
+
     while not stop.is_set():
         wait = POLL
         try:
@@ -1000,8 +1025,12 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
             p = locate()
             if not p or not p.exists():
                 apply_loadout()
-                publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)
-                stop.wait(POLL_MISSING)
+                step = min(POLL, POLL_MISSING)
+                for _ in range(max(1, round(POLL_MISSING / step))):      # the ledger and the refinery orders go on without the log
+                    money()
+                    publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)
+                    if stop.wait(step):
+                        break
                 continue
             back = p.parent / "logbackups"
             if back not in backfilled and back.is_dir():          # old logs: read once, in the background, read-only
@@ -1030,7 +1059,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 except Exception as ex:           # one odd line must never stop missions for the session
                     errors += 1
                     if errors <= 20:
-                        what = "(line not kept: it holds player names)" if "<Vehicle Destroyed>" in e else "%s | %s" % (ex, e[:200])
+                        private = ("<Vehicle Destroyed>", "UIProvider::", "ShoppingProvider::", "Awarded", "Fined", "Refinery", "SCU of")
+                        what = "(line not kept: it holds player names, amounts or cargo)" if any(w in e for w in private) else "%s | %s" % (ex, e[:200])
                         unknown_log.write(None, "PARSER ERROR %s: %s" % (type(ex).__name__, what))
             if pilot is not None:                 # the last ship comes from the telemetry, not from the log (ClearDriver also fires for NPC ships)
                 got = pilot()
@@ -1044,6 +1074,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
             else:
                 live = True
                 apply_loadout()                   # only once the log is read through: a half-replayed kit must not be saved
+                money()
                 publish("reading " + str(p), p)
         except Exception as ex:                   # keep the reader alive whatever happens
             publish("Game.log reader error: %s" % type(ex).__name__, None)

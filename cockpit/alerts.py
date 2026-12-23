@@ -24,6 +24,12 @@ FIGHT_QUIET, FIGHT_MIN = 30.0, 10.0         # ship fight: over after this long w
 FIGHT_DROP = 0.0199                         # a fall of 2 points of hull or a shield face (within FALL_SECONDS) is a sign of a fight
 TARGET_SECONDS, LOST_SECONDS = 8.0, 15.0    # target down, ship lost
 SHIPCHECK_SECONDS, DEBRIEF_SECONDS = 15.0, 60.0
+HAUL_SECONDS, REFINERY_SECONDS = 20.0, 20.0
+HAUL_AWAY = 120.0                           # this long away from a destination and coming back is a new arrival
+# systems, planets and moons: the game's location may end at one, and being at "Hurston" is not being at a destination on it
+_BODIES = re.compile(r"(?:(?:stanton|pyro|nyx)(?: (?:[ivx]+|\d))?(?: system)?|hurston|crusader|arccorp|microtech|arial|aberdeen|magda|ita|cellin|"
+                     r"daymar|yela|lyria|wala|calliope|clio|euterpe|monox|bloom|terminus|ignis|vatra|adir|fairo|fuego|vuur|delamar)", re.I)
+_ON_BODY = re.compile(r"\s+(?:on|above|near|at|in)\s+(?:%s)$" % _BODIES.pattern, re.I)
 _HOSTILES = re.compile(r"hostile|eliminat", re.I)
 OPACITY_RANGE = altitude.OPACITY_RANGE
 MAX_SHIPS = 100
@@ -95,6 +101,8 @@ REGISTRY = [
        [_p("decoys", "Decoys below", "", 0, 200, 1, 10), _p("noise", "Noise below", "", 0, 200, 1, 4),
         _pct("hull", "Hull below", 90), _pct("fuel", "Fuel below", 40)], hud=True, sound="chirp"),
     _d("debrief", "Fight debrief", "ship", "After a ship fight, says how long it took and what it cost.", sound="none"),
+    _d("haul", "Hauling drop-off", "ship", "Says when you arrive where you still have cargo to deliver (from the game log).", hud=True, sound="chirp"),
+    _d("refinery", "Refinery order ready", "info", "Says when a refinery order is complete or one of your refinery timers runs out.", hud=True, sound="chirp"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
 # (low, high): the first value may never be above the second
@@ -360,6 +368,21 @@ def _countermeasures(f):
     return out
 
 
+def _place_part(name):
+    """'port tressler' of 'Port Tressler above microTech'."""
+    return _ON_BODY.sub("", str(name).strip()).lower()
+
+
+def at_destination(location, dest):
+    """Is the location name `location` the hauling destination `dest`? Loosely: either contains the other's place part, as whole words.
+    Never for a bare system, planet or moon."""
+    a, b = _place_part(location), _place_part(dest)
+    if any(len(x) < 3 or _BODIES.fullmatch(x) for x in (a, b)):
+        return False
+    inside = lambda part, whole: re.search(r"(?<!\w)%s(?!\w)" % re.escape(part), str(whole).lower())    # noqa: E731
+    return bool(inside(a, dest) or inside(b, location))
+
+
 class Engine:
     def __init__(self):
         self.lock = threading.Lock()
@@ -367,11 +390,17 @@ class Engine:
         self.levels = {d["id"]: 0 for d in REGISTRY}
         self.last = None
         self.last_frame = None
+        self.here = {}                            # hauling destination -> when you were last there; kept over a reconnect
+        self.haul_dest = ""                       # the destination the hauling alert is about
+        self.started = None                       # first evaluation: a refinery timer that ran out before it is old news
+        self.refinery_seq = None                  # game.industry.refinery.completed_seq last seen
+        self.refinery_told = set()                # (order id, due) already announced, or already done before it was due
         self._reset()
 
     def _reset(self):
         """Forget everything that only holds while connected."""
-        self.events = {}                          # id -> (start time, state fields)
+        kept = getattr(self, "events", {}).get("refinery")          # a refinery timer runs out whether or not the game is connected
+        self.events = {"refinery": kept} if kept else {}            # id -> (start time, state fields)
         self.muted = set()                        # ids whose alarm the player silenced; shared, so the PC and a tablet fall quiet together
         self.rrr = None                           # hud.RrrReminder, made on the first frame
         self.gear_arm = altitude.Arming()
@@ -613,6 +642,8 @@ class Engine:
 
     def _evaluate(self, snap, all_settings, labels, now):
         from . import hud                         # here: hud may import this module
+        if self.started is None:
+            self.started = now
         f = snap.get("fields") or {}
         connected = bool(snap.get("connected"))
         if not connected:
@@ -984,6 +1015,58 @@ class Engine:
                 self.check_stats = rows
                 event("shipcheck", text="CHECK SHIP: " + said, word="CHECK SHIP", value=said, sub="Leaving the armistice zone")
 
+        # ---- industry: hauling drop-off and refinery orders (game.industry, from the log)
+        industry = _dict(_dict(snap.get("game")).get("industry")) if connected else {}
+        haul = {str(d["dest"]): d for d in map(_dict, industry.get("haul") or []) if d.get("dest") and (_num(d, "left", 0) or 0) > 0}
+        where = place.chain(f)
+        arrived = []
+        for dest in haul:
+            if any(at_destination(name, dest) for name in where):
+                if now - self.here.get(dest, -HAUL_AWAY) >= HAUL_AWAY:
+                    arrived.append(dest)
+                self.here[dest] = now
+        if arrived:
+            self.haul_dest = arrived[0]
+            event("haul")
+        if self._transient("haul", now, HAUL_SECONDS) is not None:
+            if self.haul_dest in haul:                                   # what is left is read anew: a part delivery shows at once
+                d = haul[self.haul_dest]
+                items = [i for i in map(_dict, d.get("items") or []) if i.get("what")]
+                todo = [(int((_num(i, "total", 0) or 0) - (_num(i, "done", 0) or 0)), str(i["what"])) for i in items]
+                todo = ["%d SCU %s" % (n, what) for n, what in todo if n > 0]
+                said = ", ".join(todo[:2]) + (" +%d" % (len(todo) - 2) if len(todo) > 2 else "")
+                said = said or "%d SCU" % d["left"]
+                st["haul"] = _state(1, "DELIVER HERE: " + said, "DELIVER HERE", "%d SCU" % d["left"], self.haul_dest, show=True)
+                st["haul"]["stats"] = [[str(i["what"]), "%d/%d SCU" % (_num(i, "done", 0) or 0, _num(i, "total", 0) or 0), False]
+                                       for i in items][:6]
+            elif industry:
+                self.events.pop("haul", None)                            # delivered or dropped
+
+        refinery = _dict(_dict(_dict(snap.get("game")).get("industry")).get("refinery"))     # read with the game closed too
+        if refinery:
+            ready = None                                                 # the place or name of what has just become ready
+            seq = _num(refinery, "completed_seq", 0)
+            if self.refinery_seq is not None and seq > self.refinery_seq:
+                ready = str(_dict(refinery.get("completed")).get("place") or "")
+            self.refinery_seq = seq
+            for o in map(_dict, refinery.get("orders") or []):
+                due = _num(o, "due")
+                key = (o.get("id"), due)
+                if due is None or key in self.refinery_told:
+                    continue
+                if due <= now:
+                    self.refinery_told.add(key)
+                    if due >= self.started and ready is None:
+                        ready = str(o.get("place") or o.get("name") or "")
+                elif o.get("done"):                                      # the game said so first: its timer is no second news
+                    self.refinery_told.add(key)
+            if ready is not None:
+                said = "REFINERY READY" + (": " + ready if ready else "")
+                event("refinery", text=said, word="REFINERY READY", value=ready or "READY", sub="Refinery order")
+        e = self._transient("refinery", now, REFINERY_SECONDS)
+        if e:
+            st["refinery"] = _state(1, show=True, **e)
+
         # ---- transient events over the standing state
         e = self.events.get("target")
         if e and now - e[0] < (LOST_SECONDS if e[1]["level"] == 2 else TARGET_SECONDS):
@@ -1021,9 +1104,9 @@ class Engine:
         # ---- on/off, the counters and what goes with every state
         for d in REGISTRY:
             ident, s, c = d["id"], st[d["id"]], cfg[d["id"]]
-            if not c["on"] or not connected:
+            if not c["on"] or (not connected and ident != "refinery"):
                 s.update(level=0, text="", word="")
-            if not connected:
+            if not connected and ident != "refinery":
                 s["show"] = False
             if s["level"] > self.levels[ident] and ident not in fresh:
                 self.seqs[ident] += 1

@@ -132,6 +132,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/fps" and "fps" in hooks:
                 pass
+            elif self.path == "/api/industry" and "industry" in hooks:
+                pass
             elif self.path == "/api/show" and "show" in hooks:
                 pass
             elif self.path == "/api/popout" and "popout" in hooks:
@@ -161,7 +163,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap a button only when the player turned that on (rule 1)
-            if self.path not in ("/api/settings", "/api/silence", "/api/fps") and not lan_tap and not is_loopback(self.client_address[0]):
+            if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
             if self.path == "/api/silence":                        # quiets the alarms that are sounding now; a tablet may too
@@ -183,6 +185,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                         raise ValueError("expected {\"clear\": \"injuries\" or \"loadout\"} or {\"save\": \"loadout\"}")
                     hooks["fps"](changes)
                     return self._send(200, "application/json", b'{"ok": true}')
+                if self.path == "/api/industry":                    # a tablet may too; it only changes what we keep: the ledger and the refinery orders
+                    return self._send(200, "application/json", json.dumps(hooks["industry"](changes)).encode())
                 if self.path == "/api/hud":
                     if not isinstance(changes, dict):
                         raise ValueError("expected a JSON object of HUD settings")
@@ -318,6 +322,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["action"](None)).encode())
             elif self.path == "/api/optionedit" and "optionedit" in hooks:      # whether editing is on, whether the game runs, the backups; any allowed client may read
                 self._send(200, "application/json", json.dumps(hooks["optionedit"](None)).encode())
+            elif self.path == "/api/mining":                                  # ores, places and refining methods from the game's files, read-only; any allowed client
+                got = hooks["mining"]() if "mining" in hooks else {"state": "unavailable", "ores": [], "places": [], "refining": []}
+                self._send(200, "application/json", json.dumps(got).encode())
             elif self.path == "/api/gamesettings" and "gamesettings" in hooks:      # the game's options with the player's values, read-only; secrets are never in it
                 self._send(200, "application/json", json.dumps(hooks["gamesettings"]()).encode())
             elif self.path == "/api/keybinds" and "keybinds" in hooks:      # the player's own binds, read-only (rule 2); any allowed client may read, nothing can be written
