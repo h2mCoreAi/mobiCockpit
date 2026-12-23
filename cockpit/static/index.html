@@ -2216,6 +2216,7 @@ const m3C = new Map();                               // item class -> { state: "
 const m3Box = vz(vFigS, "div", "vz-gl"), m3Cv = vz(m3Box, "canvas");
 m3Cv.setAttribute("role", "img"); m3Cv.setAttribute("aria-label", "Your armor in 3D: armor worn and injured body parts. Drag sideways to turn it.");
 let m3Gl = null, m3P = null, m3Dead = false, m3Lost = false, m3Meshes = [], m3Geo = "", m3Look = "", m3Col = [], m3Last = null, m3Raf = 0, m3A = 0, m3R = 0.82, m3Top = 2, m3Bot = -0.03, m3Unseen = false;
+let m3Held = 0, m3HeldT = 0;                          // since when the last 3D picture has stood in for a loadout that is not ready yet
 function m3Parse(buf) {                              // untrusted bytes: "MCM1", u32 points, u32 indices, float32 xyz, uint16 indices; anything off is no mesh
   if (buf.byteLength < 12) return null;
   const d = new DataView(buf), nv = d.getUint32(4, true), ni = d.getUint32(8, true);
@@ -2292,6 +2293,10 @@ function m3Refresh() {                               // 3D or the drawn figure, 
   if (vFig.getClientRects().length) worn.forEach(p => m3Fetch(by[p]));
   if (vFig.getClientRects().length) m3Fetch("_head");      // fetched ahead, so taking the helmet off does not flash the drawn figure
   const on = (state("Armor_Torso") === "ok" || state("Armor_Undersuit") === "ok") && worn.every(p => state(p) === "ok" || state(p) === "none") && m3Init();
+  // changing armor: keep the picture while a new piece is being made (or the body is briefly bare), 20 s at most, so the drawing does not flash in
+  const hold = !on && !m3Lost && vFig.classList.contains("d3") && (worn.some(p => !state(p) || state(p) === "wait") || !by.Armor_Torso && !by.Armor_Undersuit);
+  m3Held = hold ? m3Held || Date.now() : 0;
+  if (hold && Date.now() - m3Held < 20000) { clearTimeout(m3HeldT); m3HeldT = setTimeout(m3Refresh, m3Held + 20100 - Date.now()); return; }
   vFig.classList.toggle("d3", on); m3Unseen = false;
   if (!on) return;
   const have = worn.filter(p => state(p) === "ok"), geo = have.map(p => p + ":" + by[p]).join(",");
