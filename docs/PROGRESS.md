@@ -5,14 +5,18 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-22):** `v0.6.11` is released (the owner's word: "commit -> push -> release"), nothing half-done. The next release would be 0.6.12, on the owner's word only (H4).
+**State (2026-12-22):** `v0.6.12` is released (the owner's word: "commit , push, publish"), nothing half-done. The next release would be 0.6.13, on the owner's word only (H4).
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": ask what they saw in game with 0.6.11 (alerts, overlays, HUD lines, HUD Manager, altitude warning, Connection card), then offer the open work below. Nothing is mandatory.
-3. Likely next: fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
+2. If it is only "start" or "continue": ask what they saw in game with 0.6.12 (FPS warnings, combat HUD line, loadout, death recap, location box, then the older ones: alerts, overlays, HUD lines, HUD Manager, altitude warning, Connection card), then offer the open work below. Nothing is mandatory.
+3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
+
+## Released in v0.6.12 (2026-12-22): what was and was not verified
+
+Tests and the mock for all of it; the location box, the restricted area fix, the FPS warnings, combat HUD line, loadout, recap and drug warning are not confirmed in a fight or by the owner on screen.
 
 - **FPS combat research (2026-12-22, owner):** ranked proposals in `docs/FPS_AUDIT.md`; nothing built, waiting for the owner's pick.
 

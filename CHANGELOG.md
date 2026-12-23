@@ -5,16 +5,15 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.12] - 2026-12-22
+
 - **Combat HUD line:** on foot outside armistice zones the HUD strip shows health, med pens, grenades, spare magazines and drug level in place of food, water and temperature. Switch it in HUD settings.
 - **My loadout:** save your standard combat kit in the Combat kit dialog; you're told what's missing when you respawn or leave armistice.
 - **Death recap:** after a death or knock-down, how fast it went, how many hits, where, and how long you'd been alive.
 - **Drug level warning** before another med pen tips you into an overdose.
 - **Check log:** `logs\checks.log` records what the combat features showed, on your PC only, to help track down a wrong warning or count.
-
 - **Fixed:** the restricted area warning stayed on after the game moved you out of one ("you've been relocated").
-
 - **Location box on the in-game HUD:** to the right of the strip, like the clock on the left, shows where you are (the last part of the location); long names shrink to fit. Switch it in HUD settings.
-
 - **For FPS combat, seven new warnings** on HUD Manager, each with sound, HUD line and popup window: taking damage, injuries (with a Clear button), your combat kit (weapons, fire modes, magazines, med pens, grenades), a kit check when you leave an armistice zone, restricted areas and crimes, armour against the outside temperature, and combat contract objectives. The On foot tab shows your injuries and a one-line kit. Counts come from the game log, so used pens and grenades may not be subtracted.
 
 ## [0.6.11] - 2026-12-22
@@ -373,6 +372,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.12
 [0.6.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.11
 [0.6.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.10
 [0.6.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.9
