@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Suit figure on the On foot tab:** a figure in the middle shows the armor you are wearing, slot by slot with the item names, and fills an injured body part red (tier 1) or amber. Tap it for the armor settings, or an injured limb for the injury settings. Where it shows, the big INJURED word no longer appears.
+- American spelling: "armor" throughout.
+
 ## [0.7.0] - 2026-12-23
 
 - **One layout on every tab:** the Loadout drawer on the left, the tab's content in a framed centre and the Contracts drawer on the right, with the same cards and selected buttons everywhere. A drawer stays open or folded as you move between tabs.

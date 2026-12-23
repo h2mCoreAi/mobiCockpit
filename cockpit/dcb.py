@@ -243,7 +243,7 @@ class DataCore:
 def ship_facts(dc, items=None):
     """{class name: {"name": key, "desc": key, "role": key, "career": key}} for every ship (an entity with vehicle parameters, or an attachable
     named `@vehicle_...`), the values being the game's text keys (`@vehicle_NameAEGS_Gladius`), not text.
-    When `items` is a dict it also gets {lowercase class: {"name": text key, "type", "sub"}} for every other entity that has an `@item_Name...` text (weapons, armour, gadgets)."""
+    When `items` is a dict it also gets {lowercase class: {"name": text key, "type", "sub"}} for every other entity that has an `@item_Name...` text (weapons, armor, gadgets)."""
     ecd = dc.struct_index("EntityClassDefinition")
     if ecd is None:
         raise DcbError("DataCore has no EntityClassDefinition")

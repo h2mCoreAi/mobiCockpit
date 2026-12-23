@@ -1,4 +1,4 @@
-"""Item facts for the FPS additions (docs/FPS_CONTRACT.md): names, fire modes, rate of fire, magazine size, armour.
+"""Item facts for the FPS additions (docs/FPS_CONTRACT.md): names, fire modes, rate of fire, magazine size, armor.
 
 Read from the player's own `Data.p4k` (the database through `dcb.py`, the names from the English text), files on disk only, never the game
 process (AGENTS.md rule 2 / H1). Same caching as `shipnames.py`, whose loader this reuses: built once per game build on a background thread,
@@ -58,7 +58,7 @@ def _weapon(core, props):
 
 def item_facts(core):
     """{lowercase class: {"name" (text key), "type", "sub", and as they apply "gun", "fire", "rpm", "mag", "magcls", "reduction", "tmin",
-    "tmax"}} for personal weapons and armour."""
+    "tmax"}} for personal weapons and armor."""
     ecd = core.struct_index("EntityClassDefinition")
     if ecd is None:
         raise dcb.DcbError("DataCore has no EntityClassDefinition")

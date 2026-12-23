@@ -500,12 +500,12 @@ def test_refinery_ready():
     assert run(actor(), engine=e, now=201, game=industry(orders=[dict(new, done=True)], seq=1))["refinery"]["level"] == 0
 
 
-def test_armour_and_weather():
+def test_armor_and_weather():
     suit = game(armor={"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100})
     hot = run(actor(_6_3_1=101.0), game=suit)["armor"]
-    assert hot["level"] == 1 and hot["text"] == "TOO HOT FOR ARMOUR" and hot["value"] == "Medium" and hot["show"]
+    assert hot["level"] == 1 and hot["text"] == "TOO HOT FOR ARMOR" and hot["value"] == "Medium" and hot["show"]
     assert hot["stats"][0] == ["Protection", "30%", False] and hot["stats"][1][1] == "-70 to 100 \u00b0C"
-    assert run(actor(_6_3_1=-90.0), game=suit)["armor"]["text"] == "TOO COLD FOR ARMOUR"
+    assert run(actor(_6_3_1=-90.0), game=suit)["armor"]["text"] == "TOO COLD FOR ARMOR"
     ok = run(actor(_6_3_1=100.0), game=suit)["armor"]
     assert ok["level"] == 0 and ok["show"]
     wide = dict(ALL_ON["alerts"], armor={"margin": 20})

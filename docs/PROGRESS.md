@@ -14,6 +14,8 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
+- **Suit figure (2026-12-23, owner: "build the drawn armor figure with injuries"):** On foot centre (`footFigure`). Mock only; injury part names from the real log beyond the six assumed ones are not seen. Owner spells it "armor". Idea asked about, not agreed: renders from `Data.p4k`.
+
 - **GitHub description (2026-12-23, owner):** README intro, tabs, alerts and HUD sections rewritten for today's app; screenshots retaken from the mock (headless Edge); the repo's About text goes with the push.
 
 - **One page frame (2026-12-23, owner: "make the app feel fully cohesive"):** every tab is drawer, centre, drawer (`docs/UI_STANDARD.md`, Page framework). Released in v0.7.0. A test guards the frame and the verifier does a UX pass (no separate UX agent). Mock only, touch emulated; not seen on the tablet.
