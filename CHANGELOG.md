@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- The 3D armor on the On foot tab now starts facing you, not from behind.
+
 ## [0.7.1] - 2026-12-23
 
 - **Your ship on the Flight tab:** the ship you are in now stands in the middle of the view in 3D, with its engine pods and tools: drag to turn it, tap it for the shield and hull settings. The shield arcs turn with it and the maker and model show below. It is made on your PC from your own game files (nothing from the game comes with the app); the first time takes a few seconds (up to half a minute for the largest), with a note under the ship meanwhile. The heading sits in a thinner compass at the top, and the old shields card shows the shield and hull figures in large type.

@@ -50,6 +50,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
 
+- **After v0.7.1 (owner):** the 3D armor now starts facing you (it showed its back). The drawn fallback figure still has the left limbs on screen left.
+
 ## Released in v0.7.1 (2026-12-23)
 
 3D ship (with loadout parts, large ships too) and 3D armor from the player's own game files, the On foot clean-up and kit list, throttle bar only when seated. The owner had the build running; tablet and in-game checks are not reported. CIG not asked (`docs/DECISIONS.md`).
