@@ -41,7 +41,6 @@ DEFAULTS = {
     "throttle": joy.DEFAULTS,                         # the throttle bar and its controller (cockpit/joy.py)
     "snap_bottom": True,                               # the HUD (flight or foot) always sits at the bottom middle of its monitor, whatever its size
     "clock": True,                                    # the local-time window to the left of the strip
-    "rrr": True,                                      # the repair / rearm / refuel reminder above the HUD after landing in an armistice zone
     "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
     "drawer": True,
     "drawer_edge": "right",
@@ -128,7 +127,7 @@ def clean_config(raw):
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
            "clock": bool(raw.get("clock", d["clock"])),
-           "rrr": bool(raw.get("rrr", d["rrr"])), "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
+           "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
            "game_running": bool(raw.get("game_running", d["game_running"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
@@ -307,8 +306,6 @@ class RrrReminder:
         return age >= 2.0 or int(age / 0.4) % 2 == 0
 
 
-_RRR = RrrReminder()
-
 
 def altitude_level(snap, acfg, labels=None):
     """altitude.level with the gear and quantum names read from the telemetry: (level, radar metres or None)."""
@@ -321,10 +318,10 @@ def altitude_level(snap, acfg, labels=None):
 STRIP_FIRST = ("altitude", "threat")                     # first among the alerts of their level
 
 
-def alerts(snap, cfg=None, now=None):
-    """[(level, text)] worst first. Level 2 = flashing red, 1 = amber, 0 = a calm blue note (the RRR reminder, unless cfg["rrr"] is off).
+def alerts(snap, cfg=None):
+    """[(level, text)] worst first. Level 2 = flashing red, 1 = amber (the RRR reminder is drawn blue).
     The alerts themselves are the engine's (alerts.py): every state in cfg["alerts"] ({id: state}) with its HUD toggle on and a level above 0.
-    Only NO BREATHABLE AIR and the RRR reminder are decided here."""
+    Only NO BREATHABLE AIR is decided here."""
     f = snap.get("fields") or {}
     states = (cfg or {}).get("alerts") or {}
     first, rest = [], []
@@ -336,9 +333,6 @@ def alerts(snap, cfg=None, now=None):
     if f.get("6.2.1") in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
         out.append((2, "NO BREATHABLE AIR"))
     out += rest
-    note = _RRR.update(snap, time.time() if now is None else now)
-    if note and (cfg or {}).get("rrr", True):
-        out.append((0, note))
     return sorted(out, key=lambda a: -a[0])
 
 
@@ -757,9 +751,11 @@ def _alert_strip(ad, snap, W, top, u, t, cfg=None):
     al = alerts(snap, cfg)
     if al:
         on = int(t * 2.5) % 2 == 0 or al[0][0] < 2                      # level 2 flashes, level 1 and 0 stay on
-        if al[0][1] == RRR_TEXT:
-            on = _RRR.lit(time.time())                                  # a new reminder blinks a couple of times to be seen
         color = RED if al[0][0] >= 2 else AMBER if al[0][0] == 1 else ACCENT
+        if al[0][1] == RRR_TEXT:
+            from .alerts import ENGINE                                   # here: alerts imports this module
+            r = ENGINE.rrr                                              # read once: a disconnect clears it from another thread
+            color, on = ACCENT, r is None or r.lit(time.time())      # calm blue; a new one blinks a couple of times
         if on:
             ad.rounded_rectangle((u(2), u(2), W - u(3), top - u(5)), radius=u(6), fill=color + (235,))
             _text(ad, (W // 2, top // 2), "  /  ".join(a[1] for a in al[:2]), "num", u(11), (20, 8, 8), "mm")

@@ -143,14 +143,11 @@ def test_rrr_reminder_above_the_hud():
     f = {"fields": {"3.2.1": 1, "3.2.8.1.1": True, "6.2.6.1.2": "Area18", "6.2.6.3": True}}   # the game's own zone fields win over the log
     r2 = hud.RrrReminder(); r2.update(f, 0)
     assert r2.update(f, 10) == "RRR REMINDER: REPAIR, REARM, REFUEL"
-    hud._RRR = hud.RrrReminder()                                          # through alerts(): level 0, and the setting switches it off
-    hud.alerts(ship(False, True), None, 0)
-    hud.alerts(ship(True, False), None, 10)
-    assert hud.alerts(ship(True, False), {"rrr": False}, 16) == []
-    hud._RRR = hud.RrrReminder(); hud.alerts(ship(False, True), None, 0); hud.alerts(ship(True, False), None, 10)
-    assert hud.alerts(ship(True, False), None, 16) == [(0, "RRR REMINDER: REPAIR, REARM, REFUEL")]
-    assert hud.clean_config({})["rrr"] is True and hud.clean_config({"rrr": False})["rrr"] is False
-    hud._RRR = hud.RrrReminder()
+    assert "rrr" not in hud.clean_config({"rrr": False})                  # its switches live with the other alerts (HUD Manager)
+    st = {"rrr": {"level": 1, "text": hud.RRR_TEXT, "cfg": {"hud": True}}}
+    assert hud.alerts(ship(True, False), {"alerts": st}) == [(1, hud.RRR_TEXT)]
+    assert hud.render_main(ship(True, False), dict(hud.clean_config({}), alerts=st), 1.0).size[0] > 0      # the strip draws it
+    assert hud.alerts(ship(True, False), {"alerts": {"rrr": dict(st["rrr"], cfg={"hud": False})}}) == []
 
 
 def test_alerts():
@@ -842,22 +839,19 @@ def test_overlays_scale_with_the_screen():
 
 
 def test_the_rrr_reminder_blinks_and_sounds_once():
-    from cockpit import chirp, hudwin
+    from cockpit import alerts, chirp, hudwin
     r = hud.RrrReminder()
     r.landed_at = 100.0 - r.DELAY_S
     assert [r.lit(100.0 + t) for t in (0.1, 0.5, 0.9, 1.3, 1.7, 2.5, 3.0)] == [True, False, True, False, True, True, True]
-    for name in ("tap", "tapfail", "rrr"):
+    for name in ("tap", "tapfail") + alerts.SOUNDS[1:]:
         assert chirp.wav_for(name)[:4] == b"RIFF" and chirp.play(name, start=False) is not None
-    heard, parked = [], {"fields": {"3.2.1": 1, "3.2.8.1.1": True, "6.2.6.3": True, "6.2.6.1.2": "Area18"}}
-    h = hudwin.Hud(lambda: parked, lambda: {}, lambda d: None, ring=heard.append)
-    hud._RRR = hud.RrrReminder()
-    hud._RRR.update(parked, time.time() - 6)                              # landed six seconds ago
-    h._rrr_sound({"rrr": True}); h._rrr_sound({"rrr": True})
-    assert heard == ["rrr"]                                               # once, when it appears
-    h._rrr_on = False
-    h._rrr_sound({"rrr": False})
-    assert heard == ["rrr"]                                               # off with the setting
-    hud._RRR = hud.RrrReminder()
+    heard = []
+    h = hudwin.Hud(lambda: {}, lambda: {}, lambda d: None, ring=heard.append)
+    on = {"rrr": {"level": 1, "cfg": {"sound": "chirp"}}}
+    h._rrr_sound(on); h._rrr_sound(on)
+    assert heard == ["chirp"]                                             # once, when it appears
+    h._rrr_sound({}); h._rrr_sound({"rrr": {"level": 1, "cfg": {"sound": "none"}}})
+    assert heard == ["chirp"]
 
 
 if __name__ == "__main__":

@@ -16,7 +16,9 @@ import wave
 RATE = 22050
 KINDS = {"home": (1400, 45), "detent": (900, 35), "lost": (520, 170)}      # (Hz, ms); lost is lower and longer so it sounds different
 SEQUENCES = {"tap": [(1320, 35), (0, 5), (1980, 50)], "tapfail": [(260, 140)],      # several notes in one sound; 0 Hz is a gap
-             "rrr": [(784, 110), (0, 30), (988, 110), (0, 30), (1175, 180)]}
+             # the alert sounds the page also has (index.html SOUNDS), for an alert the app plays itself
+             "soft": [(620, 300)], "chirp": [(880, 120), (0, 20), (1320, 120)], "triple": [(1040, 120), (0, 80), (1040, 120), (0, 80), (1040, 120)],
+             "low": [(260, 300)], "high": [(1560, 250)]}
 VOLUME = 0.35
 GAP_MS = 60
 SND_MEMORY, SND_NODEFAULT = 0x4, 0x2

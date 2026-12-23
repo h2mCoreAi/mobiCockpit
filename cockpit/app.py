@@ -649,7 +649,6 @@ def main():
     items += [pystray.MenuItem("HUD", pystray.Menu(
         hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
         hud_item("Clock window (left of the HUD)", "clock"), hud_item("24-hour clock (off: 12-hour)", "clock24"),
-        hud_item("RRR reminder after landing (HUD line and sound)", "rrr"),
         hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
         hud_item("Hide unless Star Citizen is in front", "game_only"),
         hud_item("...but keep showing while the game is running", "game_running"),

@@ -427,7 +427,7 @@ def overlay_position(spot, mons, default, size):
 
 # The alerts in the order their default places are handed out, and the logical height each card may need (130 unless listed).
 PLACE_ORDER = ("altitude", "threat", "shields", "gearup", "fuel", "countermeasures", "oxygen", "health", "food", "water",
-               "surroundings", "gload", "link", "quantum", "zones", "contract", "money", "playtime")
+               "surroundings", "gload", "link", "quantum", "zones", "contract", "money", "playtime", "rrr")
 PLACE_HEIGHT = {"shields": 182, "surroundings": 143, "link": 162}
 
 
@@ -973,11 +973,12 @@ class Hud:
         if (round(eng.value, 3), eng.connected, now < eng.flash_until) != self._thr_sig:
             self._throttle_frame(self.get_cfg(), now, *self._thr_ctx)
 
-    def _rrr_sound(self, cfg):
-        """One short sound when the RRR reminder appears."""
-        on = bool(hud._RRR.update(self.get_snapshot() or {}, time.time()))
-        if on and not self._rrr_on and cfg.get("rrr", True):
-            self.ring("rrr")
+    def _rrr_sound(self, states):
+        """The RRR reminder's chosen sound, once when it appears. Played here, not by the page: it needs no click and no open window."""
+        s = states.get("rrr") or {}
+        on, sound = bool(s.get("level")), (s.get("cfg") or {}).get("sound", "none")
+        if on and not self._rrr_on and sound != "none":
+            self.ring(sound)
         self._rrr_on = on
 
     def _frame(self, now, dt):
@@ -1003,7 +1004,7 @@ class Hud:
             states = {}
             self.info["alerts_error"] = "%s: %s" % (type(e).__name__, e)
         self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
-        self._rrr_sound(cfg)                                # nor does the reminder's sound need the panel
+        self._rrr_sound(states)                             # nor does the reminder's sound need the panel
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:
