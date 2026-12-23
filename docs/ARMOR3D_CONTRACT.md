@@ -32,6 +32,21 @@ a drag turns it; a tap opens the Armor alert settings. It draws only when someth
 ## Ships (Flight tab, 2026-12-23)
 
 The same endpoint with the ship's class (`/api/mesh?c=AEGS_Gladius`; telemetry 3.2.x without the trailing id). Body space: metres, +y the nose, z up. The hull
-only (`cockpit/shipmesh.py`): interior parts dropped, merged to at most 30000 points; weapons and other fitted items are not shown; a mesh file over 160 MB
-gets 404. `--mock` answers a simple solid for ship classes. Page: in the shields card a top view, nose up, takes the small drawn ship's place once the mesh is
-there; with no ship, no mesh or an error the drawn ship stays. It is painted once per ship into a picture (2D canvas), not animated.
+(`cockpit/shipmesh.py`) plus the outside items of the ship's default loadout; interior parts dropped, merged to at most 30000 points; a hull mesh file over
+160 MB gets 404. `--mock` answers a simple solid for ship classes. Page: the hull is drawn with WebGL in the middle of the Flight view, between speed and altitude; drag turns it, a tap opens the Shields settings,
+the shield arcs lie around it and turn with it, maker and model are centred below. With no ship or no mesh the small drawn ship stands there.
+
+### Outside items (engines, thrusters, guns, turrets, mining arm, pods)
+
+These are separate models. The database (`SEntityComponentDefaultLoadoutParams` of the ship, else of each item) names the item in each port; the kinds drawn
+are `shipmesh.EXTERNAL` (by `AttachDef.Type`) and cargo or mining pods (not the collapsed, stowed ones). Seats, components and doors are not drawn. The
+model is `SGeometryResourceParams` (the `left` or `right` variant when the port's name says which): `.cga`/`.cgam`, `.cgf`/`.cgfm`, or a `.cdf` naming a
+skeleton (`.chr`) and a skinned mesh (`.skin`/`.skinm`, the Prospector's mining arm).
+
+Placement: the node or bone named by the port's helper (the item's port definition), else by the port itself; on the hull for the ship's own ports, else on
+the parent item (the hull's when the parent has no model). No such node, a mount more than 4 m outside the ship so far, or an unreadable model: that item and
+everything on it is left out. Limits: 200 items, 5 levels, 160 MB of item meshes; each item is thinned before it is placed.
+
+Not used: the vehicle XML (`Scripts/Entities/Vehicles/Implementations/Xml`), whose `Data.p4k` entry is not plain compressed data, so a port whose helper is
+named only there and differs from the port's name is left out. Paint variants, loadouts given as XML files and the player's own changes to the ship are not
+read: the ship is drawn with the default fit.

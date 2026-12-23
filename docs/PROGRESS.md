@@ -14,6 +14,8 @@ Steps:
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
+- **2026-12-23, owner:** Flight tab rebuilt around the ship: large draggable 3D hull with loadout parts (pods, mining arm), compass thinner, concept approved before building. Seen with the real Prospector in a test copy; not on the tablet or in game.
+
 - **2026-12-23, owner:** Flight tab's ship / seat / mode chip in white.
 
 - **2026-12-23, owner:** ship hull on the Flight tab (`cockpit/shipmesh.py`): converted 6 real ships in 1 to 7 s, seen in a test copy (not in game or on the tablet); hull only, no weapons; `.cga`-based ships only.
