@@ -58,6 +58,28 @@ class FakeFps:
         return out
 
 
+FIGHT_EVENTS = ((10.0, "kill", "Gladius", True), (30.0, "kill", "Arrow", True), (50.0, "disabled", "Cutlass Black", True),
+                (70.0, "kill", "Hornet F7C", False))      # (second, kind, ship, npc)
+
+
+class FakeFight:
+    """What --mock shows as snap["game"]["fight"] (docs/SHIPCOMBAT_CONTRACT.md): in the flight scene three kills and one disabled ship, once
+    each, over the first 70 s; no events in the other scenes."""
+
+    def __init__(self, scene="flight"):
+        self.scene, self.t0 = scene, time.time()
+
+    def view(self, now=None):
+        dt = (time.time() if now is None else now) - self.t0
+        done = [e for e in FIGHT_EVENTS if e[0] <= dt] if self.scene == "flight" else []
+        out = {"kills": sum(e[1] == "kill" for e in done), "pvp_kills": sum(e[1] == "kill" and not e[3] for e in done),
+               "disabled": sum(e[1] == "disabled" for e in done), "losses": 0}
+        if done:
+            at, kind, ship, npc = done[-1]
+            out["last"] = {"seq": len(done), "t": self.t0 + at, "kind": kind, "ship": ship, "npc": npc, "by": "", "reason": "Combat"}
+        return out
+
+
 def _drop_zero(d):
     """proto3: defaults are not sent."""
     out = {}

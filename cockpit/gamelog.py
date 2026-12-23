@@ -50,6 +50,12 @@ _INJURY = re.compile(r"^(\w+) Injury Detected - (.+?) - Tier (\d+)")
 _AREAS = (("private", True, "Entering Private Property"), ("private", False, "Leaving Private Property"),
           ("restricted", True, "Restricted Area"), ("restricted", False, "Leaving Restricted Area"))
 _HEALED = (("head", "Head"), ("torso", "Torso"), ("leftArm", "Left arm"), ("rightArm", "Right arm"), ("leftLeg", "Left leg"), ("rightLeg", "Right leg"))
+# Ship combat (docs/SHIPCOMBAT_CONTRACT.md): the "Vehicle Destroyed" line. Level 1 is disabled, level 2 destroyed
+_DESTROYED = re.compile(r"Vehicle '[^']*' \[(\d+)\] class '([^']*)' \(owner (.*?)(?: \[\d+\])?, driver (.*?)(?: \[\d+\])?\) destroyed: "
+                        r".*?reason \[([^\]]*)\] level \[(\d+)\] -> \[(\d+)\].*?killer '([^']*)'")
+_NPC_CLASS = re.compile(r"_PU_AI|_AI(?:_|$)")
+_AI_TAIL = re.compile(r"_(?:(?:PU|EA)_)?AI(?:_.*)?$")
+_NPC_KILLER = re.compile(r"_PU_|_AI_|^(?:PU|AI)_|_\d{6,}$")       # an NPC or an entity, not a player's handle
 _MEDBED_ACTOR = re.compile(r"Actor: ([^\s(]+)")
 _REGEN_TAG = "Adding non kept item [CSCActorCorpseUtils::PopulateItemPortForItemRecoveryEntitlement]"
 _KEPT = re.compile(r"KeptId: '(\d+)'")
@@ -93,6 +99,12 @@ def seat_vehicle(fields):
     seat = (fields or {}).get("6.2.3")
     m = _SEAT.match(seat) if isinstance(seat, str) else None
     return m.group(1) if m else None
+
+
+def ship_words(cls):
+    """'AEGS_Vanguard_Harbinger' -> 'Vanguard Harbinger': a ship class without its maker code."""
+    parts = [p for p in cls.split("_") if p]
+    return " ".join(parts[1:] or parts)
 
 
 def end_kind(cause, reason=None):
@@ -275,6 +287,13 @@ def parse_line(entry):
     if tag == _REGEN_TAG:
         mm = _KEPT.search(entry)
         return {"kind": "regen", "t": t, "id": mm.group(1)} if mm else None
+    if tag == "Vehicle Destroyed":
+        mm = _DESTROYED.search(entry)
+        if not mm:
+            return None
+        vid, cls, owner, driver, reason, was, level, killer = mm.groups()
+        return {"kind": "destroyed", "t": t, "id": vid, "cls": ship_class(cls), "owner": owner, "driver": driver,
+                "reason": reason, "was": int(was), "level": int(level), "killer": killer}
     if tag == "StoreItem":
         mm = _STORE.search(entry)
         return {"kind": "store", "t": t, "id": mm.group(1), "player": mm.group(2)} if mm else None
@@ -426,6 +445,14 @@ class GameTracker:
         self.standard = None                              # the saved standard loadout (POST /api/fps), else None
         self.spawn_seq = 0                                # rises when the fresh loadout after a regeneration arrives; never reset
         self._respawning = False                          # our regeneration was logged and its loadout has not arrived yet
+        self.fight_seq = 0                                # rises with each live fight event; never reset
+        self.my_ship = None                               # entity id of the ship the player piloted last (`note_vehicle`)
+        self._reset_fight()
+
+    def _reset_fight(self):
+        self.tally = {"kills": 0, "pvp_kills": 0, "disabled": 0, "losses": 0}
+        self.counted = {}                                 # vehicle id: the kinds already counted for it
+        self.fight_last = None                            # the newest live event; may hold a player's name: memory only
 
     @staticmethod
     def _new_server(keep=None):
@@ -482,6 +509,14 @@ class GameTracker:
         if cls and isinstance(t, (int, float)):
             self.last_ship = {"cls": cls, "t": t}
 
+    def note_vehicle(self, fields):
+        """Remember the entity id of the ship the player pilots (telemetry 3.2.1 'AEGS_Sabre_123456', 6.2.2 = 1): the log's destroy line
+        names no driver, so this is how a lost ship is known to be the player's."""
+        name = (fields or {}).get("3.2.1")
+        m = re.search(r"_(\d{6,})$", name) if isinstance(name, str) else None
+        if m and fields.get("6.2.2") == 1:
+            self.my_ship = m.group(1)
+
     def note_place(self, text, t):
         """The place the telemetry reports now (cockpit/place.py), at time `t`. Empty text keeps the last one: a menu or loading screen sends no location."""
         if text and isinstance(t, (int, float)):
@@ -515,6 +550,7 @@ class GameTracker:
             self._clear_area()
             self.crime = None
             self._respawning = False
+            self._reset_fight()
             self.server = self._new_server(self.server if k == "log_started" else None)
         elif k == "header":
             for f in ("build", "built", "environment", "env_session"):
@@ -585,6 +621,8 @@ class GameTracker:
                 self.injuries.clear()
                 self._clear_area()
                 self._respawning = True
+        elif k == "destroyed":
+            self._destroyed(ev, hist)
         elif k == "area":
             if ev["entered"]:
                 self.areas.add(ev["what"])
@@ -675,6 +713,52 @@ class GameTracker:
             self._respawning = False
             if not hist:                              # replayed respawns are not news
                 self.spawn_seq += 1
+
+    def _destroyed(self, ev, hist):
+        """Count a destroyed or disabled ship when it is mine (loss) or my doing (kill, disabled); other people's fights are ignored."""
+        me, level = self.player, ev["level"]
+        if not me or not ev["cls"] or level <= ev["was"] or level not in (1, 2):
+            return
+        mine = me in (ev["owner"], ev["driver"]) or ev["id"] == self.my_ship
+        if mine:
+            kind = "loss" if level == 2 else None             # a hit on my own ship is never my "disabled"
+        else:
+            kind = ("kill" if level == 2 else "disabled") if ev["killer"] == me else None
+        done = self.counted.setdefault(ev["id"], set())
+        if not kind or kind in done or (kind == "disabled" and "kill" in done):
+            return
+        npc = bool(_NPC_CLASS.search(ev["cls"]))
+        by, reason = "", ev["reason"]
+        if kind == "loss":
+            killer = ev["killer"]
+            npc = bool(_NPC_KILLER.search(killer))
+            if not npc and killer not in (me, "", "unknown"):
+                by = killer
+            self.tally["losses"] += 1
+        elif kind == "kill":
+            if "disabled" in done:                            # the ship I disabled is now a kill
+                self.tally["disabled"] -= 1
+            self.tally["kills"] += 1
+            self.tally["pvp_kills"] += not npc
+        else:
+            self.tally["disabled"] += 1
+        done.add(kind)
+        if not hist:                                          # replayed fights are counted but are not news
+            self.fight_seq += 1
+            self.fight_last = {"seq": self.fight_seq, "t": ev["t"], "kind": kind, "cls": _AI_TAIL.sub("", ev["cls"]),
+                               "npc": npc, "by": by, "reason": reason}
+
+    def fight(self, names=None):
+        """snap["game"]["fight"] (docs/SHIPCOMBAT_CONTRACT.md). `names`: ShipNames.lookup (never blocks); without it, or without a match,
+        the ship is named by the words of its class."""
+        out = dict(self.tally)
+        if self.fight_last:
+            last = dict(self.fight_last)
+            cls = last.pop("cls")
+            hit = names([cls])["names"].get(cls) if names else None
+            last["ship"] = hit["name"] if hit else ship_words(cls)
+            out["last"] = last
+        return out
 
     def _drop_items(self):
         self.items.clear()
@@ -781,7 +865,7 @@ class GameTracker:
         rows.sort(key=lambda r: (_order(r["port"]), r["port"]))
         return rows
 
-    def snapshot(self, facts=None):
+    def snapshot(self, facts=None, names=None):
         def view(m):
             d = {k: v for k, v in m.items() if k != "objectives"}
             d["objectives"] = [o for o in m["objectives"].values()]
@@ -791,7 +875,8 @@ class GameTracker:
         done = [self.missions[i] for i in reversed(self.finished) if i in self.missions]
         return {"session": self.session, "missions": [view(m) for m in active + done],
                 "feed": list(self.feed), "loadout": self.loadout(), "helmet": self.helmet(),
-                "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view(), "fps": self.fps(facts)}
+                "zone": dict(self.zone), "summary": self.summary(), "server": self.server_view(), "fps": self.fps(facts),
+                "fight": self.fight(names)}
 
     def server_view(self):
         sv = dict(self.server, disconnects=list(self.server["disconnects"]))
@@ -840,7 +925,7 @@ def find_game_log(explicit=None):
 
 
 def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None, where=None,
-        facts=None, clear=None, fake=None, cleared_file=None, loadout=None, loadout_file=None):
+        facts=None, clear=None, fake=None, cleared_file=None, loadout=None, loadout_file=None, names=None, fake_fight=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
@@ -850,7 +935,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     background); None keeps a memory-only one.
     facts: optional callable returning the item facts read so far (cockpit/fpsitems.py; never blocks). clear: optional threading.Event,
     set to empty the injury list (POST /api/fps). fake: optional object whose view() replaces the fps block (--mock). loadout: optional
-    queue.SimpleQueue of "save" / "clear" requests for the standard loadout, which is kept in loadout_file."""
+    queue.SimpleQueue of "save" / "clear" requests for the standard loadout, which is kept in loadout_file. names: optional ShipNames.lookup
+    for the ship in the fight block. fake_fight: optional object whose view() replaces the fight block (--mock)."""
     from . import shards
     history = history if history is not None else shards.ShardHistory(None)
     backfilled = set()
@@ -870,7 +956,9 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     def publish(status, p):
         nonlocal last
         history.merge(tracker.drain_closed())
-        d = tracker.snapshot(facts() if facts is not None else None)
+        d = tracker.snapshot(facts() if facts is not None else None, names)
+        if fake_fight is not None:
+            d["fight"] = fake_fight.view()
         if fake is not None:
             d["fps"] = fake.view()
         d.update({"status": status, "path": str(p) if p else None, "shards": history.view(tracker.server_view())})
@@ -942,11 +1030,13 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 except Exception as ex:           # one odd line must never stop missions for the session
                     errors += 1
                     if errors <= 20:
-                        unknown_log.write(None, "PARSER ERROR %s: %s | %s" % (type(ex).__name__, ex, e[:200]))
+                        what = "(line not kept: it holds player names)" if "<Vehicle Destroyed>" in e else "%s | %s" % (ex, e[:200])
+                        unknown_log.write(None, "PARSER ERROR %s: %s" % (type(ex).__name__, what))
             if pilot is not None:                 # the last ship comes from the telemetry, not from the log (ClearDriver also fires for NPC ships)
                 got = pilot()
                 if got and got[0]:
                     tracker.note_ship(got[0], got[1])
+            tracker.note_vehicle(state.snapshot()["fields"])
             if where is not None:                 # where the player is now, from the telemetry (shown on the connection record if it drops)
                 tracker.note_place(where(), time.time())
             if tail.more:                         # still replaying a large file: keep going, publish at the end

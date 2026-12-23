@@ -20,6 +20,10 @@ RECAP_AFTER, RECAP_MAX = 60.0, 180.0        # it stays this long after the respa
 GONE_GRACE = 3.0                            # a death event may follow the frame that lost the health gauge by this much
 SPAWN_SETTLE, SPAWN_WAIT = 3.0, 120.0       # kit check after a respawn: the loadout arrives item by item; give up after the wait
 CRIME_RECENT = 30.0                         # a crime line older than this is history (log read again), not news
+FIGHT_QUIET, FIGHT_MIN = 30.0, 10.0         # ship fight: over after this long without a sign of it; a debrief only for one that lasted this long
+FIGHT_DROP = 0.0199                         # a fall of 2 points of hull or a shield face (within FALL_SECONDS) is a sign of a fight
+TARGET_SECONDS, LOST_SECONDS = 8.0, 15.0    # target down, ship lost
+SHIPCHECK_SECONDS, DEBRIEF_SECONDS = 15.0, 60.0
 _HOSTILES = re.compile(r"hostile|eliminat", re.I)
 OPACITY_RANGE = altitude.OPACITY_RANGE
 MAX_SHIPS = 100
@@ -86,6 +90,11 @@ REGISTRY = [
     _d("combat", "Combat contract", "info", "Shows the objective of a tracked combat contract while you are on foot.", hud=True, sound="none"),
     _d("recap", "Death recap", "suit", "After a death or a knock-down, says how fast it went and how many hits it took.", sound="none"),
     _d("drugs", "Drug level", "suit", "Warns when another med pen may overdose you.", hud=True, sound="chirp"),
+    _d("target", "Target down", "ship", "Says when you destroy or disable a ship, or lose yours (from the game log).", hud=True, sound="chirp"),
+    _d("shipcheck", "Ship check", "ship", "When you leave an armistice zone in your ship, says what is low or switched off.",
+       [_p("decoys", "Decoys below", "", 0, 200, 1, 10), _p("noise", "Noise below", "", 0, 200, 1, 4),
+        _pct("hull", "Hull below", 90), _pct("fuel", "Fuel below", 40)], hud=True, sound="chirp"),
+    _d("debrief", "Fight debrief", "ship", "After a ship fight, says how long it took and what it cost.", sound="none"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
 # (low, high): the first value may never be above the second
@@ -315,6 +324,27 @@ def _kit_rows(kit, c):
     return rows
 
 
+def _faces(f):
+    """The shield faces that are sent (front, back, left, right), or the one value of a ship with a single shield."""
+    faces = [_num(f, "3.2.10.2[%d]" % i) for i in range(4)]
+    return [x for x in faces if x is not None] or [x for x in [_num(f, "3.2.10.2")] if x is not None]
+
+
+def _fell(seen, v, now):
+    """Adds a reading to [[last seen, value]]; returns the highest recent value when `v` is FIGHT_DROP or more under it, else None."""
+    while len(seen) > 1 and now - seen[0][0] > FALL_SECONDS:
+        seen.pop(0)
+    top = max((x for _, x in seen), default=v)
+    if seen and seen[-1][1] == v:
+        seen[-1][0] = now
+    else:
+        seen.append([now, v])
+    if top - v < FIGHT_DROP:
+        return None
+    seen[:] = [[now, v]]                                                    # this fall is counted
+    return top
+
+
 def _countermeasures(f):
     got = {}
     for path, v in f.items():
@@ -363,6 +393,12 @@ class Engine:
         self.gone_since = None                # since when the health gauge is not sent
         self.recap = None                     # the frozen death recap
         self.spawned, self.deaths, self.place = None, 0, ""
+        self.fight = None                     # the ship fight now on (or in its quiet time)
+        self.fight_seq = self.fight_kills = None          # game.fight.last.seq and kills of the last frame
+        self.seat_ship = None                 # the ship the histories below belong to
+        self.hull_seen, self.face_seen = [], {}           # recent hull and shield face readings, to see a fall
+        self.seat_decoys, self.seat_missile = None, False
+        self.check_stats, self.debrief_stats = [], []
 
     def silence(self):
         """Quiet every alarm that is critical now. It sounds again the next time: after the warning has ended (altitude: all of it, so
@@ -393,6 +429,92 @@ class Engine:
         if e and now - e[0] < seconds:
             return e[1]
         return None
+
+    def _ship_fight(self, f, game, ship, qt, decoys, event, now):
+        """Target down, ship lost and the fight they belong to. A fight: seated in a ship and, in the last FIGHT_QUIET seconds, a hit
+        or missile lamp, a fall of hull or a shield face, or a new game.fight event. Returns True while one is on in this ship."""
+        fight = game if isinstance(game, dict) else None
+        kills = _num(fight or {}, "kills", 0)
+        kills_before = kills if self.fight_kills is None else self.fight_kills
+        new = None
+        if fight is not None:
+            last = _dict(fight.get("last"))
+            seq = _num(last, "seq", 0)
+            if self.fight_seq is not None and seq > self.fight_seq:
+                new = last
+            self.fight_seq, self.fight_kills = seq, kills
+        kind = new.get("kind") if new else None
+        if kind == "loss":
+            by, reason, what = (str(new.get(k) or "") for k in ("by", "reason", "ship"))
+            text = "SHIP LOST to %s" % by if by else "SHIP LOST: %s" % reason if reason else "SHIP LOST"
+            event("target", level=2, word="SHIP LOST", text=text, value=what or "SHIP", sub=by or reason)
+        elif kind in ("kill", "disabled"):
+            word = "TARGET DOWN" if kind == "kill" else "TARGET DISABLED"
+            what = str(new.get("ship") or "Ship")
+            count = _num(fight, "kills" if kind == "kill" else "disabled", 0)
+            event("target", level=1, word=word, text="%s: %s (%d)" % (word, what, count), value=what, sub="NPC" if new.get("npc") else "PLAYER")
+
+        name = (f.get("3.2.2") or f.get("3.2.1")) if ship else None
+        if self.fight and (now - self.fight["last"] >= FIGHT_QUIET or (name and name != self.fight["ship"])):
+            self._fight_over(kills_before, False, event)
+        if name != self.seat_ship:                                   # another ship, or none: nothing to compare with
+            self.seat_ship, self.hull_seen, self.face_seen = name, [], {}
+            self.seat_decoys, self.seat_missile = None, False
+
+        signal, missile, hull, hull_top, faces, shields = new is not None and bool(name), False, None, None, [], False
+        if name:
+            lamp = lambda p: isinstance(f.get(p, 0), int) and f.get(p, 0) >= 3      # noqa: E731
+            missile = lamp("3.2.7.10")
+            signal = signal or missile or lamp("3.2.7.9")
+            hull = _num(f, "3.2.11")
+            if hull is not None:
+                hull = _clamp01(hull)
+                hull_top = _fell(self.hull_seen, hull, now)
+                signal = signal or hull_top is not None
+            # shields that are switched off, or going off (NAV mode, a mode change, quantum), fall without anyone shooting
+            shields = (bool(f.get("3.2.9.8")) and f.get("3.2.12.1") != 1 and not ("3.2.12.1" in f and not f.get("3.2.12.2"))
+                       and qt not in altitude.IN_QUANTUM)
+            faces = [_clamp01(x) for x in _faces(f)] if shields else []
+            if not shields:
+                self.face_seen = {}
+            # the faces together: moving strength from one face to another is shield management, not a hit
+            if faces and _fell(self.face_seen.setdefault("all", []), sum(faces), now) is not None:
+                signal = True
+
+        if signal and not self.fight:
+            self.fight = {"ship": name, "start": now, "last": now, "kills": kills_before, "hull": hull_top if hull_top is not None else hull,
+                          "low": hull, "shield": None, "missiles": 0, "used": None}
+        r = self.fight
+        if r and name:
+            if signal:
+                r["last"] = now
+            if hull is not None:
+                r["hull"] = hull if r["hull"] is None else r["hull"]
+                r["low"] = hull if r["low"] is None else min(r["low"], hull)
+            if faces:
+                r["shield"] = min(faces + ([] if r["shield"] is None else [r["shield"]]))
+            if missile and not self.seat_missile:
+                r["missiles"] += 1
+            if decoys is not None:
+                before = decoys if self.seat_decoys is None else self.seat_decoys
+                r["used"] = (r["used"] or 0) + max(0, before - decoys)
+        self.seat_decoys, self.seat_missile = decoys if name else None, missile
+        if r and kind == "loss":
+            self._fight_over(kills, True, event)
+        return bool(name and self.fight)
+
+    def _fight_over(self, kills, lost, event):
+        r, self.fight = self.fight, None
+        secs = r["last"] - r["start"]
+        if secs < FIGHT_MIN and not lost:
+            return
+        long, n = "%d:%02d" % divmod(int(secs), 60), max(0, int(kills - r["kills"]))
+        self.debrief_stats = [["Kills", "%d" % n, False],
+                              ["Hull lost", _pc(max(0.0, r["hull"] - r["low"])) if r["low"] is not None else "--", False],
+                              ["Lowest shield", _pc(r["shield"]) if r["shield"] is not None else "--", False],
+                              ["Missile warnings", "%d" % r["missiles"], False],
+                              ["Decoys used", "%d" % r["used"] if r["used"] is not None else "--", False]]
+        event("debrief", word="FIGHT", text="FIGHT %s - %s" % (long, _plural(n, "kill")), value=long, sub=_plural(n, "kill"))
 
     def _damage(self, st, f, c, now):
         """Health falling fast. The same frame twice is no new fall. No health reading (no actor, or death) forgets everything."""
@@ -542,8 +664,7 @@ class Engine:
             self.shields_up = False
         if ship:
             c = cfg["shields"]
-            faces = [_num(f, "3.2.10.2[%d]" % i) for i in range(4)]
-            faces = [x for x in faces if x is not None] or [x for x in [_num(f, "3.2.10.2")] if x is not None]
+            faces = _faces(f)
             whole, hull = _num(f, "3.2.10.1"), _num(f, "3.2.11")
             have = faces + ([whole] if whole is not None else [])
             low_sh = _clamp01(min(have)) if have else None
@@ -563,7 +684,15 @@ class Engine:
             else:
                 word, x = ("SHIELDS CRITICAL" if sh_lv == 2 else "LOW SHIELDS"), low_sh
             shown = low_sh if low_sh is not None else hull
-            st["shields"] = _state(lv, "%s %s" % (word, _pc(x)) if lv else "", word, _pc(shown) if shown is not None else "--",
+            said = "%s %s" % (word, _pc(x)) if lv else ""
+            if lv and word.startswith(("SHIELDS", "LOW SHIELDS")) and len(faces) == 4:        # which face, and which one to turn to them
+                weak, strong = min(range(4), key=faces.__getitem__), max(range(4), key=faces.__getitem__)
+                if _below(_clamp01(faces[weak]) * 100, c["shield_warn"], c["shield_crit"]):
+                    turn = ("FRONT", "REAR", "LEFT", "RIGHT")
+                    said = "%s SHIELD %s" % (turn[weak], _pc(_clamp01(faces[weak])))
+                    if faces[strong] > faces[weak]:
+                        said += " - SHOW %s" % turn[strong]
+            st["shields"] = _state(lv, said, word, _pc(shown) if shown is not None else "--",
                                    "Hull %s" % _pc(hull) if hull is not None else "", frac=shown, bars=bars or None, ring=len(faces) > 1,
                                    show=shown is not None)
 
@@ -587,9 +716,16 @@ class Engine:
         lit.sort(key=lambda a: -a[0])                              # stable: the missile first among equals
         if lit:
             lv, name = lit[0]
-            st["threat"] = _state(lv, " + ".join(n for _, n in lit) + " WARNING", name, name, " and ".join(n.lower() for _, n in lit) + " warning lamp", big=True, show=True)
+            sub = " and ".join(n.lower() for _, n in lit) + " warning lamp"
+            if "decoys" in have and any(n == "MISSILE" for _, n in lit):
+                sub += ", " + _plural(have["decoys"], "decoy")
+            st["threat"] = _state(lv, " + ".join(n for _, n in lit) + " WARNING", name, name, sub, big=True, show=True)
         else:
             st["threat"] = _state(value="CLEAR" if ship else "--", big=True)
+
+        # ---- ship fight: target down, ship lost, debrief
+        fighting = connected and self._ship_fight(f, _dict(snap.get("game")).get("fight"), ship,
+                                                  enum(altitude.QUANTUM) if altitude.QUANTUM in f else "", have.get("decoys"), event, now)
 
         # ---- suit gauges
         for name, cur, mx in hud.VITALS:
@@ -818,7 +954,49 @@ class Engine:
             st["combat"] = _state(1, objective, "OBJECTIVE", "%d / %d" % (done, total) if total else "--", objective, show=cfg["combat"]["on"])
             st["combat"]["wrap"] = True                                                  # the card shows the objective under the count
 
+        # ---- ship check: once, when you fly out of an armistice zone
+        if back_armistice:
+            self.events.pop("shipcheck", None)
+        if left_armistice and ship:
+            c, short, rows = cfg["shipcheck"], [], []
+            counts = _countermeasures(f)
+            for key in ("decoys", "noise"):
+                if key in counts:
+                    low = counts[key] < c[key]
+                    rows.append([key.title(), "%d" % counts[key], low])
+                    if low:
+                        short.append("%d %s" % (counts[key], key[:-1] if key == "decoys" and counts[key] == 1 else key))
+            for key, label, path in (("hull", "Hull", "3.2.11"), ("fuel", "Fuel", "3.2.8.3.2")):
+                x = _num(f, path)
+                if x is not None:
+                    low = _clamp01(x) * 100 < c[key]
+                    rows.append([label, _pc(_clamp01(x)), low])
+                    if low:
+                        short.append("%s %s" % (key, _pc(_clamp01(x))))
+            if any(k.startswith("3.2.9.") for k in f):                      # no power block at all: unknown, not off
+                for label, path in (("Shields", "3.2.9.8"), ("Weapons", "3.2.9.3")):
+                    off = not f.get(path)
+                    rows.append([label, "Off" if off else "On", off])
+                    if off:
+                        short.append(label.lower() + " off")
+            if short:
+                said = ", ".join(short[:3]) + (" +%d" % (len(short) - 3) if len(short) > 3 else "")
+                self.check_stats = rows
+                event("shipcheck", text="CHECK SHIP: " + said, word="CHECK SHIP", value=said, sub="Leaving the armistice zone")
+
         # ---- transient events over the standing state
+        e = self.events.get("target")
+        if e and now - e[0] < (LOST_SECONDS if e[1]["level"] == 2 else TARGET_SECONDS):
+            st["target"] = _state(show=True, **e[1])
+        for ident, seconds, rows in (("shipcheck", SHIPCHECK_SECONDS, self.check_stats), ("debrief", DEBRIEF_SECONDS, self.debrief_stats)):
+            e = self._transient(ident, now, seconds)
+            if e:
+                st[ident] = _state(1, show=True, **e)
+                st[ident]["stats"] = rows
+        if ship:                                                    # what the HUD's ship combat line needs (hud.ship_combat_line)
+            sh, cm = cfg["shields"], cfg["countermeasures"]
+            st["debrief"]["line"] = dict({k: sh[k] for k in ("shield_warn", "shield_crit", "hull_warn", "hull_crit")},
+                                         decoys=cm["decoys"], noise=cm["noise"], fighting=fighting)
         for ident in ("quantum", "zones", "money", "playtime"):
             e = self._transient(ident, now)
             if e:

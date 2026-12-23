@@ -16,7 +16,8 @@ LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": 
           "3.2.13.1": {"enum": {"0": "Q_UNSPECIFIED", "1": "Q_OFF", "2": "Q_IDLE", "3": "Q_ALIGNING", "4": "Q_TRAVELING", "5": "Q_COOLDOWN"}}}
 IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload",
        "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
-       "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs"]
+       "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs",
+       "target", "shipcheck", "debrief"]
 ALL_ON = {"alerts": {i: {"on": True} for i in IDS}}
 
 
@@ -45,7 +46,8 @@ def test_shapes_and_defaults():
         assert set(d) == {"id", "title", "group", "note", "params", "defaults"} and d["group"] in ("ship", "suit", "info")
         assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is False and d["defaults"]["opacity"] == 100
         assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr",
-                                                    "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs"))
+                                                    "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs",
+                                                    "target", "shipcheck"))
         assert d["defaults"]["on"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
@@ -53,7 +55,7 @@ def test_shapes_and_defaults():
         got = run(fields, connected=connected)
         assert list(got) == IDS
         for s in got.values():
-            assert set(s) == {"level", "text", "word", "value", "sub", "frac", "bars", "ring", "big", "show", "seq", "cfg", "title", "muted"}
+            assert set(s) - {"line"} == {"level", "text", "word", "value", "sub", "frac", "bars", "ring", "big", "show", "seq", "cfg", "title", "muted"}
             assert set(s["cfg"]) == {"on", "hud", "overlay", "opacity", "sound"}
         json.dumps(got)
     off = run(ship(_3_2_8_3_2=0.01, _3_2_7_10=5, _6_1_2_2=100), connected=False)
@@ -109,7 +111,7 @@ def test_fuel_shields_and_countermeasures():
     f = ship(_3_2_10_1=0.9, _3_2_9_8=True, _3_2_11=0.87)
     f.update({"3.2.10.2[%d]" % i: v for i, v in enumerate((0.9, 0.2, 0.8, 0.7))})
     a = run(f)["shields"]
-    assert a["level"] == 1 and a["ring"] and [b[0] for b in a["bars"]] == ["FRONT", "BACK", "LEFT", "RIGHT", "HULL"] and a["text"] == "LOW SHIELDS 20%"
+    assert a["level"] == 1 and a["ring"] and [b[0] for b in a["bars"]] == ["FRONT", "BACK", "LEFT", "RIGHT", "HULL"] and a["text"] == "REAR SHIELD 20% - SHOW FRONT"
     assert run(dict(f, **{"3.2.11": 0.2}))["shields"]["text"] == "HULL CRITICAL 20%"
     assert run(dict(f, **{"3.2.9.8": False}))["shields"]["level"] == 0                    # switched off is not low
     a = run(ship())["shields"]
@@ -589,6 +591,195 @@ def test_drug_level():
     assert b["level"] == 2 and b["text"] == "OVERDOSE" and b["seq"] == a["seq"] + 1
     c = run(actor(), engine=e)["drugs"]
     assert c["level"] == 0 and not c["show"]
+
+
+FACES = {"3.2.10.2[%d]" % i: v for i, v in enumerate((0.9, 0.8, 0.8, 0.7))}
+
+
+def combat(seated=True, faces=None, **more):
+    """A powered ship in SCM, outside armistice."""
+    f = ship(_3_2_10_1=0.9, _3_2_9_3=True, _3_2_9_8=True, _3_2_11=1.0, _3_2_12_1=2, _3_2_12_2=True, _6_1_1_1=100.0, _6_1_1_2=100.0, _6_2_6_2_2="x")
+    f.update(FACES)
+    f.update({"3.2.10.2[%d]" % i: v for i, v in (faces or {}).items()})
+    f.update({"4.5[0].1": 1, "4.5[0].2": 20, "4.5[1].1": 2, "4.5[1].2": 8})
+    f.update({k.lstrip("_").replace("_", "."): v for k, v in more.items()})
+    if not seated:
+        f = {k: v for k, v in f.items() if k.startswith("6.")}
+    return f
+
+
+class Flight:
+    def __init__(self):
+        self.e, self.fight = alerts.Engine(), {"kills": 0, "pvp_kills": 0, "disabled": 0, "losses": 0}
+
+    def at(self, now, fields=None, **last):
+        if last:
+            kind = last["kind"]
+            self.fight = dict(self.fight, last=dict({"seq": self.fight.get("last", {}).get("seq", 0) + 1, "t": now, "ship": "Gladius",
+                                                     "npc": True, "by": "", "reason": "Combat"}, **last))
+            key = {"kill": "kills", "disabled": "disabled", "loss": "losses"}[kind]
+            self.fight[key] += 1
+        return run(combat() if fields is None else fields, engine=self.e, now=now, game={"fight": dict(self.fight)})
+
+    def fighting(self, now, fields=None, **last):
+        return self.at(now, fields, **last)["debrief"].get("line", {}).get("fighting", False)
+
+
+def test_what_starts_and_ends_a_ship_fight():
+    for sign in ({"_3_2_7_9": 3}, {"_3_2_7_10": 5}, {"_3_2_11": 0.97}, {"faces": {1: 0.7}}):
+        g = Flight()
+        assert not g.fighting(0)
+        assert g.fighting(1, combat(**sign)), sign
+        quiet = combat(**{k: v for k, v in sign.items() if not k.startswith("_3_2_7")})
+        assert g.fighting(30, quiet) and not g.fighting(31.5, quiet), sign
+    g = Flight()
+    g.at(0)
+    assert g.fighting(1, kind="kill")                                   # a new game.fight event is a sign too
+    g = Flight()                                                        # less than 2 points is not
+    g.at(0)
+    assert not g.fighting(1, combat(_3_2_11=0.99, faces={1: 0.79}, _3_2_7_9=2))
+    g = Flight()                                                        # a slow fall adds up
+    g.at(0)
+    assert not g.fighting(1, combat(_3_2_11=0.99)) and g.fighting(2, combat(_3_2_11=0.98))
+
+
+def test_nothing_but_damage_starts_a_ship_fight():
+    down = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0}
+    for off in ({"_3_2_9_8": False}, {"_3_2_12_1": 1}, {"_3_2_12_2": False}, {"_3_2_13_1": 3}, {"_3_2_13_1": 4}):
+        g = Flight()
+        g.at(0)
+        assert not g.fighting(1, combat(faces=down, **off)), off
+        assert not g.fighting(2, combat(faces={0: 0.1, 1: 0.1, 2: 0.1, 3: 0.1}))       # back on and charging
+        assert not g.fighting(3)
+    g = Flight()
+    g.at(0)
+    assert not g.fighting(1, combat(seated=False))                                        # leaving the seat
+    low = combat(faces={0: 0.2}, _3_2_11=0.5)
+    assert not g.fighting(2, low)                                                         # and getting into a damaged ship
+    assert not g.fighting(3, combat(_3_2_2="ANVL_Arrow_2", faces={0: 0.1}, _3_2_11=0.3))  # changing ship
+    g = Flight()
+    g.at(0)
+    assert not g.fighting(1, combat(seated=False, _3_2_7_10=5), kind="kill")              # not in a ship
+    g = Flight()
+    g.at(0)
+    assert g.fighting(1, combat(_3_2_7_9=3)) and not g.fighting(2, combat(_3_2_2="ANVL_Arrow_2"))
+
+
+def test_target_down_and_ship_lost():
+    g = Flight()
+    assert g.at(0)["target"]["level"] == 0
+    a = g.at(1, kind="kill")["target"]
+    assert (a["level"], a["word"], a["text"], a["value"], a["sub"], a["show"]) == (1, "TARGET DOWN", "TARGET DOWN: Gladius (1)", "Gladius", "NPC", True)
+    assert g.at(8.5)["target"]["level"] == 1 and g.at(9.5)["target"]["level"] == 0
+    b = g.at(10, kind="disabled", npc=False)["target"]
+    assert (b["word"], b["sub"], b["seq"]) == ("TARGET DISABLED", "PLAYER", a["seq"] + 1)
+    c = g.at(11, combat(seated=False), kind="loss", by="Someone")["target"]
+    assert (c["level"], c["word"], c["text"], c["seq"]) == (2, "SHIP LOST", "SHIP LOST to Someone", b["seq"] + 1)
+    assert g.at(25)["target"]["level"] == 2 and g.at(26.5)["target"]["level"] == 0
+    assert g.at(30, kind="loss", reason="Collision")["target"]["text"] == "SHIP LOST: Collision"
+    old = Flight()                                                      # what is there at the first look is history
+    old.at(0, kind="kill")
+    old.e = alerts.Engine()
+    assert old.at(1)["target"]["level"] == 0
+
+
+def test_moving_shield_strength_between_faces_is_no_fight():
+    g = Flight()
+    g.at(0)
+    faces = lambda a, b: combat(faces={0: a, 1: b})                                # noqa: E731
+    g = Flight()
+    g.at(1, faces(0.5, 0.5))
+    moved = g.at(2, faces(0.8, 0.2))
+    assert not moved["debrief"]["line"]["fighting"]
+    hit = g.at(3, faces(0.6, 0.2))
+    assert hit["debrief"]["line"]["fighting"]
+
+
+def test_fight_debrief():
+    g = Flight()
+    g.at(0)
+    for now, fields, last in ((10, combat(_3_2_7_10=5, _3_2_11=0.9), None), (11, combat(_3_2_7_10=5, _3_2_11=0.9), None),
+                              (35, combat(_3_2_11=0.8, faces={1: 0.3}), "kill"), (60, combat(_3_2_11=0.8, _3_2_7_10=5), "kill"),
+                              (85, combat(_3_2_11=0.8, _3_2_7_9=3), None), (112, combat(_3_2_11=0.8, _3_2_7_9=3), None)):
+        if fields is not None:
+            fields["4.5[0].2"] = 20 if now < 35 else 14
+        g.at(now, fields, **({"kind": last} if last else {}))
+    rest = combat(_3_2_11=0.8)
+    rest["4.5[0].2"] = 14
+    assert g.at(141, rest)["debrief"]["level"] == 0
+    a = g.at(142.5, rest)["debrief"]
+    assert (a["level"], a["value"], a["text"], a["show"]) == (1, "1:42", "FIGHT 1:42 - 2 kills", True)
+    assert [r[:2] for r in a["stats"]] == [["Kills", "2"], ["Hull lost", "20%"], ["Lowest shield", "30%"], ["Missile warnings", "2"],
+                                           ["Decoys used", "6"]]
+    assert g.at(202, rest)["debrief"]["level"] == 1 and g.at(203, rest)["debrief"]["level"] == 0
+    g = Flight()                                                        # under ten seconds: nothing to tell
+    g.at(0)
+    g.at(1, combat(_3_2_7_9=3))
+    g.at(9, combat(_3_2_7_9=3))
+    assert g.at(40)["debrief"]["level"] == 0
+    g = Flight()                                                        # the ship lost: at once, however short
+    g.at(0)
+    g.at(1, combat(_3_2_7_9=3))
+    a = g.at(4, combat(seated=False), kind="loss")["debrief"]
+    assert a["level"] == 1 and a["value"] == "0:00" and a["text"] == "FIGHT 0:00 - 0 kills"
+    g = Flight()                                                        # changing ship ends it
+    g.at(0)
+    g.at(1, combat(_3_2_7_9=3))
+    g.at(15, combat(_3_2_7_9=3))
+    assert g.at(16, combat(_3_2_2="ANVL_Arrow_2"))["debrief"]["value"] == "0:14"
+
+
+def test_shield_face_callout():
+    def said(faces, **more):
+        return run(combat(faces=faces, **more))["shields"]
+    e = alerts.Engine()
+    run(combat(), engine=e, now=0)
+    a = run(combat(faces={1: 0.12}), engine=e, now=1)["shields"]
+    assert a["level"] == 2 and a["word"] == "SHIELDS CRITICAL" and a["text"] == "REAR SHIELD 12% - SHOW FRONT"
+    assert said({2: 0.2})["text"] == "LEFT SHIELD 20% - SHOW FRONT"
+    assert said({0: 0.2, 1: 0.2, 2: 0.2, 3: 0.2})["text"] == "FRONT SHIELD 20%"       # none is better
+    assert said({1: 0.12}, _3_2_11=0.2)["text"] == "HULL CRITICAL 20%"
+    assert said({})["level"] == 0 and said({1: 0.12}, _3_2_9_8=False)["level"] == 0
+    one = ship(_3_2_10_1=0.9, _3_2_9_8=True)
+    e = alerts.Engine()
+    run(one, engine=e, now=0)
+    assert run(dict(one, **{"3.2.10.1": 0.1}), engine=e, now=1)["shields"]["text"] == "SHIELDS CRITICAL 10%"
+
+
+def test_missile_warning_says_the_decoys_left():
+    assert run(combat(_3_2_7_10=5))["threat"]["sub"] == "missile warning lamp, 20 decoys"
+    assert run(combat(_3_2_7_9=3))["threat"]["sub"] == "hit warning lamp"
+    assert run(ship(_3_2_7_10=5))["threat"]["sub"] == "missile warning lamp"
+
+
+def test_ship_check_on_leaving_armistice():
+    inside = lambda **m: combat(_6_2_6_3=True, **m)                                      # noqa: E731
+    bad = dict(_3_2_11=0.72, _3_2_8_3_2=0.3, _3_2_9_8=False, _3_2_9_3=False)
+
+    def leave(**m):
+        e = alerts.Engine()
+        assert run(inside(**m), engine=e, now=0)["shipcheck"]["level"] == 0
+        return e, run(combat(**m), engine=e, now=1)["shipcheck"]
+    few = {"4_5[0]_2": 6}
+    e, a = leave(_3_2_11=0.72, **few)
+    assert (a["level"], a["text"], a["word"], a["show"]) == (1, "CHECK SHIP: 6 decoys, hull 72%", "CHECK SHIP", True)
+    assert [r[0] for r in a["stats"]] == ["Decoys", "Noise", "Hull", "Fuel", "Shields", "Weapons"]
+    assert run(combat(), engine=e, now=15)["shipcheck"]["level"] == 1 and run(combat(), engine=e, now=16.5)["shipcheck"]["level"] == 0
+    assert leave(**dict(bad, **few))[1]["text"] == "CHECK SHIP: 6 decoys, hull 72%, fuel 30% +2"
+    assert leave(_3_2_9_8=False, _3_2_9_3=False, _3_2_12_1=1)[1]["text"] == "CHECK SHIP: shields off, weapons off"
+    assert leave(_3_2_12_1=1)[1]["level"] == 0                          # NAV alone, and a ship in order
+    e = leave(**few)[0]                                                 # back inside ends it
+    assert run(inside(), engine=e, now=2)["shipcheck"]["level"] == 0
+    e = alerts.Engine()                                                 # on foot, and boarding out there
+    run(combat(seated=False, _6_2_6_3=True), engine=e, now=0)
+    assert run(combat(seated=False), engine=e, now=1)["shipcheck"]["level"] == 0
+    assert run(combat(_3_2_11=0.1), engine=e, now=2)["shipcheck"]["level"] == 0
+    e = alerts.Engine()                                                 # first seen outside
+    assert run(combat(_3_2_11=0.1), engine=e, now=0)["shipcheck"]["level"] == 0
+    own = {"alerts": {"shipcheck": {"decoys": 30}}}
+    e = alerts.Engine()
+    run(inside(), own, engine=e, now=0)
+    assert run(combat(), own, engine=e, now=1)["shipcheck"]["text"] == "CHECK SHIP: 20 decoys"
 
 
 if __name__ == "__main__":

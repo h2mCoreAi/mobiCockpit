@@ -344,7 +344,8 @@
   .fv-in .chip { font-size:11px; padding:3px 10px; background:#05101a99; } .fv-in .chip.dim { color:var(--dim); } .fv-in .chip.on { background:color-mix(in srgb, var(--cyan) 10%, #05101a); }
   .fv-top { grid-area:top; display:flex; flex-direction:column; gap:7px; min-width:0; }
   .fv-r1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; }
-  .fv-side { flex:0 1 auto; display:flex; gap:7px; align-items:center; min-width:0; } .fv-side.r { flex:none; justify-content:flex-end; } .fv-side .chip { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; } .fv-side.r .chip { flex:none; }
+  .fv-side { flex:0 1 auto; display:flex; gap:7px; align-items:center; min-width:0; } .fv-side.r { flex:none; justify-content:flex-end; } .fv-side .chip { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; } .fv-side.r .chip { flex:none; } .fv-side .chip.fv-kills { flex:none; } .fv-side .chip[hidden] { display:none; } .fv-side:not(.r) { flex-wrap:wrap; }
+  .al-fight { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:4px 0 10px; text-align:center; } .al-fight b { display:block; font:600 22px var(--num); } .al-fight small { color:var(--dim); font-size:11px; }
   .fv-loc { flex:1 0 100%; order:-1; min-width:0; text-align:center; }   /* own row: a long breadcrumb is never clipped by the chips beside it */ .fv-loc b { display:block; font:600 22px/1.15 var(--ui); letter-spacing:.05em; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .fv-loc small { display:block; min-height:1em; font-size:11px; letter-spacing:.16em; color:var(--cyan); text-transform:uppercase; }
   .fv-link { display:flex; flex:none; border:1px solid var(--edge); border-radius:999px; background:#05101a99; overflow:hidden; cursor:help; }
@@ -1298,8 +1299,8 @@ syncSound();
 // ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
 const VITAL_IDS = ["health", "oxygen", "food", "water"];
 const urgent = id => id === "altitude" || id === "threat";           // these two repeat faster
-const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr", "kit", "kitcheck", "trespass", "armor", "combat", "recap"];
-const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "health", "injury", "drugs", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
+const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "debrief"];
+const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "health", "injury", "drugs", "oxygen", "fuel", "countermeasures", "shipcheck", "food", "water", "surroundings", "gload", "link", "target"].concat(INFO_IDS);
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
 const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
 const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
@@ -1525,6 +1526,7 @@ function buildHudSettings() {
   hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (h.clock24 === false ? "12" : "24"), v => hudPost({ clock24: v === "24" }));
   hudCheck(box, "Location window: where you are, to the right of the HUD", "place");
   hudCheck(box, "Combat line outside armistice zones", "combat_line");
+  hudCheck(box, "Combat line in your ship during a fight", "ship_combat_line");
   let g = group(box, "Fade");
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
   hudSlider(g, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
@@ -2470,6 +2472,7 @@ const fvS = {};                                                                 
 // top bar
 const fTop = vz(fvIn, "div", "fv-top"), fR1 = vz(fTop, "div", "fv-r1"), fSl = vz(fR1, "div", "fv-side"), fLoc = vz(fR1, "div", "fv-loc"), fSr = vz(fR1, "div", "fv-side r");
 const cFly = vz(fSl, "span", "chip"), cMode = vz(fSl, "span", "chip"), cSeat = vz(fSl, "span", "chip");
+const cKills = vz(fSl, "button", "chip fv-kills"); cKills.type = "button"; cKills.hidden = true;
 const fPlace = vz(fLoc, "b", "", "--"), fJur = vz(fLoc, "small");
 const fLink = vz(fSr, "div", "fv-link"), fLc = [0, 1, 2].map(() => vz(fLink, "span"));
 const cPilot = vz(fSr, "button", "chip fv-pilot", "Pilot --"), fClock = vz(fSr, "span", "fv-clock");
@@ -2500,7 +2503,7 @@ fRa.type = "button";
 fWord.style.visibility = "hidden";
 fRs.innerHTML = '<small>Speed</small><b>--</b><small>m/s</small><small class="sub"></small>'; fRa.innerHTML = '<small>Altitude</small><b>--</b><small>m</small><small class="sub"></small>';
 const fSpdN = fRs.querySelector("b"), fSpdS = fRs.querySelector(".sub"), fAltN = fRa.querySelector("b"), fAltU = fRa.querySelectorAll("small")[1], fAltS = fRa.querySelector(".sub"), fAltL = fRa.querySelector("small");
-tap(cRrr, "rrr", "RRR reminder"); tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fCt, "contract", "Contract");
+tap(cRrr, "rrr", "RRR reminder"); tap(fRa, "altitude", "Altitude"); tap(fRs, "gearup", "Speed and gear"); tap(fGl, "gload", "G-load"); tap(pFu.c, "fuel", "Fuel"); tap(pSh.c, "shields", "Shields and hull"); tap(fCt, "contract", "Contract"); tap(cKills, "debrief", "Fight debrief");
 // right edge: weapons and countermeasures (the card still flashes on a missile warning; a touch stops the flashing)
 const fR = vz(fvIn, "div", "fv-col fv-R"), lWpn = pnl(fR, "fv-wpn", "Weapons"), lCm = pnl(fR, "fv-cm", "Countermeasures"); lCm.c.id = "c-cm";
 const wpnCard = { body: lWpn.body, r: lWpn.r }, cmBox = el("div", "cmx"); lCm.body.append(cmBox);
@@ -2552,7 +2555,7 @@ function tap(node, id, what) {            // off while Lock is on
   node.addEventListener("click", e => { if (locked) return; e.stopPropagation(); openAlert(id); });
   if (node.tagName !== "BUTTON") node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); node.click(); } });
 }
-const alCond = a => [a.id === "rrr" ? "RRR REMINDER" : a.word || a.title, INFO_IDS.includes(a.id) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" || a.id === "rrr" || a.id === "combat" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
+const alCond = a => [a.id === "rrr" ? "RRR REMINDER" : a.word || a.title, INFO_IDS.includes(a.id) || (a.id === "target" && a.level !== 2) ? "info" : a.level === 2 ? "crit" : "warn", (a.id === "altitude" || a.id === "rrr" || a.id === "combat" ? [a.sub] : [a.text, a.sub]).filter(Boolean).join(" \u00B7 "), a.word || a.title, a.id];
 let alDefs = [], alSet = {}, alShip = "", alId = null, alHud = true, arranging = false;
 const alKey = id => id === "altitude" ? "altitude" : "alerts";
 const alOwn = id => (id === "altitude" ? load("altitude", {}) : (load("alerts", {}) || {})[id]) || {};       // what is stored for one alert
@@ -2583,6 +2586,7 @@ function alPaint() {
     c.onchange = async () => { const v = c.checked; await alWrite(id, o => { o[k] = v; }); alertTick(); };
   };
   if (id === "kit") loadoutBox(box);
+  if (id === "debrief") fightBox(box);
   if (!card) { check("on", "Alerts on"); check("hud", "Show warnings above the in-game HUD", !appInfo.hud); }
   check("overlay", "Overlay window", !appInfo.hud);
   const op = el("input"), out = el("output"); op.type = "range"; op.min = 25; op.max = 100; op.step = 5; op.value = alVal(def, "opacity") ?? 100; op.disabled = !appInfo.hud; out.textContent = op.value + "%";
@@ -2666,6 +2670,18 @@ function loadoutBox(box) {
   button("al-save", "Save as my loadout", { save: "loadout" }); button("al-forget", "Forget", { clear: "loadout" });
   box.append(line, row); paintLoadout();
 }
+// Fight debrief dialog: this game session's totals (game.fight, counted by the app from the game log)
+const FIGHT_ROWS = [["kills", "Kills"], ["pvp_kills", "Player kills"], ["disabled", "Disabled"], ["losses", "Losses"]];
+function paintFight() {
+  const box = $("al-fight"); if (!box) return;
+  const f = (lastState && lastState.game && lastState.game.fight) || {};
+  FIGHT_ROWS.forEach(([k], i) => { const t = pageUp ? String(f[k] || 0) : "--", b = box.children[i].firstChild; if (b.textContent !== t) b.textContent = t; });
+}
+function fightBox(box) {
+  const grid = el("div", "al-fight"); grid.id = "al-fight"; grid.setAttribute("aria-label", "This game session");
+  for (const [, name] of FIGHT_ROWS) { const c = el("div"); c.append(el("b", "", "--"), el("small", "", name)); grid.append(c); }
+  box.append(grid); paintFight();
+}
 // HUD Manager tab: every alert as a card that opens the same dialog as its readout
 const HM_GROUPS = [["ship", "Ship"], ["suit", "On foot"], ["info", "Information"]];
 async function buildHudManager() {
@@ -2711,7 +2727,7 @@ $("aldlg").addEventListener("close", () => alPlace(false));
 const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
-  if ($("aldlg").open) { paintLoadout(); alPlace(alId); } else if (arranging && curTab === "hudm") alPlace("*");
+  if ($("aldlg").open) { paintLoadout(); paintFight(); alPlace(alId); } else if (arranging && curTab === "hudm") alPlace("*");
 }, 1000);
 window.addEventListener("pagehide", () => { if ($("aldlg").open || arranging) alPlace(false); });
 let fvLast = null;
@@ -2745,6 +2761,8 @@ function updateFlightTab(g, s) {
   const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
   setChip(cTap, tt, actTap.size ? "on" : "off");
   cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
+  const fight = g.fight || {}, fought = !!(fight.last || fight.kills || fight.disabled || fight.losses), kl = fought ? "Kills " + (fight.kills || 0) + " \u00B7 Lost " + (fight.losses || 0) : "";
+  if (cKills.hidden === fought) cKills.hidden = !fought; if (cKills.textContent !== kl) cKills.textContent = kl;
   // ---- left edge: shields (a ring of up to four faces, or one ring when the ship reports one value), hull, fuel, G
   const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length, all = haveSh ? (has(lvl) ? lvl : 0) : undefined;
   const faces = n >= 2 ? [sh[0], sh[1], n >= 4 ? sh[2] : undefined, n >= 4 ? sh[3] : undefined] : [], shOff = ship && !haveSh && (fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]));

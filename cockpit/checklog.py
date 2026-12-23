@@ -1,13 +1,13 @@
 """Check log: what the combat features showed, written when it changes, so they can be checked after a session.
 
-`logs/checks.log`, on this PC only: kit counts, spare magazines, the armistice combat line, injuries, drug level, deaths and the FPS alerts.
+`logs/checks.log`, on this PC only: kit counts, spare magazines, the armistice combat line, injuries, drug level, deaths, ship fight counts and the combat alerts.
 No player names, ids, balances or contract text are written."""
 import pathlib
 import time
 
 from . import __version__
 
-ALERTS = ("damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs", "altitude", "rrr")
+ALERTS = ("damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs", "altitude", "rrr", "target", "shipcheck", "debrief")
 EVENTS = {2: "died", 5: "respawned", 6: "downed"}          # game event types (cockpit/deaths.py)
 MAX_BYTES = 500_000                                        # then the file moves to checks.log.1
 
@@ -45,6 +45,10 @@ class CheckLog:
             if self.last_ev is not None and e.get("t", 0) > self.last_ev and e.get("type") in EVENTS:
                 self.write("event", EVENTS[e["type"]], now)
         self.last_ev = max([self.last_ev or 0.0] + times)
+        fight = (snap.get("game") or {}).get("fight")
+        if isinstance(fight, dict):                        # counts only: never who or what
+            self._change("fight", "kills %s, pvp %s, disabled %s, losses %s"
+                         % tuple(fight.get(k, 0) for k in ("kills", "pvp_kills", "disabled", "losses")), now)
         kit = fp.get("kit") or {}
         if kit.get("known"):
             self._change("kit", "medpens %s, oxypens %s, grenades %s, in hand %s" % (kit.get("medpens"), kit.get("oxypens"), kit.get("grenades"),
@@ -62,4 +66,7 @@ class CheckLog:
             level = st.get("level", 0)
             if level != self.was.get("alert " + aid, 0):   # the level, not the text: distances and timers change every frame
                 self.was["alert " + aid] = level
-                self.write("alert", "%s level %s %s" % (aid, level, st.get("text", "") if level else ""), now)
+                text = st.get("text", "") if level else ""
+                if aid == "target" and text.startswith("SHIP LOST"):
+                    text = "SHIP LOST"                     # the rest may name the player who did it
+                self.write("alert", "%s level %s %s" % (aid, level, text), now)
