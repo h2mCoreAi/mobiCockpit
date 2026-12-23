@@ -680,6 +680,12 @@ def test_fps_area_and_crime():
     assert tr.fps()["area"]["state"] == "private"
     tr.handle(_note("Leaving Private Property", 4))
     assert tr.fps()["area"]["state"] == "" and tr.fps()["area"]["seq"] == 4
+    from cockpit import gamelog
+    said = lambda text: gamelog.parse_line("<2026-12-23T03:24:46.000Z> [Notice] <SHUDEvent_OnNotification> Added notification \"%s: \" [1] to queue. New queue size: 1, MissionId: [0], ObjectiveId: []" % text)      # noqa: E731
+    assert said("Restricted Area - Vehicles Will Be Impounded")["entered"] is True
+    for text in ("Restricted Area\n<2026-12-23T03:24:46.000Z> For your safety, you've been relocated.",
+                 "Restricted Area\n<2026-12-23T03:24:46.000Z> The grace period has expired and you've been relocated."):
+        assert said(text)["entered"] is False
     tr.handle(_note("Crime Committed: Trespassing", 5))
     assert tr.fps()["crime"] == {"text": "Crime Committed: Trespassing", "seq": 1, "t": tr.last_t}
     tr.handle({"kind": "log_reset", "t": None})
