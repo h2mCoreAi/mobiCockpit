@@ -58,6 +58,22 @@ def test_doc_prints_one_section_or_only_the_matching_bullets():
         assert dev.section(agents, n), n
 
 
+def test_the_check_log_review_flags_what_looks_wrong():
+    import time
+    now = time.mktime(time.strptime("2026-12-22 12:00:00", "%Y-%m-%d %H:%M:%S"))
+    line = lambda at, what, text: "%s %-10s %s" % (at, what, text)                        # noqa: E731
+    good = [line("2026-12-22 11:00:00", "kit", "medpens 4, oxypens 0, grenades 3, in hand None"),
+            line("2026-12-22 11:01:00", "event", "died"), line("2026-12-22 11:01:01", "alert", "recap level 1 DOWN IN 2.3 s")]
+    out = dev.review(good, now)
+    assert "raised: recap 1" in out[0] and out[1:] == ["  nothing looks wrong"]
+    bad = [line("2026-12-22 11:02:00", "weapons", "P4-AR: None spare"), line("2026-12-22 11:10:00", "event", "died"),
+           line("2026-12-22 11:20:00", "druglevel", "3")]
+    bad += [line("2026-12-22 11:30:%02d" % i, "combatline", "on" if i % 2 else "off") for i in range(8)]
+    found = "\n".join(dev.review(bad, now))
+    assert all(x in found for x in ("None spare", "no death recap", "no warning", "combatline changed 6 times")), found
+    assert dev.review(good, now + 3 * 86400) == []
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
