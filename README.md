@@ -49,7 +49,7 @@ lights, zone and clock.
 |---|---|
 | **Flight**: Cockpit | The view through a pilot's visor: location, ping and server fps, master mode and status lamps, shields, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. The middle stays empty until something matters. |
 | **Flight**: MFD | Ship-system panels for a second screen. Choose size and columns, drag to rearrange, open up to four in their own windows. |
-| **On foot** | The view through a helmet visor: oxygen, water and food, surroundings, health, heart rate, drug level, a damage readout and a 60-second trace, with your tracked contract. |
+| **On foot** | The view through a helmet visor: your suit with the armor you wear and any injuries, your vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
 | **Missions** | Active contracts with every objective, finished contracts and this session's counts. |
 | **Industry**: Haul | Deliveries grouped by destination, with the SCU left. |
 | **Industry**: Mining | Where an ore is found, or what a place holds, with odds from the game files. Ship, vehicle or FPS mining follows where you are. |
