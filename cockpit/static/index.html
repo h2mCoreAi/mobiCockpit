@@ -400,7 +400,7 @@
   .fv-nm, .fv-hint { flex:none; text-align:center; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .fv-nm { font:600 18px/22px var(--ui); letter-spacing:.08em; color:#fff; text-transform:uppercase; }
   .fv-hint { height:14px; font-size:10px; line-height:14px; letter-spacing:.12em; color:var(--dim); opacity:.7; }
-  .fv-hint:empty { display:none; } body.locked .fv-hint { visibility:hidden; }
+  .fv-hint.busy { font-size:12px; color:var(--cyan); opacity:1; } .fv-hint:empty { display:none; } body.locked .fv-hint { visibility:hidden; }
   .fv-hull { display:flex; align-items:center; gap:10px; margin-top:4px; } .fv-hull .bar { flex:1; height:9px; border-radius:5px; background:#0e1c28; overflow:hidden; } .fv-hull .bar i { display:block; height:100%; width:0; transition:width .3s; }
   .fv-hull b { font:600 16px var(--num); min-width:46px; text-align:right; }
   .fv-gs { display:flex; gap:10px; align-items:stretch; }
@@ -3119,7 +3119,9 @@ function updateFlightTab(g, s) {
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
-  setT(fHint, !main && fStage.classList.contains("d3") ? "Drag to turn \u00B7 tap for shield and hull settings" : "");
+  const sc = ship ? cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) : "", making = shipBuilding.has(sc), noMesh = shipNone.has(sc);
+  setT(fHint, making ? "Building 3D model\u2026" : noMesh ? "No 3D model for this ship" : !main && fStage.classList.contains("d3") ? "Drag to turn \u00B7 tap for shield and hull settings" : "");
+  fHint.classList.toggle("busy", making || noMesh);
   if (fvS.w !== wk) { fvS.w = wk; fWord.style.display = main ? "" : "none"; if (main) { fWord.className = "fv-word " + main[1] + (main[0] === "RRR REMINDER" ? " rrr" : ""); fWb.textContent = main[0]; fWb.style.fontSize = Math.max(...main[0].split(" ").map(w => w.length)) > 8 ? "26px" : ""; fWs.textContent = sub2; } }
   const on = alertM && !cmAck, vc = "visor fv" + (on ? " alert" : "") + (!ship ? " fv-off" : ""); if (VL.className !== vc) VL.className = vc;
   if (lCm.c.classList.contains("alert") !== on) lCm.c.classList.toggle("alert", on);
@@ -3138,17 +3140,20 @@ const shipMeshes = new Map();                        // class -> { state: "wait"
 const sgCv = fStage.querySelector("canvas"), sgRing = fStage.querySelector(".fv-ring"), sgLab = fStage.querySelector(".fv-lab");
 let sgGl = null, sgP = null, sgDead = false, sgLost = false, sgVao = null, sgBufs = [], sgN = 0, sgGeo = "", sgColor = "", sgRgb = [0, 0, 0], sgMid = [0, 0, 0], sgR = 1, sgHz = 1;
 let sgW = 0, sgH = 0, sgRaf = 0, sgA = -0.9, sgE = 0.55, sgSh = { faces: [], all: undefined };          // the start: a three-quarter view, nose up and to the right
+const shipBuilding = new Set(), shipNone = new Set();  // classes the server is still making, and those it has no mesh for
 function fvShip(ship) {
   const cls = ship ? cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) : "", e = shipMeshes.get(cls);
   if (/^[A-Za-z0-9_]{1,96}$/.test(cls) && !e) {
     shipMeshes.set(cls, { state: "wait" });
     const again = ms => setTimeout(() => { shipMeshes.delete(cls); if (fvLast) updateFlightTab(...fvLast); }, ms);
     fetch("/api/mesh?c=" + cls).then(async r => {
-      if (r.status === 202) return again(3000);
+      if (r.status === 202) { shipBuilding.add(cls); if (fvLast) updateFlightTab(...fvLast); return again(3000); }
+      shipBuilding.delete(cls);
       if (r.status !== 200 && r.status !== 404) return again(15000);
       const mesh = r.status === 200 ? m3Parse(await r.arrayBuffer(), 2000) : null;
+      if (mesh) shipNone.delete(cls); else shipNone.add(cls);
       shipMeshes.set(cls, mesh ? { state: "ok", mesh } : { state: "none" }); if (!mesh) again(120000); else if (fvLast) updateFlightTab(...fvLast);
-    }).catch(() => again(15000));
+    }).catch(() => { shipBuilding.delete(cls); again(15000); });
   }
   const on = !!e && e.state === "ok" && sgInit();
   const wasOn = fStage.classList.contains("d3");
