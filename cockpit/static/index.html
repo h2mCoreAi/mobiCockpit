@@ -1287,7 +1287,7 @@ syncSound();
 
 // ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
 const VITAL_IDS = ["health", "oxygen", "food", "water"];
-const urgent = id => id === "altitude" || id === "threat";           // these two cannot be silenced, only switched off
+const urgent = id => id === "altitude" || id === "threat";           // these two repeat faster
 const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr"];
 const ALERT_ORDER = ["altitude", "threat", "gearup", "shields", "health", "oxygen", "fuel", "countermeasures", "food", "water", "surroundings", "gload", "link"].concat(INFO_IDS);
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
@@ -1302,19 +1302,20 @@ function computeAlerts() {
   if ((loco === 1 || loco === 2) && has(fields["6.1.1.1"]) && !fields["6.3.3"]) out.push({ id: "air", level: 2, text: "No breathable atmosphere" });
   return out;
 }
-// a critical vital repeats every 8 s until it recovers or the Silence button is pressed; it sounds again the next time it goes critical
+// a critical alarm repeats until it ends or the Silence button is pressed (the app remembers that, so every screen falls quiet); it sounds again next time
 function paintMuted() {
   for (const id of Object.keys(vitalEls)) for (const d of vitalEls[id]) {
     d.classList.toggle("flashing", aLv(id) === 2); d.classList.toggle("silenced", vitalMuted.has(id));
   }
-  $("silence").hidden = !Object.keys(alStates).some(id => !urgent(id) && aLv(id) === 2 && !vitalMuted.has(id));
+  $("silence").hidden = !Object.keys(alStates).some(id => aLv(id) === 2 && !vitalMuted.has(id));
 }
-$("silence").onclick = () => { for (const id of Object.keys(alStates)) if (!urgent(id) && aLv(id) === 2) vitalMuted.add(id); logAdd("Alarm silenced"); paintMuted(); };
+$("silence").onclick = () => { for (const id of Object.keys(alStates)) if (aLv(id) === 2) vitalMuted.add(id); logAdd("Alarm silenced"); paintMuted(); fetch("/api/silence", { method: "POST" }).catch(() => {}); };
 const alMem = {};
 function alertTick() {                    // runs on every state and on a timer, on every tab: a steady value keeps sounding
   const now = Date.now();
   for (const id in alStates) {
     const a = alStates[id], lv = aLv(id), m = alMem[id] = alMem[id] || { lv: 0, seq: null, seen: 0, rang: 0 };
+    if (a.muted) vitalMuted.add(id);
     const name = id === "rrr" ? "none" : (a.cfg && a.cfg.sound) || "none";      // the app plays the RRR sound itself (hudwin.py)
     if (lv) {
       const fresh = a.seq !== m.seq;
@@ -1324,7 +1325,7 @@ function alertTick() {                    // runs on every state and on a timer,
       } else if (fresh && m.lv !== 2 && (m.lv === 1 || now - m.seen >= 5000) && SOUNDS[name]) SOUNDS[id === "altitude" ? "soft" : name]();      // not again while it flaps around the line
       m.seen = now;
     }
-    if (lv < 2) vitalMuted.delete(id);
+    if (lv < (id === "altitude" ? 1 : 2)) vitalMuted.delete(id);
     m.lv = lv;
   }
   paintMuted();

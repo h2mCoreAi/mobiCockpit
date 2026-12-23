@@ -57,7 +57,8 @@ Tabs along the top, auto-switching between **Flight** and **On foot** when you b
 - **Debug:** connection status and the raw stream, with pins.
 - **Help:** the header **Help** button (or press `?`) opens a short page about the tab you are on and the header buttons. Hover a tab or an MFD control for a one-line hint.
 - Beside most tabs: the Loadout drawer on the left and a contracts rail on the right; always: a status strip and a status strip (overall state, ship status lights, zone, session, clock).
-- Critical vitals (under 15% at first) sound a repeating alarm (**Silence alarm** button); ship warnings
+- Critical warnings (PULL UP, a missile, vitals under 15% at first) sound a repeating alarm; **Silence alarm** quiets the
+  current one on every screen until it ends. Ship warnings
   (missile, hit) and "no breathable air" appear as a banner. **Cockpit lock** blocks stray touches:
   tap to lock, hold about a second to unlock. The contracts rail starts folded away (one click opens it).
 - **Launch game** (header, the app window only): starts the official RSI Launcher, and only shows while Star Citizen is not running.

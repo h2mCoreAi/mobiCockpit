@@ -51,7 +51,7 @@ def test_shapes_and_defaults():
         got = run(fields, connected=connected)
         assert list(got) == IDS
         for s in got.values():
-            assert set(s) == {"level", "text", "word", "value", "sub", "frac", "bars", "ring", "big", "show", "seq", "cfg", "title"}
+            assert set(s) == {"level", "text", "word", "value", "sub", "frac", "bars", "ring", "big", "show", "seq", "cfg", "title", "muted"}
             assert set(s["cfg"]) == {"on", "hud", "overlay", "opacity", "sound"}
         json.dumps(got)
     off = run(ship(_3_2_8_3_2=0.01, _3_2_7_10=5, _6_1_2_2=100), connected=False)
@@ -296,6 +296,30 @@ def test_the_rrr_reminder_is_an_alert_like_the_others():
     a = run(f, engine=e, now=6)["rrr"]
     assert a["level"] == 1 and a["show"] and a["word"].startswith("REPAIR") and a["cfg"]["hud"] and a["cfg"]["sound"] == "chirp"
     assert run(f, engine=e, now=30)["rrr"]["level"] == 0                                    # once per landing
+
+
+def test_silencing_quiets_the_current_alarm_only():
+    e = alerts.Engine()
+    low = ship(_3_2_8_3_2=0.05)
+    a = run(low, engine=e, now=0)["fuel"]
+    assert a["level"] == 2 and a["muted"] is False
+    e.silence()
+    assert run(low, engine=e, now=1)["fuel"]["muted"] is True
+    assert run(ship(_3_2_8_3_2=0.9), engine=e, now=2)["fuel"]["muted"] is False             # over: the next one sounds again
+    assert run(low, engine=e, now=3)["fuel"]["muted"] is False
+
+
+def test_a_silenced_pull_up_stays_quiet_until_the_warning_is_over():
+    e = alerts.Engine()
+    altitude._ARM = altitude.Arming()
+    step = lambda radar: e.evaluate({"connected": True, "fields": ship(_3_2_8_3_7=radar)}, ALL_ON, LABELS)["altitude"]      # noqa: E731
+    step(900.0)                                                                             # climbed out: armed
+    assert step(20.0)["level"] == 2
+    e.silence()
+    a = step(100.0)
+    assert a["level"] == 1 and a["muted"] is True                                           # hovering up to LOW ALTITUDE keeps it quiet
+    assert step(20.0)["muted"] is True
+    assert step(900.0)["muted"] is False and step(20.0)["muted"] is False
 
 
 if __name__ == "__main__":

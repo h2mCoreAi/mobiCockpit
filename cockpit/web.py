@@ -128,6 +128,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/setup" and setup is not None:
                 pass
+            elif self.path == "/api/silence":
+                pass
             elif self.path == "/api/show" and "show" in hooks:
                 pass
             elif self.path == "/api/popout" and "popout" in hooks:
@@ -157,9 +159,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap a button only when the player turned that on (rule 1)
-            if self.path != "/api/settings" and not lan_tap and not is_loopback(self.client_address[0]):
+            if self.path not in ("/api/settings", "/api/silence") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
+            if self.path == "/api/silence":                        # quiets the alarms that are sounding now; a tablet may too
+                alerts.ENGINE.silence()
+                return self._send(200, "application/json", b'{"ok": true}')
             if self.path == "/api/show":
                 try:
                     hooks["show"]()

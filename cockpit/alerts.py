@@ -250,6 +250,7 @@ class Engine:
     def _reset(self):
         """Forget everything that only holds while connected."""
         self.events = {}                          # id -> (start time, state fields)
+        self.muted = set()                        # ids whose alarm the player silenced; shared, so the PC and a tablet fall quiet together
         self.rrr = None                           # hud.RrrReminder, made on the first frame
         self.gear_arm = altitude.Arming()
         self.peak, self.peak_ship = 0.0, None
@@ -257,6 +258,15 @@ class Engine:
         self.shields_up = False               # shields are still charging after boarding until they have once been above the warning
         self.armistice = self.monitored = self.crime = self.money = None
         self.since, self.reminded, self.interval = None, 0, None
+
+    def silence(self):
+        """Quiet every alarm that is critical now. It sounds again the next time: after the warning has ended (altitude: all of it, so
+        hovering around the emergency height stays quiet; the others: once no longer critical)."""
+        with self.lock:
+            now_critical = {i for i, lv in self.levels.items() if lv == 2}
+            self.muted |= now_critical
+            if self.last:                               # a new dict: a caller that kept the old one must see a change
+                self.last = dict(self.last, **{i: dict(self.last[i], muted=True) for i in now_critical})
 
     def evaluate(self, snap, all_settings, labels=None, now=None):
         snap = snap or {}
@@ -518,6 +528,9 @@ class Engine:
             if s["level"] > self.levels[ident] and ident not in fresh:
                 self.seqs[ident] += 1
             self.levels[ident] = s["level"]
+            if s["level"] < (1 if ident == "altitude" else 2):
+                self.muted.discard(ident)
+            s["muted"] = ident in self.muted
             s.update(seq=self.seqs[ident], title=d["title"], cfg={k: c[k] for k in ("on", "hud", "overlay", "opacity", "sound")})
         return st
 
