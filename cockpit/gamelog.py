@@ -309,6 +309,8 @@ def parse_line(entry):
             return {"kind": "crime", "t": t, "text": text}
         for what, entered, prefix in _AREAS:
             if text.startswith(prefix):
+                if "relocated" in text:                     # "Restricted Area: ... you've been relocated": you were just put outside it
+                    entered = False
                 return {"kind": "area", "t": t, "what": what, "entered": entered, "text": text}
         return {"kind": "notice", "t": t, "text": text, "mission_id": mid}
     if tag == "ObjectiveUpserted":
