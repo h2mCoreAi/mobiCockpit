@@ -26,11 +26,12 @@ from . import cryxml, dcb, keydefaults, p4k, shipnames
 
 DIR_NAME = "meshes"
 INDEX_NAME = "index.json"
-VERSION = 4                                   # bump when the index or the mesh bytes change
+VERSION = 5                                   # bump when the index or the mesh bytes change
 MAGIC = b"MCM1"
 CLASS_RE = re.compile(r"[A-Za-z0-9_]{1,96}")     # always used with fullmatch: the class becomes a file name
 TYPE_PREFIX = "Char_Armor_"                   # the worn armor pieces and the backpack
 MAX_MODEL = 32 * 1024 * 1024
+MAX_SHIP_NODES = 128 * 1024 * 1024           # a ship's .cga: 78 MB for a Polaris
 MAX_HULL = 160 * 1024 * 1024                  # a ship's mesh file; a larger one gets no 3D (minutes of work and gigabytes of memory)
 MAX_POINTS = 0xFFFF                           # indices are u16
 MAX_INDICES = 1_500_000
@@ -346,14 +347,14 @@ class ArmorMesh:
             name, kind = entry[:2]
             try:
                 parts = [n for n in (name, name + "m" if kind == "ship" else name) if n in found]
-                if any(found[n]["usize"] > (MAX_HULL if kind == "ship" and n.endswith("m") else MAX_MODEL) for n in parts):
+                if any(found[n]["usize"] > ((MAX_HULL if n.endswith("m") else MAX_SHIP_NODES) if kind == "ship" else MAX_MODEL) for n in parts):
                     blob = b""                                   # too big: the same next time
                 elif kind != "ship":
                     blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind) if name in found else b""
                 elif name in found and name + "m" in found:
                     from . import shipmesh
                     parts = entry[2] if len(entry) > 2 else []
-                    blob = shipmesh.convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), p4k.read_entry(archive, found[name + "m"], limit=MAX_HULL),
+                    blob = shipmesh.convert(p4k.read_entry(archive, found[name], limit=MAX_SHIP_NODES), p4k.read_entry(archive, found[name + "m"], limit=MAX_HULL),
                                             parts, _part_loader(archive, shipmesh.part_paths(parts)) if parts else None)
                 else:
                     blob = b""
