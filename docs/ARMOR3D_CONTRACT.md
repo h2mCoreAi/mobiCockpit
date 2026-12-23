@@ -33,7 +33,7 @@ a drag turns it; a tap opens the Armor alert settings. It draws only when someth
 
 The same endpoint with the ship's class (`/api/mesh?c=AEGS_Gladius`; telemetry 3.2.x without the trailing id). Body space: metres, +y the nose, z up. The hull
 (`cockpit/shipmesh.py`) plus the outside items of the ship's default loadout; interior parts dropped, merged to at most 30000 points; a hull mesh file over
-160 MB gets 404. `--mock` answers a simple solid for ship classes. Page: the hull is drawn with WebGL in the middle of the Flight view, between speed and altitude; drag turns it, a tap opens the Shields settings,
+160 MB (its node file over 128 MB) gets 404. `--mock` answers a simple solid for ship classes. Page: the hull is drawn with WebGL in the middle of the Flight view, between speed and altitude; drag turns it, a tap opens the Shields settings,
 the shield arcs lie around it and turn with it, maker and model are centred below. With no ship or no mesh the small drawn ship stands there.
 
 ### Outside items (engines, thrusters, guns, turrets, mining arm, pods)
