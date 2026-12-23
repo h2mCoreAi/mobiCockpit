@@ -170,6 +170,27 @@ def test_a_tablet_s_tap_ticks_on_the_pc_and_the_pc_s_own_does_not():
         srv.server_close()
 
 
+def test_a_tablet_may_silence_the_alarms_and_another_website_may_not():
+    from cockpit import web
+    real = web.is_loopback
+    srv = make_server("127.0.0.1", 8788, State(), hooks={})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    def post(origin=None):
+        r = urllib.request.Request("http://127.0.0.1:8788/api/silence", data=b"", method="POST", headers={"Origin": origin} if origin else {})
+        try:
+            with urllib.request.urlopen(r, timeout=5) as f:
+                return f.status
+        except urllib.error.HTTPError as e:
+            return e.code
+    try:
+        web.is_loopback = lambda ip: False
+        assert post() == 200 and post("http://evil.example") == 403
+    finally:
+        web.is_loopback = real
+        srv.shutdown()
+        srv.server_close()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

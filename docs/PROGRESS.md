@@ -18,6 +18,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder is now alert `rrr` (19 alerts) with HUD line and overlay; blinks, and the app's HUD loop plays its sound; missing hydrogen reads unknown (0 only after a reading of 5 % or less); the owner saw 83 % in game later, matching the ship. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).
 
+- **Silence alarm (2026-12-22, owner, for outpost landings):** quiets whatever is critical now, PULL UP and missile included, on PC and tablet (`POST /api/silence`). Checked in mock and tests; not in game.
+
 ## Released in v0.6.10 (2026-12-22): what was and was not verified
 
 - **Every idea in `docs/UI_AUDIT.md` built (2026-12-22, owner):** one engine `cockpit/alerts.py` (18 alerts), overlay windows and HUD lines for each, tap-for-settings, Alerts tab,
