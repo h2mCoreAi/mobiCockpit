@@ -16,6 +16,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **FPS combat research (2026-12-22, owner):** ranked proposals in `docs/FPS_AUDIT.md`; nothing built, waiting for the owner's pick.
 
+- **FPS additions, all seven (2026-12-22, owner "Build all seven"):** `docs/FPS_CONTRACT.md`; `gamelog.py` (injuries, kit, area, crime), new `fpsitems.py` (item facts from `Data.p4k`), seven alerts, On foot visor. Reviewed; checked in mock and tests; the data lane ran it against the real log and game files. **Not verified:** in game. To test there: whether a used med pen or grenade, a reload, a new injury and leaving a restricted area are logged; whether armour values match; new alert sounds play from the page (PC window clicked once).
+
 ## Released in v0.6.11 (2026-12-22): what was and was not verified
 
 - **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder is now alert `rrr` (19 alerts) with HUD line and overlay; blinks, and the app's HUD loop plays its sound; missing hydrogen reads unknown (0 only after a reading of 5 % or less); the owner saw 83 % in game later, matching the ship. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).

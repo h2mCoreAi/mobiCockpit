@@ -627,6 +627,121 @@ def test_helmet_state_follows_its_port():
     tr.handle({"kind": "menu", "t": 30.0}); assert tr.helmet() is None
 
 
+def _note(text, t=1):
+    return parse_line('<2026-12-02T00:00:%02d.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "%s: " [7] to queue. New queue size: 1, '
+                      'MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_X][Missions]' % (t, text))
+
+
+def _medbed(actor, **healed):
+    parts = " ".join("%s: %s" % (k, "true" if healed.get(k) else "false") for k in ("head", "torso", "leftArm", "rightArm", "leftLeg", "rightLeg"))
+    return parse_line("<2026-12-02T00:01:00.000Z> [Notice] <MED BED HEAL> Actor: %s (x) | -> Perform surgery event Success, med bed name: b, %s" % (actor, parts))
+
+
+def _regen(i):
+    return parse_line("<2026-12-02T00:02:00.000Z> [Notice] <Adding non kept item [CSCActorCorpseUtils::PopulateItemPortForItemRecoveryEntitlement]> "
+                      "Item 'body_x_%s - Class(body_x)', Recorded data is: Port Name 'Body_ItemPort', Class GUID: 'x', KeptId: '%s' [Team_X]" % (i, i))
+
+
+def _wear(tr, port, cls, i, t=5.0):
+    tr.handle({"kind": "attach", "t": t, "player": "Me", "cls": cls, "id": i, "status": "persistent", "port": port})
+
+
+def test_fps_injuries_heal_regeneration():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    tr.handle(_note("Minor Injury Detected - Left arm - Tier 3 Treatment Required"))
+    tr.handle(_note("Severe Injury Detected - Left arm - Tier 1 Treatment Required", 2))
+    tr.handle(_note("Moderate Injury Detected - Head - Tier 2 Treatment Required", 3))
+    got = {i["part"]: (i["severity"], i["tier"]) for i in tr.fps()["injuries"]}
+    assert got == {"Left arm": ("Severe", 1), "Head": ("Moderate", 2)}, got
+    tr.handle(_medbed("Other", head=True))
+    assert len(tr.fps()["injuries"]) == 2
+    tr.handle(_medbed("Me", head=True))
+    assert [i["part"] for i in tr.fps()["injuries"]] == ["Left arm"]
+    _wear(tr, "Body_ItemPort", "body_x", "1000001")
+    tr.handle(_regen("9999999"))                              # somebody else's body
+    assert tr.fps()["injuries"]
+    tr.handle(_regen("1000001"))
+    assert not tr.fps()["injuries"]
+    tr.handle(_note("Severe Injury Detected - Torso - Tier 1 Treatment Required", 4))
+    tr.clear_injuries()
+    assert not tr.fps()["injuries"]
+
+
+def test_fps_area_and_crime():
+    tr = GameTracker()
+    assert "area" not in tr.fps() and "crime" not in tr.fps()
+    tr.handle(_note("Entering Private Property", 1))
+    assert tr.fps()["area"]["state"] == "private"
+    tr.handle(_note("Restricted Area - Vehicles Will Be Impounded", 2))
+    a = tr.fps()["area"]
+    assert a["state"] == "restricted" and a["text"].startswith("Restricted Area - ") and a["seq"] == 2
+    tr.handle(_note("Leaving Restricted Area", 3))
+    assert tr.fps()["area"]["state"] == "private"
+    tr.handle(_note("Leaving Private Property", 4))
+    assert tr.fps()["area"]["state"] == "" and tr.fps()["area"]["seq"] == 4
+    tr.handle(_note("Crime Committed: Trespassing", 5))
+    assert tr.fps()["crime"] == {"text": "Crime Committed: Trespassing", "seq": 1, "t": tr.last_t}
+    tr.handle({"kind": "log_reset", "t": None})
+    assert "crime" not in tr.fps()
+
+
+def test_fps_kit_weapons_magazines_hand_and_armour():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    assert tr.fps()["kit"] == {"known": False, "hand": None, "weapons": [], "medpens": 0, "oxypens": 0, "grenades": 0}
+    for n, (port, cls) in enumerate((("Body_ItemPort", "body_x"), ("Armor_Torso", "x_core"), ("wep_sidearm", "aa_pistol_energy_01_gold01"),
+                                     ("wep_stocked_2", "bb_rifle_ballistic_01"), ("utility_attach_1", "grin_multitool_01"),
+                                     ("magazine_attach_1", "aa_pistol_energy_01_mag"), ("magazine_attach_2", "bb_rifle_ballistic_01_mag"),
+                                     ("magazine_attach_3", "bb_rifle_ballistic_01_mag"), ("magazine_attach", "bb_rifle_ballistic_01_mag"),
+                                     ("medPen_attach_1", "x_consumable_healing_01"), ("oxyPen_attach_1", "x_consumable_healing_01"),
+                                     ("oxyPen_attach_2", "x_consumable_oxygen_01"), ("grenade_attach_1", "x_gren_frag_01"))):
+        _wear(tr, port, cls, str(n))
+    kit = tr.fps()["kit"]                                      # without item facts: class names
+    assert [w["cls"] for w in kit["weapons"]] == ["bb_rifle_ballistic_01", "aa_pistol_energy_01_gold01"]
+    assert [w["spare"] for w in kit["weapons"]] == [2, 1] and "rpm" not in kit["weapons"][0]
+    assert (kit["known"], kit["medpens"], kit["oxypens"], kit["grenades"]) == (True, 2, 1, 1)
+    assert tr.fps()["armor"] is None
+    facts = {"bb_rifle_ballistic_01": {"type": "WeaponPersonal", "gun": True, "name": "Rifle", "fire": ["Rapid"], "rpm": 810, "mag": 40,
+                                       "magcls": "bb_rifle_ballistic_01_mag"},
+             "x_core": {"type": "Char_Armor_Torso", "sub": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100}}
+    f = tr.snapshot(facts)["fps"]
+    assert f["kit"]["weapons"][0] == {"cls": "bb_rifle_ballistic_01", "name": "Rifle", "fire": ["Rapid"], "rpm": 810, "mag": 40, "spare": 2}
+    assert f["armor"] == {"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100}
+    _wear(tr, "weapon_attach_hand_right", "bb_rifle_ballistic_01", "3", 20.0)        # drawn: still carried, and in hand
+    kit = tr.fps(facts)["kit"]
+    assert kit["hand"]["name"] == "Rifle" and kit["weapons"][0]["name"] == "Rifle"
+    _wear(tr, "wep_stocked_2", "bb_rifle_ballistic_01", "3", 30.0)
+    assert tr.fps(facts)["kit"]["hand"] is None
+    tr.handle({"kind": "store", "t": 40.0, "id": "1", "player": "Me"})                # the torso piece stored: its magazines go too
+    assert tr.fps(facts)["armor"] is None and tr.fps(facts)["kit"]["weapons"][0]["spare"] == 0
+    tr.handle({"kind": "menu", "t": 50.0})
+    assert tr.fps(facts)["kit"]["known"] is False
+
+
+def test_fps_clear_event_and_fake_block_in_the_reader():
+    with tempfile.TemporaryDirectory() as d:
+        log = pathlib.Path(d) / "Game.log"
+        log.write_text(HDR + '<2026-12-02T00:48:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Severe Injury Detected - Torso - '
+                       'Tier 1 Treatment Required : " [7] to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], '
+                       'ObjectiveId: [] [Team_X]\n', encoding="utf-8")
+        state, stop, clear = State(), threading.Event(), threading.Event()
+        th = threading.Thread(target=gamelog.run, args=(str(log), state, stop), kwargs={"facts": dict, "clear": clear}, daemon=True)
+        th.start()
+        def wait(n):
+            end = time.monotonic() + 5
+            while time.monotonic() < end:
+                fps = state.snapshot()["game"].get("fps")
+                if fps is not None and len(fps["injuries"]) == n:
+                    return True
+                time.sleep(0.05)
+        assert wait(1)
+        clear.set()
+        assert wait(0)
+        stop.set()
+        th.join(3)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
