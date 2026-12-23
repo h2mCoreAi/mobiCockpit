@@ -5,17 +5,14 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Your ship on the Flight tab:** the ship you are in now stands in the middle of the view in 3D, with its engine pods and tools: drag to turn it, tap it for the shield and hull settings. The shield arcs turn with it and the maker and model show below. It is made on your PC from your own game files (nothing from the game comes with the app); the first time takes a few seconds (up to half a minute for the largest), with a note under the ship meanwhile. The heading sits in a thinner compass at the top, and the old shields card shows the shield and hull figures in large type.
+## [0.7.1] - 2026-12-23
 
+- **Your ship on the Flight tab:** the ship you are in now stands in the middle of the view in 3D, with its engine pods and tools: drag to turn it, tap it for the shield and hull settings. The shield arcs turn with it and the maker and model show below. It is made on your PC from your own game files (nothing from the game comes with the app); the first time takes a few seconds (up to half a minute for the largest), with a note under the ship meanwhile. The heading sits in a thinner compass at the top, and the old shields card shows the shield and hull figures in large type.
 - **Your kit, as a list:** on the On foot tab it now sits under the tracked contract: weapons with their spare magazines, other gear such as your med gun and multitool, and supplies.
 - **Throttle bar only when seated:** it shows while you sit in a ship or ground vehicle (and while you arrange the HUD).
-
 - **Your armor in 3D:** the On foot figure now shows the real shape of what you are wearing, read from your own game files on your PC (nothing from the game comes with the app). Take your helmet off and a standard head shows (not your own face). Drag to turn it; injured parts turn red or amber. The first time takes a few seconds. Without it, the drawn figure shows as before.
-
 - **All your weapons on the On foot kit bar:** each with its spare magazines, not just the first one.
-
 - **A cleaner On foot tab:** your suit is now the centrepiece, with oxygen, water, health, food and heart rate shown once, under it. The surroundings are on the left, the tracked contract and events on the right. The drug level shows only when you are not sober, the damage readout only when you are hurt or were hit lately. The gauge bars, health ring and 60-second graph are gone.
-
 - **Suit figure on the On foot tab:** a figure in the middle shows the armor you are wearing, slot by slot with the item names, and fills an injured body part red (tier 1) or amber. Tap it for the armor settings, or an injured limb for the injury settings. Where it shows, the big INJURED word no longer appears.
 - American spelling: "armor" throughout.
 
@@ -407,6 +404,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.1
 [0.7.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.0
 [0.6.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.13
 [0.6.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.12

@@ -5,7 +5,7 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-23):** `v0.7.0` is the latest release (one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
+**State (2026-12-23):** `v0.7.1` is the latest release (Flight tab around a 3D ship, 3D armor, On foot kit list; before it `v0.7.0`: one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
 
 Steps:
 1. If the owner's message names a task, do that.
@@ -49,6 +49,10 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 - **HUD settings from a tablet (2026-12-23, owner: "allow"):** `/api/hud` open to LAN clients except `HUD_PC_ONLY`.
 
 - **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
+
+## Released in v0.7.1 (2026-12-23)
+
+3D ship (with loadout parts, large ships too) and 3D armor from the player's own game files, the On foot clean-up and kit list, throttle bar only when seated. The owner had the build running; tablet and in-game checks are not reported. CIG not asked (`docs/DECISIONS.md`).
 
 ## Released in v0.7.0 (2026-12-23)
 
