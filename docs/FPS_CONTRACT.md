@@ -39,4 +39,4 @@ WEAPON = {"cls": "...", "name": "P4-AR", "fire": ["Rapid", "Single"], "rpm": 810
 
 ## Page (lane C)
 
-Ids as above. `kit` is card-only like `contract`. Blue (info) words: `kit kitcheck trespass armor combat`. On the On foot visor: injuries listed by the Damage panel with a clear button (`POST /api/fps`), one compact kit line (weapon, magazines, med pens, grenades), tap targets for `damage`, `injury`, `kit`, `armor`, `combat`. No full loadout on the visor (owner). Every new tap target follows UI_STANDARD 20.
+Ids as above. `kit` is card-only like `contract`. Blue (info) words: `kit kitcheck trespass armor combat`. On the On foot visor: injuries shown on the suit figure, with a clear button in the Damage card (`POST /api/fps`), one compact kit line (weapon, magazines, med pens, grenades), tap targets for `damage`, `injury`, `kit`, `armor`, `combat`. No full loadout on the visor (owner). Every new tap target follows UI_STANDARD 20.
