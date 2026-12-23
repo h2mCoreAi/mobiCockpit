@@ -7,7 +7,8 @@ import time
 
 from . import __version__
 
-ALERTS = ("damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs", "altitude", "rrr", "target", "shipcheck", "debrief")
+ALERTS = ("damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs", "altitude", "rrr", "target", "shipcheck", "debrief", "haul", "refinery")
+UNSAID = ("haul", "refinery")                              # their text holds places and cargo: the level only
 EVENTS = {2: "died", 5: "respawned", 6: "downed"}          # game event types (cockpit/deaths.py)
 MAX_BYTES = 500_000                                        # then the file moves to checks.log.1
 
@@ -66,7 +67,7 @@ class CheckLog:
             level = st.get("level", 0)
             if level != self.was.get("alert " + aid, 0):   # the level, not the text: distances and timers change every frame
                 self.was["alert " + aid] = level
-                text = st.get("text", "") if level else ""
+                text = st.get("text", "") if level and aid not in UNSAID else ""
                 if aid == "target" and text.startswith("SHIP LOST"):
                     text = "SHIP LOST"                     # the rest may name the player who did it
                 self.write("alert", "%s level %s %s" % (aid, level, text), now)

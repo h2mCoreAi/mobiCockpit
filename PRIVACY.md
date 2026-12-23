@@ -15,6 +15,7 @@ both of those checks can be switched off.
   - `%APPDATA%\mobiCockpit\loadout.json`, only if you press Save as my loadout: weapon names and classes, item counts and the time.
   - `%APPDATA%\mobiCockpit\logs\`: `telemetry.log`, `missions.log`, `unknown_events.log`. These can contain your player name and aUEC
     balance, so do not post them publicly. The app never uploads them.
+  - `%APPDATA%\mobiCockpit\refinery.json`, only if you add a refinery order: its name, place and timer.
   - `%APPDATA%\mobiCockpit\logs\checks.log`: what the combat features showed (kit counts, weapon names, injuries, alerts, deaths) with times. No player
     name or balance. Capped at about 1 MB.
   - Updater messages in `updater.log` next to your settings.

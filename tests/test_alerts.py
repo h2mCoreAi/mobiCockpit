@@ -17,7 +17,7 @@ LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": 
 IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload",
        "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
        "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs",
-       "target", "shipcheck", "debrief"]
+       "target", "shipcheck", "debrief", "haul", "refinery"]
 ALL_ON = {"alerts": {i: {"on": True} for i in IDS}}
 
 
@@ -47,7 +47,7 @@ def test_shapes_and_defaults():
         assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is False and d["defaults"]["opacity"] == 100
         assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr",
                                                     "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs",
-                                                    "target", "shipcheck"))
+                                                    "target", "shipcheck", "haul", "refinery"))
         assert d["defaults"]["on"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
@@ -425,6 +425,60 @@ def test_trespass():
     assert run(actor(), now=5000, game=crime)["trespass"]["level"] == 0                   # an old line is no news
 
 
+def at(*names):
+    """An actor whose location chain is Stanton, then `names`."""
+    f = actor()
+    for i, n in enumerate(("Stanton",) + names):
+        f["6.2.6.1[%d].2" % i] = n
+    return f
+
+
+def industry(haul=(), orders=(), seq=0, where=""):
+    return {"industry": {"haul": list(haul), "refinery": {"orders": list(orders), "completed_seq": seq,
+                                                          "completed": {"count": 1, "place": where, "t": 1}}}}
+
+
+def test_hauling_drop_off():
+    match = alerts.at_destination
+    assert match("Port Tressler", "Port Tressler above microTech") and match("New Babbage", "Shubin depot at New Babbage")
+    assert not match("microTech", "Port Tressler above microTech") and not match("Hurston", "Hurston")
+    assert not match("Stanton", "Stanton Gateway") and not match("HUR-L1", "HUR-L10 Depot")
+    drop = {"dest": "Port Tressler above microTech", "left": 11, "items": [{"what": "Pressurized Ice", "done": 0, "total": 11}]}
+    g, there = industry([drop]), at("microTech", "Port Tressler")
+    e = alerts.Engine()
+    assert run(at("microTech"), engine=e, now=0, game=g)["haul"]["level"] == 0
+    a = run(there, engine=e, now=1, game=g)["haul"]
+    assert a["level"] == 1 and a["show"] and a["text"] == "DELIVER HERE: 11 SCU Pressurized Ice"
+    assert a["stats"] == [["Pressurized Ice", "0/11 SCU", False]]
+    assert run(there, engine=e, now=20, game=g)["haul"]["seq"] == a["seq"]
+    assert run(there, engine=e, now=22, game=g)["haul"]["level"] == 0                     # 20 s
+    assert run(at("microTech"), engine=e, now=30, game=g)["haul"]["level"] == 0
+    assert run(there, engine=e, now=60, game=g)["haul"]["level"] == 0                     # a short gap: the same visit
+    assert run(there, engine=e, now=400, game=g)["haul"]["seq"] == a["seq"] + 1           # back after a while: again
+    assert run(there, engine=e, now=401, game=industry())["haul"]["level"] == 0           # delivered
+    for game_ in ({}, {"industry": None}, industry([dict(drop, left=0)])):
+        assert run(there, game=game_)["haul"]["level"] == 0
+
+
+def test_refinery_ready():
+    e = alerts.Engine()
+    assert run(actor(), engine=e, now=0, game=industry(seq=2, where="CRU-L1"))["refinery"]["level"] == 0      # already so at the start
+    a = run(actor(), engine=e, now=1, game=industry(seq=3, where="CRU-L1"))["refinery"]
+    assert a["level"] == 1 and a["text"] == "REFINERY READY: CRU-L1"
+    assert run(actor(), engine=e, now=22, game=industry(seq=3, where="CRU-L1"))["refinery"]["level"] == 0
+    old = {"id": 1, "name": "Old", "place": "", "due": 50, "done": True}
+    new = {"id": 2, "name": "Quantanium", "place": "", "due": 200, "done": False}
+    e = alerts.Engine()
+    assert run(actor(), engine=e, now=100, game=industry(orders=[old, new]))["refinery"]["level"] == 0
+    a = run(actor(), engine=e, now=201, game=industry(orders=[old, dict(new, done=True)]))["refinery"]
+    assert a["level"] == 1 and a["text"] == "REFINERY READY: Quantanium"
+    assert run(actor(), engine=e, now=230, game=industry(orders=[old, dict(new, done=True)]))["refinery"]["level"] == 0
+    e = alerts.Engine()                                                                   # done by the game's notice before its timer
+    run(actor(), engine=e, now=0, game=industry(orders=[new]))
+    run(actor(), engine=e, now=1, game=industry(orders=[dict(new, done=True)], seq=1, where="CRU-L1"))
+    assert run(actor(), engine=e, now=201, game=industry(orders=[dict(new, done=True)], seq=1))["refinery"]["level"] == 0
+
+
 def test_armour_and_weather():
     suit = game(armor={"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100})
     hot = run(actor(_6_3_1=101.0), game=suit)["armor"]
@@ -459,7 +513,7 @@ def test_the_new_alerts_can_be_switched_off():
     g = game(injuries=[{"part": "Head", "tier": 1}], area={"state": "private"})
     run(actor(), off, engine=e, now=0, game=g)
     got = run(actor(_6_1_1_1=50.0), off, engine=e, now=1, game=g)
-    assert all(got[i]["level"] == 0 for i in IDS[-9:])
+    assert all(got[i]["level"] == 0 for i in IDS[-11:])
     assert not got["damage"]["show"] and not got["trespass"]["show"]
 
 
@@ -780,6 +834,15 @@ def test_ship_check_on_leaving_armistice():
     e = alerts.Engine()
     run(inside(), own, engine=e, now=0)
     assert run(combat(), own, engine=e, now=1)["shipcheck"]["text"] == "CHECK SHIP: 20 decoys"
+
+
+def test_a_refinery_timer_runs_out_with_the_game_closed():
+    e = alerts.Engine()
+    order = lambda: {"industry": {"refinery": {"orders": [{"id": 1, "name": "Gold", "place": "Somewhere", "due": 105.0, "done": False}], "completed_seq": 0}}}     # noqa: E731
+    shut = lambda now: e.evaluate({"connected": False, "fields": {}, "game": order()}, {}, LABELS, now=now)["refinery"]    # noqa: E731
+    assert shut(100.0)["level"] == 0
+    assert shut(106.0)["level"] == 1 and shut(108.0)["level"] == 1
+    assert shut(140.0)["level"] == 0
 
 
 if __name__ == "__main__":

@@ -45,10 +45,13 @@ def test_ship_fight_lines_carry_no_names():
         fight = dict(fight, losses=1, last={"seq": 4, "kind": "loss", "by": "SecretName"})
         log.feed(dict(snap, game={"fight": fight}), {"target": {"level": 2, "text": "SHIP LOST to SecretName"},
                                                      "shipcheck": {"level": 1, "text": "CHECK SHIP: shields off"},
-                                                     "debrief": {"level": 1, "text": "FIGHT 1:42 - 2 kills"}}, cfg)
+                                                     "debrief": {"level": 1, "text": "FIGHT 1:42 - 2 kills"},
+                                                     "haul": {"level": 1, "text": "DELIVER HERE: SecretCargo"},
+                                                     "refinery": {"level": 1, "text": "REFINERY READY: SecretPlace"}}, cfg)
         text = path.read_text(encoding="utf-8")
         assert text.count("kills 2, pvp 0, disabled 1, losses 0") == 1 and "losses 1" in text and "SecretName" not in text
         assert "target level 2 SHIP LOST" in text and "shipcheck level 1 CHECK SHIP" in text and "debrief level 1 FIGHT" in text
+        assert "haul level 1" in text and "refinery level 1" in text and "SecretCargo" not in text and "SecretPlace" not in text
 
 
 if __name__ == "__main__":

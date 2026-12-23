@@ -7,11 +7,16 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
 from .web import make_server
+
+try:
+    from . import mining                        # game files (lane B)
+except ImportError:
+    mining = None                               # /api/mining then answers "unavailable"
 
 
 def default_log_dir():
@@ -245,6 +250,12 @@ def start(a, hooks=None):
     editor = optionedit.OptionEditor(lambda: setup.game_dir, lambda k: settings.get().get(k), lambda d: settings.update(d, trusted=True), lambda: gset.snapshot()["rows"],
                                      None if a.no_log else pathlib.Path(a.log_dir) / "options.log")
     hooks["optionedit"] = editor.act                                   # /api/optionedit (rule 2 update 2026-12-21): loopback only, off until the player ticks it, never while the game runs
+    fake_industry = mock.fake_industry() if a.mock else None
+    works = fake_industry or industry.Industry(None if a.no_gamelog else (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "refinery.json")
+    if a.mock:
+        hooks["mining"] = mock.mining_view                             # GET /api/mining
+    elif mining is not None:
+        hooks["mining"] = mining.MiningData(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).view
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
     target = a.target
     if a.mock:
@@ -266,7 +277,7 @@ def start(a, hooks=None):
     fake_fight = mock.FakeFight(a.mock_scene) if a.mock else None
 
     def mock_game():                                                  # --mock --no-gamelog: there is no Game.log thread to publish these
-        state.set_game({"fps": fake_fps.view(), "fight": fake_fight.view()})
+        state.set_game({"fps": fake_fps.view(), "fight": fake_fight.view(), "industry": fake_industry.view()})
 
     loadout_requests = queue.SimpleQueue()
 
@@ -282,13 +293,21 @@ def start(a, hooks=None):
         if fake_fps is not None and a.no_gamelog:
             mock_game()
     hooks["fps"] = change_fps
+
+    def change_industry(changes):                                     # POST /api/industry
+        got = works.act(changes)
+        if fake_industry is not None and a.no_gamelog:
+            mock_game()
+        return got
+    if fake_industry is not None or not a.no_gamelog:
+        hooks["industry"] = change_industry
     if a.no_gamelog and fake_fps is not None:
         mock_game()
 
         def mock_fight_run():                                         # the fight events arrive over time
             seen = None
             while not stop.wait(0.5):
-                got = fake_fight.view()
+                got = (fake_fight.view(), fake_industry.view())
                 if got != seen:
                     seen = got
                     mock_game()
@@ -300,7 +319,7 @@ def start(a, hooks=None):
                                                 "where": lambda: place.now(state.snapshot()["fields"])[1],
                                                 "facts": fpsitems.FpsItems(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).facts,
                                                 "clear": fps_clear, "fake": fake_fps, "fake_fight": fake_fight,
-                                                "names": lambda classes: hooks["shipnames"](classes),
+                                                "names": lambda classes, **kw: hooks["shipnames"](classes, **kw), "industry": works,
                                                 "cleared_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "injuries_cleared.txt",
                                                 "loadout": loadout_requests,
                                                 "loadout_file": (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "loadout.json"}))
