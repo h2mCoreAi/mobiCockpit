@@ -5,16 +5,16 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-22):** `v0.6.9` is the latest release. `main` is ahead of `origin/main` with unreleased work (listed under "Since v0.6.9"), all committed, nothing half-done. The owner has the build from `3e33829` running (`dist\`, port 8750: they Quit it from the tray before a rebuild); it does not yet have the Help wording fix that followed. The next release would be 0.6.10, on the owner's word only (H4).
+**State (2026-12-22):** `v0.6.10` is released (the owner's word: "commit -> push -> release"), nothing half-done. The next release would be 0.6.11, on the owner's word only (H4).
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": ask what they saw in the running build (Server sub-tab, Loadout drawer, tab groups, Clear all), then offer the open work below. Nothing is mandatory.
-3. Likely next: the Graphics, Audio and Controls lists for the Options tab (the owner pastes them; `cockpit/optionlist.py`).
+2. If it is only "start" or "continue": ask what they saw in game with 0.6.10 (alerts, overlays, HUD lines, HUD Manager, altitude warning, Connection card), then offer the open work below. Nothing is mandatory.
+3. Likely next: fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
-## Since v0.6.9 (committed, not pushed, not released)
+## Released in v0.6.10 (2026-12-22): what was and was not verified
 
 - **Every idea in `docs/UI_AUDIT.md` built (2026-12-22, owner):** one engine `cockpit/alerts.py` (18 alerts), overlay windows and HUD lines for each, tap-for-settings, Alerts tab,
   arrange mode, per-ship values, sounds; design in `docs/ALERTS_CONTRACT.md`; scaling rules in `docs/UI_STANDARD.md`. Verified: tests, page in the mock, app self-test, all 18

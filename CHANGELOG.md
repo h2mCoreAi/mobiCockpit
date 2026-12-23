@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.6.10] - 2026-12-22
+
 - The Connection overlay lists every connection reading and highlights the ones making the link unstable.
 - New **Hints** button: marks everything on the dashboard that can be tapped.
 - New **HUD Manager** tab: every warning and popup window in one place, with its settings.
@@ -20,12 +22,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Server:** Bad figures on the Server tab are colored: green is fine, amber is poor, red is bad (server fps under 20 amber, under 10 red). Ping, packet loss and frame times are colored the same way, as are your own fps and video memory.
 - **Server is its own sub-tab under Ops** (it left the Debug tab) and shows everything the game exposes about the server: region, shard, build and build date, session environment, time connected, address, last drops, and with Debug Info on, ping, packet loss, data in and out, server fps, frame times and hitches, your fps, frame times, GPU time, video memory, game state and mode, universe time.
 - **The On foot visor no longer shows the loadout** (it is in the drawer). Footnotes such as the loadout's "names are the game's own" line, the Server card's player-count note and the Hangar's explanation line are gone.
-- **Tabs regrouped:** the tab bar is now Flight, On foot, Missions and Ops. Flight has the sub-tabs Cockpit and MFD; the new Ops tab holds Activity, Hangar, Options and Debug. Right-click still pops a tab out where that is possible.
-- **Loadout drawer replaces the Vehicle drawer,**. Items are named the way the game names them ("Arclight Pistol", "Venture Core Executive") instead of tidied class names; the names are read from the game files on your PC.
+- **Tabs regrouped:** the tab bar is now Flight, On foot, Missions, Ops and HUD Manager. Flight has the sub-tabs Cockpit and MFD; the new Ops tab holds Activity, Hangar, Options and Debug. Right-click still pops a tab out where that is possible.
+- **Loadout drawer replaces the Vehicle drawer.** Items are named the way the game names them ("Arclight Pistol", "Venture Core Executive") instead of tidied class names; the names are read from the game files on your PC.
 - **Hangar:** the maker buttons are a drop-down, and the cards have Size (S, M, L) and Columns (Auto, 1 to 4) like the MFD.
 - **Activity:** the Deaths card has a Clear all button; it asks before it forgets every recorded death.
 - **New look across the dashboard:** the glass vignette and scanlines, corner brackets, a lit header, chamfered tabs with a glowing underline, a sub-tab strip, and glass dialogs, to match the visors.
-- **MFD, Missions, Activity and Hangar tabs and the Vehicle and Contracts drawers have a glass look, closer to the Flight and On foot visors:** gradient panes with a faint reflection, scanlines and corner brackets, spaced cyan captions with a fading rule, lit status tiles on the MFD, segmented vitals and fuel bars, mission cards with a segmented progress bar (one segment per objective), and Hangar cards with a glowing top edge.
+- **MFD, Missions, Activity and Hangar tabs and the Loadout and Contracts drawers have a glass look, closer to the Flight and On foot visors:** gradient panes with a faint reflection, scanlines and corner brackets, spaced cyan captions with a fading rule, lit status tiles on the MFD, segmented vitals and fuel bars, mission cards with a segmented progress bar (one segment per objective), and Hangar cards with a glowing top edge.
 - **HUD: the contracts drawer has the visor look.** Glass panel with a faint reflection and scanlines, curved corner brackets, one card per contract with an accent edge, a segmented progress bar (one segment per objective) and the reputation tag, captioned Location and Server sections, and a tab handle with a count pill and an arrow. As many contract cards as fit are shown, then "+N more in the dashboard".
 ## [0.6.9] - 2026-12-20
 
@@ -352,6 +354,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.6.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.10
 [0.6.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.9
 [0.6.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.8
 [0.6.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.7
