@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Location box on the in-game HUD:** to the right of the strip, like the clock on the left, shows where you are (the last part of the location); long names shrink to fit. Switch it in HUD settings.
+
 - **For FPS combat, seven new warnings** on HUD Manager, each with sound, HUD line and popup window: taking damage, injuries (with a Clear button), your combat kit (weapons, fire modes, magazines, med pens, grenades), a kit check when you leave an armistice zone, restricted areas and crimes, armour against the outside temperature, and combat contract objectives. The On foot tab shows your injuries and a one-line kit. Counts come from the game log, so used pens and grenades may not be subtracted.
 
 ## [0.6.11] - 2026-12-22

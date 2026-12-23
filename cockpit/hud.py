@@ -42,6 +42,7 @@ DEFAULTS = {
     "snap_bottom": True,                               # the HUD (flight or foot) always sits at the bottom middle of its monitor, whatever its size
     "clock": True,                                    # the local-time window to the left of the strip
     "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
+    "place": True,                                    # the location window to the right of the strip
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
@@ -126,7 +127,7 @@ def clean_config(raw):
     raw = raw if isinstance(raw, dict) else {}
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
-           "clock": bool(raw.get("clock", d["clock"])),
+           "clock": bool(raw.get("clock", d["clock"])), "place": bool(raw.get("place", d["place"])),
            "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
            "game_running": bool(raw.get("game_running", d["game_running"]))}
@@ -543,6 +544,7 @@ def _wrap(s, font, width, max_lines):
 SMALL_SIZE = {"flight": (882, 46), "foot": (438, 34)}      # the one-line HUD (the alert strip is added on top)
 CLOCK_W = 150                                             # the clock window's width (logical px)
 CLK_GAP = 6                                               # logical px between the strip and the clock window
+PLACE_W = 190                                             # the location window's width (logical px): fixed, the name shrinks to fit
 
 
 THR_CELL_W = 76                                          # extra width of the throttle cell in the flight strip
@@ -621,6 +623,10 @@ def _icon(d, kind, cx, cy, r, color):
         d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), outline=color + (255,), width=w + 1)
         d.line((cx, cy, cx, cy - r // 3), fill=color + (255,), width=w + 1)
         d.line((cx, cy, cx + r // 4, cy + r // 8), fill=color + (255,), width=w + 1)
+    elif kind == "pin":                                                     # a map pin: round head with a hole, point below
+        d.ellipse((cx - r // 3, cy - r // 2, cx + r // 3, cy + r // 6), fill=color + (255,))
+        d.polygon([(cx - r // 4, cy), (cx + r // 4, cy), (cx, cy + r // 2)], fill=color + (255,))
+        d.ellipse((cx - r // 8, cy - r // 4, cx + r // 8, cy), fill=PANEL + (255,))
     elif kind == "landed":                                                  # arrow down onto the ground
         d.line((cx, cy - r // 2, cx, cy + r // 6), fill=color + (255,), width=w + 1)
         d.polygon([(cx - r // 4, cy), (cx + r // 4, cy), (cx, cy + r // 3)], fill=color + (255,))
@@ -792,6 +798,46 @@ def render_clock(now, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
     _icon(vd, "clock", u(24), mid, u(15), accent2)                       # the secondary colour (owner, 2026-12-19)
     _text(vd, (u(42), mid - u(7)), clock_text(now, cfg.get("clock24", True)), "num", u(12), WHITE, "lm")
     _text(vd, (u(42), mid + u(9)), "LOCAL TIME", "ui", u(9), DIM, "lm")
+    return cv.compose(cfg.get("layers", {}), fade)
+
+
+def place_name(snap):
+    """Only the last part of the location ('Seraphim Station'), '--' when the game reports none."""
+    from . import place
+    names = place.chain(snap.get("fields"))
+    return names[-1] if names else "--"
+
+
+def fit_text(s, kind, px, width, k):
+    """(text, pixel size): as large as `px` allows inside `width` physical px, down to 6 logical px; only then cut with an ellipsis."""
+    size, low = max(6, int(round(px * k))), max(6, int(round(6 * k)))
+    while size > low and _font(kind, size).getlength(s) > width:
+        size -= 1
+    if _font(kind, size).getlength(s) > width:
+        while len(s) > 1 and _font(kind, size).getlength(s + "\u2026") > width:
+            s = s[:-1]
+        s = s.rstrip() + "\u2026"
+    return s, size
+
+
+def place_size(ctx, k):
+    return int(PLACE_W * k), main_size(ctx, k)[1]
+
+
+def render_place(name, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
+    """The location window right of the strip: a pin, the place's name in white (sized to fit), LOCATION in grey below it."""
+    W, H = place_size(ctx, k)
+    u = lambda v: int(round(v * k))                                      # noqa: E731
+    top = u(ALERT_H)
+    st = _static("loc-" + ctx, W, H, k, top, lambda img: None, accent, accent2)
+    cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
+    cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(cv.im["values"])
+    mid = top + (H - top) // 2
+    _icon(vd, "pin", u(21), mid, u(17), accent2)
+    text, size = fit_text(name, "num", 12, W - u(36) - u(10), k)
+    vd.text((u(36), mid - u(7)), text, font=_font("num", size), fill=WHITE + (255,), anchor="lm")
+    _text(vd, (u(36), mid + u(9)), "LOCATION", "ui", u(9), DIM, "lm")
     return cv.compose(cfg.get("layers", {}), fade)
 
 

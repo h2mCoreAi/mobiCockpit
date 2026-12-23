@@ -96,6 +96,7 @@ off until you do.
   taskbar; untick Snap in HUD Manager, In-game HUD to place it yourself), size, monitor, drawer edge and height, click-through (the mouse goes to the game;
   on by default), drag to move (HUD Manager, In-game HUD, Move HUD, when Snap is off), and hide unless Star Citizen is the front window (with the extra option "keep showing while the game is running" the HUD also stays up when you alt-tab to a screenshot tool).
 - **Clock window:** an optional small window with your local time to the left of the HUD strip (HUD Manager, In-game HUD; 12 or 24 hour).
+- **Location window:** the same kind of box to the right of the strip, showing where you are.
 - **Hotkey methods:** *Compatibility* (default) only watches that key combination, takes nothing from the game and works
   while the game has focus, so a plain F-key such as F10 is fine (the game also receives the key). *Standard* hands the
   combination to mobiCockpit so the game never sees it; it needs Ctrl, Alt or Shift and may not work over a game run as

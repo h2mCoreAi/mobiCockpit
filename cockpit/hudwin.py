@@ -599,7 +599,7 @@ class Hud:
         self._sizing, self._widths, self._replace = {}, {}, set()       # by id: size while being resized, normal width; windows to put back
         self._stop = threading.Event()
         self._thread = None
-        self.main = self.drawer = self.thr = self.clk = None
+        self.main = self.drawer = self.thr = self.clk = self.loc = None
         self.overlays = {}                                  # alert id -> its window, made when first needed
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
@@ -638,6 +638,7 @@ class Hud:
             self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
+            self.loc = Overlay().create()                   # the location window, against its right edge
             self.thr.on_extra_hotkey = lambda hid: self._thr_key_fired(next(k for k, v in THR_HOTKEY_IDS.items() if v == hid))        # the throttle bar: its own window, shown only when the feature is on
             self.info["running"] = True
             msg, last = a["w"].MSG(), time.monotonic()
@@ -668,7 +669,7 @@ class Hud:
             self.info["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
             self.info["running"] = False
-            for o in [self.main, self.drawer, self.thr, self.clk] + list(self.overlays.values()):
+            for o in [self.main, self.drawer, self.thr, self.clk, self.loc] + list(self.overlays.values()):
                 try:
                     o and o.destroy()
                 except Exception:
@@ -1013,6 +1014,7 @@ class Hud:
         if not visible:
             self.main.hide()
             self.clk.hide()
+            self.loc.hide()
             self.drawer.hide()
             self.info["visible"] = False
             return
@@ -1048,6 +1050,15 @@ class Hud:
             self.clk.present(cimg, ml - int(hud.CLK_GAP * k) - cimg.size[0], mb - cimg.size[1])
         else:
             self.clk.hide()
+
+        # location window: directly to the right of the strip
+        if cfg["place"] and self.main.shown:
+            pimg = hud.render_place(hud.place_name(snap), cfg, k, self.fade, ctx, hud.accent_for(snap), hud.accent2_for(snap))
+            ml, mt, mr, mb = self.main.rect()
+            self.loc.click_through(True)
+            self.loc.present(pimg, mr + int(hud.CLK_GAP * k), mb - pimg.size[1])
+        else:
+            self.loc.hide()
 
         # drawer
         over_drawer = False
