@@ -9,6 +9,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **My loadout:** save your standard combat kit in the Combat kit dialog; you're told what's missing when you respawn or leave armistice.
 - **Death recap:** after a death or knock-down, how fast it went, how many hits, where, and how long you'd been alive.
 - **Drug level warning** before another med pen tips you into an overdose.
+- **Check log:** `logs\checks.log` records what the combat features showed, on your PC only, to help track down a wrong warning or count.
 
 - **Fixed:** the restricted area warning stayed on after the game moved you out of one ("you've been relocated").
 

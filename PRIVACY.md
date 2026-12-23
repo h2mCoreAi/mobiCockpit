@@ -15,6 +15,8 @@ both of those checks can be switched off.
   - `%APPDATA%\mobiCockpit\loadout.json`, only if you press Save as my loadout: weapon names and classes, item counts and the time.
   - `%APPDATA%\mobiCockpit\logs\`: `telemetry.log`, `missions.log`, `unknown_events.log`. These can contain your player name and aUEC
     balance, so do not post them publicly. The app never uploads them.
+  - `%APPDATA%\mobiCockpit\logs\checks.log`: what the combat features showed (kit counts, weapon names, injuries, alerts, deaths) with times. No player
+    name or balance. Capped at about 1 MB.
   - Updater messages in `updater.log` next to your settings.
 - There are no accounts, no analytics, no usage statistics and no crash reports.
 - The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
