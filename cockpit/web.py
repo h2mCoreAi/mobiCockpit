@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, contractinfo, gamesettings, keybinds, makers, shipnames
+from . import alerts, __version__, armormesh, contractinfo, gamesettings, keybinds, makers, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -89,6 +89,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
         hooks.setdefault("gamesettings", gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).snapshot)   # the game's own options, read-only (rule 2)
         hooks.setdefault("shipnames", shipnames.ShipNames(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # ship names from the game's own text file, read-only
         hooks.setdefault("contractinfo", contractinfo.ContractInfo(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # what a title's contracts can pay, read-only
+        hooks.setdefault("mesh", armormesh.ArmorMesh(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # the worn armor's shape from the player's own Data.p4k, read-only
     cache = [(None, None, b"")]                       # one JSON encoding per state change, shared by every client
     saving = threading.Lock()                         # alert settings are read, merged and written as one step
     bundled = {}                                      # labels when there is no setup (the enum names the alerts need)
@@ -353,6 +354,13 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 asked = [c for c in q.get("c", [""])[0].split(",") if c]
                 got = hooks["shipnames"](asked, items=True) if q.get("k", [""])[0] == "item" else hooks["shipnames"](asked)
                 self._send(200, "application/json", json.dumps(got).encode())
+            elif self.path == "/api/mesh":                                    # read-only: one armor item's mesh (docs/ARMOR3D_CONTRACT.md); any allowed client
+                cls = parse_qs(urlparse(raw_path).query).get("c", [""])[0]
+                got, body = hooks["mesh"](cls) if "mesh" in hooks and armormesh.CLASS_RE.fullmatch(cls) else ("none", None)
+                if got == "ready":
+                    self._send(200, "application/octet-stream", body)
+                else:
+                    self._send(202 if got == "building" else 404, "application/json", json.dumps({"state": got}).encode())
             elif self.path == "/api/contractinfo" and "contractinfo" in hooks:   # read-only: reputation, cooldown and blueprint ranges for the titles asked about (?t=A&t=B)
                 asked = [t for t in parse_qs(urlparse(raw_path).query).get("t", []) if t]
                 self._send(200, "application/json", json.dumps(hooks["contractinfo"](asked)).encode())

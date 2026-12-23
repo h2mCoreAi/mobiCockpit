@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, armormesh, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -254,6 +254,7 @@ def start(a, hooks=None):
     works = fake_industry or industry.Industry(None if a.no_gamelog else (pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "refinery.json")
     if a.mock:
         hooks["mining"] = mock.mining_view                             # GET /api/mining
+        hooks["mesh"] = armormesh.mock_lookup                          # GET /api/mesh: solids for the demo_ armor
     elif mining is not None:
         hooks["mining"] = mining.MiningData(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).view
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail

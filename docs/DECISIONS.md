@@ -590,3 +590,10 @@ the frame is guarded by a test (`tests/test_docs.py`) and the verifier does a UX
 ## 2026-12-23: version 0.7.0 (owner)
 
 The owner released the one-layout change as 0.7.0, a minor bump. The default stays patch bumps; a minor or major one only when the owner asks, so the next is 0.7.1.
+
+## 2026-12-23: 3D armor from the player's own Data.p4k (owner)
+
+"Go ahead and build it with the 3D models", for a free app. Exceeds guideline 2 (new kind of game-file read; contract `docs/ARMOR3D_CONTRACT.md`).
+Told first: CIG's EULA and ToS (read this day) ban decompiling and derivative works, and no general permission for community tools was found. The owner
+says another app's author (Spooner) has RSI's blessing while no money is made; that covers that app, and mobiCockpit has not asked CIG itself
+(recommended before others get it). Meshes are made and kept on the player's PC only, never committed or shipped.

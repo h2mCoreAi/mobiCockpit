@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Your armor in 3D:** the On foot figure now shows the real shape of what you are wearing, read from your own game files on your PC (nothing from the game comes with the app). Drag to turn it; injured parts turn red or amber. The first time takes a few seconds. Without it, the drawn figure shows as before.
+
 - **All your weapons on the On foot kit bar:** each with its spare magazines, not just the first one.
 
 - **A cleaner On foot tab:** your suit is now the centrepiece, with oxygen, water, health, food and heart rate shown once, under it. The surroundings are on the left, the tracked contract and events on the right. The drug level shows only when you are not sober, the damage readout only when you are hurt or were hit lately. The gauge bars, health ring and 60-second graph are gone.
