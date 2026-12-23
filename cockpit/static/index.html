@@ -3569,7 +3569,7 @@ function indProspect(game) {
   let auto = null;                                                     // the innermost part of your location that the list knows
   for (let i = where.length - 1; i >= 0 && !auto; i--) auto = places.find(p => p.place.toLowerCase() === where[i].toLowerCase()) || null;
   const mode = indMode || (auto ? "place" : "ore");
-  const place = places.find(p => p.place === indPlace) || (null) || auto || places[0];
+  const place = places.find(p => p.place === indPlace) || auto || places[0];
   const ore = ores.find(o => o.name === indOre) || ores[0];
   const key = JSON.stringify([d.state, indMineAt && ready ? d.ores.length + "/" + d.places.length : 0, indKind, mode, mode === "ore" ? ore && ore.name : place && place.place]);
   $("ind-refining").hidden = !(ready && (d.refining || []).length);
