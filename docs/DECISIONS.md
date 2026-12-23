@@ -3,6 +3,10 @@
 Dated, append-only. Newest at the bottom. Add an entry when you make a choice a
 future agent might otherwise undo.
 
+## 2026-12-23: the menu bar may take two rows on a touch screen
+
+Owner asked for the app to be optimised for their tablet. Guideline "the menu bar stays on one row" shrank buttons to about 25px on touch; on `pointer:coarse` it now wraps instead. Mouse screens unchanged.
+
 ## 2026-11-29: Separate app, read-only, LIVE only
 Reading the game's telemetry conflicts with mobiOverlay's "never touches the game"
 promise, so this is its own project. It only ever calls `TelemetryStream`; no

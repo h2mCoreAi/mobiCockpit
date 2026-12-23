@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Better on a tablet:** bigger tabs, buttons, checkboxes and fields; the top bar wraps instead of shrinking; hold a finger on anything to read what it does.
+- Fixed: the Options tab could stop with an error when no options file was found.
+
 - **HUD Manager filters:** show Flight, Ship combat, On foot, Industry or General, only what is switched on, or search by name. The clock, location, contracts drawer and combat HUD lines are listed there too.
 
 - **Industry tab** for miners, salvagers and haulers: a hauling board by destination with a "deliver here" popup, a mining guide from the game files that follows your seat (ship, ground vehicle or on foot), refinery order timers, and an earnings ledger.

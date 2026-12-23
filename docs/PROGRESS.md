@@ -22,6 +22,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **HUD Manager filters (2026-12-23, owner):** categories, "Switched on", search; non-alert HUD pieces as cards (`HM_PARTS`); test keeps every alert categorised.
 
+- **Touch audit (2026-12-23, owner: tablet is the main input):** coarse-pointer sizes, header wraps, hold-for-tooltip (`#tip`), Options crash (`os-cats`). Open: HUD/overlay/pop-out/update/launch settings are loopback-only, so greyed out on the tablet (asked the owner). Not tried on the real tablet.
+
 ## Released in v0.6.12 (2026-12-22): what was and was not verified
 
 Tests and the mock for all of it; the location box, the restricted area fix, the FPS warnings, combat HUD line, loadout, recap and drug warning are not confirmed in a fight or by the owner on screen.
