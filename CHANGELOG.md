@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **All your weapons on the On foot kit bar:** each with its spare magazines, not just the first one.
+
 - **A cleaner On foot tab:** your suit is now the centrepiece, with oxygen, water, health, food and heart rate shown once, under it. The surroundings are on the left, the tracked contract and events on the right. The drug level shows only when you are not sober, the damage readout only when you are hurt or were hit lately. The gauge bars, health ring and 60-second graph are gone.
 
 - **Suit figure on the On foot tab:** a figure in the middle shows the armor you are wearing, slot by slot with the item names, and fills an injured body part red (tier 1) or amber. Tap it for the armor settings, or an injured limb for the injury settings. Where it shows, the big INJURED word no longer appears.

@@ -2393,9 +2393,10 @@ function footFps(fps) {                           // the Clear injuries row, kit
     const item = (label, value) => { const e = vz(vKlK, "span", "vz-ki"); vz(e, "small", "", label); vz(e, "b", "", value); return e; };
     if (!kit.known) item("Kit", "not seen yet");
     else {
-      const w = kit.hand || (kit.weapons || [])[0];
-      item(kit.hand ? "In hand" : "Weapon", w ? w.name || "Unknown" : "none");
-      if (w) item("Mags", n(w.spare));
+      const list = [...(kit.weapons || [])], held = kit.hand;      // every weapon carried, each with its spare magazines; the one in hand says so
+      let at = held ? list.findIndex(w => w.name === held.name) : -1; if (held && at < 0) { list.unshift(held); at = 0; }
+      if (!list.length) item("Weapon", "none");
+      list.forEach((w, i) => vz(item(i === at ? "In hand" : "Weapon", w.name || "Unknown"), "small", "", n(i === at ? held.spare : w.spare) + " mags"));
       item("Med pens", n(kit.medpens)); item("Grenades", n(kit.grenades));
       const miss = missText(fps.missing);
       if (miss) item("Missing", miss).className = "vz-ki vz-miss";
