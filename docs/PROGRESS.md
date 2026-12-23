@@ -26,6 +26,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **HUD settings from a tablet (2026-12-23, owner: "allow"):** `/api/hud` open to LAN clients except `HUD_PC_ONLY`.
 
+- **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
+
 ## Released in v0.6.12 (2026-12-22): what was and was not verified
 
 Tests and the mock for all of it; the location box, the restricted area fix, the FPS warnings, combat HUD line, loadout, recap and drug warning are not confirmed in a fight or by the owner on screen.

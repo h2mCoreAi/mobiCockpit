@@ -360,6 +360,18 @@ def test_the_page_script_parses():
         assert r.returncode == 0, r.stderr[-800:]
 
 
+def test_a_jumping_radar_does_not_flicker_the_warning():
+    s = altitude.Steady()
+    assert s.update(2, 200, 10.0, False) == (2, 200)
+    assert s.update(1, 1580, 10.5, False) == (2, 200)                     # the higher reading is only just gone
+    assert s.update(2, 240, 11.0, False) == (2, 240)                      # back again: the newest reading
+    assert s.update(0, 1600, 13.9, False) == (2, 240)
+    assert s.update(1, 1580, 14.0, False) == (1, 1580)                    # gone for STEADY_SECONDS: step down
+    assert s.update(2, 40, 14.2, False) == (2, 40)                        # rising is never delayed
+    assert s.update(0, 40, 14.3, True) == (0, 40)                         # gear down or landed ends it at once
+    assert s.update(0, 1600, 14.4, False) == (0, 1600)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
