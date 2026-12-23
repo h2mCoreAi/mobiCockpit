@@ -20,6 +20,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Mining sub-tab (2026-12-23, owner: "nobody would refer to it as prospect"):** was Prospect (ids unchanged). Kind follows the seat (`indContext`); ground vehicles by class list. Not checked in a ground vehicle. A seat with no vehicle block also counts as ground vehicle.
 
+- **HUD Manager filters (2026-12-23, owner):** categories, "Switched on", search; non-alert HUD pieces as cards (`HM_PARTS`); test keeps every alert categorised.
+
 ## Released in v0.6.12 (2026-12-22): what was and was not verified
 
 Tests and the mock for all of it; the location box, the restricted area fix, the FPS warnings, combat HUD line, loadout, recap and drug warning are not confirmed in a fight or by the owner on screen.

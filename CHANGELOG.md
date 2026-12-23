@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **HUD Manager filters:** show Flight, Ship combat, On foot, Industry or General, only what is switched on, or search by name. The clock, location, contracts drawer and combat HUD lines are listed there too.
+
 - **Industry tab** for miners, salvagers and haulers: a hauling board by destination with a "deliver here" popup, a mining guide from the game files that follows your seat (ship, ground vehicle or on foot), refinery order timers, and an earnings ledger.
 
 - **Ship combat HUD line:** in a fight the HUD strip shows hull, weakest shield face, decoys, noise, boost, speed and kills. Switch it in HUD settings.
