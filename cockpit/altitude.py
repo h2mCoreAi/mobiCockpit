@@ -69,6 +69,30 @@ class Arming:
 
 _ARM = Arming()
 
+STEADY_SECONDS = 3.0                                    # a warning only steps down once the higher reading has been gone this long
+
+
+class Steady:
+    """Over broken ground or buildings the radar jumps between two heights several times a second. A warning rises at once and
+    steps down only after STEADY_SECONDS without the higher level; `over` (landed, gear down, ...) ends it at once."""
+
+    def __init__(self):
+        self.held = None                                # (level, radar, when last seen)
+
+    def update(self, lv, radar, now, over):
+        if not over and self.held and lv < self.held[0] and now - self.held[2] < STEADY_SECONDS:
+            return self.held[0], self.held[1]
+        self.held = None if over or not lv else (lv, radar, now)
+        return lv, radar
+
+
+def over(snap, cfg, gear_name, qt_name=""):
+    """Whether there is nothing to warn about, whatever the radar reads."""
+    from .hud import in_ship
+    f = (snap or {}).get("fields") or {}
+    return bool(not clean(cfg)["on"] or not (snap and snap.get("connected")) or not in_ship(f) or f.get(LANDED)
+                or gear_name in GEAR_DOWN or qt_name in IN_QUANTUM)
+
 
 def level(snap, cfg, gear_name, qt_name=""):
     """(0, 1 or 2, radar altitude in metres or None). The reading is returned whenever there is one, also while the level is 0.
@@ -79,8 +103,7 @@ def level(snap, cfg, gear_name, qt_name=""):
     radar = v if _number(v) and v > 0 else None
     c = clean(cfg)
     armed = bool(snap and snap.get("connected")) and _ARM.update(f, c["warn"], in_ship(f))       # followed also while the alerts are off
-    if (not armed or radar is None or not c["on"] or not snap.get("connected") or not in_ship(f) or f.get(LANDED)
-            or gear_name in GEAR_DOWN or qt_name in IN_QUANTUM):
+    if not armed or radar is None or over(snap, c, gear_name, qt_name):
         return 0, radar
     return (2 if radar < c["emergency"] else 1 if radar < c["warn"] else 0), radar
 

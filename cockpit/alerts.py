@@ -400,6 +400,7 @@ class Engine:
         self.muted = set()                        # ids whose alarm the player silenced; shared, so the PC and a tablet fall quiet together
         self.rrr = None                           # hud.RrrReminder, made on the first frame
         self.gear_arm = altitude.Arming()
+        self.alt_steady = altitude.Steady()
         self.peak, self.peak_ship = 0.0, None
         self.was_travelling = False
         self.hurt = set()                     # (part, tier) seen injured, so a new or worse injury sounds again
@@ -661,7 +662,9 @@ class Engine:
 
         # ---- altitude: the existing rule, unchanged
         c = cfg["altitude"]
-        lv, radar = altitude.level(dict(snap, fields=f), c, enum(altitude.GEAR), enum(altitude.QUANTUM) if altitude.QUANTUM in f else "")
+        gear, qt = enum(altitude.GEAR), enum(altitude.QUANTUM) if altitude.QUANTUM in f else ""
+        lv, radar = altitude.level(dict(snap, fields=f), c, gear, qt)
+        lv, radar = self.alt_steady.update(lv, radar, now, altitude.over(dict(snap, fields=f), c, gear, qt))
         word = "PULL UP" if lv == 2 else "LOW ALTITUDE"
         st["altitude"] = _state(lv, "%s  -  %d m" % (word, round(radar)) if lv else "", word,
                                 "%d m" % round(radar) if radar is not None else "-- m",

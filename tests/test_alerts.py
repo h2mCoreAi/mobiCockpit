@@ -316,7 +316,8 @@ def test_silencing_quiets_the_current_alarm_only():
 def test_a_silenced_pull_up_stays_quiet_until_the_warning_is_over():
     e = alerts.Engine()
     altitude._ARM = altitude.Arming()
-    step = lambda radar: e.evaluate({"connected": True, "fields": ship(_3_2_8_3_7=radar)}, ALL_ON, LABELS)["altitude"]      # noqa: E731
+    clock = iter(range(0, 100, 5))                                                          # past altitude.STEADY_SECONDS each step
+    step = lambda radar: e.evaluate({"connected": True, "fields": ship(_3_2_8_3_7=radar)}, ALL_ON, LABELS, now=next(clock))["altitude"]      # noqa: E731
     step(900.0)                                                                             # climbed out: armed
     assert step(20.0)["level"] == 2
     e.silence()
@@ -324,6 +325,26 @@ def test_a_silenced_pull_up_stays_quiet_until_the_warning_is_over():
     assert a["level"] == 1 and a["muted"] is True                                           # hovering up to LOW ALTITUDE keeps it quiet
     assert step(20.0)["muted"] is True
     assert step(900.0)["muted"] is False and step(20.0)["muted"] is False
+
+
+def test_the_engine_steadies_the_altitude_warning_and_ends_it_when_there_is_nothing_to_warn_about():
+    def warned():
+        e = alerts.Engine()
+        altitude._ARM = altitude.Arming()
+        def at(now, radar, settings=ALL_ON, connected=True, **more):
+            return e.evaluate({"connected": connected, "fields": ship(_3_2_8_3_7=radar, **more)}, settings, LABELS, now=now)["altitude"]["level"]
+        at(0, 900.0)
+        assert at(1, 20.0) == 2
+        return e, at
+    e, at = warned()
+    assert at(1.5, 1580.0) == 2 and at(2.0, 20.0) == 2 and at(6.0, 1580.0) == 0
+    off = {"altitude": dict(altitude.DEFAULTS, on=False)}
+    for gone in ({"_3_2_8_1_1": True}, {"_3_2_8_1_2": "deployed"}, {"_3_2_13_1": "traveling"}, {"settings": off}, {"connected": False}):
+        e, at = warned()
+        assert at(1.5, 20.0, **gone) == 0, gone
+    e, at = warned()
+    at(1.5, 20.0, connected=False)
+    assert at(2.0, 1580.0) == 0                                                             # nothing held over a reconnect
 
 
 GUN = {"cls": "behr_rifle", "name": "P4-AR", "fire": ["Rapid", "Single"], "rpm": 810, "mag": 40, "spare": 5}
