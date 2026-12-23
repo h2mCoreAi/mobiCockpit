@@ -9,12 +9,16 @@ import re
 import threading
 import time
 
-from . import altitude, gamelog
+from . import altitude, deaths, gamelog, place
 
 SOUNDS = ("none", "soft", "chirp", "triple", "low", "high")
 EVENT_SECONDS = 6.0                         # how long a transient event (arrived, left armistice, money, playtime) stays at level 1
 KITCHECK_SECONDS = 15.0                     # the kit check stays longer: it is something to read and act on
 FALL_SECONDS, HIT_SECONDS = 5.0, 6.0        # damage: the window a fall is measured over, and how long it holds after the last one
+TRACE_SECONDS, RUN_GAP = 20.0, 5.0          # death recap: the health kept, and the pause that ends a run of hits
+RECAP_AFTER, RECAP_MAX = 60.0, 180.0        # it stays this long after the respawn, and never longer than this after the death
+GONE_GRACE = 3.0                            # a death event may follow the frame that lost the health gauge by this much
+SPAWN_SETTLE, SPAWN_WAIT = 3.0, 120.0       # kit check after a respawn: the loadout arrives item by item; give up after the wait
 CRIME_RECENT = 30.0                         # a crime line older than this is history (log read again), not news
 _HOSTILES = re.compile(r"hostile|eliminat", re.I)
 OPACITY_RANGE = altitude.OPACITY_RANGE
@@ -80,6 +84,8 @@ REGISTRY = [
     _d("armor", "Armour and weather", "suit", "Warns when it is too hot or too cold outside for your armour.",
        [_p("margin", "Margin past the range", "\u00b0C", 0, 100, 1, 0)], hud=True),
     _d("combat", "Combat contract", "info", "Shows the objective of a tracked combat contract while you are on foot.", hud=True, sound="none"),
+    _d("recap", "Death recap", "suit", "After a death or a knock-down, says how fast it went and how many hits it took.", sound="none"),
+    _d("drugs", "Drug level", "suit", "Warns when another med pen may overdose you.", hud=True, sound="chirp"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
 # (low, high): the first value may never be above the second
@@ -263,13 +269,37 @@ def _kit_short(kit, c):
     return out
 
 
+def _missing(fps):
+    """What is missing against the saved loadout ([] = complete), or None without a saved loadout or a known kit."""
+    got = fps.get("missing")
+    if not _dict(fps.get("standard")) or not isinstance(got, list):
+        return None
+    return [m for m in got if isinstance(m, dict) and m.get("what")]
+
+
+def _missing_rows(missing):
+    return [[str(m["what"]), "%d/%d" % (_num(m, "have", 0), _num(m, "want", 0)), True] for m in missing]
+
+
+def _missing_words(missing):
+    """"3 Med pens, P4-AR magazines x2": at most three items, then +N."""
+    out = []
+    for m in missing[:3]:
+        what, n = str(m["what"]), int(_num(m, "want", 0) - _num(m, "have", 0))
+        if what in ("Med pens", "Grenades", "Oxy pens"):
+            out.append("%d %s" % (n, what[:-1] if n == 1 else what))
+        else:
+            out.append("%s x%d" % (what, n) if what.endswith(" magazines") else what)
+    return ", ".join(out) + (" +%d" % (len(missing) - 3) if len(missing) > 3 else "")
+
+
 def _kit_rows(kit, c):
-    """[label, reading, is it short] for the kit card: at most eight rows."""
+    """[label, reading, is it short] for the kit card: at most eight rows. c None: nothing is marked (the saved loadout decides)."""
     weapons = _weapons(kit)[:3]
     rows = []
     for w in weapons:
         spare = _num(w, "spare")
-        rows.append([str(w["name"]), _plural(spare, "mag") if spare is not None else "--", spare is not None and spare < c["mags"]])
+        rows.append([str(w["name"]), _plural(spare, "mag") if spare is not None else "--", c is not None and spare is not None and spare < c["mags"]])
     if weapons:
         first = weapons[0]
         fire = first.get("fire")
@@ -281,7 +311,7 @@ def _kit_rows(kit, c):
             rows.append(["Rate, magazine", " \u00b7 ".join(got), False])
     for key, label in (("medpens", "Med pens"), ("grenades", "Grenades"), ("oxypens", "Oxy pens")):
         n = _num(kit, key)
-        rows.append([label, "%d" % n if n is not None else "--", key == "medpens" and n is not None and n < c["medpens"]])
+        rows.append([label, "%d" % n if n is not None else "--", c is not None and key == "medpens" and n is not None and n < c["medpens"]])
     return rows
 
 
@@ -325,6 +355,14 @@ class Engine:
         self.health = []                      # [[last seen, health %]] of the last few seconds, oldest first
         self.hit = None                       # (holds until, level) after a fall
         self.crime_line = None                # seq of the last crime line seen
+        self.spawn_seq = None                 # game.fps.spawn_seq last seen
+        self.spawn_check = None               # after a respawn: [when, the missing list, since when it is unchanged]
+        self.kit_stats = []                   # the rows of the kit check now up
+        self.last_ev = None                   # newest game event seen; None: nothing seen yet, so old ones are history
+        self.trace = []                       # [[when, health %]] at each change, the last TRACE_SECONDS
+        self.gone_since = None                # since when the health gauge is not sent
+        self.recap = None                     # the frozen death recap
+        self.spawned, self.deaths, self.place = None, 0, ""
 
     def silence(self):
         """Quiet every alarm that is critical now. It sounds again the next time: after the warning has ended (altitude: all of it, so
@@ -385,6 +423,71 @@ class Engine:
         lv, pc = self.hit[1] if self.hit else 0, "%d%%" % round(x)
         st["damage"] = _state(lv, "TAKING DAMAGE - health " + pc, "TAKING DAMAGE", pc, "Health", frac=x / 100,
                               show=bool(lv and c["on"]))
+
+    def _recap(self, st, f, events, c, now):
+        """Death recap. Health is followed while alive; a death or knock-down freezes what the last run of hits did."""
+        new = [e for e in events if e.get("t", 0) > self.last_ev] if self.last_ev is not None else []
+        self.last_ev = max([self.last_ev or 0.0] + [e.get("t", 0) for e in events])
+        types = {e.get("type") for e in new}
+        dead, respawn = deaths.EV_DEAD in types, deaths.EV_RESPAWN in types
+        downed = deaths.EV_DOWNED in types
+        top = _num(f, "6.1.1.2")                # no maximum: no gauge at all (menu, or the dead have none)
+        x = round(_clamp01(_num(f, "6.1.1.1", 0) / top) * 100, 3) if top and top > 0 else None
+        names = place.chain(f)
+        if x and names:
+            self.place = names[-1]
+        r = self.recap
+        if r and r["open"]:
+            if dead and not r["died"]:
+                r["died"] = True
+                self.deaths += 1
+            r["gone"] = r["gone"] or not x
+            if respawn or (x and (r["gone"] or x > r["low"])):
+                r["open"], r["back"] = False, now
+                if r["died"] or respawn:
+                    self.spawned = now
+        elif respawn:
+            self.spawned = now
+        if r and (now - r["t"] >= RECAP_MAX or (r["back"] is not None and now - r["back"] >= RECAP_AFTER)):
+            r = self.recap = None
+        if not (r and r["open"]):
+            if self.gone_since is not None and now - self.gone_since > GONE_GRACE:
+                self.trace = []
+            self.gone_since = None if x is not None else now if self.gone_since is None else self.gone_since
+            zero = x == 0 and bool(self.trace) and self.trace[-1][1] > 0
+            if self.trace and (zero or dead or downed):
+                if r:
+                    self.seqs["recap"] += 1                     # a new one while the last is still up sounds again
+                self._freeze(x or 0, dead or (zero and not downed), now)
+            elif x and (not self.trace or self.trace[-1][1] != x):
+                self.trace.append([now, x])
+                while len(self.trace) > 1 and self.trace[1][0] < now - TRACE_SECONDS:
+                    self.trace.pop(0)
+        r = self.recap
+        if r:
+            secs = "%.1f s" % r["secs"] if r["secs"] is not None else "--"
+            hits = r["hits"]
+            text = "DOWN IN %s - %s" % (secs, _plural(len(hits), "hit")) if hits else "DEATH RECAP"
+            st["recap"] = _state(1, text, "DEATH RECAP", secs, r["place"], show=c["on"])
+            st["recap"]["stats"] = [["Down in", secs, True], ["Where", r["place"] or "--", False], ["Hits", "%d" % len(hits), False],
+                                    ["Biggest hit", "%d%%" % round(max(h[1] for h in hits)) if hits else "--", True],
+                                    ["Alive for", r["alive"], False], ["Deaths", "%d" % self.deaths, False]]
+
+    def _freeze(self, x, died, now):
+        trace = self.trace + ([[now, x]] if x != self.trace[-1][1] else [])
+        hits = [(t, a - b, a) for (_, a), (t, b) in zip(trace, trace[1:]) if b < a and t >= now - TRACE_SECONDS]
+        run = hits[-1:]
+        for h in reversed(hits[:-1]):
+            if run[0][0] - h[0] > RUN_GAP:
+                break
+            run.insert(0, h)
+        if run and now - run[-1][0] > RUN_GAP:            # that fight was over before this death or knock-down
+            run = []
+        self.deaths += 1 if died else 0
+        alive = "%d:%02d" % divmod(int(now - self.spawned), 60) if self.spawned is not None else "--"
+        self.recap = {"t": now, "back": None, "open": True, "died": died, "gone": not x, "low": x, "hits": run,
+                      "secs": now - run[0][0] if run else None, "place": self.place, "alive": alive}
+        self.trace = []
 
     def _evaluate(self, snap, all_settings, labels, now):
         from . import hud                         # here: hud may import this module
@@ -607,6 +710,15 @@ class Engine:
         fps = _dict(_dict(snap.get("game")).get("fps")) if connected else {}
         foot = live and not ship
         self._damage(st, f, cfg["damage"], now)
+        if connected:
+            self._recap(st, f, snap.get("events") or [], cfg["recap"], now)
+
+        level = _num(f, "6.1.10", 0)                                                    # 0 to 3; proto3 leaves 0 out
+        if level >= 1:
+            lv = 2 if level >= 3 else 1 if level >= 2 else 0
+            word = "OVERDOSE" if lv == 2 else "DRUG LEVEL HIGH"
+            st["drugs"] = _state(lv, "OVERDOSE" if lv == 2 else "DRUG LEVEL HIGH - next pen may overdose", word, "%d / 3" % level,
+                                 "Drug level", frac=_clamp01(level / 3), show=True)
 
         hurt = [x for x in fps.get("injuries") or [] if isinstance(x, dict) and x.get("part")]
         if hurt:
@@ -624,19 +736,49 @@ class Engine:
         self.hurt = now_hurt
 
         kit = _dict(fps.get("kit"))
+        standard, missing = _dict(fps.get("standard")), _missing(fps)
         if kit.get("known"):
             weapons, hand = _weapons(kit), str(_dict(kit.get("hand")).get("name") or "")
             st["kit"] = _state(value=hand or (str(weapons[0]["name"]) if weapons else "--"), show=foot)
-            st["kit"]["stats"] = _kit_rows(kit, cfg["kitcheck"])
+            st["kit"]["stats"] = (_missing_rows(missing or []) + _kit_rows(kit, None if standard else cfg["kitcheck"]))[:8]
+            if missing == []:
+                st["kit"]["value"] = "READY"
             if hand:
                 st["kit"]["ok"] = "IN HAND: " + hand
 
         if back_armistice:
             self.events.pop("kitcheck", None)
-        short = _kit_short(kit, cfg["kitcheck"]) if left_armistice and kit.get("known") else []
-        if short:
-            said = ", ".join(short)
-            event("kitcheck", text="CHECK YOUR KIT: " + said, word="CHECK YOUR KIT", value=said, sub="Leaving the armistice zone")
+        def check(sub):                                                                 # against the saved loadout
+            said = _missing_words(missing)
+            self.kit_stats = _missing_rows(missing)
+            event("kitcheck", text="MISSING: " + said, word="CHECK YOUR KIT", value=said, sub=sub)
+
+        if fps:
+            seq = _num(fps, "spawn_seq", 0)
+            if self.spawn_seq is not None and seq > self.spawn_seq:
+                self.spawn_check = [now, None, now]
+            self.spawn_seq = seq
+        if self.spawn_check:
+            began, seen, since = self.spawn_check
+            if now - began > SPAWN_WAIT:
+                self.spawn_check = None
+            elif kit.get("known") and missing is not None:
+                if missing != seen:
+                    self.spawn_check = [began, missing, now]
+                elif now - since >= SPAWN_SETTLE:
+                    self.spawn_check = None
+                    if missing:
+                        check("After respawn")
+        if left_armistice and kit.get("known"):
+            if standard:
+                if missing:
+                    check("Leaving the armistice zone")
+            else:
+                short = _kit_short(kit, cfg["kitcheck"])
+                if short:
+                    said = ", ".join(short)
+                    self.kit_stats = []
+                    event("kitcheck", text="CHECK YOUR KIT: " + said, word="CHECK YOUR KIT", value=said, sub="Leaving the armistice zone")
 
         crime = _dict(fps.get("crime"))
         line, when = _num(crime, "seq"), _num(crime, "t")
@@ -686,6 +828,8 @@ class Engine:
             e = self._transient(ident, now, seconds)
             if e:
                 st[ident] = _state(1, show=True, **e)
+                if ident == "kitcheck" and self.kit_stats:
+                    st[ident]["stats"] = self.kit_stats[:6]                                  # what the card has room for
 
         # ---- repair, rearm, refuel: once per landing, after an armistice zone
         if self.rrr is None:

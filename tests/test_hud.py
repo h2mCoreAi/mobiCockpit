@@ -878,6 +878,31 @@ def test_the_tables_fit_long_names():
     assert hud.render_card(wrap).size[1] == hud.CARD_SIZE[1] + hud.WRAP_H
 
 
+def test_combat_line():
+    assert CFG["combat_line"] is True and hud.clean_config({"combat_line": False})["combat_line"] is False
+    out = {"6.1.1.1": 80.0, "6.1.1.2": 100.0, "6.1.2.1": 100.0, "6.1.2.2": 100.0, "6.1.7": 92, "6.2.6.1[0].2": "Stanton"}
+    kit = {"known": True, "medpens": 0, "grenades": 1, "weapons": [{"name": "P4-AR", "spare": 4}]}
+    s = {"connected": True, "fields": out, "game": {"fps": {"kit": kit}}}
+    assert hud.combat_line(s, CFG, "foot")
+    assert [(c[0], c[1], c[2]) for c in hud.combat_cells(s)][1:] == [("heart", "92", hud.WHITE), ("medpen", "0", hud.RED),
+                                                                      ("grenade", "1", hud.AMBER), ("mag", "4", hud.WHITE)]
+    low = dict(s, fields=dict(out, **{"6.1.2.1": 50.0, "6.1.10": 2}), game={})
+    assert [c[0] for c in hud.combat_cells(low)] == ["health", "oxygen", "heart", "medpen", "grenade", "mag", "drug"]
+    assert [c[1] for c in hud.combat_cells(low)][3:6] == ["--", "--", "--"]
+    # unchanged: in an armistice zone, unknown zone, flight, switched off, disconnected
+    assert not hud.combat_line(dict(s, fields=dict(out, **{"6.2.6.3": True})), CFG, "foot")
+    bare = {"6.1.1.1": 80.0, "6.1.1.2": 100.0}
+    assert not hud.combat_line(dict(s, fields=bare), CFG, "foot")
+    assert hud.combat_line(dict(s, fields=bare, game={"zone": {"armistice": False}}), CFG, "foot")
+    assert not hud.combat_line(dict(s, fields=bare, game={"zone": {"armistice": True}}), CFG, "foot")
+    assert not hud.combat_line(s, CFG, "flight") and not hud.combat_line(s, hud.clean_config({"combat_line": False}), "foot")
+    assert not hud.combat_line(dict(s, connected=False), CFG, "foot")
+    for k in (0.7, 1.0, 1.8):
+        for snapshot in (s, low):
+            img = hud.render_main(snapshot, CFG, k, 0.0, 1.0)
+            assert img.size == hud.main_size("foot", k) and img.getbbox() is not None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

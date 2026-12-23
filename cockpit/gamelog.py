@@ -7,6 +7,7 @@ Three layers so each can be tested alone:
 Game.log holds the player handle and item ids: it is only read here, never
 written, uploaded or copied (see AGENTS.md rule 2).
 """
+import json
 import os
 import pathlib
 import re
@@ -337,6 +338,64 @@ def parse_line(entry):
 
 
 # --------------------------------------------------------------- tracker
+def standard_from(kit, now):
+    """The kit as a saved standard loadout (docs/FPS2_CONTRACT.md 1), or None when no kit is known."""
+    if not kit.get("known"):
+        return None
+    weapons = list(kit["weapons"])
+    hand = kit.get("hand")
+    if hand and all(w["cls"] != hand["cls"] for w in weapons):
+        weapons.append(hand)
+    return {"weapons": [{"cls": w["cls"], "name": w["name"], "mags": w["spare"]} for w in weapons],
+            "medpens": kit["medpens"], "oxypens": kit["oxypens"], "grenades": kit["grenades"], "t": now}
+
+
+def kit_missing(standard, kit, weapon_of):
+    """What `kit` has less of than `standard`: [{"what", "have", "want"}]. weapon_of(cls) -> {"name", "spare"} for the kit now."""
+    out = [{"what": what, "have": kit[key], "want": standard[key]}
+           for what, key in (("Med pens", "medpens"), ("Grenades", "grenades"), ("Oxy pens", "oxypens")) if kit[key] < standard[key]]
+    have = [w["cls"] for w in kit["weapons"]]
+    if kit.get("hand") and kit["hand"]["cls"] not in have:
+        have.append(kit["hand"]["cls"])
+    mags = {}                                              # magazines are counted per class, so two of one weapon share them
+    for w in standard["weapons"]:
+        now = weapon_of(w["cls"])
+        name = now["name"] if now["name"] != w["cls"] else w["name"]
+        if w["cls"] in have:
+            have.remove(w["cls"])
+        else:
+            out.append({"what": name, "have": 0, "want": 1})
+        want = max(w["mags"], mags.get(w["cls"], (None, 0, 0))[2])
+        mags[w["cls"]] = (name, now["spare"], want)
+    out += [{"what": name + " magazines", "have": spare, "want": want} for name, spare, want in mags.values() if spare < want]
+    return out
+
+
+def read_standard(path):
+    """The saved loadout.json, or None when there is none or it is not the shape we write."""
+    try:
+        s = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+        return {"weapons": [{"cls": str(w["cls"]), "name": str(w["name"]), "mags": int(w["mags"])} for w in s["weapons"]],
+                "medpens": int(s["medpens"]), "oxypens": int(s["oxypens"]), "grenades": int(s["grenades"]), "t": float(s["t"])}
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        return None
+
+
+def write_standard(path, standard):
+    """Save the standard loadout; None forgets it."""
+    path = pathlib.Path(path)
+    try:
+        if standard is None:
+            path.unlink(missing_ok=True)
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(standard), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 class GameTracker:
     """Pure state machine. handle(event, hist) returns a list of log lines to record."""
 
@@ -364,6 +423,9 @@ class GameTracker:
         self.hand_id = None                               # the entity last attached to the right hand
         self.area_seq = self.crime_seq = 0                # never reset: readers tell new events by the number
         self.areas, self.area, self.crime = set(), None, None
+        self.standard = None                              # the saved standard loadout (POST /api/fps), else None
+        self.spawn_seq = 0                                # rises when the fresh loadout after a regeneration arrives; never reset
+        self._respawning = False                          # our regeneration was logged and its loadout has not arrived yet
 
     @staticmethod
     def _new_server(keep=None):
@@ -452,6 +514,7 @@ class GameTracker:
             self.injuries.clear()
             self._clear_area()
             self.crime = None
+            self._respawning = False
             self.server = self._new_server(self.server if k == "log_started" else None)
         elif k == "header":
             for f in ("build", "built", "environment", "env_session"):
@@ -502,7 +565,7 @@ class GameTracker:
                 self.session_t = t
             self.session = "game"
         elif k == "attach":
-            self._attach(ev)
+            self._attach(ev, hist)
         elif k == "store":
             if not self.player or ev["player"] == self.player:
                 gone = self.items.pop(ev["id"], None)
@@ -521,6 +584,7 @@ class GameTracker:
             if ev["id"] in self.items:                # the line also appears for other bodies: only our own items count
                 self.injuries.clear()
                 self._clear_area()
+                self._respawning = True
         elif k == "area":
             if ev["entered"]:
                 self.areas.add(ev["what"])
@@ -582,7 +646,7 @@ class GameTracker:
             out.append(("unknown", t, "UNKNOWN TAG %s | %s" % (ev["tag"], ev["raw"])))
         return out
 
-    def _attach(self, ev):
+    def _attach(self, ev, hist=False):
         """Persistent attachments are the truth; 'local' ones are provisional placeholders."""
         if ev["status"] != "persistent" or (self.player and ev["player"] != self.player):
             return
@@ -606,6 +670,11 @@ class GameTracker:
         if len(g["items"]) >= RESYNC_MIN and not self._resynced:
             self._resynced = True                     # a full spawn burst: drop anything it did not list
             self.items = dict(g["items"])
+        # about 1-3 s after a regeneration a burst without the body can arrive: the new character is the one that has Body_ItemPort
+        if self._respawning and self._resynced and any(v["port"] == "Body_ItemPort" for v in g["items"].values()):
+            self._respawning = False
+            if not hist:                              # replayed respawns are not news
+                self.spawn_seq += 1
 
     def _drop_items(self):
         self.items.clear()
@@ -625,6 +694,14 @@ class GameTracker:
     def clear_injuries(self):
         self.injuries.clear()
         self.cleared_t = time.time()
+
+    def save_loadout(self, facts=None):
+        """Keep the current kit as the standard. False (and nothing changes) when no kit is known."""
+        standard = standard_from(self.fps(facts)["kit"], time.time())
+        if standard is None:
+            return False
+        self.standard = standard
+        return True
 
     def _weapon(self, cls, facts, spares):
         f = facts.get(cls.lower()) or {}
@@ -674,7 +751,11 @@ class GameTracker:
                 armor = {"weight": f["sub"] if port == "Armor_Torso" and f.get("sub") in ("Light", "Medium", "Heavy") else "",
                          "reduction": f["reduction"], "tmin": f.get("tmin"), "tmax": f.get("tmax")}
                 break
-        out = {"injuries": sorted(self.injuries.values(), key=lambda x: x["t"] or 0), "kit": kit, "armor": armor}
+        out = {"injuries": sorted(self.injuries.values(), key=lambda x: x["t"] or 0), "kit": kit, "armor": armor, "spawn_seq": self.spawn_seq}
+        if self.standard:
+            out["standard"] = dict(self.standard, weapons=[dict(w) for w in self.standard["weapons"]])
+            if known:
+                out["missing"] = kit_missing(self.standard, kit, lambda c: self._weapon(c, facts, spares))
         if self.area:
             out["area"] = dict(self.area)
         if self.crime:
@@ -759,7 +840,7 @@ def find_game_log(explicit=None):
 
 
 def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history=None, pilot=None, where=None,
-        facts=None, clear=None, fake=None, cleared_file=None):
+        facts=None, clear=None, fake=None, cleared_file=None, loadout=None, loadout_file=None):
     """Thread body: tail Game.log, keep state.game up to date.
 
     path: an explicit Game.log (--game-log), else None. game_dir: optional callable returning the game folder
@@ -768,7 +849,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     history: a shards.ShardHistory (finished connections are added to it; the old logs in logbackups are read once in the
     background); None keeps a memory-only one.
     facts: optional callable returning the item facts read so far (cockpit/fpsitems.py; never blocks). clear: optional threading.Event,
-    set to empty the injury list (POST /api/fps). fake: optional object whose view() replaces the fps block (--mock)."""
+    set to empty the injury list (POST /api/fps). fake: optional object whose view() replaces the fps block (--mock). loadout: optional
+    queue.SimpleQueue of "save" / "clear" requests for the standard loadout, which is kept in loadout_file."""
     from . import shards
     history = history if history is not None else shards.ShardHistory(None)
     backfilled = set()
@@ -780,6 +862,8 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
         tracker.cleared_t = float(cleared_file.read_text())
     except (AttributeError, OSError, ValueError):
         pass
+    if loadout_file is not None:
+        tracker.standard = read_standard(loadout_file)
     live = False                                  # False while the initial replay of the file runs
     auto, errors = None, 0
 
@@ -806,6 +890,15 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
             auto = find_game_log()
         return auto
 
+    def apply_loadout():
+        while loadout is not None and not loadout.empty():
+            if loadout.get() == "clear":
+                tracker.standard = None
+            elif not tracker.save_loadout(facts() if facts is not None else None):
+                continue
+            if loadout_file is not None:
+                write_standard(loadout_file, tracker.standard)
+
     while not stop.is_set():
         wait = POLL
         try:
@@ -818,6 +911,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                     pass
             p = locate()
             if not p or not p.exists():
+                apply_loadout()
                 publish("Game.log not found" + (": %s" % p if p else " (use --game-log PATH)"), p)
                 stop.wait(POLL_MISSING)
                 continue
@@ -859,6 +953,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 wait = 0
             else:
                 live = True
+                apply_loadout()                   # only once the log is read through: a half-replayed kit must not be saved
                 publish("reading " + str(p), p)
         except Exception as ex:                   # keep the reader alive whatever happens
             publish("Game.log reader error: %s" % type(ex).__name__, None)

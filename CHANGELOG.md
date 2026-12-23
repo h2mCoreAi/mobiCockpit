@@ -5,6 +5,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Combat HUD line:** on foot outside armistice zones the HUD strip shows health, med pens, grenades, spare magazines and drug level in place of food, water and temperature. Switch it in HUD settings.
+- **My loadout:** save your standard combat kit in the Combat kit dialog; you're told what's missing when you respawn or leave armistice.
+- **Death recap:** after a death or knock-down, how fast it went, how many hits, where, and how long you'd been alive.
+- **Drug level warning** before another med pen tips you into an overdose.
+
 - **Fixed:** the restricted area warning stayed on after the game moved you out of one ("you've been relocated").
 
 - **Location box on the in-game HUD:** to the right of the strip, like the clock on the left, shows where you are (the last part of the location); long names shrink to fit. Switch it in HUD settings.

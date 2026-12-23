@@ -43,6 +43,7 @@ DEFAULTS = {
     "clock": True,                                    # the local-time window to the left of the strip
     "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
     "place": True,                                    # the location window to the right of the strip
+    "combat_line": True,                              # on foot outside armistice zones the strip shows combat readings
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
@@ -128,6 +129,7 @@ def clean_config(raw):
     d = DEFAULTS
     out = {"enabled": bool(raw.get("enabled", d["enabled"])), "locked": bool(raw.get("locked", d["locked"])), "edit": False,
            "clock": bool(raw.get("clock", d["clock"])), "place": bool(raw.get("place", d["place"])),
+           "combat_line": bool(raw.get("combat_line", d["combat_line"])),
            "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
            "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
            "game_running": bool(raw.get("game_running", d["game_running"]))}
@@ -619,6 +621,20 @@ def _icon(d, kind, cx, cy, r, color):
     elif kind == "boost":                                                   # rocket
         d.polygon([(cx + r // 2, cy - r // 2), (cx + r // 6, cy - r // 2), (cx - r // 3, cy + r // 12), (cx, cy + r // 3)], fill=color + (255,))
         d.polygon([(cx - r // 3, cy + r // 12), (cx - r // 2, cy + r // 2), (cx - r // 12, cy + r // 3)], fill=color + (255,))
+    elif kind == "medpen":                                                  # an injector: grip, barrel, needle
+        d.rectangle((cx - r // 4, cy - r // 2, cx + r // 4, cy - r // 2 + w), fill=color + (255,))
+        d.rounded_rectangle((cx - r // 6, cy - r // 3, cx + r // 6, cy + r // 4), radius=w, fill=color + (255,))
+        d.line((cx, cy + r // 4, cx, cy + r // 2), fill=color + (255,), width=w)
+    elif kind == "grenade":                                                 # round body, cap and lever
+        d.ellipse((cx - r // 3, cy - r // 5, cx + r // 3, cy + r // 2), fill=color + (255,))
+        d.rectangle((cx - r // 8, cy - r // 3, cx + r // 8, cy - r // 6), fill=color + (255,))
+        d.line([(cx - r // 8, cy - r // 2), (cx + r // 4, cy - r // 2), (cx + r // 2 - w, cy - r // 6)], fill=color + (255,), width=w)
+    elif kind == "mag":                                                     # a slightly raked magazine with its floor plate
+        d.polygon([(cx - r // 4, cy - r // 2), (cx + r // 5, cy - r // 2), (cx + r // 3, cy + r // 3), (cx - r // 8, cy + r // 3)], fill=color + (255,))
+        d.line((cx - r // 6, cy + r // 2, cx + r // 2 - w, cy + r // 2), fill=color + (255,), width=w + 1)
+    elif kind == "drug":                                                    # a capsule, split across the middle
+        d.rounded_rectangle((cx - r // 4, cy - r // 2, cx + r // 4, cy + r // 2), radius=r // 4, fill=color + (255,))
+        d.line((cx - r // 4, cy, cx + r // 4, cy), fill=PANEL + (255,), width=w)
     elif kind == "clock":                                                   # ring with two hands
         d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), outline=color + (255,), width=w + 1)
         d.line((cx, cy, cx, cy - r // 3), fill=color + (255,), width=w + 1)
@@ -691,6 +707,45 @@ def small_cells(snap, ctx, labels=None, thr=False, accent=ACCENT):
     return out
 
 
+def combat_line(snap, cfg, ctx):
+    """True when the strip shows the combat readings: on foot, and the telemetry (else the game log) says NOT in an armistice zone."""
+    f = snap.get("fields") or {}
+    if ctx != "foot" or not cfg.get("combat_line", True) or not snap.get("connected") or not f:
+        return False
+    if any(k.startswith("6.2.6.") for k in f):
+        return not f.get("6.2.6.3")
+    return ((snap.get("game") or {}).get("zone") or {}).get("armistice") is False
+
+
+def combat_cells(snap):
+    """The combat strip's cells, shaped like small_cells(). Counts are "--" until the kit is known; 0 is red, 1 amber."""
+    f = snap.get("fields") or {}
+    kit = ((snap.get("game") or {}).get("fps") or {}).get("kit") or {}
+    if not kit.get("known"):
+        kit = {}
+    weapons = kit.get("weapons") or [{}]
+
+    def count(icon, n):
+        if not isinstance(n, (int, float)):
+            return icon, "--", DIM, ""
+        return icon, "%d" % n, RED if n <= 0 else AMBER if n == 1 else WHITE, ""
+
+    hp, ox = vital_frac(f, "6.1.1.1", "6.1.1.2"), vital_frac(f, "6.1.2.1", "6.1.2.2")
+    if hp is None and f.get("6.1.1.2"):
+        hp = 0.0                                              # proto3 leaves a zero out
+    if ox is None and f.get("6.1.2.2"):
+        ox = 0.0
+    out = [("health", "%d%%" % round(hp * 100) if hp is not None else "--", vital_color(hp) if hp is not None else DIM, "")]
+    if ox is not None and round(ox * 100) < 100:
+        out.append(("oxygen", "%d%%" % round(ox * 100), vital_color(ox), ""))
+    hr, drug = f.get("6.1.7"), f.get("6.1.10")
+    out.append(("heart", "%d" % round(hr) if isinstance(hr, (int, float)) else "--", WHITE, ""))
+    out += [count("medpen", kit.get("medpens")), count("grenade", kit.get("grenades")), count("mag", (weapons[0] or {}).get("spare"))]
+    if isinstance(drug, (int, float)) and drug > 0:
+        out.append(("drug", "%d" % drug, RED if drug >= 3 else AMBER, ""))
+    return out
+
+
 def small_chips(snap, labels=None, accent=ACCENT):
     """Flight state pills at the right end of the flight strip: [(icon, text, colour)] (empty when not in a ship)."""
     f = snap.get("fields") or {}
@@ -705,6 +760,7 @@ def small_chips(snap, labels=None, accent=ACCENT):
 
 
 SMALL_CELL_W = {"foot": (70, 70, 70, 70, 54, 80), "flight": (72, 86, 66, 66, 96, 96, 122)}   # logical px per cell; a cell is 27 + its widest text + 14 (the 2 px dividers made the old widths look crowded)
+COMBAT_CELL_W = {"health": 72, "oxygen": 72, "heart": 62, "medpen": 52, "grenade": 52, "mag": 56, "drug": 48}   # relative: percentages need the room
 SMALL_CHIP_W = (86, 64, 100)                                                       # flight pills: LANDED/IN FLIGHT, GEAR, (DE)COUPLED
 SMALL_PAD = 12
 
@@ -715,8 +771,14 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
     W, H = main_size(ctx, k, thr)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
-    cells = small_cells(snap, ctx, labels, thr, acc)
-    widths = SMALL_CELL_W[ctx][:4] + (THR_CELL_W,) + SMALL_CELL_W[ctx][4:] if thr else SMALL_CELL_W[ctx]
+    combat = combat_line(snap, cfg, ctx)
+    if combat:                                                             # same strip, its width shared by however many cells there are
+        cells = combat_cells(snap)
+        share = sum(SMALL_CELL_W[ctx]) / sum(COMBAT_CELL_W[c[0]] for c in cells)
+        widths = tuple(COMBAT_CELL_W[c[0]] * share for c in cells)
+    else:
+        cells = small_cells(snap, ctx, labels, thr, acc)
+        widths = SMALL_CELL_W[ctx][:4] + (THR_CELL_W,) + SMALL_CELL_W[ctx][4:] if thr else SMALL_CELL_W[ctx]
     starts = [SMALL_PAD + sum(widths[:i]) for i in range(len(cells))]
     mid = top + (H - top) // 2
 
@@ -726,7 +788,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
         d = ImageDraw.Draw(img)
         for x in starts[1:]:
             d.line((u(x), top + u(8), u(x), H - u(8)), fill=acc2 + (255,), width=max(2, u(2)))
-    st = _static("small-" + ctx + ("-thr" if thr else ""), W, H, k, top, static_dividers, acc, acc2)
+    st = _static("small-" + ctx + ("-thr" if thr else "") + ("-combat-" + "-".join(c[0] for c in cells) if combat else ""), W, H, k, top, static_dividers, acc, acc2)
     cv = Canvas(W, H, {"panel": st["panel"], "frame": st["frame"], "labels": st["labels"]})
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
@@ -734,7 +796,7 @@ def render_small(snap, cfg, k, t, fade, ctx, labels=None):
         _text(vd, (W // 2, mid), "WAITING FOR THE GAME", "num", u(10), DIM, "mm")
     else:
         for x, (icon, text, color, sub) in zip(starts, cells):
-            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost") else acc)
+            _icon(vd, icon, u(x + 12), mid, u(15), color if icon in ("health", "oxygen", "food", "water", "fuel", "qt", "boost", "medpen", "grenade", "mag", "drug") else acc)
             tx = u(x + 27)
             if sub:
                 _text(vd, (tx, mid - u(7)), text, "num", u(10), color, "lm")

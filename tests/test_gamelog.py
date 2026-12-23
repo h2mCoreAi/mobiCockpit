@@ -3,13 +3,17 @@ import json
 import pathlib
 import sys
 import tempfile
+import queue
 import threading
 import time
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from cockpit import gamelog  # noqa: E402
+from cockpit import gamelog, mock  # noqa: E402
 from cockpit.gamelog import GameTracker, LogTail, parse_line  # noqa: E402
 from cockpit.state import State  # noqa: E402
+from cockpit.web import make_server  # noqa: E402
 
 FIX = pathlib.Path(__file__).parent / "fixtures" / "gamelog_missions.log"
 M_DONE = "2cf0cd34-ecce-6807-6fb1-012eb7aec081"
@@ -746,6 +750,112 @@ def test_fps_clear_event_and_fake_block_in_the_reader():
         assert wait(0)
         stop.set()
         th.join(3)
+
+
+def _spawn(tr, t, medpens=2, grenades=1, rifle=True, mags=2, hist=False, body=True):
+    """One loadout burst as a spawn sends it: the body, undersuit, a pistol, maybe a rifle, their magazines, pens and grenades."""
+    rows = [("Body_ItemPort", "body_x")] * body + [("Armor_Undersuit", "x_suit"), ("wep_sidearm", "aa_pistol_energy_01")]
+    rows += [("wep_stocked_2", "bb_rifle_ballistic_01")] * rifle
+    rows += [("magazine_attach_%d" % (n + 1), "bb_rifle_ballistic_01_mag") for n in range(mags)]
+    rows += [("medPen_attach_%d" % (n + 1), "x_consumable_healing_01") for n in range(medpens)]
+    rows += [("grenade_attach_%d" % (n + 1), "x_gren_frag_01") for n in range(grenades)]
+    rows += [("hair_%d" % n, "x_hair") for n in range(gamelog.RESYNC_MIN)]
+    for n, (port, cls) in enumerate(rows):
+        tr.handle({"kind": "attach", "t": t, "player": "Me", "cls": cls, "id": str(1000000 + n), "status": "persistent", "port": port}, hist=hist)
+
+
+def test_fps_standard_loadout_and_missing():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    assert not tr.save_loadout() and "standard" not in tr.fps() and "missing" not in tr.fps()      # no known kit: nothing is saved
+    _spawn(tr, 5.0)
+    facts = {"bb_rifle_ballistic_01": {"type": "WeaponPersonal", "gun": True, "name": "Rifle", "magcls": "bb_rifle_ballistic_01_mag"}}
+    assert tr.save_loadout(facts) and tr.fps(facts)["missing"] == []
+    std = tr.fps(facts)["standard"]
+    assert set(std) == {"weapons", "medpens", "oxypens", "grenades", "t"} and (std["medpens"], std["oxypens"], std["grenades"]) == (2, 0, 1)
+    assert std["weapons"] == [{"cls": "bb_rifle_ballistic_01", "name": "Rifle", "mags": 2}, {"cls": "aa_pistol_energy_01", "name": "aa_pistol_energy_01", "mags": 0}]
+    _spawn(tr, 20.0, medpens=5, grenades=3, mags=4)                       # more than the standard: not listed
+    assert tr.fps(facts)["missing"] == []
+    _spawn(tr, 30.0, medpens=0, grenades=0, mags=1)
+    assert tr.fps(facts)["missing"] == [{"what": "Med pens", "have": 0, "want": 2}, {"what": "Grenades", "have": 0, "want": 1},
+                                        {"what": "Rifle magazines", "have": 1, "want": 2}]
+    _spawn(tr, 40.0, rifle=False)                                         # the name survives without the item facts
+    assert tr.fps()["missing"] == [{"what": "Rifle", "have": 0, "want": 1}]
+    tr.handle({"kind": "menu", "t": 50.0})
+    assert "missing" not in tr.fps() and tr.fps()["standard"]["medpens"] == 2
+
+
+def test_fps_spawn_seq_rises_once_per_respawn():
+    tr = GameTracker()
+    tr.handle({"kind": "game", "t": 1.0, "player": "Me"})
+    _spawn(tr, 5.0)
+    _spawn(tr, 10.0)                                                      # joining or re-dressing is not a respawn
+    _wear(tr, "wep_stocked_3", "bb_rifle_ballistic_01", "77", 15.0)
+    assert tr.fps()["spawn_seq"] == 0
+    tr.handle(_regen("1000000")); tr.handle(_regen("1000000"))            # the game writes several lines
+    _spawn(tr, 20.0, body=False)                                          # the early burst without the body
+    assert tr.fps()["spawn_seq"] == 0
+    _spawn(tr, 40.0)
+    assert tr.fps()["spawn_seq"] == 1
+    _spawn(tr, 60.0)
+    assert tr.fps()["spawn_seq"] == 1
+    tr.handle(_regen("1000000"), hist=True)
+    _spawn(tr, 80.0, hist=True)                                           # replayed at app start
+    _spawn(tr, 90.0)
+    assert tr.fps()["spawn_seq"] == 1
+
+
+def test_fps_standard_loadout_is_saved_and_cleared_by_the_reader():
+    with tempfile.TemporaryDirectory() as d:
+        log, saved = pathlib.Path(d) / "Game.log", pathlib.Path(d) / "loadout.json"
+        log.write_text(HDR, encoding="utf-8")
+        std = {"weapons": [], "medpens": 2, "oxypens": 0, "grenades": 1, "t": 5.0}
+        gamelog.write_standard(saved, std)
+        assert gamelog.read_standard(saved) == std                        # what a restart reads
+        state, stop, requests = State(), threading.Event(), queue.SimpleQueue()
+        th = threading.Thread(target=gamelog.run, args=(str(log), state, stop), kwargs={"loadout": requests, "loadout_file": saved}, daemon=True)
+        th.start()
+        def wait(ok):
+            end = time.monotonic() + 5
+            while time.monotonic() < end:
+                fps = state.snapshot()["game"].get("fps")
+                if fps is not None and ok(fps):
+                    return True
+                time.sleep(0.05)
+        assert wait(lambda f: f.get("standard") == std)
+        requests.put("save")                                              # no known kit: the saved one stays
+        requests.put("clear")
+        assert wait(lambda f: "standard" not in f) and not saved.exists()
+        stop.set()
+        th.join(3)
+        saved.write_text("{broken", encoding="utf-8")
+        assert gamelog.read_standard(saved) is None
+
+
+def test_fps_loadout_endpoint_and_mock():
+    fake = mock.FakeFps()
+    assert fake.view()["missing"] == [{"what": "Med pens", "have": 1, "want": 3}]
+    seen = []
+    srv = make_server("127.0.0.1", 0, State(), hooks={"fps": seen.append})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    def post(body):
+        url = "http://127.0.0.1:%d/api/fps" % srv.server_address[1]
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(body).encode(), method="POST"), timeout=3) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+    try:
+        assert post({"save": "loadout"}) == 200 and post({"clear": "loadout"}) == 200
+        assert post({"save": "injuries"}) == 400 and post({"save": "loadout", "clear": "loadout"}) == 400
+        assert seen == [{"save": "loadout"}, {"clear": "loadout"}]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    fake.forget()
+    assert "standard" not in fake.view() and "missing" not in fake.view()
+    fake.save()
+    assert fake.view()["missing"] == [] and fake.view()["standard"]["medpens"] == 1
 
 
 if __name__ == "__main__":

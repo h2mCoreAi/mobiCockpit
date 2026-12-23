@@ -22,6 +22,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Restricted area stuck (2026-12-23, owner, Lorville):** "Restricted Area ... relocated" notices mean you are now outside; only "Restricted Area - ..." entries set the state. Found in the owner's log; not yet seen fixed in game.
 
+- **Competitive FPS additions (2026-12-23, owner; docs/FPS2_CONTRACT.md):** combat HUD line, saved loadout, death recap, drug warning. Tests and mock only; none seen in game.
+
 ## Released in v0.6.11 (2026-12-22): what was and was not verified
 
 - **Owner's in-game test (2026-12-22):** tablet taps tick on the PC; RRR reminder is now alert `rrr` (19 alerts) with HUD line and overlay; blinks, and the app's HUD loop plays its sound; missing hydrogen reads unknown (0 only after a reading of 5 % or less); the owner saw 83 % in game later, matching the ship. The game sent no hydrogen at all for a full Cutlass Red in both visits in the log. **Not verified:** the sounds by ear, a real tablet, the next in-game fuel reading (check `3.2.8.3.2` in `/api/state` while seated).

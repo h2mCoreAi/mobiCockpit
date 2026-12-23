@@ -17,7 +17,7 @@ from concurrent import futures
 
 import grpc
 
-from . import actions
+from . import actions, gamelog
 from .wire import encode
 
 SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight")
@@ -25,22 +25,37 @@ SHIP = "AEGS_Gladius_1234567890123"
 
 
 class FakeFps:
-    """What --mock shows as snap["game"]["fps"] (docs/FPS_CONTRACT.md): one injury, a kit and armour, so the page and HUD can be checked."""
+    """What --mock shows as snap["game"]["fps"] (docs/FPS_CONTRACT.md): one injury, a kit, armour and a saved standard loadout that the kit is short of, so the page and HUD can be checked."""
 
     def __init__(self):
         self.t = time.time()
         self.injuries = [{"part": "Left arm", "severity": "Severe", "tier": 1, "t": self.t}]
+        self.standard = dict(gamelog.standard_from(self._kit(), self.t), medpens=3)      # two med pens short
+
+    def save(self):
+        self.standard = gamelog.standard_from(self._kit(), time.time())
+
+    def forget(self):
+        self.standard = None
 
     def clear(self):
         self.injuries = []
 
-    def view(self):
+    def _kit(self):
         rifle = {"cls": "behr_rifle_ballistic_01", "name": "P4-AR", "fire": ["Rapid", "Single"], "rpm": 810, "mag": 40, "spare": 4}
         pistol = {"cls": "klwe_pistol_energy_01", "name": "Arclight", "fire": ["Burst", "Single"], "rpm": 700, "mag": 60, "spare": 1}
-        return {"injuries": list(self.injuries),
-                "kit": {"known": True, "hand": None, "weapons": [rifle, pistol], "medpens": 1, "oxypens": 1, "grenades": 2},
-                "armor": {"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100},
-                "area": {"state": "", "text": "", "seq": 0, "t": self.t}}
+        return {"known": True, "hand": None, "weapons": [rifle, pistol], "medpens": 1, "oxypens": 1, "grenades": 2}
+
+    def view(self):
+        kit, standard = self._kit(), self.standard
+        out = {"injuries": list(self.injuries), "kit": kit, "spawn_seq": 0,
+               "armor": {"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100},
+               "area": {"state": "", "text": "", "seq": 0, "t": self.t}}
+        if standard:
+            spares = {w["cls"]: w for w in kit["weapons"]}
+            out["standard"] = standard
+            out["missing"] = gamelog.kit_missing(standard, kit, lambda c: spares.get(c, {"name": c, "spare": 0}))
+        return out
 
 
 def _drop_zero(d):
