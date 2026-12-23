@@ -1,0 +1,361 @@
+"""Meshes of the worn armor for the On foot figure (docs/ARMOR3D_CONTRACT.md), made from the player's own `Data.p4k`.
+
+AGENTS.md rule 2 / H1: files on disk only, never the game process; nothing is written to the game folder. No CIG data is in the repo or the package: the
+meshes are made on the player's PC and kept in `meshes/` next to settings.json (our own files; deleted and made again when `Data.p4k` changes).
+
+`Data/Game2.dcb` names each armor item's model file; `meshes/index.json` keeps that list (class -> entry) so the database is read once per game update.
+A model is a `#ivo` file: a chunk table, one mesh chunk (point count, index count, two bounding boxes) and streams found by their id and element size.
+  * `.skinm` (worn on the body): points are floats already in body space;
+  * `.cgam` (the backpack): points are int16 offsets from the bounding box's centre in the pack's own frame, so it is placed on the back here.
+The layout is not documented by CIG, so every offset and count is checked and anything unexpected gives "no mesh".
+
+The answer (`MCM1`, u32 points, u32 indices, float32 positions, u16 indices) is body space in metres: z up, +y the way the character faces, -x its left.
+One background thread converts, one model at a time; `lookup()` never blocks and never raises.
+"""
+import json
+import math
+import os
+import pathlib
+import re
+import struct
+import threading
+import time
+
+from . import dcb, keydefaults, p4k, shipnames
+
+DIR_NAME = "meshes"
+INDEX_NAME = "index.json"
+VERSION = 1                                   # bump when the index or the mesh bytes change
+MAGIC = b"MCM1"
+CLASS_RE = re.compile(r"[A-Za-z0-9_]{1,96}")     # always used with fullmatch: the class becomes a file name
+TYPE_PREFIX = "Char_Armor_"                   # the worn armor pieces and the backpack
+MAX_MODEL = 32 * 1024 * 1024
+MAX_POINTS = 0xFFFF                           # indices are u16
+MAX_INDICES = 1_500_000
+MAX_CHUNKS = 256
+MAX_COORD = 10.0                              # metres; a point further out is not a piece of armor
+MAX_PENDING = 64
+RETRY_SECS = 60
+MESH_CHUNK = 0xB8757777
+INDEX_STREAM = (0xEECDC168, 2)                # (stream id, bytes per element)
+SKIN_STREAM = (0x91329AE9, 20)                # 3 floats first
+CGA_STREAM = (0xB3A70D5E, 16)                 # int16 x, y, z, w
+PACK_Y, PACK_Z = -0.11, 1.33                  # where the backpack's own origin sits on the body
+
+
+def pack(positions, indices):
+    """The wire and cache form of one mesh: `positions` is a list of (x, y, z)."""
+    flat = [v for p in positions for v in p]
+    return MAGIC + struct.pack("<II", len(positions), len(indices)) + struct.pack("<%df" % len(flat), *flat) + struct.pack("<%dH" % len(indices), *indices)
+
+
+def _valid(blob):
+    if len(blob) < 12 or blob[:4] != MAGIC:
+        return False
+    nv, ni = struct.unpack_from("<II", blob, 4)
+    return 0 < nv <= MAX_POINTS and 0 < ni <= MAX_INDICES and ni % 3 == 0 and len(blob) == 12 + 12 * nv + 2 * ni
+
+
+def _stream(data, base, stream, count):
+    """The file offset of a stream's data; the data starts 8 bytes after the id."""
+    sid, size = stream
+    at = data.find(struct.pack("<II", sid, size), base)
+    if at < 0 or at + 8 + size * count > len(data):
+        raise ValueError("a stream is missing or runs past the end of the file")
+    return at + 8
+
+
+def convert(data, kind):
+    """`#ivo` bytes of a `.skinm` (kind "skin") or `.cgam` (kind "cga") -> the mesh bytes. ValueError for anything unexpected."""
+    n = len(data)
+    if n < 16 or data[:4] != b"#ivo":
+        raise ValueError("not an #ivo file")
+    version, chunks, table = struct.unpack_from("<III", data, 4)
+    if version != 0x900 or not 0 < chunks <= MAX_CHUNKS or table + 16 * chunks > n:
+        raise ValueError("unknown #ivo version or bad chunk table")
+    base = None
+    for k in range(chunks):
+        cid, _, off = struct.unpack_from("<IIQ", data, table + 16 * k)
+        if cid == MESH_CHUNK:
+            base = off
+            break
+    if base is None or base + 72 > n:
+        raise ValueError("no mesh chunk")
+    nv, ni = struct.unpack_from("<II", data, base + 8)
+    if not (0 < nv <= MAX_POINTS and 0 < ni <= MAX_INDICES and ni % 3 == 0):
+        raise ValueError("implausible point or index count")
+    idx = struct.unpack_from("<%dH" % ni, data, _stream(data, base, INDEX_STREAM, ni))
+    if max(idx) >= nv:
+        raise ValueError("an index points past the last point")
+    if kind == "skin":
+        at = _stream(data, base, SKIN_STREAM, nv)
+        pos = [struct.unpack_from("<3f", data, at + SKIN_STREAM[1] * i) for i in range(nv)]
+    elif kind == "cga":
+        box = struct.unpack_from("<6f", data, base + 48)            # the second box: the one the int16 points are centred in
+        if not all(math.isfinite(v) and abs(v) <= MAX_COORD for v in box) or any(box[k] > box[k + 3] for k in range(3)):
+            raise ValueError("bad bounding box")
+        mid = [(box[k] + box[k + 3]) / 2 for k in range(3)]
+        at = _stream(data, base, CGA_STREAM, nv)
+        pos = []
+        for i in range(nv):
+            q = struct.unpack_from("<3h", data, at + CGA_STREAM[1] * i)
+            x, y, z = (mid[k] + q[k] / 32767 for k in range(3))              # an offset from the centre in metres, not scaled by the box
+            pos.append((x, PACK_Y - z, PACK_Z + y))
+    else:
+        raise ValueError("unknown kind of model")
+    if not all(math.isfinite(v) and abs(v) <= MAX_COORD for p in pos for v in p):
+        raise ValueError("a point is not a sensible position")
+    return pack(pos, idx)
+
+
+def pick_model(paths):
+    """(archive entry, kind) from the model paths of one item: the male body's `.skin`, else the `.cga`; None when it has neither."""
+    clean = sorted(p.replace("\\", "/") for p in paths if isinstance(p, str))
+    for kind, want in (("skin", "/male_v7/"), ("cga", "")):
+        for p in clean:
+            low = "/" + p.lower()
+            if low.endswith("." + kind) and want in low and "_prop" not in low and "crate" not in low:
+                return ("Data/" + p.lstrip("/") + "m", kind)
+    return None
+
+
+def _strings(core, v, out, depth=0):
+    if isinstance(v, str):
+        if v.lower().endswith((".skin", ".cga")):
+            out.append(v)
+    elif isinstance(v, dict):
+        for x in v.values():
+            _strings(core, x, out, depth)
+    elif isinstance(v, list):
+        for x in v:
+            _strings(core, x, out, depth)
+    elif isinstance(v, tuple) and v[:1] == ("ptr",) and depth < 6:
+        got = core.follow(v)
+        if got:
+            _strings(core, got[1], out, depth + 1)
+
+
+def model_index(core):
+    """{lowercase class: [archive entry, kind]} for every armor item of the database that has a model."""
+    ecd = core.struct_index("EntityClassDefinition")
+    if ecd is None:
+        raise dcb.DcbError("DataCore has no EntityClassDefinition")
+    out = {}
+    for i, si in enumerate(core.record_structs()):
+        if si != ecd:
+            continue
+        rec = core.record(i)
+        comps = core.field(ecd, core.inst_off(ecd, rec["inst"]), "Components") or ()
+        armor = False
+        for c in comps:
+            if core.pointed(c) == "SAttachableComponentParams":
+                got = core.follow(c)
+                armor = bool(got) and str((got[1].get("AttachDef") or {}).get("Type")).replace("enum:", "").startswith(TYPE_PREFIX)
+        if not armor:
+            continue
+        paths = []
+        for c in comps:
+            kind = core.pointed(c) or ""
+            if "Geometry" in kind or "Attachable" in kind:
+                _strings(core, c, paths)
+        model = pick_model(paths)
+        if model:
+            out[rec["name"].split(".", 1)[-1].lower()] = list(model)
+    return out
+
+
+def build_index(archive):
+    entries = p4k.find_entries(archive, [shipnames.DCB_ENTRY])
+    if shipnames.DCB_ENTRY not in entries:
+        raise p4k.P4kError("the game's database was not found")
+    return model_index(dcb.DataCore(p4k.read_entry(archive, entries[shipnames.DCB_ENTRY], limit=dcb.MAX_FILE)))
+
+
+class ArmorMesh:
+    """`lookup(cls)` -> ("ready", bytes), ("building", None) or ("none", None). Cached per `Data.p4k` in `<data_dir>/meshes/`."""
+
+    def __init__(self, get_game_dir, data_dir=None, indexer=build_index):
+        self.get_game_dir, self.indexer = get_game_dir, indexer
+        self.dir = pathlib.Path(data_dir) / DIR_NAME if data_dir else None
+        self._lock = threading.Lock()
+        self._fp, self._index, self._thread = None, None, None
+        self._pending, self._mem, self._failed = {}, {}, {}      # classes waiting; results when there is no folder; class -> time of a failure worth retrying
+        self._index_err = None
+
+    def lookup(self, cls):
+        try:
+            if not (isinstance(cls, str) and CLASS_RE.fullmatch(cls)):
+                return "none", None
+            return self._lookup(cls.lower())
+        except Exception:                                        # the web thread must get an answer
+            return "none", None
+
+    def _lookup(self, key):
+        archive = keydefaults.p4k_path(self.get_game_dir())
+        if archive is None:
+            return "none", None
+        st = os.stat(archive)
+        fp = [VERSION, str(archive), st.st_size, st.st_mtime_ns]
+        with self._lock:
+            if fp != self._fp:
+                self._open(fp)
+            if self._index is not None:
+                if key not in self._index:
+                    return "none", None                          # nothing is kept for names the game does not know
+                blob = self._cached(key)
+                if blob is not None:
+                    return ("ready", blob) if blob else ("none", None)
+            elif self._index_err is not None and time.monotonic() - self._index_err < RETRY_SECS:
+                return "none", None
+            if time.monotonic() - self._failed.get(key, -RETRY_SECS * 2) < RETRY_SECS:
+                return "none", None
+            if len(self._pending) < MAX_PENDING:
+                self._pending[key] = True
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._work, args=(archive,), daemon=True, name="armormesh")
+                self._thread.start()
+        return "building", None
+
+    def _open(self, fp):
+        """A new archive (or the first call): take the saved index if it was made from this one, else throw the old meshes away. Lock held."""
+        self._fp, self._index, self._index_err = fp, None, None
+        self._pending, self._mem, self._failed = {}, {}, {}
+        if self.dir is None:
+            return
+        try:
+            d = json.loads((self.dir / INDEX_NAME).read_text(encoding="utf-8"))
+            if d["fp"] == fp and isinstance(d["models"], dict) and all(v is None or (isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)) for v in d["models"].values()):
+                self._index = d["models"]
+                return
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        try:
+            for f in list(self.dir.glob("*.bin")) + [self.dir / INDEX_NAME]:
+                f.unlink(missing_ok=True)
+        except OSError:
+            self.dir = None                                      # old meshes cannot be removed: keep results in memory rather than serve stale ones
+
+    def _cached(self, key):
+        """The mesh bytes, b"" for a known "no mesh", or None when it has not been made. Lock held."""
+        if key in self._mem:
+            return self._mem[key]
+        if self.dir is None:
+            return None
+        try:
+            blob = (self.dir / (key + ".bin")).read_bytes()
+        except OSError:
+            return None
+        return blob if not blob or _valid(blob) else None
+
+    def _write(self, name, data):
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.dir / (name + ".tmp")
+            tmp.write_bytes(data)
+            os.replace(tmp, self.dir / name)
+            return True
+        except OSError:
+            return False
+
+    def _keep(self, fp, key, blob):
+        with self._lock:
+            if fp != self._fp:
+                return                                           # made from an archive that has since changed
+            self._pending.pop(key, None)
+            if self.dir is None or not self._write(key + ".bin", blob):
+                self._mem[key] = blob
+
+    def _later(self, fp, keys):
+        with self._lock:
+            if fp == self._fp:
+                for key in keys:
+                    self._pending.pop(key, None)
+                    self._failed[key] = time.monotonic()
+
+    def _work(self, archive):
+        try:
+            while True:
+                with self._lock:
+                    fp, index, keys = self._fp, self._index, list(self._pending)
+                    if not keys:
+                        self._thread = None
+                        return
+                archive = pathlib.Path(fp[1])
+                if index is None:
+                    self._make_index(fp, archive)
+                else:
+                    self._make(fp, archive, index, keys)
+        except BaseException:                                    # never leave a dead worker behind
+            with self._lock:
+                self._thread, self._pending = None, {}
+
+    def _make_index(self, fp, archive):
+        try:
+            models = self.indexer(archive)
+        except Exception:                                        # a locked file, too little memory, an unknown database version
+            with self._lock:
+                if fp == self._fp:
+                    self._index_err, self._pending = time.monotonic(), {}
+            return
+        with self._lock:
+            if fp != self._fp:
+                return
+            self._index, self._index_err = models, None
+            for key in [k for k in self._pending if k not in models or self._cached(k) is not None]:
+                del self._pending[key]
+            if self.dir is not None:
+                self._write(INDEX_NAME, json.dumps({"fp": fp, "models": models}).encode("utf-8"))
+
+    def _make(self, fp, archive, index, keys):
+        want = {k: index[k] for k in keys if k in index}
+        with self._lock:
+            for k in keys:
+                if k not in want:
+                    self._pending.pop(k, None)
+        try:
+            found = p4k.find_entries(archive, [m[0] for m in want.values()])     # one pass over the archive's list for all of them
+        except Exception:
+            return self._later(fp, want)
+        for key, (name, kind) in want.items():
+            try:
+                blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind) if name in found else b""
+            except (ValueError, struct.error):                   # a format we do not know: the same next time
+                blob = b""
+            except Exception:
+                self._later(fp, [key])
+                continue
+            self._keep(fp, key, blob)
+
+
+# ---- --mock: simple solids in the right places, so the page can be checked without the game ----
+
+def _box(x0, x1, y0, y1, z0, z1):
+    pts = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
+    quads = ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5))      # seen from outside, counter-clockwise
+    return pts, [i for a, b, c, d in quads for i in (a, b, c, a, c, d)]
+
+
+MOCK_SOLIDS = {                                                  # (x0, x1, y0, y1, z0, z1); the first word found in the class wins
+    "helmet": ((-0.13, 0.13, -0.14, 0.14, 1.62, 1.90),),
+    "core": ((-0.23, 0.23, -0.12, 0.13, 1.02, 1.58),),
+    "arms": ((-0.38, -0.25, -0.07, 0.07, 0.82, 1.52), (0.25, 0.38, -0.07, 0.07, 0.82, 1.52)),
+    "legs": ((-0.20, -0.04, -0.09, 0.09, 0.0, 0.98), (0.04, 0.20, -0.09, 0.09, 0.0, 0.98)),
+    "undersuit": ((-0.17, 0.17, -0.08, 0.08, 0.95, 1.55), (-0.07, 0.07, -0.06, 0.06, 1.55, 1.66),
+                  (-0.34, -0.23, -0.05, 0.05, 0.78, 1.48), (0.23, 0.34, -0.05, 0.05, 0.78, 1.48),
+                  (-0.17, -0.05, -0.07, 0.07, 0.02, 0.95), (0.05, 0.17, -0.07, 0.07, 0.02, 0.95)),
+    "backpack": ((-0.17, 0.17, -0.38, -0.13, 1.05, 1.62),),
+}
+
+
+def mock_lookup(cls):
+    """`lookup` for --mock: the `demo_` classes of `mock.FakeFps.loadout()` are solids, everything else has no mesh."""
+    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and cls.lower().startswith("demo_"):
+        for word, boxes in MOCK_SOLIDS.items():
+            if word in cls.lower():
+                pts, idx = [], []
+                for b in boxes:
+                    p, i = _box(*b)
+                    idx += [len(pts) + k for k in i]
+                    pts += p
+                return "ready", pack(pts, idx)
+    return "none", None
