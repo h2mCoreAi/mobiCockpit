@@ -886,6 +886,21 @@
   @media (max-width:899px) { #tabs button { padding:0 14px; letter-spacing:.14em; } #subtabs { overflow-x:auto; } #subtabs button { padding:10px 16px 9px; letter-spacing:.16em; white-space:nowrap; } body.tabbed::after { display:none; } }
   @media (max-width:899px) { #tabs { max-width:100%; min-width:0; overflow-x:auto; } #tabs button { flex:none; } }
   @media (max-width:520px) { html body header #tabs { width:100%; gap:2px; } html body.tabbed header #tabs button { flex:1 1 auto; min-width:0; margin:0; padding:0 2px; font-size:10px; letter-spacing:0; line-height:1.2; clip-path:none; transform:none; } html body header #tabs button * { transform:none; } body.tabbed #subtabs { padding:0 4px; } #subtabs button { padding:10px 9px 9px; letter-spacing:.1em; } }
+  /* touch (the owner's tablet, UI_STANDARD): every control takes a finger. --z is the page zoom; the header has its own, so it uses plain px and wraps instead of shrinking */
+  @media (pointer:coarse) {
+    body.tabbed > header { flex-wrap:wrap; }
+    body.tabbed #tabs button, body.tabbed > header .hbtn { min-height:44px; min-width:44px; }
+    body.tabbed #subtabs button, #v-flight button:not(.chip):not(.cb), #indv select, #indv summary, input#q { min-height:calc(44px / var(--z,1)); }
+    button.chip { position:relative; } button.chip::before { content:""; position:absolute; inset:-14px -4px; }      /* a chip keeps its look and takes a bigger touch */
+    #center .hbtn, #center select, #center input[type=search], #center input[type=text], #center input[type=number], #center summary, #os-subbar button, dialog .hbtn, dialog select, dialog input[type=number], dialog input[type=text], dialog button[type=submit], dialog label.chk { min-height:calc(44px / var(--z,1)); min-width:calc(44px / var(--z,1)); }
+    #hmv .hbtn, #hmv input[type=search], #hgv .hbtn, #hgv select, #hgv input, #oss select, #osv select, #osv input[type=search], #dbg summary, input.ind-in, button.pin, button.cb { min-height:calc(44px / var(--z,1)); }
+    .fv-in button.cb { min-height:max(56px, calc(44px / var(--z,1))); } #v-flight .fv-side button.chip { overflow:visible; }
+    #hgv .hbtn, button.pin { min-width:calc(44px / var(--z,1)); }
+    dialog label.chk { display:flex; align-items:center; } input[type=checkbox], input[type=radio] { width:22px; height:22px; } input[type=range] { min-height:calc(44px / var(--z,1)); }
+    .hm-sw { padding:12px; } .hm-sw input { width:24px; height:24px; } .hmc button.hm b { padding-right:44px; }
+    [title] { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  }
+  #tip { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:99; max-width:min(92%, 560px); padding:12px 16px; border:1px solid var(--cyan); border-radius:10px; background:#06111a; color:var(--text); font:14px/1.45 var(--body); box-shadow:0 6px 24px #000a; pointer-events:none; }
 </style>
 </head>
 <body class="tabbed">
@@ -3474,13 +3489,29 @@ function fit() {
   const hb = innerWidth >= 900 ? Math.round(Math.max(coarse ? 1 : 0.7, Math.min(2.5, Math.min(innerWidth / 1500, innerHeight / 860))) * 100) / 100 : 1;
   let hz = Math.round(hb / s * 1000) / 1000;
   const hd = document.querySelector("header");
-  if (hd && innerWidth >= 900 && !bare) {                    // one row always: if the buttons do not fit this window, shrink the whole menu bar (the same on every tab) until they do
+  if (hd && innerWidth >= 900 && !bare && !coarse) {         // with a mouse one row always (a touch screen wraps: finger size): if the buttons do not fit this window, shrink the whole menu bar (the same on every tab) until they do
     hd.style.zoom = hz === 1 ? "" : hz;
     for (let i = 0; i < 20 && hd.scrollWidth > hd.clientWidth + 1 && hz > 0.3; i++) { hz = Math.round(hz * 0.96 * 1000) / 1000; hd.style.zoom = hz; }
     hd.dataset.z = String(hz);
   } else if (hd && hd.dataset.z !== String(hz)) { hd.dataset.z = String(hz); hd.style.zoom = hz === 1 ? "" : hz; }
 }
 addEventListener("resize", fit);
+// ---- touch has no hover: hold a finger on anything with a tooltip to read it; that hold does not also press it.
+let tipTimer = 0, tipAt = null, tipHeld = false;
+const tipHide = () => { clearTimeout(tipTimer); const t = $("tip"); if (t) t.remove(); };
+addEventListener("pointerdown", e => {
+  tipHide(); tipHeld = false; tipAt = [e.clientX, e.clientY];
+  const n = e.pointerType === "touch" && e.target.closest && e.target.closest("[title]");
+  if (!n || !n.title || n.closest("#lockbtn, input, select, textarea, .card-h")) return;      // the lock has its own hold; panel headers are dragged
+  tipTimer = setTimeout(() => {
+    tipHeld = true; const t = el("div", "", n.title); t.id = "tip"; (n.closest("dialog") || document.body).append(t);
+    tipTimer = setTimeout(tipHide, 6000);
+  }, 600);
+}, true);
+addEventListener("pointermove", e => { if (!tipHeld && tipAt && Math.hypot(e.clientX - tipAt[0], e.clientY - tipAt[1]) > 12) clearTimeout(tipTimer); }, true);
+for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { if (!tipHeld) clearTimeout(tipTimer); }, true);
+addEventListener("click", e => { if (tipHeld) { tipHeld = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener("contextmenu", e => { if (tipHeld) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 const RAIL_FOLDS = ["missions", "log", "mfd", "flight", "foot"];              // tabs that do not need the vehicle panel (the On foot visor shows the same vitals)
 function syncRail() { document.body.classList.toggle("r-closed", RAIL_FOLDS.includes(curTab) && !(curTab === "flight" ? rOpenF : curTab === "foot" ? rOpenFoot : rOpen)); }
 $("r-toggle").onclick = () => { if (curTab === "flight") { rOpenF = !rOpenF; lset("ropen-flight", rOpenF); } else if (curTab === "foot") { rOpenFoot = !rOpenFoot; lset("ropen-foot", rOpenFoot); } else { rOpen = !rOpen; lset("ropen", rOpen); } syncRail(); };
@@ -3828,7 +3859,7 @@ function osRender() {
   }
   list.textContent = ""; note.className = "";
   const ready = df.state === "ready";
-  if (!ready && !d.found) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No options file found either. Set the game folder in Settings, and start the game once so it writes your options."; $("os-count").textContent = ""; $("os-cats").textContent = ""; return; }
+  if (!ready && !d.found) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No options file found either. Set the game folder in Settings, and start the game once so it writes your options."; $("os-count").textContent = ""; return; }
   if (d.error) { note.classList.add("bad"); note.textContent = "Could not read one of your files: " + d.error; }
   const q = $("osq").value.toLowerCase().split(/\s+/).filter(Boolean), groups = new Map(); let shown = 0;
   for (const r of d.rows) {
