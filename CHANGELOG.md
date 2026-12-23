@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
 - **One layout on every tab:** the Loadout drawer on the left, the tab's content in a framed centre and the Contracts drawer on the right, with the same cards and selected buttons everywhere. A drawer stays open or folded as you move between tabs.
 
 ## [0.6.13] - 2026-12-23
@@ -391,6 +393,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.0
 [0.6.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.13
 [0.6.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.12
 [0.6.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.11

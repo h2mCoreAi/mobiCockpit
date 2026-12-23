@@ -586,3 +586,7 @@ the Contracts drawer also shows on Missions, where it repeats the list; detached
 
 Same day, on the owner's question about a UX agent on every commit (left to us): no separate agent, which would repeat reviewer and verifier at extra cost. Instead
 the frame is guarded by a test (`tests/test_docs.py`) and the verifier does a UX pass against the UI standard on every visible change.
+
+## 2026-12-23: version 0.7.0 (owner)
+
+The owner released the one-layout change as 0.7.0, a minor bump. The default stays patch bumps; a minor or major one only when the owner asks, so the next is 0.7.1.

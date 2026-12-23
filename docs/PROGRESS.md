@@ -5,7 +5,7 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-23):** `v0.6.13` is the latest release (ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
+**State (2026-12-23):** `v0.7.0` is the latest release (one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
 
 Steps:
 1. If the owner's message names a task, do that.
@@ -16,11 +16,11 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **GitHub description (2026-12-23, owner):** README intro, tabs, alerts and HUD sections rewritten for today's app; screenshots retaken from the mock (headless Edge); the repo's About text goes with the push.
 
-- **One page frame (2026-12-23, owner: "make the app feel fully cohesive"):** every tab is drawer, centre, drawer (`docs/UI_STANDARD.md`, Page framework). Unreleased. A test guards the frame and the verifier does a UX pass (no separate UX agent). Mock only, touch emulated; not seen on the tablet.
+- **One page frame (2026-12-23, owner: "make the app feel fully cohesive"):** every tab is drawer, centre, drawer (`docs/UI_STANDARD.md`, Page framework). Released in v0.7.0. A test guards the frame and the verifier does a UX pass (no separate UX agent). Mock only, touch emulated; not seen on the tablet.
 
-- **Ship combat additions (2026-12-23, owner; docs/SHIPCOMBAT_CONTRACT.md):** unreleased. Tests and mock only. Real logs showed NPC and player kills; how your own loss is logged is not seen yet. Watch: whether NAV mode reports weapons power off (ship check would then nag).
+- **Ship combat additions (2026-12-23, owner; docs/SHIPCOMBAT_CONTRACT.md):** in v0.6.13. Tests and mock only. Real logs showed NPC and player kills; how your own loss is logged is not seen yet. Watch: whether NAV mode reports weapons power off (ship check would then nag).
 
-- **Industry tools (2026-12-23, owner; docs/INDUSTRY_CONTRACT.md):** unreleased. Tests and mock only. Not confirmed in game: haul fail/cancel lines, relog behaviour, commodity price fields (last seen in Sept logs), mining odds against scanning. Mining cold read peaks near 0.8 GB, once per game build.
+- **Industry tools (2026-12-23, owner; docs/INDUSTRY_CONTRACT.md):** in v0.6.13. Tests and mock only. Not confirmed in game: haul fail/cancel lines, relog behaviour, commodity price fields (last seen in Sept logs), mining odds against scanning. Mining cold read peaks near 0.8 GB, once per game build.
 
 - **Mining sub-tab (2026-12-23, owner: "nobody would refer to it as prospect"):** was Prospect (ids unchanged). Kind follows the seat (`indContext`); ground vehicles by class list. Not checked in a ground vehicle. A seat with no vehicle block also counts as ground vehicle.
 
@@ -31,6 +31,10 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 - **HUD settings from a tablet (2026-12-23, owner: "allow"):** `/api/hud` open to LAN clients except `HUD_PC_ONLY`.
 
 - **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
+
+## Released in v0.7.0 (2026-12-23)
+
+One page frame on every tab, new README and screenshots. Checked in the mock only (touch emulated); the owner saw the local build. Version 0.7.0 on the owner's word.
 
 ## Released in v0.6.13 (2026-12-23): what was and was not verified
 
