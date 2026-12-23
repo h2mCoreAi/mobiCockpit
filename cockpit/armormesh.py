@@ -25,11 +25,12 @@ from . import dcb, keydefaults, p4k, shipnames
 
 DIR_NAME = "meshes"
 INDEX_NAME = "index.json"
-VERSION = 2                                   # bump when the index or the mesh bytes change
+VERSION = 3                                   # bump when the index or the mesh bytes change
 MAGIC = b"MCM1"
 CLASS_RE = re.compile(r"[A-Za-z0-9_]{1,96}")     # always used with fullmatch: the class becomes a file name
 TYPE_PREFIX = "Char_Armor_"                   # the worn armor pieces and the backpack
 MAX_MODEL = 32 * 1024 * 1024
+MAX_HULL = 160 * 1024 * 1024                  # a ship's mesh file; a larger one gets no 3D (minutes of work and gigabytes of memory)
 MAX_POINTS = 0xFFFF                           # indices are u16
 MAX_INDICES = 1_500_000
 MAX_CHUNKS = 256
@@ -121,6 +122,14 @@ def pick_model(paths):
     return None
 
 
+def pick_hull(paths):
+    """(archive entry, "ship") from a vehicle's own model paths: its `.cga`; the parts' data sits beside it as `.cgam`."""
+    for p in sorted(p.replace("\\", "/") for p in paths if isinstance(p, str)):
+        if p.lower().endswith(".cga") and "_prop" not in p.lower():
+            return ("Data/" + p.lstrip("/"), "ship")
+    return None
+
+
 def _strings(core, v, out, depth=0):
     if isinstance(v, str):
         if v.lower().endswith((".skin", ".cga")):
@@ -148,19 +157,21 @@ def model_index(core):
             continue
         rec = core.record(i)
         comps = core.field(ecd, core.inst_off(ecd, rec["inst"]), "Components") or ()
-        armor = False
+        armor = ship = False
         for c in comps:
+            if core.pointed(c) == "VehicleComponentParams":
+                ship = True
             if core.pointed(c) == "SAttachableComponentParams":
                 got = core.follow(c)
                 armor = bool(got) and str((got[1].get("AttachDef") or {}).get("Type")).replace("enum:", "").startswith(TYPE_PREFIX)
-        if not armor:
+        if not (armor or ship):
             continue
         paths = []
         for c in comps:
             kind = core.pointed(c) or ""
             if "Geometry" in kind or "Attachable" in kind:
                 _strings(core, c, paths)
-        model = pick_model(paths)
+        model = pick_hull(paths) if ship else pick_model(paths)
         if model:
             out[rec["name"].split(".", 1)[-1].lower()] = list(model)
     return out
@@ -309,19 +320,31 @@ class ArmorMesh:
                 self._write(INDEX_NAME, json.dumps({"fp": fp, "models": models}).encode("utf-8"))
 
     def _make(self, fp, archive, index, keys):
-        want = {k: index[k] for k in keys if k in index}
+        # armor first, and one ship at a time: a hull takes seconds, and a change of armor must not wait behind several
+        worn = [k for k in keys if k in index and index[k][1] != "ship"]
+        want = {k: index[k] for k in (worn or [k for k in keys if k in index][:1])}
         with self._lock:
             for k in keys:
-                if k not in want:
+                if k not in index:
                     self._pending.pop(k, None)
+        names = [m[0] for m in want.values()] + [m[0] + "m" for m in want.values() if m[1] == "ship"]
         try:
-            found = p4k.find_entries(archive, [m[0] for m in want.values()])     # one pass over the archive's list for all of them
+            found = p4k.find_entries(archive, names)     # one pass over the archive's list for all of them
         except Exception:
             return self._later(fp, want)
         for key, (name, kind) in want.items():
             try:
-                blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind) if name in found else b""
-            except (ValueError, struct.error):                   # a format we do not know: the same next time
+                parts = [n for n in (name, name + "m" if kind == "ship" else name) if n in found]
+                if any(found[n]["usize"] > (MAX_HULL if kind == "ship" and n.endswith("m") else MAX_MODEL) for n in parts):
+                    blob = b""                                   # too big: the same next time
+                elif kind != "ship":
+                    blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind) if name in found else b""
+                elif name in found and name + "m" in found:
+                    from . import shipmesh
+                    blob = shipmesh.convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), p4k.read_entry(archive, found[name + "m"], limit=MAX_HULL))
+                else:
+                    blob = b""
+            except (ValueError, struct.error, TypeError, MemoryError):      # a format we do not know, or too much for this PC: the same next time
                 blob = b""
             except Exception:
                 self._later(fp, [key])
@@ -339,6 +362,7 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 MOCK_SOLIDS = {                                                  # (x0, x1, y0, y1, z0, z1); the first word found in the class wins
     "_head": ((-0.09, 0.09, -0.10, 0.10, 1.60, 1.84),),
+    "ship": ((-1.2, 1.2, -7.0, 8.0, -0.8, 0.8), (-7.0, -1.2, -4.0, 0.0, -0.2, 0.2), (1.2, 7.0, -4.0, 0.0, -0.2, 0.2), (-0.6, 0.6, 8.0, 10.5, -0.4, 0.4)),
     "helmet": ((-0.13, 0.13, -0.14, 0.14, 1.62, 1.90),),
     "core": ((-0.23, 0.23, -0.12, 0.13, 1.02, 1.58),),
     "arms": ((-0.38, -0.25, -0.07, 0.07, 0.82, 1.52), (0.25, 0.38, -0.07, 0.07, 0.82, 1.52)),
@@ -350,11 +374,14 @@ MOCK_SOLIDS = {                                                  # (x0, x1, y0, 
 }
 
 
+MOCK_SHIPS = ("AEGS_", "ANVL_", "DRAK_", "MISC_", "ORIG_", "RSI_")
+
+
 def mock_lookup(cls):
-    """`lookup` for --mock: the `demo_` classes of `mock.FakeFps.loadout()` are solids, everything else has no mesh."""
-    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and (cls == HEAD_CLASS or cls.lower().startswith("demo_")):
+    """`lookup` for --mock: the `demo_` classes of `mock.FakeFps.loadout()` are solids, ship classes too (`MOCK_SHIPS`); everything else has no mesh."""
+    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and (cls == HEAD_CLASS or cls.lower().startswith("demo_") or cls.upper().startswith(MOCK_SHIPS)):
         for word, boxes in MOCK_SOLIDS.items():
-            if word in cls.lower():
+            if word in cls.lower() or word == "ship" and cls.upper().startswith(MOCK_SHIPS):
                 pts, idx = [], []
                 for b in boxes:
                     p, i = _box(*b)

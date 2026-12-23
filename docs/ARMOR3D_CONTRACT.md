@@ -28,3 +28,10 @@ The canvas takes the drawn figure's place when WebGL2 is there and every worn pi
 undersuit has one. Otherwise the drawn figure stays (once in 3D, the last picture is held for up to 20 s while a new piece is being made or no core/undersuit is listed, as during an armor change). Worn = `game.loadout` ports `Armor_Helmet/Torso/Arms/Legs/Undersuit` and `backpack`.
 Colors: armor cyan, undersuit darker, injured part red (tier 1) or amber; arms and legs split by the sign of x. Starts seen from behind (left is left);
 a drag turns it; a tap opens the Armor alert settings. It draws only when something changed (the game is running).
+
+## Ships (Flight tab, 2026-12-23)
+
+The same endpoint with the ship's class (`/api/mesh?c=AEGS_Gladius`; telemetry 3.2.x without the trailing id). Body space: metres, +y the nose, z up. The hull
+only (`cockpit/shipmesh.py`): interior parts dropped, merged to at most 30000 points; weapons and other fitted items are not shown; a mesh file over 160 MB
+gets 404. `--mock` answers a simple solid for ship classes. Page: in the shields card a top view, nose up, takes the small drawn ship's place once the mesh is
+there; with no ship, no mesh or an error the drawn ship stays. It is painted once per ship into a picture (2D canvas), not animated.
