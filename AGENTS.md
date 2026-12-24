@@ -334,7 +334,7 @@ speed and altitude tapes (drag turns it, tap opens the Shields settings, the fou
 "Building 3D model…" / "No 3D model for this ship" while there is none, the small drawn ship as fallback), a thin compass with the
 heading at the top, "Shields & hull" and fuel left, weapons and countermeasures right, buttons below (`fvShip`, `sg*` functions).
 On foot is a helmet visor with the armor in 3D in the middle (`m3*` functions; starts facing the player, drag turns it; drawn
-figure as fallback), vitals under it, surroundings left, tracked contract and the kit list right.
+figure as fallback), vitals under it, surroundings left (with the drug level and damage cards under them when they matter), tracked contract and the kit list right.
 
 Single file; one global `fields` (latest frame); `onState()` runs on every update and calls the `update*`
 functions. The page has one view:

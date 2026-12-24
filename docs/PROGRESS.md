@@ -5,6 +5,9 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
+**2026-12-24, Damage card (owner); committed, not released:** on the On foot tab the Damage and Drug level cards moved from the right column (cut off there) to the left, under the surroundings.
+Seen in the mock at 1920, 1600, 1024, 820 and 390 with every row forced on: nothing cut off. Not seen on the tablet or in game.
+
 **2026-12-24, documentation review (owner: "review the current project and ensure documentation is fully updated"); not released, nothing in the app changed except one tooltip.**
 `AGENTS.md`, README, PRIVACY, START-HERE and CONTRIBUTING were checked against the code; the other documents only by header, named paths and stale terms. Found and fixed: guidelines 3 to 12 and the config-file part of rule 2 had been deleted by accident on 2026-12-22 (commit `15ec9ea`,
 with rule 13); they are back in `AGENTS.md` section 2, and a test now guards the numbers. Corrected: saved keys, page frame, tray and release steps in `AGENTS.md`; README, START-HERE
@@ -36,7 +39,6 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).
 5. Page, found 2026-12-22 and not fixed: the bottom status strip is cut off at 1024 px and at phone width when its fields are filled; at 820 px the alert banner covers the sub-tabs. When fixed, take them off the known list in `.claude/agents/verifier.md`.
-   Found 2026-12-24: on On foot at 1600x870 the Damage card is cut off at the bottom when tracked contract, kit and damage all show (mock, scene foot).
 6. Research only, notes in the archive (search "3D ship models" and "a map in the dashboard"): 3D models on the Hangar tab (Flight has them), a map. A social relay idea is in the archive (its plan file is not in the repository).
 7. Refinery (researched 2026-12-23, not asked for): `Game.log` names only finished orders (station, count, time), so a "ready" row could be
    added from that notice; ores, quantity, cost and duration are in no file searched.
