@@ -1,4 +1,6 @@
-# MFD tab: plan (2026-12-13, not built)
+# MFD tab: plan (2026-12-13)
+
+> **History:** built and released in v0.5.1, drag-to-reorder in v0.5.3; the owner has tried it. The code and `AGENTS.md` section 8 win.
 
 Status: **built 2026-12-13 (steps 2 and 3 of section 6; the live telemetry audit of section 5 is still open, and the owner has not yet tried it on the game).** Approved in principle by the owner on 2026-12-03 (`docs/DECISIONS.md`); the owner asked for this plan on 2026-12-13. Read `AGENTS.md` first.
 

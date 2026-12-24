@@ -1,5 +1,7 @@
 # DataCore (`Game2.dcb`) reader spike (2026-12-19)
 
+> **History:** the reader is built (`cockpit/dcb.py`) and feeds ship names, item facts, mining, contract info and the text pack; "nothing in `cockpit/` changed" below is out of date. The format notes still hold.
+
 Question: can our own code read the game's database, so ship names, item classes and contract data come from the player's own files instead of guesses or shipped data? **Answer: yes.** Research only; the spike code is `local/dcb_spike.py` (untracked, no game data in it). Nothing in `cockpit/` changed. The file was extracted from `Data.p4k` to a scratch folder for the work and deleted afterwards (extracting it takes about 3 s: `p4k.find_entries` 3.0 s, unpack 0.4 s, 357 MB).
 
 ## The format as measured (game 5.0.205.33738, DCB version 8)

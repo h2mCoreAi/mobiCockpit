@@ -26,11 +26,11 @@ private details. They contain personal information. Describe the problem, or cut
 ## A good pull request
 
 - Keep it focused: one change, with a short description of why.
-- Run the test files in `tests/` (plain Python, no framework; the list is in [AGENTS.md](AGENTS.md)) and add a test for new behaviour.
+- Run the tests (`.venv\Scripts\python tools\dev.py test`; plain Python, no framework; the list is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) and add a test for new behaviour.
 - Read [AGENTS.md](AGENTS.md). It explains how the code is laid out and the project's safety lines. Three are absolute because they
   protect your game account: never read the game's memory or open, scan or inject into the game process, never install a keyboard hook,
   and never kill Star Citizen, its launcher or its anti-cheat. The other points there are defaults we follow, not walls.
-- Update the docs that describe your change (README for what players see, `AGENTS.md` for files and structure).
+- Update the docs that describe your change (README for what players see, `docs/ARCHITECTURE.md` for files, `AGENTS.md` for structure and rules).
 
 ## Star Citizen
 

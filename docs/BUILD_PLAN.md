@@ -1,5 +1,7 @@
 # Build plan: Game.log features, then native window and packaging
 
+> **History:** M0 to M8 are built and released; the current state is in `AGENTS.md` section 4 and `PROGRESS.md`.
+
 Written 2026-12-02 for the agent that will build it. Read `AGENTS.md` first (hard rules,
 testing on port 8751, stop by port). Background and evidence: `NEXT_VERSION_OUTLINE.md`.
 Decisions: `DECISIONS.md`. Work milestone by milestone; each ends with tests passing and a
