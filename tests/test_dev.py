@@ -8,6 +8,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.path.join(str(ROOT), "tools"))
 import dev  # noqa: E402
+import look  # noqa: E402
 
 
 def test_names_are_picked_in_any_spelling_and_a_typo_is_reported():
@@ -72,6 +73,61 @@ def test_the_check_log_review_flags_what_looks_wrong():
     found = "\n".join(dev.review(bad, now))
     assert all(x in found for x in ("None spare", "no death recap", "no warning", "combatline changed 6 times")), found
     assert dev.review(good, now + 3 * 86400) == []
+
+
+def test_look_talks_websocket_and_groups_what_it_finds():
+    class Pipe:                                                # what the browser would send: a ping, then one message in two parts
+        f = io.BytesIO(b"\x89\x00" + b"\x01\x05" + b'{"id"' + b"\x80\x04" + b": 7}")
+    assert look.Page.read(Pipe) == {"id": 7}
+    for n in (5, 300, 70000):
+        out, mask = look.frame(b"x" * n, b"abcd"), b"abcd"
+        size = {5: 6, 300: 8, 70000: 14}[n]
+        assert out[0] == 0x81 and out[1] & 128 and len(out) == size + n
+        assert bytes(b ^ mask[i & 3] for i, b in enumerate(out[size:])) == b"x" * n
+    found = [("1024x768", "foot", "hidden-scroll", "div.a", "94px"), ("390x844", "foot", "hidden-scroll", "div.a", "90px"), ("390x844", "foot", "cut", "footer#bottom", "9px")]
+    lines, known = look.summary(found, [("cut", "footer#bottom", ("390x844",))])
+    assert known == 1 and len(lines) == 1 and "94px" in lines[0] and "1024x768 (foot), 390x844 (foot)" in lines[0]
+    assert len(look.summary(found, [])[0]) == 2
+    assert look.summary([("1920x1080", "foot", "cut", "footer#bottom", "9px")])[1] == 0, "known at small sizes only: at 1920 it is news"
+
+
+def test_look_stops_only_its_own_mock_and_never_calls_a_failure_clean():
+    keep = dev.listener, dev.mock_start, dev.mock_stop, look.run, look.edge, look.visit, look.subprocess
+    did = []
+    try:
+        dev.mock_start, dev.mock_stop = lambda *a: did.append("start") or 0, lambda: did.append("stop")
+        look.run = lambda *a: did.append("run") or 2
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            dev.listener = lambda: 1234                        # somebody's mock runs
+            assert dev.main(["look"]) == 2 and did == ["run"]
+            assert dev.main(["look", "--scene", "foot"]) == 2 and did == ["run"], "never report on another scene than the one asked for"
+            dev.listener, did[:] = lambda: None, []
+            assert dev.main(["look"]) == 2 and did == ["start", "run", "stop"]
+
+            class Browser:                                     # an Edge that starts; one of the two sizes fails
+                DEVNULL, pid, wait = None, 4321, lambda self: 0
+
+                def Popen(self, args, **kw):                   # noqa: N802
+                    did.append(args)
+                    (pathlib.Path(next(a for a in args if a.startswith("--user-data-dir=")).split("=", 1)[1]) / "DevToolsActivePort").write_text("1")
+                    return self
+
+                def run(self, args, **kw):
+                    did.append(args)
+
+            def visit(port, base, size, tabs, shots):
+                if size == "2x2":
+                    raise OSError("no data")
+                return []
+            look.run, look.edge, look.visit, look.subprocess, did[:] = keep[3], lambda: "edge", visit, Browser(), []
+            assert look.run("http://127.0.0.1:1/", "1x1,2x2") == 2
+        assert "look failed: no data" in said.getvalue() and "0 layout findings" not in said.getvalue()
+        assert did[-1][:3] == ["taskkill", "/PID", "4321"] and not pathlib.Path(did[0][3].split("=", 1)[1]).exists()
+        look.edge = lambda: None
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert look.run("http://127.0.0.1:1/") == 2
+    finally:
+        dev.listener, dev.mock_start, dev.mock_stop, look.run, look.edge, look.visit, look.subprocess = keep
 
 
 if __name__ == "__main__":

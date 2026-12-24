@@ -6,7 +6,8 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 ## Next action (the next session starts here; rewrite this after every commit)
 
 **2026-12-24, agent workflow tuned from measured use (owner; `docs/DECISIONS.md`); tooling only, nothing for players:** new `tools/dev.py look` (layout faults on every tab at four sizes, as text) and a
-`researcher` agent; verifier, implementer, reviewer, `Explore` and `CLAUDE.md` adjusted. Next session: check whether `Explore` gets used and whether page lanes stopped writing their own screenshot scripts.
+`researcher` agent; verifier, implementer, reviewer, `Explore` and `CLAUDE.md` adjusted. Tried the same day: `researcher` (one question, 9 tool calls, 43k tokens, under a minute; the COOL lamp notes in `docs/TELEMETRY.md`),
+the reviewer (four real findings in `look`) and the verifier, still with its old text (found the damage card overflow). Not tried: a full check by the verifier with its new text. Next session: check whether `Explore` gets used and whether page lanes stopped writing their own screenshot scripts.
 
 **2026-12-24, Damage card (owner); committed, not released:** on the On foot tab the Damage and Drug level cards moved from the right column (cut off there) to the left, under the surroundings.
 The first version still overflowed with a real drug level plus hits (found by the verifier); now both cards shrink to the essentials when they show together. Measured over the whole `fight` scene: 0 px over at 1920x1080,

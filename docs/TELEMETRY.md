@@ -102,9 +102,11 @@ power pip counts. Don't build features that need them.
 
 ## Open questions
 
-- **What the COOL light means.** It reads `off` (2) even with coolers powered, on three
-  different ships. Guess: a fault/load light (overheat or cooler failure) that stays dark
-  normally. Test idea: record while toggling coolers and while heating the ship.
+- **What the COOL light means.** It reads `off` (2) even with coolers powered, on five
+  different ships, about 36 minutes in all (logs to 2026-12-24); it never had another value, also not while
+  coolers were switched on and off. The SDK says only "Cooling system" and calls the enum's off "System powered off",
+  so the game may simply not feed it. Older guess: a fault light (overheat or cooler failure). Test idea: heat the
+  ship or lose a cooler, and compare with the lamp in the ship's own MFD.
 - Whether HIT/PROX/MISL non-nominal states are warnings the way we label them (we assume
   yes; MISL major was never seen live, only forced in tests).
 - Whether the manufacturer field (`3.2.3`) is ever filled (it was empty on all ships seen).

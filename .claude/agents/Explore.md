@@ -1,6 +1,6 @@
 ---
 name: Explore
-description: Read-only search in the mobiCockpit repo, its docs, the SDK protos or logs, when the answer means going through several files or long output and only the conclusion is needed. For one known symbol, grep directly instead.
+description: Read-only search in the mobiCockpit repo, its docs, the SDK protos or logs. Use it as soon as an answer needs more than about three searches or long output and only the conclusion matters, for example every use of a name, where a behaviour comes from, or which docs mention something. For one known symbol, grep directly; for tracing game data, use researcher.
 tools: Read, Grep, Glob, Bash
 model: haiku
 maxTurns: 20

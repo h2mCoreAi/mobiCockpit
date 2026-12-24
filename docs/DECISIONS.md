@@ -603,3 +603,17 @@ says another app's author (Spooner) has RSI's blessing while no money is made; t
 Retiring rule 13 on 2026-12-22 (commit `15ec9ea`) also removed guidelines 3 to 12 and the 2026-12-21 config-file part of rule 2 from `AGENTS.md`. No decision
 asked for that, and the docs and code still cite them, so they were put back as they stood, updated only where the app has moved on (option editing is built, tablets may
 change HUD settings, the throttle bar's two hotkeys). Rule 13 stays as one line marked retired, so numbers never shift. `tests/test_docs.py` checks that 1 to 15 and 13a exist.
+
+## 2026-12-24: agent workflow tuned from three days of use (owner)
+
+Owner: is the multi-agent setup optimal, and if not, reconfigure it, adding agents where needed. Measured from the transcripts 2026-12-22 to 24 (tokens weighted input 1, cache write 1.25,
+cache read 0.1, output 5, not adjusted for model price): main sessions 71%, implementers 15% (23 runs), reviewers 7% (30), verifiers 3% (13), research 3% (4). One session of 1,223 turns with a median context of
+231,000 tokens was about 60% of everything; 77% of its cost was re-reading.
+
+Changed: `tools/dev.py look` (six of the page implementers had each written their own screenshot script; the verifier's old probe could not see content behind a hidden scrollbar, which is how
+the cut-off Damage card passed on 2026-12-23: the new one finds it in that version); the verifier uses it and keeps to behaviour and looks; new `researcher` on `sonnet` with a turn limit, for the
+four runs that went to an uncapped `general-purpose` and cost more on average than an implementer; `Explore` was not used once after its first day, so it has a plain trigger; nobody edits the page while a verifier runs, and a running
+implementer is not messaged (20 refused calls in one run); four real bug patterns added to the reviewer.
+Kept: models (sonnet, haiku), the three tiers, one reviewer (almost every review found a real fault). Rejected: a security, test-writing, documentation or planning agent (no fault in the
+record that one would have caught better than the reviewer or a test), hooks that enforce the hard rules (no violation in any run), agent memory (a second, unreviewed copy of `AGENTS.md`), higher models or effort.
+Left to the owner: a lower automatic-compaction limit for the main session (theirs is set to 1,000,000 tokens).
