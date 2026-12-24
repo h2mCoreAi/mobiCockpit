@@ -5,8 +5,12 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
+**2026-12-24, agent workflow tuned from measured use (owner; `docs/DECISIONS.md`); tooling only, nothing for players:** new `tools/dev.py look` (layout faults on every tab at four sizes, as text) and a
+`researcher` agent; verifier, implementer, reviewer, `Explore` and `CLAUDE.md` adjusted. Next session: check whether `Explore` gets used and whether page lanes stopped writing their own screenshot scripts.
+
 **2026-12-24, Damage card (owner); committed, not released:** on the On foot tab the Damage and Drug level cards moved from the right column (cut off there) to the left, under the surroundings.
-Seen in the mock at 1920, 1600, 1024, 820 and 390 with every row forced on: nothing cut off. Not seen on the tablet or in game.
+The first version still overflowed with a real drug level plus hits (found by the verifier); now both cards shrink to the essentials when they show together. Measured over the whole `fight` scene: 0 px over at 1920x1080,
+1600x870 and 1366x768. Not seen on the tablet or in game.
 
 **2026-12-24, documentation review (owner: "review the current project and ensure documentation is fully updated"); not released, nothing in the app changed except one tooltip.**
 `AGENTS.md`, README, PRIVACY, START-HERE and CONTRIBUTING were checked against the code; the other documents only by header, named paths and stale terms. Found and fixed: guidelines 3 to 12 and the config-file part of rule 2 had been deleted by accident on 2026-12-22 (commit `15ec9ea`,
@@ -38,7 +42,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).
-5. Page, found 2026-12-22 and not fixed: the bottom status strip is cut off at 1024 px and at phone width when its fields are filled; at 820 px the alert banner covers the sub-tabs. When fixed, take them off the known list in `.claude/agents/verifier.md`.
+5. Page, found 2026-12-22 and not fixed: the bottom status strip is cut off at 1024 px and at phone width when its fields are filled; at 820 px the alert banner covers the sub-tabs. When fixed, take them off the known lists in `.claude/agents/verifier.md` and `KNOWN` in `tools/look.py`.
+   Found 2026-12-24 by `tools/dev.py look`: On foot on a 1024x768 touch screen the right column (contract, kit, events) is up to about 86 px too tall; it scrolls, with a thin scrollbar since 2026-12-24; Silence alarm is 31 px high there; sub-tab buttons are 31 px wide at 390.
 6. Research only, notes in the archive (search "3D ship models" and "a map in the dashboard"): 3D models on the Hangar tab (Flight has them), a map. A social relay idea is in the archive (its plan file is not in the repository).
 7. Refinery (researched 2026-12-23, not asked for): `Game.log` names only finished orders (station, count, time), so a "ready" row could be
    added from that notice; ores, quantity, cost and duration are in no file searched.
