@@ -5,7 +5,7 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**State (2026-12-23):** `v0.7.2` is the latest release (the 3D armor starts facing you; before it `v0.7.1`: Flight tab around a 3D ship, 3D armor, On foot kit list; before it `v0.7.0`: one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
+**State (2026-12-23):** `v0.7.3` is the latest release (fix for non-English Windows; before it `v0.7.2`: the 3D armor starts facing you; before it `v0.7.1`: Flight tab around a 3D ship, 3D armor, On foot kit list; before it `v0.7.0`: one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
 
 Steps:
 1. If the owner's message names a task, do that.
@@ -50,7 +50,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
 
-- **Portability check (2026-12-23, owner):** two bugs fixed, `tests/test_portability.py` guards them; not tried on a second PC. Unreleased.
+- **Portability check (2026-12-23, owner):** two bugs fixed, `tests/test_portability.py` guards them; not tried on a second PC. Released in v0.7.3.
 
 - **Released in v0.7.2 (owner):** the 3D armor now starts facing you (it showed its back). The drawn fallback figure still has the left limbs on screen left.
 

@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-23
+
 - On some non-English Windows (German, for one) the check whether the game is running could fail while it was closed, breaking the Launch button and related settings. Fixed.
 
 ## [0.7.2] - 2026-12-23
@@ -410,6 +412,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.3
 [0.7.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.2
 [0.7.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.1
 [0.7.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.0
