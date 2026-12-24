@@ -22,10 +22,13 @@ checked without the game.
 `c=_head` is not an item: it is the game's standard male head (not the player's own face), which the page adds when no `Armor_Helmet` is worn.
 `--mock` answers it too.
 
+`c=_body` is the same kind of thing (2026-12-24): the game's standard male body in shorts (`m_body_lod1`), which the page adds when a spawn was seen (`fps.kit.known`) and no
+`Armor_Undersuit` is worn. Not the player's own body; ordinary clothes are not drawn.
+
 ## Page
 
-The canvas takes the drawn figure's place when WebGL2 is there and every worn piece that should show has a mesh or a final 404, and at least the core or the
-undersuit has one. Otherwise the drawn figure stays (once in 3D, the last picture is held for up to 20 s while a new piece is being made or no core/undersuit is listed, as during an armor change). Worn = `game.loadout` ports `Armor_Helmet/Torso/Arms/Legs/Undersuit` and `backpack`.
+The canvas takes the drawn figure's place when WebGL2 is there and every worn piece that should show has a mesh or a final 404, and at least the core, the
+undersuit or the bare body has one. Otherwise the drawn figure stays (once in 3D, the last picture is held for up to 20 s while a new piece is being made or no core/undersuit is listed, as during an armor change). Worn = `game.loadout` ports `Armor_Helmet/Torso/Arms/Legs/Undersuit` and `backpack`.
 Colors: armor cyan, undersuit darker, injured part red (tier 1) or amber; arms and legs split by the sign of x. Starts seen from behind (left is left);
 a drag turns it; a tap opens the Armor alert settings. It draws only when something changed (the game is running).
 

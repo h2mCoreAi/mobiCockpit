@@ -46,6 +46,9 @@ CGA_STREAM = (0xB3A70D5E, 16)                 # int16 x, y, z, w
 PACK_Y, PACK_Z = -0.11, 1.33                  # where the backpack's own origin sits on the body
 HEAD_CLASS = "_head"                          # not an item: the game's standard male head, drawn when no helmet is worn
 HEAD_MODEL = ["Data/objects/characters/human/heads/male/npc/male01/male01_t2_head_lod1.skinm", "skin"]
+BODY_CLASS = "_body"                          # nor is this: the game's standard male body (in shorts), drawn when no undersuit is worn
+BODY_MODEL = ["Data/Objects/Characters/Human/male_v7/body/m_body_lod1.skinm", "skin"]
+BUILT_IN = {HEAD_CLASS: HEAD_MODEL, BODY_CLASS: BODY_MODEL}
 
 
 def pack(positions, indices):
@@ -155,7 +158,7 @@ def model_index(core):
     if ecd is None:
         raise dcb.DcbError("DataCore has no EntityClassDefinition")
     from . import shipmesh
-    out = {HEAD_CLASS: list(HEAD_MODEL)}
+    out = {k: list(v) for k, v in BUILT_IN.items()}
     items = None
     for i, si in enumerate(core.record_structs()):
         if si != ecd:
@@ -249,7 +252,7 @@ class ArmorMesh:
         try:
             d = json.loads((self.dir / INDEX_NAME).read_text(encoding="utf-8"))
             if d["fp"] == fp and isinstance(d["models"], dict) and all(v is None or (isinstance(v, list) and len(v) in (2, 3) and all(isinstance(x, str) for x in v[:2])) for v in d["models"].values()):
-                self._index = d["models"]
+                self._index = {**d["models"], **{k: list(v) for k, v in BUILT_IN.items()}}      # an index saved before one of these existed stays good
                 return
         except (OSError, ValueError, KeyError, TypeError):
             pass
@@ -413,6 +416,9 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 MOCK_SOLIDS = {                                                  # (x0, x1, y0, y1, z0, z1); the first word found in the class wins
     "_head": ((-0.09, 0.09, -0.10, 0.10, 1.60, 1.84),),
+    "_body": ((-0.16, 0.16, -0.07, 0.07, 0.90, 1.50), (-0.06, 0.06, -0.05, 0.05, 1.50, 1.60),
+              (-0.32, -0.24, -0.04, 0.04, 0.80, 1.46), (0.24, 0.32, -0.04, 0.04, 0.80, 1.46),
+              (-0.16, -0.05, -0.06, 0.06, 0.0, 0.90), (0.05, 0.16, -0.06, 0.06, 0.0, 0.90)),
     "ship": ((-1.2, 1.2, -7.0, 8.0, -0.8, 0.8), (-7.0, -1.2, -4.0, 0.0, -0.2, 0.2), (1.2, 7.0, -4.0, 0.0, -0.2, 0.2), (-0.6, 0.6, 8.0, 10.5, -0.4, 0.4)),
     "helmet": ((-0.13, 0.13, -0.14, 0.14, 1.62, 1.90),),
     "core": ((-0.23, 0.23, -0.12, 0.13, 1.02, 1.58),),
@@ -430,7 +436,7 @@ MOCK_SHIPS = ("AEGS_", "ANVL_", "DRAK_", "MISC_", "ORIG_", "RSI_")
 
 def mock_lookup(cls):
     """`lookup` for --mock: the `demo_` classes of `mock.FakeFps.loadout()` are solids, ship classes too (`MOCK_SHIPS`); everything else has no mesh."""
-    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and (cls == HEAD_CLASS or cls.lower().startswith("demo_") or cls.upper().startswith(MOCK_SHIPS)):
+    if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and (cls in BUILT_IN or cls.lower().startswith("demo_") or cls.upper().startswith(MOCK_SHIPS)):
         for word, boxes in MOCK_SOLIDS.items():
             if word in cls.lower() or word == "ship" and cls.upper().startswith(MOCK_SHIPS):
                 pts, idx = [], []

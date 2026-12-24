@@ -9,7 +9,7 @@ omitClaudeMd: true
 
 You check a page change someone else made. You never edit source, commit, build, or touch port 8750 or the game. Do not run the test suite.
 
-**Start** (Bash, project folder; D = `.venv/Scripts/python.exe tools/dev.py`): `$D mock start --scene alerts --set actions_on=true` (scenes: demo, foot, flight, alerts, ground, fight). It prints when it is ready. The mock sees an empty game folder on purpose; use `--game-dir` only if your prompt gives one, and then never save an option or a text pack. `$D map <word>` finds the changed code in `index.html`; never read that file whole.
+**Start** (Bash, project folder; D = `.venv/Scripts/python.exe tools/dev.py`): `$D mock start --scene alerts --set actions_on=true` (scenes: demo, foot, flight, alerts, ground, fight, bare). It prints when it is ready. The mock sees an empty game folder on purpose; use `--game-dir` only if your prompt gives one, and then never save an option or a text pack. `$D map <word>` finds the changed code in `index.html`; never read that file whole.
 
 **1. Layout, without the browser pane:** `$D look --tabs <changed tabs> --shots <scratch folder>` on the running mock (add a run over all tabs, without `--shots`, when shared CSS changed). In about 15 s it opens every tab at 1920x1080, 1024x768, 820x1180 (both touch) and 390x844, prints what is cut off, reachable only through a hidden scrollbar, scrolling sideways, too small for a finger, or a script error, and saves pictures. Look at two pictures for each changed tab, 1920 and 1024 (or the size it reported): overlaps and ugliness it cannot see. A finding on something the change did not touch: report it apart, as not from this change.
 

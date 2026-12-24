@@ -88,7 +88,7 @@ def test_the_male_skin_is_chosen_else_the_cga():
     assert armormesh.pick_model(skin) == ("Data/Objects/h/male_v7/m_x.skinm", "skin")
     assert armormesh.pick_model(["Objects\\pack\\x_prop.cga", "Objects/crate/x.cga", "Objects\\pack\\x.cga"]) == ("Data/Objects/pack/x.cgam", "cga")
     assert armormesh.pick_model(["Objects/h/female_v2/f_x.skin", "a.mtl"]) is None
-    assert armormesh.mock_lookup("_head")[0] == "ready"                                  # the bare head shown without a helmet
+    assert armormesh.mock_lookup("_head")[0] == armormesh.mock_lookup("_body")[0] == "ready"      # shown without a helmet, without an undersuit
     assert armormesh.pick_model(["Objects/h/female_v7/f_x.skin"]) is None                 # "male_v7" is inside "female_v7": not a match
 
 
@@ -133,6 +133,7 @@ def test_meshes_and_misses_are_cached_and_made_again_when_the_archive_changes():
     assert sorted(p.name for p in root.iterdir()) == ["Data.p4k"]                        # nothing written to the game folder
     again = armormesh.ArmorMesh(lambda: root, data_dir=data, indexer=indexer)
     assert again.lookup("helm_a") == ("ready", blob) and again.lookup("helm_bad") == ("none", None) and len(calls) == 1
+    assert "_body" not in INDEX and again._index["_body"] == armormesh.BODY_MODEL         # an index saved by an older version learns the bare body without a rebuild
     (kept / "helm_a.bin").write_bytes(blob[:20])                                         # a cut cache file is made again
     assert wait(again, "helm_a") == ("ready", blob)
     st = os.stat(root / "Data.p4k")
@@ -172,6 +173,11 @@ def test_the_mock_loadout_has_solids_in_the_right_places():
     assert armormesh.mock_lookup("demo_legs_01")[0] == "ready"
     for other in ("rrs_specialist_heavy_core_01", "demo_thing", "demo_core\n", None):
         assert armormesh.mock_lookup(other) == ("none", None), other
+
+
+def test_the_bare_scene_wears_and_carries_nothing_but_is_known():
+    bare = mock.FakeFps("bare")
+    assert bare.loadout() == [] and bare.view()["kit"]["known"] and not bare.view()["kit"]["weapons"] and "missing" not in bare.view()
 
 
 def get(port, path, method="GET"):

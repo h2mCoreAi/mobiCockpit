@@ -20,15 +20,15 @@ import grpc
 from . import actions, gamelog, industry
 from .wire import encode
 
-SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight")
+SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight", "bare")      # bare: on foot with nothing worn or carried
 SHIP = "AEGS_Gladius_1234567890123"
 
 
 class FakeFps:
     """What --mock shows as snap["game"]["fps"] (docs/FPS_CONTRACT.md): one injury, a kit, armor and a saved standard loadout that the kit is short of, so the page and HUD can be checked."""
 
-    def __init__(self):
-        self.t = time.time()
+    def __init__(self, scene="foot"):
+        self.t, self.bare = time.time(), scene == "bare"
         self.injuries = [{"part": "Left arm", "severity": "Severe", "tier": 1, "t": self.t}, {"part": "Right leg", "severity": "Moderate", "tier": 2, "t": self.t}]
         self.standard = dict(gamelog.standard_from(self._kit(), self.t), medpens=3)      # two med pens short
 
@@ -42,11 +42,15 @@ class FakeFps:
         self.injuries = []
 
     def _kit(self):
+        if self.bare:
+            return {"known": True, "hand": None, "weapons": [], "medpens": 0, "oxypens": 0, "grenades": 0}
         rifle = {"cls": "behr_rifle_ballistic_01", "name": "P4-AR", "fire": ["Rapid", "Single"], "rpm": 810, "mag": 40, "spare": 4}
         pistol = {"cls": "klwe_pistol_energy_01", "name": "Arclight", "fire": ["Burst", "Single"], "rpm": 700, "mag": 60, "spare": 1}
         return {"known": True, "hand": None, "weapons": [rifle, pistol], "medpens": 1, "oxypens": 1, "grenades": 2}
 
     def loadout(self):
+        if self.bare:
+            return []
         worn = (("Armor_Helmet", "demo_heavy_helmet_01"), ("Armor_Torso", "demo_heavy_core_01"), ("Armor_Arms", "demo_heavy_arms_01"),
                 ("Armor_Undersuit", "demo_undersuit_01"), ("backpack", "demo_backpack_01"))          # no legs: an empty slot to see
         return [{"port": p, "cls": c, "id": str(n)} for n, (p, c) in enumerate(worn)]
@@ -56,6 +60,9 @@ class FakeFps:
         out = {"injuries": list(self.injuries), "kit": kit, "spawn_seq": 0,
                "armor": {"weight": "Medium", "reduction": 0.3, "tmin": -70, "tmax": 100},
                "area": {"state": "", "text": "", "seq": 0, "t": self.t}}
+        if self.bare:
+            out["armor"] = None
+            return out
         if standard:
             spares = {w["cls"]: w for w in kit["weapons"]}
             out["standard"] = standard

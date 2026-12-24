@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **On foot without armor:** the figure is now a person in 3D (the game's standard male body in shorts, from your own game files) instead of a drawing that looked armored. It says "No armor worn", empty slots have no label, and an empty kit is one line, "Nothing carried".
 - **Fixed:** on the On foot tab the Damage card could be cut off at the bottom. It and the Drug level card now show on the left, under the surroundings; when both show, they keep to the essentials so they fit.
 - The Missions tab's tooltip no longer says it shows your server (that is under Ops, Server).
 
