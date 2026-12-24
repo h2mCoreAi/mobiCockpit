@@ -5,10 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-23
+
 - **Setup guide:** the first time you open the app (and once on each tablet) it walks you through the game folder, the telemetry passphrase, tablet access with a QR code, the tabs, alerts and the header buttons, ticking each as it works. Skip it whenever you like; run it again from Help or Settings.
-
 - The RRR reminder shows 1 second after you land instead of 5.
-
 - The Help text for the Flight tab now describes the 3D ship.
 
 ## [0.7.3] - 2026-12-23
@@ -418,6 +418,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.4]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.4
 [0.7.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.3
 [0.7.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.2
 [0.7.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.1
