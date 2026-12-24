@@ -8,7 +8,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, armormesh, contractinfo, gamesettings, keybinds, makers, qr, shipnames
+from . import alerts, __version__, armormesh, contractinfo, gamesettings, i18n, keybinds, makers, qr, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -394,6 +394,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(info).encode())
             elif self.path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())
+            elif self.path.startswith("/locales/"):                  # community UI catalogues (flat key -> text, UTF-8)
+                f = i18n.catalog_path(self.path[len("/locales/"):])
+                if f is None or not f.is_file():
+                    self._send(404, "text/plain", b"not found")
+                else:
+                    self._send(200, "application/json; charset=utf-8", f.read_bytes())
             elif self.path == "/fonts/Orbitron-Bold.ttf":                  # bundled wordmark font (SIL OFL)
                 self._send(200, "font/ttf", (pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf").read_bytes())
             elif self.path == "/labels.json":

@@ -37,6 +37,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $verfile)) { throw "could not write 
 & $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name mobiCockpit --icon $ico --version-file $verfile `
     --distpath $dist --workpath $work --specpath $work --paths $root `
     --add-data "$root\cockpit\static\index.html;cockpit/static" `
+    --add-data "$root\cockpit\locales;cockpit/locales" `
     --add-data "$root\cockpit\assets\fonts;cockpit/assets/fonts" `
     "$root\mobicockpit_window.py"
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
@@ -62,7 +63,7 @@ $bad = Get-ChildItem $out -Recurse -File | Where-Object {
 if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "package contains files that must not ship" }
 
 # pywebview insists on all three WebView2 runtime folders; a missing one crashes the window at start.
-$need = @("mobiCockpit.exe", "START-HERE.txt","_internal\cockpit\static\index.html", "_internal\cockpit\assets\fonts\Orbitron-Bold.ttf", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll", "_internal\velopack")
+$need = @("mobiCockpit.exe", "START-HERE.txt","_internal\cockpit\static\index.html", "_internal\cockpit\locales\index.json", "_internal\cockpit\locales\en.json", "_internal\cockpit\locales\ru.json", "_internal\cockpit\assets\fonts\Orbitron-Bold.ttf", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll", "_internal\velopack")
 foreach ($a in "win-x64", "win-x86", "win-arm64") { $need += "_internal\webview\lib\runtimes\$a\native" }
 $missing = $need | Where-Object { -not (Test-Path (Join-Path $out $_)) }
 if ($missing) { $missing | ForEach-Object { Write-Host "MISSING in package: $_" }; throw "package is incomplete" }

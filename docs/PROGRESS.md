@@ -19,6 +19,8 @@ are fixed (`tests/test_portability.py`). The owner is starting to share the app 
 the Windows version, language and game folder. Their own running copy may be older than the release (they chose not to rebuild).
 The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS_ARCHIVE.md`, `CHANGELOG.md`.
 
+- **Interface localization (branch `ru-localization`, 2026-12-23):** flat English/Russian catalogs in `cockpit/locales` (1,111 keys), header Auto/English/Русский selector saved per browser in `localStorage` key `dash-lang`, `tr()` + DOM phrase pass in the page, Python `i18n.tr` for tray/splash/startup messages, `/locales/<name>.json` served by `web.py`, resources added to `tools/build.ps1`, tests in `tests/test_i18n.py`, user/developer guide in `docs/LOCALIZATION.md`. Verified: `tests/test_i18n.py`, `py_compile`, `node --check` on the page script, and a headless Edge mock pass over all tabs/Options sub-tabs and Settings/Help (Russian locale, live switching and persistence). Not verified: native WebView2/tray run, a packaged PyInstaller build, real game/tablet. Native in-game HUD text, Python-generated live alert sentences and game data remain English. Not pushed or released.
+
 Steps:
 1. If the owner's message names a task, do that.
 2. If it is only "start" or "continue": ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
