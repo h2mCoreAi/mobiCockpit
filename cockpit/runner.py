@@ -281,7 +281,7 @@ def start(a, hooks=None):
     dlog = deaths.DeathLog((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "deaths.json")
     hooks["deaths"] = lambda changes: dlog.act(state.set_deaths)                               # POST /api/deaths (loopback only): {"clear": true} empties the death log
     threads.append(threading.Thread(target=deaths.run, daemon=True, name="deaths", args=(state, dlog, stop)))
-    fps_clear, fake_fps = threading.Event(), mock.FakeFps() if a.mock else None
+    fps_clear, fake_fps = threading.Event(), mock.FakeFps(a.mock_scene) if a.mock else None
     fake_fight = mock.FakeFight(a.mock_scene) if a.mock else None
 
     def mock_game():                                                  # --mock --no-gamelog: there is no Game.log thread to publish these

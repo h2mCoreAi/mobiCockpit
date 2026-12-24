@@ -319,7 +319,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 ```
 
 Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`,
-`--mock`, `--mock-scene demo|foot|flight|alerts|ground|fight`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
+`--mock`, `--mock-scene demo|foot|flight|alerts|ground|fight|bare`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
 `--browser`, `--no-open`, `--selftest SECS`, `--report FILE`, and `--after-restart` (used by Restart as administrator: wait for the old copy to exit). Env `MOBICOCKPIT_TEST_NO_WEBVIEW2=1`
 simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is `grpcio` only
 (window host adds pywebview, pystray, Pillow, pythonnet; build adds PyInstaller).

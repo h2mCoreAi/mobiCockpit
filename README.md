@@ -154,7 +154,7 @@ powershell -File tools\build.ps1                         # standalone app -> dis
 
 Options: `--port N`, `--game-log PATH`, `--game-dir DIR`, `--no-gamelog`, `--log-dir DIR`,
 `--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`, `--mock` with
-`--mock-scene demo|foot|flight|alerts|ground|fight` (`alerts` shows every warning and alarm without having to get shot at; `fight` plays hits, a downing and a respawn for the On foot visor).
+`--mock-scene demo|foot|flight|alerts|ground|fight|bare` (`alerts` shows every warning and alarm without having to get shot at; `fight` plays hits, a downing and a respawn for the On foot visor).
 
 Starting the app a second time brings the running one forward instead of opening a twin. If another program
 already uses the port, the app says so; start it with `--port N`.
