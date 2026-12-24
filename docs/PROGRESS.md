@@ -50,6 +50,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 - **Altitude steadying (2026-12-23, owner: "Steady it"):** radar jumped 200/1580 m several times a second (check log 00:47); `altitude.Steady`, 3 s step-down. Not checked in game.
 
+- **Portability check (2026-12-23, owner):** two bugs fixed, `tests/test_portability.py` guards them; not tried on a second PC. Unreleased.
+
 - **Released in v0.7.2 (owner):** the 3D armor now starts facing you (it showed its back). The drawn fallback figure still has the left limbs on screen left.
 
 ## Released in v0.7.1 (2026-12-23)

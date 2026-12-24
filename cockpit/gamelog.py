@@ -969,7 +969,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     if industry is not None:
         tracker.industry = industry
     try:
-        tracker.cleared_t = float(cleared_file.read_text())
+        tracker.cleared_t = float(cleared_file.read_text(encoding="utf-8"))
     except (AttributeError, OSError, ValueError):
         pass
     if loadout_file is not None:
@@ -1023,7 +1023,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 clear.clear()
                 tracker.clear_injuries()
                 try:
-                    cleared_file.write_text(str(tracker.cleared_t))
+                    cleared_file.write_text(str(tracker.cleared_t), encoding="utf-8")
                 except (AttributeError, OSError):
                     pass
             p = locate()
