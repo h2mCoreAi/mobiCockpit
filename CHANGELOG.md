@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** on the On foot tab the Damage card could be cut off at the bottom. It and the Drug level card now show on the left, under the surroundings.
 - The Missions tab's tooltip no longer says it shows your server (that is under Ops, Server).
 
 ## [0.7.4] - 2026-12-23
