@@ -200,7 +200,7 @@ lines the parser did not recognise (the early warning after a patch).
 ## Known limits
 
 - 3D models take a few seconds to build the first time (about 20 seconds and up to 1 GB of memory for the largest ships), show
-  the ship's factory fittings rather than yours, and use a standard male head; where one cannot be made, a drawing shows.
+  the ship's factory fittings rather than yours, and use a standard male body and head; where one cannot be made, a ship shows as a drawing and you as a list of what you wear.
 - The game folder is found by itself for LIVE in the usual places on drives C to H; otherwise enter it once.
 - The HUD cannot show over exclusive fullscreen, and only over the game's window, not over other programs' fullscreen.
 - Not sent by the game: weapon fire/ammo/heat, quantum fuel, and server or shard population. LIVE 4.10 also sends no location, ping or

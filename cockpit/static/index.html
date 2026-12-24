@@ -711,31 +711,21 @@
   .vz-st small { display:block; font:500 13px/1.3 var(--ui); letter-spacing:.08em; text-transform:none; color:var(--text); opacity:.85; margin-top:4px; text-shadow:none; }
   .vz-st.crit { color:var(--red); animation:pulse 1s infinite; } .vz-st.warn { color:var(--amber); } .vz-st.info { color:var(--cyan); }
   @container (max-width:899px) { .vz-st { font-size:28px; } .vz-mid { padding:6px 0; } .vz-loc { flex:1 0 100%; order:-1; margin:0 0 4px; } }
-  /* the suit figure (owner, 2026-12-23): armor plates per loadout slot with their names, injured parts filled by tier; seen from behind, so left is left */
+  /* the figure in the middle and the names of what is worn beside it */
   .vz-fig { flex:1 1 0; min-height:0; width:100%; max-width:620px; align-self:center; container-type:size; }
   .vz-figc { height:100%; max-height:460px; margin:0 auto; display:grid; grid-template-rows:minmax(0,1fr); }
   .vz-figh { position:absolute; left:0; right:6px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); text-align:right; top:0; }
   .vz-figb { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); min-height:0; border-radius:8px; }
-  .vz-figb svg { height:100%; min-height:0; aspect-ratio:160 / 348; display:block; }
   .vz-figl { position:relative; min-width:0; }
   .vz-figl .lb { position:absolute; left:6px; right:0; transform:translateY(-50%); text-align:left; line-height:1.2; } .vz-figl.l .lb { left:0; right:6px; text-align:right; }
   .vz-figl small { display:block; font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
   .vz-figl b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font:600 13px var(--ui); color:var(--text); } .vz-figl .none b { color:var(--dim); font-weight:400; }
-  .vz-fig .body { fill:#0d1a24; stroke:#2b4356; stroke-width:1; stroke-linejoin:round; }
-  .vz-fig .ld { fill:none; stroke:var(--cyan); stroke-opacity:.35; }
-  .vz-fig g[data-part] polygon, .vz-fig .bag { fill:#10303a; stroke:var(--cyan); stroke-width:1.5; stroke-linejoin:round; }
-  .vz-fig g.none polygon, .vz-fig .bag.none { fill:none; stroke:#6b7f8c; stroke-dasharray:4 3; }
-  .vz-fig g.unk polygon, .vz-fig .bag.unk { fill:none; stroke:none; }
-  .vz-fig g.warn polygon { fill:#5a3e08; stroke:var(--amber); stroke-width:2; stroke-dasharray:none; } .vz-fig g.crit polygon { fill:#5c1a1a; stroke:var(--red); stroke-width:2; stroke-dasharray:none; }
-  .vz-fig g.warn, .vz-fig g.crit { cursor:pointer; }
-  .vz-fig .bdg circle { fill:#05101a; stroke-width:1.5; } .vz-fig .bdg text { font:700 11px var(--num); text-anchor:middle; dominant-baseline:central; }
-  .vz-fig g.warn .bdg circle { stroke:var(--amber); } .vz-fig g.warn .bdg text { fill:var(--amber); } .vz-fig g.crit .bdg circle { stroke:var(--red); } .vz-fig g.crit .bdg text { fill:var(--red); }
   @container (max-height:149px) { .vz-figc { display:none; } }
   @container (max-width:899px) { .vz-fig { flex:none; height:300px; } }
-  /* the 3D figure (docs/ARMOR3D_CONTRACT.md): takes the drawn figure's column, with its leader lines, only while .d3 is set */
-  .vz-gl { display:none; position:relative; min-height:0; height:100%; width:min(80cqh, 400px, max(46cqw, min(58cqw, 100cqw - 260px))); }
+  /* the 3D figure (docs/ARMOR3D_CONTRACT.md); until .d3 is set its place holds a short note, never a drawing (owner, 2026-12-24) */
+  .vz-gl { position:relative; min-height:0; height:100%; width:min(80cqh, 400px, max(46cqw, min(58cqw, 100cqw - 260px))); }
   .vz-gl canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:pan-y; cursor:grab; }
-  .vz-fig.d3 .vz-gl { display:block; } .vz-fig.d3 .vz-figb svg { display:none; }
+  .vz-fig:not(.d3) .vz-gl canvas { visibility:hidden; } .vz-gln { position:absolute; inset:0; display:grid; place-items:center; text-align:center; font-size:12px; letter-spacing:.06em; color:var(--dim); pointer-events:none; } .vz-fig.d3 .vz-gln { display:none; }
   /* left edge: suit vitals */
   .vz-vit { grid-area:vit; display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; }
   .vz-vit h4 { margin:0; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; }
@@ -1377,16 +1367,16 @@ function updateMissions(g) {
 
 // ---------- loadout: slot names and the game's own item names (the Loadout drawer and the On foot centre)
 const LO_ARM = [["Armor_Helmet", "Helmet"], ["Armor_Torso", "Torso"], ["Armor_Arms", "Arms"], ["Armor_Legs", "Legs"], ["Armor_Undersuit", "Undersuit"], ["backpack", "Backpack"]];
-const loNames = {}, loAsked = {}; let loTimer = null;                    // item names from the game's own files on this PC (/api/shipnames?k=item, cockpit/shipnames.py); the tidied class stays as the fallback
-const itemNm = c => (loNames[c] && loNames[c].name) || cleanId(String(c)).replace(/_/g, " ");
+const loNames = {}, loAsked = {}, loWait = {}; let loTimer = null;                    // item names from the game's own files on this PC (/api/shipnames?k=item, cockpit/shipnames.py); the tidied class stays as the fallback
+const itemNm = c => (loNames[c] && loNames[c].name) || (loWait[c] ? "Loading name\u2026" : "") || cleanId(String(c)).replace(/_/g, " ");
 function loLoadNames(lo) {
   const need = [...new Set(lo.map(r => r.cls))].filter(c => !(c in loAsked)); if (!need.length) return;
-  need.forEach(c => { loAsked[c] = 1; });
+  need.forEach(c => { loAsked[c] = loWait[c] = 1; });
   const undo = () => setTimeout(() => need.forEach(c => { delete loAsked[c]; }), 2400);      // ask again later, not on the next frame
   fetch("/api/shipnames?k=item&c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
     if (d.state === "building") { undo(); clearTimeout(loTimer); loTimer = setTimeout(() => { railLoadKey = ""; }, 2500); return; }      // still reading the game's text (once per game update)
-    Object.assign(loNames, d.names || {}); railLoadKey = "";
-  }).catch(undo);
+    need.forEach(c => { delete loWait[c]; }); Object.assign(loNames, d.names || {}); railLoadKey = "";
+  }).catch(() => { need.forEach(c => { delete loWait[c]; }); undo(); });
 }
 function loadoutBuild(lo, kind) {                                       // the Loadout drawer (kind "lo-col") and the On foot centre (kind "lo-grid") draw the same thing
   const box = el("div", "lo " + kind), by = {}; for (const r of lo) if (!(r.port in by)) by[r.port] = r.cls;
@@ -2237,34 +2227,20 @@ const vMid = vz(vzIn, "div", "vz-mid");
 const vMt = vz(vMid, "div", "vz-mt"), vCt = vz(vMt, "div", "vz-ct none"), vCtH = vz(vCt, "div", "vz-cth"), vCtK = vz(vCtH, "span", "", "Tracked contract"), vCtL = vz(vCtH, "span", "vz-ctl"),
   vCtT = vz(vCt, "b", "vz-ctt", "No tracked contract"), vCtG = vz(vCt, "small", "vz-ctg"), vCtO = vz(vCt, "div", "vz-cto"), vCtB = vz(vCt, "div", "vz-ctb"), vCtBi = vz(vCtB, "i");
 const vSt = vz(vMid, "div", "vz-st"), vStW = vz(vSt, "span"), vStS = vz(vSt, "small"); vSt.hidden = true;
-// the suit figure in the middle: one group per body part (drawn from behind), labels beside it at the height of their leader line
-const FIG_PARTS = [["Head", "Armor_Helmet", 0, 22, ["-14,0 14,0 23,13 20,35 10,45 -10,45 -20,35 -23,13"]],
-  ["Torso", "Armor_Torso", 0, 132, ["-30,58 30,58 34,74 26,122 14,142 -14,142 -26,122 -34,74", "-20,148 20,148 24,168 -24,168"]],
-  ["Left arm", "Armor_Arms", -52, 143, ["-37,57 -54,66 -58,96 -41,92 -35,74", "-41,96 -57,100 -61,116 -46,115", "-57,122 -45,119 -48,166 -61,169"]],
-  ["Right arm", "Armor_Arms", 52, 143, ["37,57 54,66 58,96 41,92 35,74", "41,96 57,100 61,116 46,115", "57,122 45,119 48,166 61,169"]],
-  ["Left leg", "Armor_Legs", -14, 288, ["-24,176 -3,180 -6,244 -21,244", "-21,252 -7,252 -8,332 -24,332"]],
-  ["Right leg", "Armor_Legs", 14, 288, ["24,176 3,180 6,244 21,244", "21,252 7,252 8,332 24,332"]]];
-const FIG_LABELS = [["Armor_Helmet", "Helmet", "r", 22, 14], ["Armor_Torso", "Core", "r", 78, 24], ["Armor_Arms", "Arms", "r", 144, 55], ["Armor_Legs", "Legs", "r", 270, 16],
-  ["backpack", "Backpack", "l", 100, -13], ["Armor_Undersuit", "Undersuit", "l", 248, -13]];                  // port, caption, side, height, where the leader line starts
+// the figure in the middle: body parts (the name in an injury, the armor slot over it), and the labels beside it (slot, caption, side, height in %)
+const FIG_PARTS = [["Head", "Armor_Helmet"], ["Torso", "Armor_Torso"], ["Left arm", "Armor_Arms"], ["Right arm", "Armor_Arms"], ["Left leg", "Armor_Legs"], ["Right leg", "Armor_Legs"]];
+const FIG_LABELS = [["Armor_Helmet", "Helmet", "r", 7.5], ["Armor_Torso", "Core", "r", 23.5], ["Armor_Arms", "Arms", "r", 42.5], ["Armor_Legs", "Legs", "r", 78.7], ["backpack", "Backpack", "l", 29.9], ["Armor_Undersuit", "Undersuit", "l", 72.4]];
 const vFig = vz(vMid, "div", "vz-fig"), vFigC = vz(vFig, "div", "vz-figc"), vFigB = vz(vFigC, "div", "vz-figb");
 const vFigL = vz(vFigB, "div", "vz-figl l"), vFigS = vz(vFigB, "div"), vFigR = vz(vFigB, "div", "vz-figl r"), vFigH = vz(vFigL, "span", "vz-figh");
 vFigS.style.display = "contents";
-vFigS.innerHTML = '<svg viewBox="-80 -4 160 348" role="img" aria-label="Suit: armor worn and injured body parts, seen from behind">' +
-  '<polygon class="body" points="-13,4 13,4 19,16 16,36 7,44 7,52 34,58 46,70 56,116 66,166 70,190 58,193 48,168 38,120 28,90 24,140 26,170 22,236 20,300 26,338 6,338 5,240 0,182 -5,240 -6,338 -26,338 -20,300 -22,236 -26,170 -24,140 -28,90 -38,120 -48,168 -58,193 -70,190 -66,166 -56,116 -46,70 -34,58 -7,52 -7,44 -16,36 -19,16"/>' +
-  FIG_PARTS.map(p => '<g data-part="' + p[0] + '">' + p[4].map(q => '<polygon points="' + q + '"/>').join("") + '</g>').join("") +
-  '<rect class="bag" x="-15" y="70" width="30" height="44" rx="6"/>' +
-  FIG_LABELS.map(l => '<path class="ld" d="M' + l[4] + ' ' + l[3] + 'H' + (l[2] === "r" ? 80 : -80) + '"/>').join("") + '</svg>';
-const vFigG = FIG_PARTS.map(p => vFigS.querySelector('g[data-part="' + p[0] + '"]')), vFigBag = vFigS.querySelector(".bag"), vFigLd = vFigS.querySelectorAll(".ld");
-const vFigT = FIG_LABELS.map(([, lab, side, y]) => { const d = vz(side === "l" ? vFigL : vFigR, "div", "lb"); d.style.top = (y + 4) / 3.48 + "%"; vz(d, "small", "", lab); return { d, b: vz(d, "b", "", "--") }; });
-for (const g of vFigG) g.addEventListener("click", e => { if (locked || !g.getAttribute("class")?.match(/warn|crit/)) return; e.stopPropagation(); openAlert("injury"); });
-// ---- the same figure in 3D (docs/ARMOR3D_CONTRACT.md): the worn armor's meshes from /api/mesh in a hand-written WebGL2 renderer. Body space: metres, z up, the character faces +y,
+const vFigT = FIG_LABELS.map(([, lab, side, y]) => { const d = vz(side === "l" ? vFigL : vFigR, "div", "lb"); d.style.top = y + "%"; vz(d, "small", "", lab); return { d, b: vz(d, "b", "", "--") }; });
+// ---- the figure, in 3D only (docs/ARMOR3D_CONTRACT.md): the worn armor's meshes from /api/mesh in a hand-written WebGL2 renderer. Body space: metres, z up, the character faces +y,
 // -x is their left; angle 0 looks from behind. No animation loop (the game is running on this PC): it draws on a change, a resize (which covers showing the tab) and a drag.
 const M3_PORTS = ["Armor_Undersuit", "Armor_Torso", "Armor_Legs", "Armor_Arms", "Armor_Helmet", "backpack", "Head", "Body"];     // "Head" and "Body" are the game's standard ones, drawn when no helmet or no undersuit is worn
 const m3C = new Map();                               // item class -> { state: "wait" | "ok" | "none", mesh }
-const m3Box = vz(vFigS, "div", "vz-gl"), m3Cv = vz(m3Box, "canvas");
+const m3Box = vz(vFigS, "div", "vz-gl"), m3Cv = vz(m3Box, "canvas"), m3Note = vz(m3Box, "div", "vz-gln");
 m3Cv.setAttribute("role", "img"); m3Cv.setAttribute("aria-label", "You in 3D: the armor you wear and injured body parts. Drag sideways to turn it.");
-let m3Gl = null, m3P = null, m3Dead = false, m3Lost = false, m3Meshes = [], m3Geo = "", m3Look = "", m3Col = [], m3Last = null, m3Raf = 0, m3A = Math.PI /* starts facing you; a model faces +y */, m3R = 0.82, m3Top = 2, m3Bot = -0.03, m3Unseen = false;
-let m3Held = 0, m3HeldT = 0;                          // since when the last 3D picture has stood in for a loadout that is not ready yet
+let m3Gl = null, m3P = null, m3Dead = false, m3Lost = false, m3Meshes = [], m3Geo = "", m3Look = "", m3Col = [], m3Last = null, m3Raf = 0, m3A = Math.PI /* starts facing you; a model faces +y */, m3R = 0.82, m3Top = 2, m3Bot = -0.03, m3Unseen = true;
 function m3Parse(buf, far = 10) {                    // untrusted bytes: "MCM1", u32 points, u32 indices, float32 xyz, uint16 indices; anything off is no mesh
   if (buf.byteLength < 12) return null;
   const d = new DataView(buf), nv = d.getUint32(4, true), ni = d.getUint32(8, true);
@@ -2273,15 +2249,15 @@ function m3Parse(buf, far = 10) {                    // untrusted bytes: "MCM1",
   return pos.every(v => Math.abs(v) < far) && idx.every(i => i < nv) ? { pos, idx } : null;
 }
 function m3Fetch(cls) {                              // once per class; 202 (still being made) asks again after 2.5 s, "no mesh" after 2 min (it may have been a passing failure)
-  if (m3C.has(cls)) return;
+  const was = m3C.get(cls); if (was && !was.retry) return;
   if (!/^[A-Za-z0-9_]{1,96}$/.test(cls)) { m3C.set(cls, { state: "none" }); return; }
-  m3C.set(cls, { state: "wait" });
-  const again = ms => setTimeout(() => { m3C.delete(cls); m3Refresh(); }, ms);
+  m3C.set(cls, { state: was ? was.state : "wait" });      // a retry keeps the last answer, so the figure does not blink while asking
+  const again = ms => setTimeout(() => { m3C.get(cls).retry = true; m3Refresh(); }, ms);
   fetch("/api/mesh?c=" + cls).then(async r => {
-    if (r.status === 202) return again(2500);
+    if (r.status === 202) { m3C.get(cls).state = "wait"; return again(2500); }
     if (r.status !== 200 && r.status !== 404) return again(15000);
     const mesh = r.status === 200 ? m3Parse(await r.arrayBuffer()) : null;
-    m3C.set(cls, mesh ? { state: "ok", mesh } : { state: "none" }); if (!mesh) again(120000); m3Refresh();
+    m3C.set(cls, mesh ? { state: "ok", mesh } : { state: "none" }); if (!mesh) again(cls[0] === "_" ? 10000 : 120000); m3Refresh();
   }).catch(() => again(15000));
 }
 function m3Prog(gl, vs, fs) {                        // shared with the ship viewer: a linked program with "p" at attribute 0, or null
@@ -2363,19 +2339,18 @@ function m3Draw() {
   gl.bindVertexArray(null);
 }
 const m3Ask = () => { if (!m3Raf) m3Raf = requestAnimationFrame(m3Draw); };
-function m3Refresh() {                               // 3D or the drawn figure, and a redraw only if the loadout, an injury or a colour changed
+function m3Refresh() {                               // what is ready of the figure, and a redraw only if the loadout, an injury or a colour changed
   if (!m3Last) return;
-  const { inj, known } = m3Last, by = { ...(m3Last.by.Armor_Helmet ? {} : { Head: "_head" }), ...(known && !m3Last.by.Armor_Undersuit ? { Body: "_body" } : {}), ...m3Last.by }, worn = M3_PORTS.filter(p => by[p]), state = p => by[p] ? (m3C.get(by[p]) || {}).state : undefined;
-  if (vFig.getClientRects().length) worn.forEach(p => m3Fetch(by[p]));
-  if (vFig.getClientRects().length) for (const c of ["_head", "_body"]) m3Fetch(c);      // fetched ahead, so undressing does not flash the drawn figure
-  const on = (state("Armor_Torso") === "ok" || state("Armor_Undersuit") === "ok" || state("Body") === "ok") && worn.every(p => state(p) === "ok" || state(p) === "none") && m3Init();
-  // changing armor: keep the picture while a new piece is being made (or the body is briefly bare), 20 s at most, so the drawing does not flash in
-  const hold = !on && !m3Lost && vFig.classList.contains("d3") && (worn.some(p => !state(p) || state(p) === "wait") || !by.Armor_Torso && !by.Armor_Undersuit);
-  m3Held = hold ? m3Held || Date.now() : 0;
-  if (hold && Date.now() - m3Held < 20000) { clearTimeout(m3HeldT); m3HeldT = setTimeout(m3Refresh, m3Held + 20100 - Date.now()); return; }
-  vFig.classList.toggle("d3", on); m3Unseen = false;
-  if (!on) return;
-  const have = worn.filter(p => state(p) === "ok"), geo = have.map(p => p + ":" + by[p]).join(",");
+  const { inj } = m3Last, state = c => c ? (m3C.get(c) || {}).state : undefined, seen = vFig.getClientRects().length;
+  if (seen) for (const c of ["_body", "_head", ...M3_PORTS.map(p => m3Last.by[p]).filter(Boolean)]) m3Fetch(c);
+  // the person comes first and each piece appears on it when its mesh is there; the bare body and head stand in for an undersuit and a helmet not worn or not ready
+  const by = { ...m3Last.by };
+  if (state(by.Armor_Undersuit) !== "ok") by.Body = "_body";
+  if (state(by.Armor_Helmet) !== "ok") by.Head = "_head";
+  const ok = p => state(by[p]) === "ok", none = state("_body") === "none", on = (ok("Armor_Undersuit") || ok("Body") || none && ok("Armor_Torso")) && m3Init();
+  vFig.classList.toggle("d3", on); m3Unseen = !on;   // no figure: the big word tells the injuries
+  if (!on) { setT(m3Note, m3Dead || m3Lost ? "No 3D figure: this browser cannot draw it" : none ? "No 3D figure: the game's model could not be read" : "Building your 3D figure\u2026"); return; }
+  const have = M3_PORTS.filter(ok), geo = have.map(p => p + ":" + by[p]).join(",");
   if (geo !== m3Geo) { m3Geo = geo; m3Look = ""; m3Upload(have.map(p => [p, m3C.get(by[p]).mesh])); }
   const css = getComputedStyle(vFig), rgb = (name, k) => m3Rgb(css.getPropertyValue(name), k);
   const hits = FIG_PARTS.map(([part]) => inj.filter(i => String(i.part).toLowerCase() === part.toLowerCase()).sort((a, b) => (a.tier || 9) - (b.tier || 9))[0]);
@@ -2385,13 +2360,13 @@ function m3Refresh() {                               // 3D or the drawn figure, 
     const six = p === "Armor_Undersuit" || p === "Body" ? [0, 1, 2, 3, 4, 5].map(n => paint(n, p === "Body" ? 0.65 : 0.45)) : sides ? [0, 1, 2, 3, 4, 5].map(n => paint(sides[n % 2], p === "Head" ? 0.65 : 1)) : [0, 1, 2, 3, 4, 5].map(() => rgb("--cyan", 0.8));
     return six.flat();
   });
-  const has3 = p => state(p) === "ok", suit = has3("Armor_Undersuit") || has3("Body");
-  m3Unseen = hits.some((hit, n) => hit && !has3(FIG_PARTS[n][1]) && !(n ? suit : has3("Head")));      // an injured part with nothing to colour: the big word says it instead
+  const suit = ok("Armor_Undersuit") || ok("Body");
+  m3Unseen = hits.some((hit, n) => hit && !ok(FIG_PARTS[n][1]) && !(n ? suit : ok("Head")));      // an injured part with nothing to colour: the big word says it instead
   const look = geo + JSON.stringify(col);
   if (look !== m3Look) { m3Look = look; m3Col = col; m3Ask(); }
 }
 m3Watch(m3Cv, () => m3Draw());
-m3Cv.addEventListener("webglcontextlost", e => { e.preventDefault(); m3Lost = true; m3P = null; m3Meshes = []; m3Geo = m3Look = ""; vFig.classList.remove("d3"); m3Unseen = false; });
+m3Cv.addEventListener("webglcontextlost", e => { e.preventDefault(); m3Lost = true; m3P = null; m3Meshes = []; m3Geo = m3Look = ""; vFig.classList.remove("d3"); m3Unseen = true; });
 m3Cv.addEventListener("webglcontextrestored", () => { m3Lost = false; m3Refresh(); });
 m3Turn(m3Cv, () => m3A, (a, dx) => { m3A = a + dx * 0.012; m3Ask(); });             // sideways only; a tap still reaches the figure's own tap (Armor alert settings)
 // the vitals, once each, under the figure (a tap opens that reading's alert settings)
@@ -2557,18 +2532,11 @@ function footFigure(g) {                          // what each slot holds (game.
   for (const r of lo) if (!(r.port in by)) by[r.port] = r.cls;
   loLoadNames(lo);
   const known = !!(lo.length || (fps.kit || {}).known);      // an empty loadout after a spawn was seen means nothing is worn
-  m3Last = { by, inj, known }; m3Refresh();
+  m3Last = { by, inj }; m3Refresh();
   const names = FIG_LABELS.map(([p]) => by[p] ? itemNm(by[p]) : !known ? "--" : p === "Armor_Helmet" && g.helmet === "off" && lo.length ? "Off" : "Nothing worn");
-  const k = JSON.stringify([names, known, inj.map(i => [i.part, i.tier]), ar && ar.weight]);
+  const k = JSON.stringify([names, known, ar && ar.weight]);
   if (vzS.fig === k) return; vzS.fig = k;
-  FIG_PARTS.forEach(([part, port, x, y], n) => {
-    const hit = inj.filter(i => String(i.part).toLowerCase() === part.toLowerCase()).sort((a, b) => (a.tier || 9) - (b.tier || 9))[0], e = vFigG[n];
-    e.setAttribute("class", (by[port] ? "" : known ? "none" : hit ? "none" : "unk") + (hit ? hit.tier === 1 ? " crit" : " warn" : ""));
-    e.querySelector(".bdg")?.remove();
-    if (hit) e.insertAdjacentHTML("beforeend", '<g class="bdg"><circle cx="' + x + '" cy="' + y + '" r="10"/><text x="' + x + '" y="' + y + '">' + (Number(hit.tier) || "!") + '</text></g>');
-  });
-  vFigBag.setAttribute("class", "bag" + (by.backpack ? "" : known ? " none" : " unk"));
-  FIG_LABELS.forEach(([p], n) => { const t = vFigT[n]; t.b.textContent = names[n]; t.d.className = by[p] ? "lb" : "lb none"; t.d.hidden = !by[p] && names[n] !== "Off"; vFigLd[n].style.display = t.d.hidden ? "none" : "";      /* no line and label for an empty slot */ t.d.title = by[p] ? names[n] + " (" + by[p] + ")" : ""; });
+  FIG_LABELS.forEach(([p], n) => { const t = vFigT[n]; t.b.textContent = names[n]; t.d.className = by[p] ? "lb" : "lb none"; t.d.hidden = !by[p] && names[n] !== "Off";      /* no label for an empty slot */ t.d.title = by[p] ? names[n] + " (" + by[p] + ")" : ""; });
   const worn = ["Armor_Helmet", "Armor_Torso", "Armor_Arms", "Armor_Legs"].filter(p => by[p]).length;
   vFigH.textContent = known ? (worn ? (ar && ar.weight ? ar.weight + " armor \u00B7 " : "Armor \u00B7 ") + worn + " of 4 pieces" : "No armor worn") : "Loadout not seen yet";
 }
@@ -2582,7 +2550,7 @@ function footFps(fps, lo) {                       // the Clear injuries row, the
   const n = x => x === undefined || x === null ? "--" : String(x), list = [...(kit.weapons || [])], held = kit.hand;
   let at = held ? list.findIndex(w => w.name === held.name) : -1; if (held && at < 0) { list.unshift(held); at = 0; }
   const rest = (lo || []).filter(r => !/^(armor_|backpack|grenade|medpen|oxypen|mag)/i.test(r.port) && !list.some(w => w.cls === r.cls)), gear = new Map();
-  rest.forEach(r => gear.set(itemNm(r.cls), (gear.get(itemNm(r.cls)) || 0) + 1));
+  rest.forEach(r => gear.set(r.cls, (gear.get(r.cls) || 0) + 1));      // by class: names may still be loading
   const rows = [];                                   // [heading] or [name, value, class]
   if (!kit.known) rows.push(["Not seen yet", ""]);
   else if (!list.length && !gear.size && !kit.medpens && !kit.oxypens && !kit.grenades) {
@@ -2592,7 +2560,7 @@ function footFps(fps, lo) {                       // the Clear injuries row, the
     rows.push(["Weapons"]);
     if (!list.length) rows.push(["None", ""]);
     list.forEach((w, i) => rows.push([w.name || "Unknown", n(i === at ? held.spare : w.spare) + " mags", i === at ? "hand" : ""]));
-    if (gear.size) { rows.push(["Gear"]); gear.forEach((count, name) => rows.push([name, count > 1 ? "\u00D7" + count : ""])); }
+    if (gear.size) { rows.push(["Gear"]); gear.forEach((count, cls) => rows.push([itemNm(cls), count > 1 ? "\u00D7" + count : ""])); }
     rows.push(["Supplies"], ["Med pens", n(kit.medpens)]);
     if (kit.oxypens) rows.push(["Oxygen pens", n(kit.oxypens)]);
     rows.push(["Grenades", n(kit.grenades)]);
@@ -3736,7 +3704,7 @@ const TAB_TIP = { flight: "Flight: speed, altitude, heading, G-load, ship state,
   hangar: "Ops, Hangar: the ships you have piloted.", server: "Ops, Server: everything the game tells us about the server you are on.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
   flight: "The view through a pilot's visor. In the middle, your ship in 3D when the app can read it from your game files (a note shows while it is being built): drag to turn it, tap it or the Shields & hull card for the shield and hull settings; the shield arcs turn with it. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
-  foot: "The view through a helmet visor. In the middle, you: the armor you wear, slot by slot (without any, the game's standard male body), with injured parts filled red or amber (when your armor's real shape can be read from the game, the figure shows it and you can drag it to turn it); under it oxygen, water, health, food and heart rate (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm). Tap a reading, the figure (armor), the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. Left edge, the surroundings: air, pressure, outside temperature (with the range your armor takes) and body temperature, radiation, gravity. Right edge: your tracked contract, your kit (weapons with spare magazines, gear and supplies) and the last events. Under the surroundings: intoxication while you are not sober; and, while you are hurt or were hit lately, a damage readout (the last three hits, the past 10 seconds, recovery) worked out from the health gauge, since the game does not report damage, with a button that clears the injuries. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode and connection figures when the game sends them. Bottom: aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). Above the figure a big word appears only when something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. Armor, injuries and the combat kit come from Game.log and the game's files; tap damage, an injured limb, the kit or the objective chip to set their alerts (no ammo count or stamina is sent). The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
+  foot: "The view through a helmet visor. In the middle, you: the armor you wear, slot by slot (without any, the game's standard male body), with injured parts filled red or amber (drag to turn it; its shapes are made from your own game files, so after a game update a short note stands there for a few seconds and each piece appears when it is ready); under it oxygen, water, health, food and heart rate (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm). Tap a reading, the figure (armor), the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. Left edge, the surroundings: air, pressure, outside temperature (with the range your armor takes) and body temperature, radiation, gravity. Right edge: your tracked contract, your kit (weapons with spare magazines, gear and supplies) and the last events. Under the surroundings: intoxication while you are not sober; and, while you are hurt or were hit lately, a damage readout (the last three hits, the past 10 seconds, recovery) worked out from the health gauge, since the game does not report damage, with a button that clears the injuries. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode and connection figures when the game sends them. Bottom: aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). Above the figure a big word appears only when something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. Armor, injuries and the combat kit come from Game.log and the game's files; tap damage, Injury alerts, the kit or the objective chip to set their alerts (no ammo count or stamina is sent). The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship-system panels for a second screen. Drag a panel's title to move it (it snaps to the grid); Size and Columns are at the top, Reset order undoes your moves. Right-click a panel, or press New MFD window, to open it in its own window (up to four); Tile all lines them up.",
   missions: "Active and finished contracts with every objective, this session's counts.",
   haul: "One card for each destination of your unfinished hauling deliveries, with what is delivered and the SCU left; the one you are at comes first, marked HERE. Its arrival warning is on the HUD Manager (Hauling drop-off).",

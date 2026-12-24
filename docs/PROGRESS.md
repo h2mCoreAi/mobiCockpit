@@ -6,7 +6,8 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 ## Next action (the next session starts here; rewrite this after every commit)
 
 **2026-12-24, On foot without armor (owner chose "3D person"); not released:** the game's standard male body (`/api/mesh?c=_body`) when a spawn was seen and no undersuit is worn; "No armor worn",
-no empty labels, Kit "Nothing carried"; the drawn figure no longer looks plated when nothing is known (a CSS rule never applied). New mock scene `bare`. Seen with the real body and head
+no empty labels, Kit "Nothing carried"; the drawn figure is deleted
+(owner saw it after a game patch, while the shapes were being made again): bare body first, pieces pop in, a note before that, `armormesh.warm` at start, "Loading name…" for names. New mock scene `bare`. Seen with the real body and head
 from the game files in a test copy at 1920 and 1024. Not seen in game or on the tablet. Ordinary clothes are not drawn: someone in clothes sees the body in shorts (the log does name clothes, ports `Clothing_*`, `Hat_ItemPort`).
 
 **2026-12-24, agent workflow tuned from measured use (owner; `docs/DECISIONS.md`); tooling only, nothing for players:** new `tools/dev.py look` (layout faults on every tab at four sizes, as text) and a

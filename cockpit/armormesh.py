@@ -369,6 +369,15 @@ class ArmorMesh:
             self._keep(fp, key, blob)
 
 
+def warm(lookup, stop, tries=60, pause=2.0):
+    """Ask for the bare head and body until both have an answer (the game folder may not be known yet), so the figure is there when the page wants it."""
+    left = list(BUILT_IN)
+    for _ in range(tries):
+        left = [c for c in left if lookup(c)[0] != "ready"]
+        if not left or stop.wait(pause):
+            return
+
+
 def _part_loader(archive, paths):
     """`load(path)` for `shipmesh.add_parts`: (node or bone file, mesh file) of an item's model. A `.cdf` is a list naming a skeleton and a skinned mesh.
     One pass over the archive's list finds the models, a second what the lists name."""
