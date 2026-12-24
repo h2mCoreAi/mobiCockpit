@@ -4,6 +4,38 @@ History only: `docs/PROGRESS.md` as it was on 2026-12-22, moved here word for wo
 
 **mobiCockpit no longer uses StarStrings (2026-12-22).** Entries here that name it are history; see `docs/TEXTPACK_PLAN.md`.
 
+## Moved from PROGRESS.md at the v0.7.5 release (2026-12-24)
+
+**2026-12-24, On foot without armor (owner chose "3D person"); not released:** the game's standard male body (`/api/mesh?c=_body`) when a spawn was seen and no undersuit is worn; "No armor worn",
+no empty labels, Kit "Nothing carried"; the drawn figure is deleted
+(owner saw it after a game patch, while the shapes were being made again): bare body first, pieces pop in, a note before that, `armormesh.warm` at start, "Loading name…" for names. New mock scene `bare`. Seen with the real body and head
+from the game files in a test copy at 1920 and 1024. Not seen in game or on the tablet. Ordinary clothes are not drawn: someone in clothes sees the body in shorts (the log does name clothes, ports `Clothing_*`, `Hat_ItemPort`).
+
+**2026-12-24, agent workflow tuned from measured use (owner; `docs/DECISIONS.md`); tooling only, nothing for players:** new `tools/dev.py look` (layout faults on every tab at four sizes, as text) and a
+`researcher` agent; verifier, implementer, reviewer, `Explore` and `CLAUDE.md` adjusted. Tried the same day: `researcher` (one question, 9 tool calls, 43k tokens, under a minute; the COOL lamp notes in `docs/TELEMETRY.md`),
+the reviewer (four real findings in `look`) and the verifier, still with its old text (found the damage card overflow). Not tried: a full check by the verifier with its new text. Next session: check whether `Explore` gets used and whether page lanes stopped writing their own screenshot scripts.
+
+**2026-12-24, Damage card (owner); committed, not released:** on the On foot tab the Damage and Drug level cards moved from the right column (cut off there) to the left, under the surroundings.
+The first version still overflowed with a real drug level plus hits (found by the verifier); now both cards shrink to the essentials when they show together. Measured over the whole `fight` scene: 0 px over at 1920x1080,
+1600x870 and 1366x768. Not seen on the tablet or in game.
+
+**2026-12-24, documentation review (owner: "review the current project and ensure documentation is fully updated"); not released, nothing in the app changed except one tooltip.**
+`AGENTS.md`, README, PRIVACY, START-HERE and CONTRIBUTING were checked against the code; the other documents only by header, named paths and stale terms. Found and fixed: guidelines 3 to 12 and the config-file part of rule 2 had been deleted by accident on 2026-12-22 (commit `15ec9ea`,
+with rule 13); they are back in `AGENTS.md` section 2, and a test now guards the numbers. Corrected: saved keys, page frame, tray and release steps in `AGENTS.md`; README, START-HERE
+and PRIVACY (what is read and written, CIG's API is documented now); README screenshots retaken from the mock. Verified: tests and the screenshots by eye. Not checked: claims that need the game, every line of the reference and history files.
+
+**Released in v0.7.4 (2026-12-23): setup guide** (owner approved the concept, `local/onboarding/concept.html`). First run on each device, reopened from Help or Settings; nine steps on the PC, seven on a tablet; new `cockpit/qr.py`, `tests/test_setup_guide.py`, saved key `setup`; the mock marks it seen (`--set setup=null` shows it). Verified: tests, review, and in the browser against the mock at 1366, 820 and 390. **Not verified:** a real phone scanning the QR code, a real tablet, the app window, the passphrase and missing-folder steps with a real game.
+
+**State (2026-12-23):** `v0.7.4` is the latest release (setup guide, RRR reminder 1 s; its QR code, a real tablet and the live game are not tried. Before it `v0.7.3`: fix for non-English Windows; before it `v0.7.2`: the 3D armor starts facing you; before it `v0.7.1`: Flight tab around a 3D ship, 3D armor, On foot kit list; before it `v0.7.0`: one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
+
+**Handover (2026-12-24):** everything up to `v0.7.4` is pushed and released; the documentation review after it is pushed, not released. No work is in progress. Since `v0.7.0`: the Flight tab is built
+around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
+are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for
+the Windows version, language and game folder. Their own running copy may be older than the release (they chose not to rebuild).
+The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS_ARCHIVE.md`, `CHANGELOG.md`.
+
+**2026-12-23, owner:** RRR reminder delay 5 s to 1 s after the game's landed flag (not seen in game; how late the game sets that flag is not measured).
+
 ## Moved from PROGRESS.md at the handover (2026-12-23, after v0.7.3)
 
 - **2026-12-23, owner:** "Building 3D model…" / "No 3D model for this ship" under the ship name.

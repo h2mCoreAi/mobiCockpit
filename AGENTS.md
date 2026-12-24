@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Latest release `v0.7.4` (setup guide, faster RRR reminder), next would be 0.7.5. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Latest release `v0.7.5` (On foot: a 3D person instead of the drawing, Damage card fits), next would be 0.7.6. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -237,7 +237,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Settings | Server-side `settings.json`, one-time import of what older versions kept in localStorage; the header Settings dialog is one short page (section 8); HUD, alerts and throttle bar settings are on the HUD Manager tab |
 | Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
-| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT. Latest tag `v0.7.4` (2026-12-23: setup guide, faster RRR reminder). What each release since `v0.1.0` (2026-12-02) holds is in `CHANGELOG.md`; `v0.3.0` was the first with the installer and update feed, `v0.3.2` the first built by the CI tag workflow |
+| Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT. Latest tag `v0.7.5` (2026-12-24: On foot shows a 3D person instead of the drawing, the Damage card fits). What each release since `v0.1.0` (2026-12-02) holds is in `CHANGELOG.md`; `v0.3.0` was the first with the installer and update feed, `v0.3.2` the first built by the CI tag workflow |
 | MFD tab and MFD windows | Released in v0.5.1, drag-to-reorder in v0.5.3: seven panels, up to four detached windows, Auto / S / M / L size, tiling (`docs/MFD_PLAN.md`). Checked in the browser pane at six sizes and with `--selftest` on real windows; the owner has tried it |
 | Countermeasure burst size | In v0.6.0: the Countermeasures panel shows "last launch N", worked out from the count falling (`cmTrack`, `renderCm`); the game sends only the count. Checked with synthetic frames, not on a real launch |
 | Help | In v0.6.0: header Help button or `?`, tab and MFD tooltips (section 8); README and `tools/START-HERE.txt` cover every tab (a test checks) |
@@ -258,7 +258,7 @@ Verified vs not: see `docs/PROGRESS.md` "Open items and not verified in game".
 ## 5. Roadmap (priority order; owner picks)
 
 1. **Release prep for other players:** logs in `%APPDATA%\mobiCockpit\logs`, version, `START-HERE.txt`, Settings
-   dialog, zip, the installer and update feed, the GitHub releases (latest `v0.7.4`, see section 4) and README screenshots are done. Remaining: clean-PC smoke test of the zip.
+   dialog, zip, the installer and update feed, the GitHub releases (latest `v0.7.5`, see section 4) and README screenshots are done. Remaining: clean-PC smoke test of the zip.
    Code signing: decided 2026-12-06 to stay unsigned (no paid certificate); SignPath Foundation's free signing for open source is a possible later step (`docs/DECISIONS.md`).
 2. **Pop-out windows (M8a):** done. Possible follow-ups: per-window on-top (today one setting for all pop-outs),
    a Debug pop-out, a smaller layout tuned for narrow pop-outs.

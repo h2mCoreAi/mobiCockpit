@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-24
+
 - **On foot without armor:** the figure is now a person in 3D (the game's standard male body in shorts, from your own game files) instead of a drawing that looked armored. The drawing is gone for good: the person shows first and each piece of armor appears on it when it is ready, with a short note in the first seconds after a game update. It says "No armor worn", empty slots have no label, and an empty kit is one line, "Nothing carried".
 - **Fixed:** on the On foot tab the Damage card could be cut off at the bottom. It and the Drug level card now show on the left, under the surroundings; when both show, they keep to the essentials so they fit.
 - The Missions tab's tooltip no longer says it shows your server (that is under Ops, Server).
@@ -422,6 +424,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.5
 [0.7.4]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.4
 [0.7.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.3
 [0.7.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.2

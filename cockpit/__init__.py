@@ -1,3 +1,3 @@
-__version__ = "0.7.4"
+__version__ = "0.7.5"
 AUTHOR = "TheRealKestryl"                      # the byline of every mobiOverlay / mobiThrottle / mobiCockpit screen
 BRAND = "mobiCockpit by " + AUTHOR                 # use this wherever the product name is spelled out for a person
