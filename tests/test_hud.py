@@ -132,12 +132,15 @@ def test_rrr_reminder_above_the_hud():
     r = hud.RrrReminder()
     ship = lambda landed, arm: {"fields": {"3.2.1": 1, "3.2.8.1.1": landed}, "game": {"zone": {"armistice": arm}}}      # noqa: E731
     assert r.update(ship(False, True), 0) is None                       # in an armistice zone, flying: arms it
-    assert r.update(ship(True, False), 100) is None                      # just landed: wait 5 s
-    assert r.update(ship(True, False), 104) is None
-    assert r.update(ship(True, False), 106) == "RRR REMINDER: REPAIR, REARM, REFUEL"
-    assert r.update(ship(True, False), 119) is not None and r.update(ship(True, False), 121) is None      # about 15 s, then done
+    assert r.update(ship(True, False), 100) is None                      # just landed: wait 1 s
+    assert r.update(ship(True, False), 100.5) is None
+    assert r.update(ship(True, False), 101) == "RRR REMINDER: REPAIR, REARM, REFUEL"
+    assert r.update(ship(True, False), 115) is not None and r.update(ship(True, False), 117) is None      # about 15 s, then done
     assert r.update(ship(True, False), 130) is None                      # once per landing
     r.update(ship(False, False), 140)
+    b = hud.RrrReminder(); b.update(ship(False, True), 0); b.update(ship(True, False), 10)
+    assert b.update(ship(True, False), 12) and b.update(ship(False, False), 13) and b.update(ship(True, False), 14)     # a bounce keeps it up
+    assert b.update(ship(False, False), 30) is None and b.update(ship(True, False), 31) is None                           # and after it, not again at once
     r.update(ship(True, False), 800)                                     # next landing: the armistice was seen over 10 minutes ago, so no reminder
     assert r.update(ship(True, False), 810) is None
     f = {"fields": {"3.2.1": 1, "3.2.8.1.1": True, "6.2.6.1.2": "Area18", "6.2.6.3": True}}   # the game's own zone fields win over the log

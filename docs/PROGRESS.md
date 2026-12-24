@@ -13,6 +13,8 @@ are fixed (`tests/test_portability.py`). The owner is starting to share the app 
 the Windows version, language and game folder. Their own running copy may be older than the release (they chose not to rebuild).
 The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS_ARCHIVE.md`, `CHANGELOG.md`.
 
+**2026-12-23, owner:** RRR reminder delay 5 s to 1 s after the game's landed flag (not seen in game; how late the game sets that flag is not measured).
+
 Steps:
 1. If the owner's message names a task, do that.
 2. If it is only "start" or "continue": ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
