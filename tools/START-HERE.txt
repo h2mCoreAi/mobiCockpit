@@ -16,8 +16,10 @@ First run
 2. Double-click mobiCockpit.exe. A window and a tray icon appear. No install, no Python needed.
 3. On first start it reads the field names from your own StarCitizen.exe (a few seconds). If it
    cannot find the game it asks for your LIVE folder (the one that contains Bin64).
-4. The same dashboard is at http://127.0.0.1:8750 in any browser on this PC.
-5. Close the window to hide it to the tray. Use the tray icon, Quit, to exit.
+4. A setup guide opens: follow it or skip it (Help, Run setup again, brings it back). The game asks for its telemetry
+   passphrase once: in the game, Options, Comms, FOIP, VR & Head Tracking, Game Telemetry Passphrase; copy and paste it.
+5. The same dashboard is at http://127.0.0.1:8750 in any browser on this PC.
+6. Close the window to hide it to the tray. Use the tray icon, Quit, to exit.
 
 Updates: if you installed with mobiCockpit-win-Setup.exe, the app checks GitHub for a newer version (Settings, Updates; one tick
 turns it off) and shows a banner. It installs only when you click Update now. This plain-zip copy only tells you a newer version exists.

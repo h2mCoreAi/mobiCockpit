@@ -4,10 +4,11 @@ import pathlib
 import socket
 import sys
 import threading
+import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, armormesh, contractinfo, gamesettings, keybinds, makers, shipnames
+from . import alerts, __version__, armormesh, contractinfo, gamesettings, keybinds, makers, qr, shipnames
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -43,6 +44,9 @@ def hud_pc_only(changes):
 def hud_for_lan(out):
     """What a tablet may read: not the title of the window that was in front when the hotkey was pressed."""
     return {k: v for k, v in out.items() if k != "hotkey_last"}
+
+
+LAN_SEEN = [0.0]      # when a tablet or other PC last talked to us (monotonic); the setup guide ticks on it
 
 
 def is_loopback(ip):
@@ -130,6 +134,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if not allowed_host(self.headers.get("Host")):
                 self._send(403, "text/plain", b"open the dashboard by this PC's address, not through another site's name")
                 return True
+            if not is_loopback(self.client_address[0]):
+                LAN_SEEN[0] = time.monotonic()
             return False
 
         def _same_origin(self):
@@ -373,12 +379,16 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": "hud" in hooks,
                         "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
                         "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks, "optionedit": local and "optionedit" in hooks,
-                        "lan": None, "lan_urls": []}
+                        "lan": None, "lan_urls": [], "lan_qr": None, "tablet_seen": False}
                 try:
                     if "lan_on" in hooks:
                         info["lan"] = bool(hooks["lan_on"]())
                     if info["lan"] and "lan_urls" in hooks:
                         info["lan_urls"] = list(hooks["lan_urls"]())
+                    if local and info["lan_urls"]:
+                        info["lan_qr"] = qr.matrix(info["lan_urls"][0])
+                    if local:
+                        info["tablet_seen"] = bool(LAN_SEEN[0]) and time.monotonic() - LAN_SEEN[0] < 20
                 except Exception:
                     pass
                 self._send(200, "application/json", json.dumps(info).encode())
@@ -407,6 +417,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                         seq = snap["seq"]
                         self.wfile.write(b"data: " + blob(snap) + b"\n\n")
                         self.wfile.flush()
+                        if not is_loopback(self.client_address[0]):
+                            LAN_SEEN[0] = time.monotonic()         # a tablet that stays open keeps counting
                 except OSError:
                     pass
             else:
