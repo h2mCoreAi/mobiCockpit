@@ -4,8 +4,8 @@
 [Releases](https://github.com/h2mCoreAi/mobiCockpit/releases)
 
 > **Unofficial fan tool.** Not made by, affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a
-> trademark of its owners. The telemetry API it reads is unannounced and may change or disappear; its
-> anti-cheat/terms stance is unknown. Use at your own risk.
+> trademark of its owners. CIG documents the telemetry API it reads (since game 5.0), but the API
+> may change or disappear, and CIG has not reviewed or approved this app. Use at your own risk.
 
 > Working on this with an AI agent or taking over the project? Start with [`AGENTS.md`](AGENTS.md)
 > (the single handover file), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
@@ -29,7 +29,8 @@ ship and on-foot buttons (one tap sends one action the game itself offers), edit
 
 ## Screenshots
 
-Made with the built-in fake telemetry (`--mock`); no real player data.
+Made with the built-in fake telemetry (`--mock`); no real player data. The blocky ship and suit are stand-ins: with the game installed
+you see the real shapes from your own game files.
 
 ![Flight tab](docs/img/flight.png)
 
@@ -153,7 +154,7 @@ powershell -File tools\build.ps1                         # standalone app -> dis
 
 Options: `--port N`, `--game-log PATH`, `--game-dir DIR`, `--no-gamelog`, `--log-dir DIR`,
 `--no-log`, `--settings-dir DIR`, `--target host:port`, `--lan`, `--mock` with
-`--mock-scene demo|foot|flight|alerts|fight` (`alerts` shows every warning and alarm without having to get shot at; `fight` plays hits, a downing and a respawn for the On foot visor).
+`--mock-scene demo|foot|flight|alerts|ground|fight` (`alerts` shows every warning and alarm without having to get shot at; `fight` plays hits, a downing and a respawn for the On foot visor).
 
 Starting the app a second time brings the running one forward instead of opening a twin. If another program
 already uses the port, the app says so; start it with `--port N`.
@@ -171,7 +172,8 @@ tab bar. Your tab choice, view and lock are remembered per device. From the tabl
 - `%APPDATA%\mobiCockpit\`: `settings.json` (pins, labels, sound, alerts), `hangar.json`, `loadout.json`, `refinery.json`, caches
   built from your game files, `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
-  settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `tray.log` (where the tray menu opened).
+  settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `telemetry.json` (the telemetry passphrase, only if you typed it into the app),
+  `updater.log` and `tray.log` (where the tray menu opened).
 - `meshes\` in the same folder: the 3D shapes of your ship and armor, made from your own game files. Delete it any time; it is rebuilt.
 - Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
@@ -203,20 +205,20 @@ lines the parser did not recognise (the early warning after a patch).
 - The HUD cannot show over exclusive fullscreen, and only over the game's window, not over other programs' fullscreen.
 - Not sent by the game: weapon fire/ammo/heat, quantum fuel, and server or shard population. LIVE 4.10 also sends no location, ping or
   server fps; 5.0 does (ping and frame rates only with the game's Debug Info on).
-- The 3D models, ship combat, the Industry tab, the altitude steadying and the tablet touch layout have been checked with fake data only, not yet in
-  the game or on a real tablet.
+- Ship combat, the Industry tab, the altitude steadying and the tablet touch layout have been checked with fake data only, and the 3D models with
+  real game files; none of them yet in the game or on a real tablet.
 - The COOL light reads "off" even with coolers powered; its meaning is unknown (cooler power is in the
   Power indicators).
 - The zone comes from HUD notices and is unknown until the first one appears after a restart.
 - Loadout names come from the game's own files; an item the files do not name shows its class name, tidied.
-- The telemetry API is unannounced and CIG may change or remove it; its anti-cheat/ToS stance is
-  unknown. Use at your own risk. Built and tested on LIVE 4.10; on newer builds (such as 5.0) it works only while the game still offers the telemetry server. Ground vehicles (Cyclone, Ursa) send no driving data, so there is nothing to show for them.
+- CIG may change or remove the telemetry API at any time and has not reviewed this app. Use at your own risk. Built and tested on LIVE 4.10; on newer builds (such as 5.0) it works only while the game still offers the telemetry server. Ground vehicles (Cyclone, Ursa) send no driving data, so there is nothing to show for them.
 
 ## Tests
 
-Plain asserts, no framework: run every `tests\test_*.py` (the full list is in `AGENTS.md`), for example:
+Plain asserts, no framework. Run them all (about 20 seconds), or one file by itself (the list is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)):
 
 ```powershell
+.venv\Scripts\python tools\dev.py test
 .venv\Scripts\python tests\test_docs.py
 ```
 

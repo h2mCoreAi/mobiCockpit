@@ -53,6 +53,14 @@ def test_paths_named_in_agents_md_exist():
     assert not bad, "AGENTS.md or docs/ARCHITECTURE.md names paths that do not exist: %s" % sorted(set(bad))
 
 
+def test_every_numbered_guideline_is_in_agents_md():
+    """Guidelines 3 to 12 were once deleted by accident together with a retired one, while the docs and code went on citing them.
+    A retired guideline keeps its number and one line."""
+    rules = AGENTS[AGENTS.index("\n## 2. "):AGENTS.index("\n## 3. ")]
+    missing = [n for n in [str(i) for i in range(1, 16)] + ["13a"] if not re.search(r"^%s\. \*\*" % n, rules, re.M)]
+    assert not missing, "AGENTS.md section 2 lost these guidelines: %s" % missing
+
+
 def test_no_control_characters_in_text_files():
     """Scripted edits once turned backslash-letter sequences into control characters; catch that."""
     bad = []

@@ -14,7 +14,7 @@ Start with one call: `git status --short; git diff --stat; git diff -- <code fil
 Check, in this order:
 1. **Does it do what was asked?** Compare the diff with the acceptance criteria in your prompt; a missing or misread criterion is a finding.
 2. **Hard rules (blocker):** reading the game's memory or process; a keyboard hook (`SetWindowsHookEx`, raw input); killing Star Citizen, its launcher or anti-cheat; release, tag or push actions.
-3. **Guidelines:** game actions only through `cockpit/actions.py` on a deliberate tap, no `SendInput`; game-file writes only where rules 2, 13 and 14 allow; new network use (needs `PRIVACY.md` and a rule); switches loopback-only; guesses labelled as guesses.
+3. **Guidelines:** game actions only through `cockpit/actions.py` on a deliberate tap, no `SendInput`; game-file writes only where rules 2 and 13a allow (rule 14: the app's own folder); new network use (needs `PRIVACY.md` and a rule); switches loopback-only; guesses labelled as guesses.
 4. **Bugs that have really happened here:** state stuck after an unexpected exception in a worker thread; an "error" or "empty" answer cached for good; backup or restore that saves our own file; two writers without one lock; a proto3 field that is omitted when 0 or false (`has()` is wrong, use `zf()`); a card hidden exactly when it should explain a problem; a CSS class name an old rule already styles; a media query beaten by a more specific new rule; leftover references to removed names; `x or {}` on shared dicts; mutating a dict while looping.
 5. **Privacy:** `Game.log` content, handles, balances or ids, or CIG data, in code, tests or docs.
 6. **Tests:** changed logic without a test that would fail if it broke.

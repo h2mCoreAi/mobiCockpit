@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- The Missions tab's tooltip no longer says it shows your server (that is under Ops, Server).
+
 ## [0.7.4] - 2026-12-23
 
 - **Setup guide:** the first time you open the app (and once on each tablet) it walks you through the game folder, the telemetry passphrase, tablet access with a QR code, the tabs, alerts and the header buttons, ticking each as it works. Skip it whenever you like; run it again from Help or Settings.

@@ -2,13 +2,14 @@
 
 mobiCockpit is a free, open-source (MIT), unofficial Star Citizen companion dashboard. This page says exactly what it does with your data.
 Short version: **it collects nothing about you and sends nothing about you anywhere.** It talks to GitHub only, to look for updates, and
-both of those checks can be switched off.
+that check can be switched off.
 
 ## What stays on your PC
 
 - The app reads the game's local telemetry stream (a port on your own PC), the game's `Game.log`, your keybind file (`actionmaps.xml`) and, for the Keybindings list, the game's default keybinds and
   action names out of `Data.p4k` and `global.ini`, all read-only. It never sends input to the game (except the opt-in ship buttons below, through the game's own calls), never reads the game's memory, and never talks to Cloud Imperium Games' servers.
 - The Options tab reads the game's option list from `Data.p4k`, your `attributes.xml` and `user.cfg`. Only when you tick the switch in Settings, and only on this PC while the game is closed, it can also change one option at a time in those two files (backup first; each change is logged in options.log with the option name and values, never a secret). Values whose names say they are secrets (the telemetry passphrase, tokens, account ids, hashes) are blanked on this PC before anything reaches the page. The rest of your option values are shown; with tablet access on, anyone on your network who can open the dashboard can read them.
+- It also reads ship, item, mining and contract facts and the 3D models of the ship and armor you are using out of your own `Data.p4k`, read-only.
 - Everything it learns is shown on your screen and kept in files on your PC only:
   - `%APPDATA%\mobiCockpit\`: your settings, window and HUD layout, the field names generated from your own game files, the game's default keybinds read from `Data.p4k` (`keybind_defaults.json`, rebuilt after a game update), your death log (`deaths.json`: when it happened and the last readings the telemetry sent before, such as speed and oxygen; no handle, address or item id), and a tray log.
   - `%APPDATA%\mobiCockpit\loadout.json`, only if you press Save as my loadout: weapon names and classes, item counts and the time.
@@ -19,7 +20,7 @@ both of those checks can be switched off.
     name or balance. Capped at about 1 MB.
   - `%APPDATA%\mobiCockpit\hangar.json` (ships you piloted, your notes) and `shards.json` (your recent server connections, no address).
   - `%APPDATA%\mobiCockpit\telemetry.json`, only if you type the game's telemetry passphrase into the app. It is never shown again or logged.
-  - Caches built from your own game files (ship and item names, weapon and armour facts, mining data), rebuilt after a game update.
+  - Caches built from your own game files (ship and item names, weapon and armor facts, mining data, and the 3D shapes of your ship and armor in `meshes\`), rebuilt after a game update.
   - Updater messages in `updater.log` next to your settings.
 - Your aUEC changes and hauling list (Industry tab) and ship kill tally are held in memory only and end when the app closes.
 - There are no accounts, no analytics, no usage statistics and no crash reports.
@@ -51,7 +52,7 @@ Nothing else is contacted. The app does not phone home, and a copy that is not i
   (`global.ini.mobicockpit-pack.json`); it adds the same `g_language = english` line to `user.cfg` if missing. It never writes while the game runs, and
   Restore puts the backup back; "Use the game's own text" renames the text file. Nothing is downloaded or sent: the text comes from your own game files. The app also keeps two caches in
   `%APPDATA%\mobiCockpit` (`contractinfo.json` for the Missions range line, `shipnames.json` for Hangar names), rebuilt after a game update.
-  The own text pack is the only thing the app ever writes outside its own folders.
+  The own text pack and the opt-in option editing (above) are the only things the app writes outside its own folders.
 - **Ship buttons** (off until you tick them in Settings; the button group you last opened on the Flight tab is kept only in this browser): a tap sends one action name to the game on this PC (never over the internet); the app's own `actions.log` keeps the action name, the result and the time, nothing else. It is in the app's log folder and is never uploaded.
 
 ## Release builds

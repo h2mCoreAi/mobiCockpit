@@ -1,13 +1,13 @@
 mobiCockpit by TheRealKestryl - start here
 ==========================================
 
-A read-only companion dashboard for Star Citizen (LIVE 4.10). It shows your ship, flight data,
+A companion dashboard for Star Citizen (LIVE 4.10), read-only unless you switch an extra on. It shows your ship, flight data,
 vitals, contracts, loadout and zone on a second screen, in a floating window, or on a tablet.
 
-UNOFFICIAL. Not made by or affiliated with Cloud Imperium Games. It never sends input to the game,
-never reads the game's memory and never talks to CIG's servers. It only reads what the game writes
-on your own PC: the local telemetry stream and Game.log. The telemetry API is unannounced and may
-change or disappear; its anti-cheat/terms stance is unknown. Use at your own risk.
+UNOFFICIAL. Not made by, affiliated with or approved by Cloud Imperium Games. It never reads the game's memory and
+never talks to CIG's servers. It reads what is on your own PC: the game's local telemetry stream, Game.log and the
+game files. Off until you switch them on: ship buttons (one tap sends one action the game itself offers), editing the
+game's options while it is closed, and the text pack. CIG may change or remove the telemetry API. Use at your own risk.
 The only thing it downloads is a new version of itself, and only when you click Update. The optional text pack (Settings) is built from your own game files.
 
 First run
@@ -30,7 +30,7 @@ unsigned (a free hobby project with no paid certificate; the source is public). 
 The tabs
 --------
 Flight (the view through a pilot's visor, your ship in 3D in the middle (drag to turn it): place, ping and packet loss, status lamps, shields, hull, speed, altitude (tap it to set the altitude warning) and heading tapes, weapons and countermeasures, one big word when something matters; optional tap buttons for power, flight computer, gear, lights, doors, weapon aiming, radar and more, plus helmet, flashlight, visor wipe, MobiGlas and star map on the On foot tab, off until you tick them in Settings) and On foot (a helmet-visor view: your armor in 3D with injuries, your kit, vitals, damage and surroundings; they switch by themselves when you board or leave a ship), MFD (a sub-tab of Flight: ship-system panels for a second screen:
-drag a panel's title to move it, right-click one to open it in its own window), Missions (contracts and the server you are on), HUD Manager (every popup window and its settings),
+drag a panel's title to move it, right-click one to open it in its own window), Missions (your contracts with every objective), HUD Manager (every popup window and its settings),
 Industry (four sub-tabs: Haul (deliveries by destination), Mining (where ores are
   found), Refinery (timers for your orders), Earnings (aUEC and what changed it)).
 Ops (five sub-tabs: Activity (what changed, and a Deaths card you can clear), Server (everything the game tells us about the server you are on), Hangar (the ships you have piloted), Options (the game's own Options menu in its six sub-tabs: Game Settings, editable while the game is closed if you turn that on in Settings, and Keybindings with every game action and its keys, read-only) and Debug (connection status
@@ -63,8 +63,9 @@ Where things are saved
 ----------------------
 Settings, layouts and field names:  %APPDATA%\mobiCockpit\
 Logs:                               %APPDATA%\mobiCockpit\logs\
-  (telemetry.log, missions.log, unknown_events.log)
+  (telemetry.log, missions.log, unknown_events.log, checks.log, actions.log, options.log)
 Window and HUD settings:            %APPDATA%\mobiCockpit\window.json
+3D shapes of your ship and armor:   %APPDATA%\mobiCockpit\meshes\ (safe to delete, rebuilt when needed)
 
 The logs contain your player name and aUEC balance. Do not post them publicly.
 To remove everything, delete the app folder and %APPDATA%\mobiCockpit\.

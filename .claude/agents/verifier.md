@@ -9,7 +9,7 @@ omitClaudeMd: true
 
 You check a page change someone else made. You never edit source, commit, build, or touch port 8750 or the game. Do not run the test suite.
 
-**Start** (Bash, project folder; D = `.venv/Scripts/python.exe tools/dev.py`): `$D mock start --scene alerts --set actions_on=true` (scenes: demo, foot, flight, alerts, fight). It prints when it is ready. The mock sees an empty game folder on purpose; use `--game-dir` only if your prompt gives one, and then never save an option or a text pack. `$D map <word>` finds the changed code in `index.html`; never read that file whole.
+**Start** (Bash, project folder; D = `.venv/Scripts/python.exe tools/dev.py`): `$D mock start --scene alerts --set actions_on=true` (scenes: demo, foot, flight, alerts, ground, fight). It prints when it is ready. The mock sees an empty game folder on purpose; use `--game-dir` only if your prompt gives one, and then never save an option or a text pack. `$D map <word>` finds the changed code in `index.html`; never read that file whole.
 
 **Use `browser_batch` for everything you can predict**; aim for under ten browser calls in total.
 1. One batch: for each size 1920x1080, 1024x768, 820x1180, 390x844: `resize_window`, `navigate` again (resizing does not fire the page's own resize), wait 1 s, the layout probe. The probe walks all tabs itself. In the first step store it, afterwards run `await eval(localStorage.qa)`:

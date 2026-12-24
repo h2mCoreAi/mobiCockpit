@@ -597,3 +597,9 @@ The owner released the one-layout change as 0.7.0, a minor bump. The default sta
 Told first: CIG's EULA and ToS (read this day) ban decompiling and derivative works, and no general permission for community tools was found. The owner
 says another app's author (Spooner) has RSI's blessing while no money is made; that covers that app, and mobiCockpit has not asked CIG itself
 (recommended before others get it). Meshes are made and kept on the player's PC only, never committed or shipped.
+
+## 2026-12-24: guidelines 3 to 12 restored; a retired guideline keeps its number
+
+Retiring rule 13 on 2026-12-22 (commit `15ec9ea`) also removed guidelines 3 to 12 and the 2026-12-21 config-file part of rule 2 from `AGENTS.md`. No decision
+asked for that, and the docs and code still cite them, so they were put back as they stood, updated only where the app has moved on (option editing is built, tablets may
+change HUD settings, the throttle bar's two hotkeys). Rule 13 stays as one line marked retired, so numbers never shift. `tests/test_docs.py` checks that 1 to 15 and 13a exist.
