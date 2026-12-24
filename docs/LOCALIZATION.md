@@ -166,6 +166,15 @@ The English + Russian catalogs rebased onto upstream 0.7.5 contain **1,270 keys*
 
 Verified in a **mock** run with a headless Edge in Russian: the setup guide was walked through every step and the whole tab tour, all 14 tabs, the Settings/Help dialogs and five alert dialogs were opened, and the rendered DOM was checked against the phrase pass in the `foot` and `flight` scenes (no script errors). New 0.7.5 coverage includes the setup guide and its optional extras, the 3D armor and ship hints, bare/no-armor and empty-kit states, the Damage/Drug level cards, kit names and missing list, the new alert titles and the `ARMOR` spelling. The probe is a development aid kept only in gitignored `logs/`, not a committed test; `tests/test_i18n.py` guards catalogs, key/placeholder parity, fallbacks, HTTP serving, JS syntax, key use in code and the new 0.7.5 key families. Not verified: native WebView2/tray, packaged PyInstaller build, real game/tablet, the mock `bare` scene probe (interrupted).
 
+## Game terminology glossary (RU)
+
+Russian flight, ship-system and industry labels are checked against the game's
+English and Russian `global.ini` (the Russian one is the community VERSiKit
+translation, not a CIG official file). Sources, the English term → Russian game
+value → applied app strings table and the remaining limits are in
+[GAME_GLOSSARY.ru.md](GAME_GLOSSARY.ru.md). The game files are not distributed with
+the repository and are not read at runtime for these UI labels.
+
 ## Known limits and what is still English
 
 - **Native in-game HUD/overlay drawing** in `cockpit/hud.py`/`hudwin.py` (Pillow text drawn
