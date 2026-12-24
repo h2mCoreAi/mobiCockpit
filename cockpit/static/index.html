@@ -770,7 +770,12 @@
   .vz-inj b { font:600 13px var(--ui); color:var(--amber); overflow-wrap:anywhere; } .vz-inj b:empty { display:none; }
   button.vz-clr { flex:none; padding:2px 8px; } button.vz-clr[hidden] { display:none; }
   @media (pointer:coarse) { button.vz-clr { min-height:calc(44px / var(--z,1)); } .vg, .vz-hp, .vz-hr { min-height:calc(46px / var(--z,1)); align-content:center; } }
-  @container (min-width:900px) { .vz-hlt, .vz-vit { overflow-y:auto; scrollbar-width:none; } .vz-hlt > *, .vz-vit > * { flex:none; } }
+  @container (min-width:900px) { .vz-hlt, .vz-vit { overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--edge) transparent; } .vz-hlt > *, .vz-vit > * { flex:none; }
+    .vz-inj { flex-wrap:nowrap; gap:6px; } .vz-inj:has(b:not(:empty)) { flex-wrap:wrap; } .vz-inj button.vz-clr { flex:1 1 0; min-width:0; padding:2px 3px; font-size:10px; letter-spacing:.03em; }
+    /* drug level and damage at once: only what matters now, so both fit under the surroundings */
+    .vz-vit:has(.vz-dr:not([hidden])):has(.vz-dmg:not([hidden])) { gap:8px; }
+    .vz-vit:has(.vz-dmg:not([hidden])) :is(.vz-dr .da, .vz-dr .dlog, .vz-dr .kv.pk) { display:none; } }
+  @container (min-width:900px) { @media (pointer:coarse) { .vz-vit:has(.vz-dr:not([hidden])) .vz-dmg .kv.hit ~ .kv.hit, .vz-vit:has(.vz-dmg:not([hidden])) .vz-dr .kv { display:none; } } }
   .vz-gear { display:flex; flex-direction:column; gap:4px; padding:8px 12px 10px; border:1px solid var(--edge); border-radius:12px; background:#05101a99; text-align:left; min-width:0; }
   .vz-gear h4 { margin:0; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; }
   .vz-gearb { display:flex; flex-direction:column; gap:3px; min-width:0; } .vz-gear h5 { margin:6px 0 0; padding-bottom:2px; border-bottom:1px solid var(--edge); font:600 10px var(--ui); letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
@@ -2413,7 +2418,7 @@ const vDr = vz(vVit, "div", "vz-dr"), vDrH = vz(vDr, "h4", "", "Drug level"); vz
 vDrH.title = "The game sends one number, 0 to 3 (sober, mildly intoxicated, intoxicated, overdosed). It sends no drug names, doses or timers: the times here are counted by this page from when it saw the level change.";
 const vDrSeg = vz(vDr, "div", "dseg"), vDrI = [0, 1, 2].map(() => vz(vDrSeg, "i")), vDrW = vz(vDr, "b", "dw", "--"), vDrA = vz(vDr, "div", "da");
 const drRow = l => { const r = vz(vDr, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
-const vDrFor = drRow("At this level"), vDrPk = drRow("Highest seen"); const vDrLog = vz(vDr, "div", "dlog");
+const vDrFor = drRow("At this level"), vDrPk = drRow("Highest seen"); vDrPk.parentNode.classList.add("pk"); const vDrLog = vz(vDr, "div", "dlog");
 const vDmg = vz(vVit, "div", "vz-dmg"), vDmgB = vz(vDmg, "div", "vz-dmgb"), vDh = vz(vDmgB, "h4", "", "Damage"), vDhN = vz(vDh, "small", "", "worked out: last 3 hits");
 vDh.title = "Worked out here from how the health gauge moves. The game does not send damage, who hit you or from where.";
 const dmRow = l => { const r = vz(vDmgB, "div", "kv"); vz(r, "span", "", l); return vz(r, "b", "", "--"); };
