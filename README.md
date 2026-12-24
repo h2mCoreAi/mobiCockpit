@@ -63,6 +63,14 @@ lights, zone and clock.
 | **Ops**: Options | The game's own options, searchable, and every keybinding with your changes on top. Voice and head tracking included; Graphics, Audio and Controls are not yet. |
 | **Ops**: Debug | Connection status and the raw telemetry stream. |
 
+## Language
+
+The web panel has a language selector in the header: **Auto**, **English**, **Русский**. **Auto** (the default) picks Russian when the browser's language is Russian and English otherwise; the choice is saved in that browser (`localStorage`, key `dash-lang`) and applies immediately without restarting (pop-out windows follow it). The tray menu, notifications and splash use the OS user language at app start; set `MOBICOCKPIT_LANG=ru` or `en` to force one for the Python side.
+
+Interface text lives in plain UTF-8 dictionaries under `cockpit/locales/` (`index.json`, `en.json`, `ru.json`): flat `key -> text` JSON with `{name}` placeholders, in the same spirit as Star Citizen's `Data\Localization\<lang>\global.ini`. Adding a language means copying `en.json`, translating the values and adding its native name to `index.json`; see [`docs/LOCALIZATION.md`](docs/LOCALIZATION.md) for the format, fallback, coverage and current limits (the native in-game HUD drawing and live alert sentences from the backend are still English).
+
+## HUD (opt-in)
+
 The header **Help** button (or `?`) explains the tab you are on, and **Hints** marks everything that can be tapped.
 
 ## Alerts

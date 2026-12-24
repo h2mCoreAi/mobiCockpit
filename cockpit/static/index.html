@@ -24,6 +24,8 @@
   @keyframes pulse { 50% { opacity:.35; } }
 
   .hbtn { background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; padding:3px 12px; font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; text-transform:uppercase; }
+  #langsel { background:#050b12; color:var(--text); padding:3px 6px; max-width:118px; text-transform:none; letter-spacing:normal; }
+  #langsel option { background:#0a1420; color:var(--text); }
   dialog { background:#0a1420; color:var(--text,#cfe); border:1px solid var(--cyan); border-radius:8px; max-width:min(560px,92vw); padding:18px 20px; }
   dialog h3 { margin:0 0 12px; color:var(--cyan); letter-spacing:.12em; text-transform:uppercase; font-size:14px; }
   dialog section { padding:10px 0; border-top:1px solid var(--edge); }
@@ -968,10 +970,11 @@
   <label class="pb-g" for="pb-op">Opacity <input id="pb-op" type="range" min="30" max="100" step="5" value="100"> <span class="pb-v" id="pb-opv">100%</span></label>
   <span class="pb-g"><button id="pb-pin" title="Keep this window above other windows">Pin</button></span></div>
 <header>
-  <h1><span>mobi</span>Cockpit</h1><span class="by">by <b>TheRealKestryl</b></span><span id="ver" style="color:var(--dim);font-size:11px"></span>
+  <h1 data-i18n-skip><span>mobi</span>Cockpit</h1><span class="by">by <b>TheRealKestryl</b></span><span id="ver" style="color:var(--dim);font-size:11px"></span>
   <nav id="tabs"></nav>
   <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
   <span id="hsp"></span>
+  <select id="langsel" class="hbtn" title="Interface language" aria-label="Language"><option value="auto">Auto</option><option value="en">English</option><option value="ru">Русский</option></select>
   <button id="launchbtn" class="hbtn" title="Start the RSI Launcher (shown only while Star Citizen is not running)" hidden>Launch game</button>
   <button id="soundbtn" class="hbtn">Sound off</button>
   <button id="autobtn" class="hbtn on" title="Switch between Flight and On foot by itself when you board or leave a ship">Auto</button>
@@ -997,7 +1000,7 @@
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setsetup" class="hbtn">Run setup</button> <button id="setclose" class="hbtn">Close</button></span></div></section>
-  <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+  <div class="note" data-i18n-skip style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
 <dialog id="huddlg" class="setlike"><h3>In-game HUD</h3>
   <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
@@ -1195,6 +1198,191 @@ const wName = s => cleanId(s).replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 const css = c => getComputedStyle(document.documentElement).getPropertyValue(c).trim();
 
+// ---------- i18n: flat key -> text catalogs in cockpit/locales, served at /locales/<lang>.json.
+// tr(key, vars) is for code-built text and native dialogs. The DOM pass translates the existing
+// string-building code too: rendered English is matched against the en catalog (exact text and
+// {name} templates) and replaced with the active language. Missing text falls back lang -> en -> key.
+const I18N = { mode: "auto", lang: "en", dicts: {}, en: {}, index: {}, origText: new WeakMap(), origAttr: new WeakMap(), lastText: new WeakMap(), lastAttr: new WeakMap(), ready: false, observer: null,
+  langs: [{ code: "en", label: "English" }, { code: "ru", label: "Русский" }] };
+const I18N_ATTRS = ["title", "placeholder", "aria-label"];
+const I18N_SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "CODE", "PRE"]);
+function i18nDetect() {
+  let list = [];
+  try { list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]; } catch (e) {}
+  for (const l of list) { const primary = String(l || "").toLowerCase().split(/[-_]/)[0]; if (primary === "ru") return "ru"; if (primary) return "en"; }
+  return "en";
+}
+function tr(key, vars) {
+  let text = (I18N.dicts[I18N.lang] || {})[key];
+  if (text === undefined) text = I18N.en[key];
+  if (text === undefined) text = key;
+  return String(text).replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (m, name) => (vars && Object.prototype.hasOwnProperty.call(vars, name)) ? String(vars[name]) : m);
+}
+function i18nCompile(en, key) {
+  const parts = en.split(/(\{[A-Za-z_][A-Za-z0-9_]*\})/g), names = [];
+  let src = "^";
+  for (const part of parts) {
+    const m = /^\{([A-Za-z_][A-Za-z0-9_]*)\}$/.exec(part);
+    if (m) { names.push(m[1]); src += "(.+?)"; }
+    else src += part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return { re: new RegExp(src + "$", "u"), names, key };
+}
+function i18nIndex(lang) {
+  if (I18N.index[lang]) return I18N.index[lang];
+  const exact = new Map(), templates = [];
+  for (const [key, en] of Object.entries(I18N.en)) {
+    if (typeof en !== "string" || !en) continue;
+    if (/\{[A-Za-z_][A-Za-z0-9_]*\}/.test(en)) {
+      // Only templates with real literal words are safe for matching rendered text. Generic pieces such as
+      // "{count} {status}" are for explicit tr() calls only, or they would match every pair of words.
+      if (/[A-Za-z]{2,}/.test(en.replace(/\{[A-Za-z_][A-Za-z0-9_]*\}/g, ""))) templates.push(i18nCompile(en, key));
+    }
+    else if (!exact.has(en)) exact.set(en, key);
+  }
+  templates.sort((a, b) => b.re.source.length - a.re.source.length);
+  return (I18N.index[lang] = { exact, templates, dict: I18N.dicts[lang] || {} });
+}
+function i18nTranslate(raw, lang) {
+  if (!raw || lang === "en" || !I18N.ready) return raw;
+  const idx = i18nIndex(lang);
+  if (!Object.keys(idx.dict).length) return raw;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw);
+  if (!m) return raw;
+  const lead = m[1], s = m[2], trail = m[3];
+  if (!s) return raw;
+  const exactKey = idx.exact.get(s);
+  if (exactKey !== undefined) return lead + (idx.dict[exactKey] === undefined ? s : idx.dict[exactKey]) + trail;
+  for (const tpl of idx.templates) {
+    const hit = tpl.re.exec(s);
+    if (!hit) continue;
+    const text = idx.dict[tpl.key] === undefined ? s : idx.dict[tpl.key];
+    const out = text.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name) => { const i = tpl.names.indexOf(name); return i >= 0 ? i18nTranslate(hit[i + 1], lang) : whole; });
+    return lead + out + trail;
+  }
+  return raw;
+}
+function i18nSkipped(el) {
+  for (let n = el; n && n.nodeType === 1; n = n.parentNode) {
+    if (I18N_SKIP.has(n.tagName) || n.hasAttribute("data-i18n-skip") || n.isContentEditable) return true;
+  }
+  return false;
+}
+function i18nMsg(s) { return i18nTranslate(String(s || ""), I18N.lang); }
+function i18nTextNode(node, lang) {
+  if (!node || node.nodeType !== 3 || !node.parentNode || i18nSkipped(node.parentNode)) return;
+  const cur = node.nodeValue || "";
+  if (!cur.trim()) return;
+  let orig = I18N.origText.has(node) ? I18N.origText.get(node) : cur;
+  // A value we did not write last time is a fresh string from the app: make it the new source.
+  if (I18N.origText.has(node) && cur !== orig && cur !== I18N.lastText.get(node)) orig = cur;
+  I18N.origText.set(node, orig);
+  const out = i18nTranslate(orig, lang);
+  if (cur !== out) node.nodeValue = out;
+  I18N.lastText.set(node, out);
+}
+function i18nAttr(el, name, lang) {
+  if (!el || el.nodeType !== 1 || i18nSkipped(el)) return;
+  const cur = el.getAttribute(name);
+  if (cur === null || !cur.trim()) return;
+  let map = I18N.origAttr.get(el);
+  if (!map) { map = {}; I18N.origAttr.set(el, map); }
+  let last = I18N.lastAttr.get(el);
+  if (!last) { last = {}; I18N.lastAttr.set(el, last); }
+  let orig = (name in map) ? map[name] : cur;
+  if ((name in map) && cur !== orig && cur !== last[name]) orig = cur;
+  map[name] = orig;
+  const out = i18nTranslate(orig, lang);
+  if (cur !== out) el.setAttribute(name, out);
+  last[name] = out;
+}
+function i18nWalk(root, lang) {
+  if (!root || !I18N.ready) return;
+  if (root.nodeType === 3) { i18nTextNode(root, lang); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+  if (root.nodeType === 1) {
+    if (i18nSkipped(root)) return;
+    for (const a of I18N_ATTRS) i18nAttr(root, a, lang);
+  }
+  for (let n = root.firstChild; n; n = n.nextSibling) {
+    if (n.nodeType === 3) i18nTextNode(n, lang);
+    else if (n.nodeType === 1 && !i18nSkipped(n)) { for (const a of I18N_ATTRS) i18nAttr(n, a, lang); i18nWalk(n, lang); }
+  }
+}
+function i18nApply(mode) {
+  const valid = mode === "auto" || I18N.langs.some(l => l.code === mode);
+  mode = valid ? mode : "auto";
+  I18N.mode = mode;
+  I18N.lang = mode === "auto" ? i18nDetect() : mode;
+  document.documentElement.lang = I18N.lang;
+  if (I18N.ready) i18nWalk(document.body, I18N.lang);
+  const sel = $("langsel");
+  if (sel && sel.value !== mode) sel.value = mode;
+}
+function i18nPopulateSelect() {
+  const sel = $("langsel");
+  if (!sel) return;
+  sel.textContent = "";
+  const auto = el("option", "", "Auto");
+  auto.value = "auto";
+  sel.append(auto);
+  for (const l of I18N.langs) { const o = el("option", "", l.label); o.value = l.code; sel.append(o); }
+  sel.value = I18N.mode;
+}
+function i18nFetchSync(url) {
+  const x = new XMLHttpRequest(); x.open("GET", url, false); x.send();
+  if (x.status !== 200) throw new Error("HTTP " + x.status);
+  return JSON.parse(x.responseText);
+}
+function i18nInit() {
+  let mode = "auto";
+  try { mode = localStorage.getItem("dash-lang") || "auto"; } catch (e) {}
+  I18N.mode = (mode === "auto" || mode === "en" || mode === "ru") ? mode : "auto";
+  let langs = I18N.langs;
+  try {
+    const idx = i18nFetchSync("/locales/index.json");
+    if (idx && Array.isArray(idx.languages)) {
+      const clean = idx.languages.filter(x => x && typeof x.code === "string" && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(x.code) && typeof x.label === "string");
+      if (clean.length) langs = clean;
+    }
+  } catch (e) {}
+  I18N.langs = langs;
+  if (I18N.mode !== "auto" && !langs.some(l => l.code === I18N.mode)) I18N.mode = "auto";
+  i18nPopulateSelect();
+  for (const l of langs) {
+    try {
+      const got = i18nFetchSync("/locales/" + encodeURIComponent(l.code) + ".json");
+      I18N.dicts[l.code] = (got && typeof got === "object" && !Array.isArray(got)) ? got : {};
+    } catch (e) { I18N.dicts[l.code] = {}; }
+  }
+  I18N.en = Object.assign({}, I18N.dicts.en || {});
+  I18N.ready = true;
+  I18N.index = {};
+  i18nApply(I18N.mode);
+  if (!I18N.observer && typeof MutationObserver !== "undefined") {
+    I18N.observer = new MutationObserver(list => {
+      if (!I18N.ready) return;
+      for (const m of list) {
+        if (m.type === "characterData") i18nTextNode(m.target, I18N.lang);
+        else if (m.type === "childList") for (const n of m.addedNodes) i18nWalk(n, I18N.lang);
+        else if (m.type === "attributes") i18nAttr(m.target, m.attributeName, I18N.lang);
+      }
+    });
+    I18N.observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+  }
+}
+function i18nChange(mode) {
+  i18nApply(mode);
+  // Explicit tr() nodes built for the active tab get rebuilt in the new language; the page itself is not reloaded.
+  if (I18N.ready && typeof setTab === "function" && typeof curTab !== "undefined") setTimeout(() => { try { setTab(curTab, true); } catch (e) {} }, 0);
+}
+$("langsel").addEventListener("change", () => {
+  try { localStorage.setItem("dash-lang", $("langsel").value); } catch (e) {}
+  i18nChange($("langsel").value);
+});
+window.addEventListener("storage", e => { if (e.key === "dash-lang") i18nChange(e.newValue || "auto"); });
+i18nInit();
+
 // proto3 drops zero values: a missing key means 0, a key sent as null means "no value" (game's FLT_MAX)
 const val = (p, zero) => (p in fields) ? fields[p] : (zero ? 0 : undefined);
 
@@ -1247,7 +1435,7 @@ function renderTiles() {
   const box = $("tiles"); box.innerHTML = ""; $("hint").style.display = pins.length ? "none" : "block";
   for (const p of pins) {
     const t = el("div", "tile"), l = el("div", "l cue", labels[p] || pretty(p)); l.title = nice(p) + ". Click to rename."; l.style.cursor = "pointer";
-    l.onclick = () => { const n = prompt("Label for " + nice(p), labels[p] || ""); if (n !== null) { n ? labels[p] = n : delete labels[p]; save("labels", labels); renderTiles(); } };
+    l.onclick = () => { const n = prompt(window.tr("debug.label_prompt", { name: nice(p) }), labels[p] || ""); if (n !== null) { n ? labels[p] = n : delete labels[p]; save("labels", labels); renderTiles(); } };
     const n = el("div", "n"); n.dataset.p = p; const cv = el("canvas"); cv.dataset.p = p;
     const x = el("button", "tile-x", "×"); x.onclick = () => { pins = pins.filter(q => q !== p); save("pins", pins); renderTiles(); renderRows(); };
     t.append(l, n, cv, x); box.append(t);
@@ -1488,7 +1676,7 @@ function updateSetup(su) {
   setupWas = st;
   box.style.display = st === "ok" || !su.state ? "none" : "block"; box.classList.toggle("err", st === "error");
   if (box.style.display === "none") return;
-  $("setupmsg").textContent = su.message || "";
+  $("setupmsg").textContent = i18nMsg(su.message);
   $("setupform").style.display = bad ? "" : "none";
 }
 // what this server lets this device do (/api/app): pop-outs and the game folder only on the PC itself
@@ -1889,11 +2077,14 @@ function paintTextPack() {
   const box = $("settp"), s = tpState; if (!s) return;
   const run = s.state === "running", blocked = s.game_running;
   for (const b of box.querySelectorAll("button[data-tp]")) b.disabled = run || (blocked && b.dataset.tp !== "preview");
-  const chan = Object.entries(s.channels || {}).map(([n, c]) => n + ": " + (c.file === "ours" ? "our pack is installed" + (c.stale ? " (the game was updated: Apply again)" : "") + (c.report ? " (" + c.report.changed + " texts)" : "") : c.file === "other" ? "a text file this pack did not write is installed; nothing keeps it current, so a game patch can leave text missing" : "no text file (the game's own text)"));
+  const chan = Object.entries(s.channels || {}).map(([n, c]) => n + ": " + (c.file === "ours" ? window.tr("textpack.state_ours") + (c.stale ? window.tr("textpack.state_stale") : "") + (c.report ? " " + window.tr("textpack.state_changed", { count: c.report.changed }) : "") : c.file === "other" ? window.tr("textpack.state_other") : window.tr("textpack.state_none")));
   box.querySelector("[data-tp=chan]").textContent = chan.join("   |   ");
   const msg = box.querySelector("[data-tp=msg]"), r = s.report;
   msg.className = s.state === "error" || s.state === "refused" ? "note err" : "hudhint";
-  msg.textContent = (s.message || "") + (r && s.state === "done" ? " " + r.changed + " texts would change." : "") + (blocked && !run ? (s.message ? " " : "") + "Star Citizen is running: close it to apply or restore." : "");
+  let text = i18nMsg(s.message);
+  if (r && s.state === "done") text += (text ? " " : "") + window.tr("textpack.would_change", { count: r.changed });
+  if (blocked && !run) text += (text ? " " : "") + window.tr("textpack.close_game");
+  msg.textContent = text;
 }
 function buildTextPack() {
   const box = $("settp"); box.textContent = ""; tpState = null;
@@ -1961,13 +2152,15 @@ async function upNow() { if (!document.hidden && appInfo.update && WIN === "main
 function paintUpdSettings() {
   const box = $("setupd"), s = upState; if (!s) return;
   const msg = box.querySelector("[data-up=msg]"), go = box.querySelector("[data-up=check]"), inst = box.querySelector("[data-up=install]"), link = box.querySelector("[data-up=link]");
-  go.disabled = upBusy(s) || s.state === "applying"; go.textContent = s.state === "checking" ? "Checking..." : "Check for updates";
+  go.disabled = upBusy(s) || s.state === "applying"; go.textContent = s.state === "checking" ? window.tr("update.checking") : window.tr("update.check_now");
   const bad = s.state === "error";
   msg.className = bad ? "note err" : "hudhint";
-  msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "") +
-    (s.at && s.state !== "idle" ? " Last checked " + new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "." : "");
-  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now";
-  if (s.game_running && s.state === "available") msg.textContent += " Star Citizen is running: the app will restart for a few seconds.";
+  const parts = [window.tr("update.have_version", { version: s.current || "" }), s.state === "idle" ? window.tr("update.not_checked") : i18nMsg(s.message)];
+  if (s.at && s.state !== "idle") parts.push(window.tr("update.last_checked", { time: new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }));
+  let text = parts.filter(Boolean).join(" ");
+  if (s.game_running && s.state === "available") text += " " + window.tr("update.game_running");
+  msg.textContent = text;
+  inst.hidden = s.state !== "available"; inst.textContent = window.tr("update.install_now", { version: s.latest });
   link.hidden = s.state !== "notice"; link.href = s.url || "#";
 }
 function buildUpdates() {
@@ -2520,11 +2713,14 @@ function flashHit(size) {                         // a red edge flash on a hit; 
   vzHit.style.setProperty("--hs", Math.min(0.95, 0.4 + size * 2.2));
   vzHit.classList.add("on"); clearTimeout(vzS.hitT); vzS.hitT = setTimeout(() => vzHit.classList.remove("on"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 90);
 }
-const KIT_COUNTED = ["Med pens", "Grenades", "Oxy pens"];
 function missText(list) {                         // what the saved loadout has that you do not (game.fps.missing): at most three, then +N
   list = list || [];
-  const out = list.slice(0, 3).map(m => { const short = (m.want || 0) - (m.have || 0);
-    return KIT_COUNTED.includes(m.what) ? short + " " + m.what : String(m.what).endsWith(" magazines") ? m.what + " x" + short : String(m.what); });
+  const out = list.slice(0, 3).map(m => { const short = (m.want || 0) - (m.have || 0), what = String(m.what);
+    if (what === "Med pens") return window.tr("misc.med_pens_count", { count: short });
+    if (what === "Grenades") return window.tr("misc.grenades_count", { count: short });
+    if (what === "Oxy pens") return window.tr("misc.oxy_pens_count", { count: short });
+    if (what.endsWith(" magazines")) return window.tr("foot.magazines_missing", { name: what.slice(0, -" magazines".length), count: short });
+    return what; });
   return out.join(", ") + (list.length > 3 ? " +" + (list.length - 3) : "");
 }
 function footFigure(g) {                          // what each slot holds (game.loadout), and the worst injury per body part (game.fps.injuries)
@@ -2544,7 +2740,10 @@ function footFps(fps, lo) {                       // the Clear injuries row, the
   fps = fps || {};
   const inj = fps.injuries || [], parts = FIG_PARTS.map(p => p[0].toLowerCase());
   vInj.hidden = !inj.length;
-  setT(vInjU, inj.filter(i => !parts.includes(String(i.part).toLowerCase())).map(i => (i.part || "Unknown part") + (i.tier ? " T" + i.tier : "")).join(", "));
+  setT(vInjU, inj.filter(i => !parts.includes(String(i.part).toLowerCase())).map(i => {
+    const part = i.part || window.tr("foot.unknown_part");
+    return i.tier ? window.tr("foot.injury_part_tier", { part, tier: i.tier }) : part;
+  }).join(", "));
   const kit = fps.kit || {}, c = alStates.combat, obj = alLive() && c && c.show ? "Objective " + (c.value && c.value !== "--" ? c.value : "active") : "";
   // weapons (with their spare magazines), then any other gear the loadout lists, then supplies
   const n = x => x === undefined || x === null ? "--" : String(x), list = [...(kit.weapons || [])], held = kit.hand;
@@ -2555,17 +2754,17 @@ function footFps(fps, lo) {                       // the Clear injuries row, the
   if (!kit.known) rows.push(["Not seen yet", ""]);
   else if (!list.length && !gear.size && !kit.medpens && !kit.oxypens && !kit.grenades) {
     rows.push(["Nothing carried", ""]);
-    const miss = missText(fps.missing); if (miss) rows.push(["Missing: " + miss, "", "miss"]);
+    const miss = missText(fps.missing); if (miss) rows.push([window.tr("foot.missing_list", { list: miss }), "", "miss"]);
   } else {
     rows.push(["Weapons"]);
     if (!list.length) rows.push(["None", ""]);
-    list.forEach((w, i) => rows.push([w.name || "Unknown", n(i === at ? held.spare : w.spare) + " mags", i === at ? "hand" : ""]));
-    if (gear.size) { rows.push(["Gear"]); gear.forEach((count, cls) => rows.push([itemNm(cls), count > 1 ? "\u00D7" + count : ""])); }
+    list.forEach((w, i) => rows.push([w.name || "Unknown", window.tr("foot.mags_count", { count: n(i === at ? held.spare : w.spare) }), i === at ? "hand" : ""]));
+    if (gear.size) { rows.push([window.tr("foot.kit_gear")]); gear.forEach((count, cls) => rows.push([itemNm(cls), count > 1 ? "\u00D7" + count : ""])); }
     rows.push(["Supplies"], ["Med pens", n(kit.medpens)]);
     if (kit.oxypens) rows.push(["Oxygen pens", n(kit.oxypens)]);
     rows.push(["Grenades", n(kit.grenades)]);
     const miss = missText(fps.missing);
-    if (miss) rows.push(["Missing: " + miss, "", "miss"]);
+    if (miss) rows.push([window.tr("foot.missing_list", { list: miss }), "", "miss"]);
   }
   const kk = JSON.stringify(rows);
   if (vzS.kit !== kk) {
@@ -2629,14 +2828,14 @@ function updateFootTab(g, s) {
     else { const col = vcol("health", hp); vHpN.textContent = Math.round(hp * 100); vHpS.textContent = Math.round(fields["6.1.1.1"] ?? 0) + " / " + Math.round(fields["6.1.1.2"]); vHpN.style.color = col; }
   }
   const hr = fields["6.1.7"]; setT(vHrV, has(hr) ? String(Math.round(hr)) : "--");
-  const dk = live ? tx + "|" + dr.peak + "|" + Math.floor((now - dr.since) / 1000) + "|" + dr.log.length : "-";
+  const dk = live ? I18N.lang + "|" + tx + "|" + dr.peak + "|" + Math.floor((now - dr.since) / 1000) + "|" + dr.log.length : "-";
   if (vzS.dk !== dk) {
     vzS.dk = dk; const c = tx >= 3 ? "crit" : tx >= 1 ? "warn" : "ok", cls = "vz-dr" + (live ? " s" + tx : "") + (tx >= 3 ? " od" : ""); if (vDr.className !== cls) vDr.className = cls;
     vDrI.forEach((e, i) => { const k = i < tx ? "on" : ""; if (e.className !== k) e.className = k; });
     setT(vDrW, live ? DRUG[tx] : "--"); setT(vDrA, live ? DRUG_TIP[tx] : "");
     setT(vDrFor, live ? (tx ? mmss((now - dr.since) / 1000) : dr.clearAt ? "clear for " + mmss((now - dr.clearAt) / 1000) : "clear") : "--"); setC(vDrFor, c === "ok" ? "" : c);
     setT(vDrPk, live ? (dr.peak ? DRUG[dr.peak] : "none seen") : "--"); setC(vDrPk, dr.peak >= 3 ? "crit" : dr.peak ? "warn" : "");
-    vDrLog.textContent = ""; for (const k of dr.log.slice(-3).reverse()) { const r = el("div", "", ""); r.append(el("span", "t", hhmmss(new Date(k.t))), document.createTextNode(DRUG[k.from] + " \u2192 " + DRUG[k.to])); vDrLog.append(r); }
+    vDrLog.textContent = ""; for (const k of dr.log.slice(-3).reverse()) { const r = el("div", "", ""); r.append(el("span", "t", hhmmss(new Date(k.t))), document.createTextNode(window.tr("foot.drug_change", { from: i18nMsg(DRUG[k.from]), to: i18nMsg(DRUG[k.to]) }))); vDrLog.append(r); }
   }
   const log = ht.log, win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
   const recent = log.filter(h => now - h.t1 < 600000);        // only the last ten minutes: an old hit never shows
@@ -2663,7 +2862,7 @@ function updateFootTab(g, s) {
   for (const a of act) if (a.level === 1) conds.push(alCond(a));
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   if (vFigC.offsetParent && !m3Unseen) { const n = conds.findIndex(c => c[4] === "injury"); if (n >= 0) conds.splice(n, 1); }      // the figure shows the injuries: no big word for them where it has room (it is hidden only where there is no room for it)
-  const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
+  const main = conds[0], sub = main ? i18nMsg(main[2]) + (conds.length > 1 ? "  \u00B7  " + window.tr("misc.also", { others: conds.slice(1).map(x => i18nMsg(x[3])).join(", ") }) : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
   if (vzS.st !== sk) { vzS.st = sk; vSt.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
   const vc = "visor" + (aLv("health") === 2 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
   if (vzS.hitSeq === undefined) vzS.hitSeq = ht.seq;
@@ -2819,7 +3018,7 @@ const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cya
 const qtName = () => has(fields["3.2.13.1"]) ? enumName("3.2.13.1", fields["3.2.13.1"]) : "";
 function tap(node, id, what) {            // off while Lock is on
   node.dataset.tap = id; node.tabIndex = 0; if (node.tagName !== "BUTTON") node.setAttribute("role", "button");
-  node.title = (node.title ? node.title + " " : "") + "Tap for " + what + " alert settings.";
+  node.title = (node.title ? i18nTranslate(node.title, I18N.lang) + " " : "") + window.tr("fv.tap_alert_settings", { name: i18nTranslate(what, I18N.lang) });
   node.addEventListener("click", e => { if (locked) return; e.stopPropagation(); openAlert(id); });
   if (node.tagName !== "BUTTON") node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); node.click(); } });
 }
@@ -3056,7 +3255,7 @@ function updateFlightTab(g, s) {
   setChip(cSeat, ship ? [shipIdent().sn, role, seatM].filter(Boolean).join(" \u00B7 ") : "", "seat");
   setT(fPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported"));
   const jur = z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "";
-  setT(fJur, [jur, z.armistice === true ? "Armistice zone" : "", z.monitored === true ? "Monitored space" : ""].filter(Boolean).join(" \u00B7 "));
+  setT(fJur, [i18nMsg(jur), z.armistice === true ? i18nTranslate("Armistice zone", I18N.lang) : "", z.monitored === true ? i18nTranslate("Monitored space", I18N.lang) : ""].filter(Boolean).join(" \u00B7 "));
   const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
   const lnk = [[net, "Ping", Math.round(ping) + " ms", pingCls(ping)], [net, "Loss", loss.toFixed(1) + " %", lossCls(loss)],
     [srv, "Server", Math.round(sfps) + " fps", sfpsCls(sfps)]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
@@ -3123,7 +3322,7 @@ function updateFlightTab(g, s) {
   }
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
-  const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
+  const main = conds[0], sub2 = main ? i18nMsg(main[2]) + (conds.length > 1 ? "  \u00B7  " + window.tr("misc.also", { others: conds.slice(1).map(x => i18nMsg(x[3])).join(", ") }) : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
   const sc = ship ? cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) : "", making = shipBuilding.has(sc), noMesh = shipNone.has(sc);
   setT(fHint, making ? "Building 3D model\u2026" : noMesh ? "No 3D model for this ship" : !main && fStage.classList.contains("d3") ? "Drag to turn \u00B7 tap for shield and hull settings" : "");
   fHint.classList.toggle("busy", making || noMesh);
@@ -3418,7 +3617,7 @@ for (const [id] of MFD_PANELS) if (MFD[id]) MFD[id].c.addEventListener("contextm
 });
 function mcells(box, list, empty) {            // list of [label, value, class, tooltip]; rebuilt only when it changes
   const k = JSON.stringify(list) + (list.length ? "" : empty || noVeh()); if (box.dataset.k === k) return; box.dataset.k = k; box.textContent = "";
-  for (const [l, v, c, t] of list) { const d = el("div", "mc " + (c || "")); d.append(el("span", "", l), el("b", "", v)); d.title = t || (l + ": " + v); box.append(d); }
+  for (const [l, v, c, t] of list) { const lt = i18nTranslate(l, I18N.lang), vt = i18nTranslate(String(v), I18N.lang); const d = el("div", "mc " + (c || "")); d.append(el("span", "", lt), el("b", "", vt)); d.title = t ? i18nTranslate(t, I18N.lang) : lt + ": " + vt; box.append(d); }
   if (!list.length) box.append(el("div", "empty", empty || noVeh()));
 }
 let mfdN = -1;
@@ -3432,7 +3631,7 @@ function updateMfdPanels(ship, v, on) {
   if (MFD.flight) {
     const spd = v("3.2.8.3.1", true), alt = v("3.2.8.3.6"), vs = v("3.2.8.3.8", true), hd = v("3.2.8.3.10", true), gc = v("3.2.8.3.4.1", true), br = v("3.2.8.3.5.3", true), boost = ship && !!fields["3.2.8.3.5.1"];
     const big = has(alt) && Math.abs(alt) >= 10000;
-    mcells(MFD.flight.cells, ship ? [["Speed m/s", has(spd) ? Math.round(spd).toLocaleString() : "--"], ["Altitude " + (big ? "km" : "m"), !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString()],
+    mcells(MFD.flight.cells, ship ? [["Speed m/s", has(spd) ? Math.round(spd).toLocaleString() : "--"], [window.tr("mfd.altitude") + " " + (big ? "km" : "m"), !has(alt) ? "--" : big ? (alt / 1000).toFixed(1) : Math.round(alt).toLocaleString()],
       ["Vertical m/s", fx(vs, 1)], ["Heading", has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") + "° " + card8(hd) : "--"], ["G-load", fx(gc, 1)],
       ["Boost", has(br) ? Math.round(br * 100) + "%" + (boost ? " on" : "") : "--", fields["3.2.8.3.5.4"] ? "warn" : boost ? "on" : ""],
       ["Boost output", boost && has(fields["3.2.8.3.5.2"]) ? Math.round(fields["3.2.8.3.5.2"] * 100) + "%" : "--", boost ? "on" : ""]] : []);
@@ -3527,7 +3726,7 @@ function updateServer(g) {
   updateShards((g && g.shards) || {});
 }
 // ---- shard history (shards.json on this PC, from Game.log and logbackups): the server of your last drop, and whether you are on it now
-const endText = r => r.kind !== "lost" ? (r.reason || "disconnected") : r.menu ? "sent back to the menu, no disconnect in the log (a kick or an error screen?)" : "game closed or crashed (no disconnect in the log)";
+const endText = r => r.kind !== "lost" ? (r.reason || window.tr("server.disconnected")) : r.menu ? window.tr("server.end_menu") : window.tr("server.end_crash");
 function updateShards(sh) {
   const ld = sh.last_drop;
   if (!ld) {
@@ -3535,17 +3734,19 @@ function updateShards(sh) {
   } else {
     const where = srvShort(ld) || ld.shard, ship = ld.ship ? shipName(ld.ship) : "";
     srvVerdict.style.display = ld.recent ? "" : "none"; srvVerdict.className = "sv-verdict" + (sh.match === "same" ? " ok" : sh.match === "different" ? " warn" : "");
-    setT(srvVerdict, sh.match === "same" ? "You are on the same server as your last drop (" + where + ")."
-      : sh.match === "different" ? "Different server from your last drop (" + where + "). A ship left on that server may not show up here."
-      : "Your last drop was on " + where + ". You are not on a server right now.");
-    setT(srvKV.drop, where + ", " + ago(ld.left_at || ld.joined_at) + ", " + endText(ld) + (ship ? ", last ship " + ship : "") + (ld.place || ld.area ? ", " + (ld.place || ld.area) : ""));
+    setT(srvVerdict, sh.match === "same" ? window.tr("server.verdict_same", { where })
+      : sh.match === "different" ? window.tr("server.verdict_diff", { where })
+      : window.tr("server.verdict_none", { where }));
+    const dropParts = [where, ago(ld.left_at || ld.joined_at), endText(ld)];
+    if (ship) dropParts.push(window.tr("server.last_ship", { ship }));
+    if (ld.place || ld.area) dropParts.push(ld.place || ld.area);
+    setT(srvKV.drop, dropParts.join(", "));
   }
   // community advice (unofficial, from player guides and the community wiki, not from the game): shown for 30 minutes after a drop
   const since = ld ? (Date.now() / 1000 - (ld.left_at || ld.joined_at)) / 60 : 1e9;
   if (ld && since < 30) {
     srvHint.style.display = "";
-    setT(srvHint, "Community advice, not from the game: if the server crashed, fully close the game and launcher and wait about 10 minutes before logging in (" +
-      (since < 10 ? "about " + Math.ceil(10 - since) + " min left" : "that time is up") + "). At the ASOP terminal use Retrieve; do not click Claim for a ship that should still be out there, because Claim files an insurance claim.");
+    setT(srvHint, window.tr("server.community_hint", { wait: since < 10 ? window.tr("server.wait_left", { minutes: Math.ceil(10 - since) }) : window.tr("server.wait_over") }));
   } else srvHint.style.display = "none";
   const rk = JSON.stringify(sh.recent || []);
   if (srvRecent.dataset.k !== rk) {
@@ -3553,12 +3754,12 @@ function updateShards(sh) {
     for (const r of sh.recent || []) {
       const row = el("div", "wr"), nm = el("span", "nm", srvShort(r) || r.shard), sm = el("small", "", [ago(r.left_at || r.joined_at), r.uptime ? fmtDur(r.uptime) : "", r.ship ? shipName(r.ship) : ""].filter(Boolean).join(" · "));
       nm.append(sm); nm.title = endText(r);
-      row.append(nm, el("span", "chip " + (r.kind === "normal" ? "ok" : "warn"), r.kind === "normal" ? "logout" : r.kind === "lost" ? "lost" : "dropped"));
+      row.append(nm, el("span", "chip " + (r.kind === "normal" ? "ok" : "warn"), r.kind === "normal" ? window.tr("server.logout") : r.kind === "lost" ? window.tr("server.lost") : window.tr("server.dropped")));
       srvRecent.append(row);
     }
   }
 }
-const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s >= 172800 ? Math.floor(s / 86400) + " days ago" : hm(s) + " ago"; };
+const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? window.tr("time.just_now") : s >= 172800 ? window.tr("time.days_ago", { n: Math.floor(s / 86400) }) : window.tr("time.ago", { time: hm(s) }); };
 // what an accepted contract can pay, from the game's own files (/api/contractinfo, read-only). The log names a contract only by its title and one title
 // covers several contracts, so this is a range over that set, never one contract's number.
 const ctInfo = new Map(), ctAsked = new Set();
@@ -3581,12 +3782,12 @@ const ctRange = (a, b, f) => a === b ? f(a) : f(a) + "\u2013" + f(b);
 function ctInfoLine(s) {
   const p = [];
   if (s.mode) p.push(s.mode);
-  if (s.rep) p.push("Pays " + ctRange(s.rep[0], s.rep[1], v => v.toLocaleString()) + " rep");
-  for (const [n, lo, hi] of s.items || []) p.push("Reward " + ctRange(lo, hi, v => v.toLocaleString()) + " " + n);
-  if (!s.rep && !s.bp && !(s.items || []).length && s.calc) p.push("no reputation or blueprint reward in the game data; the payout is set by the server");
-  if (s.cool) p.push("cooldown " + ctRange(s.cool[0], s.cool[1], ctMin));
-  if (s.bp) p.push(s.bp === s.n ? "blueprints" : "blueprints on " + s.bp + " of " + s.n);
-  if (s.rank && s.rank.length) p.push("rank " + s.rank.join(" / ") + "+");
+  if (s.rep) p.push(window.tr("contract.rep", { amount: ctRange(s.rep[0], s.rep[1], v => v.toLocaleString()) }));
+  for (const [n, lo, hi] of s.items || []) p.push(window.tr("contract.reward", { amount: ctRange(lo, hi, v => v.toLocaleString()), name: n }));
+  if (!s.rep && !s.bp && !(s.items || []).length && s.calc) p.push(window.tr("contract.calc"));
+  if (s.cool) p.push(window.tr("contract.cooldown", { duration: ctRange(s.cool[0], s.cool[1], ctMin) }));
+  if (s.bp) p.push(s.bp === s.n ? window.tr("contract.blueprints") : window.tr("contract.blueprints_partial", { have: s.bp, total: s.n }));
+  if (s.rank && s.rank.length) p.push(window.tr("contract.rank", { rank: s.rank.join(" / ") }));
   return p.join("  \u00B7  ");
 }
 function ctBar(done, total) {                                             // one segment per objective, lit for the ones done (up to 12 segments; more show as one bar)
@@ -3638,7 +3839,7 @@ function updateContracts(g, trk) {
   const tc = trackedCard(trk); if (tc) mActive.body.append(tc);
   if (!act.length && !tc) mActive.body.append(el("div", "empty", none));
   act.forEach((m, i) => mActive.body.append(contractCard(m, i, true)));
-  const sm = g.summary || {}; mDone.r.textContent = ["completed", "failed", "abandoned"].filter(k => sm[k]).map(k => sm[k] + " " + k).join(" · ");
+  const sm = g.summary || {}; mDone.r.textContent = ["completed", "failed", "abandoned"].filter(k => sm[k]).map(k => window.tr("mission.count_status", { count: sm[k], status: window.tr("mission.status." + k) })).join(" · ");
   mDone.body.textContent = "";
   if (!fin.length) mDone.body.append(el("div", "empty", "Nothing finished yet"));
   for (const m of fin) {
@@ -3659,7 +3860,7 @@ function updateBottom(s) {
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
-  $("ctx").textContent = inShip ? [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join(" · ") : (has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "");
+  $("ctx").textContent = inShip ? [i18nMsg(role), i18nTranslate(fields["3.2.8.1.1"] ? "Landed" : "In flight", I18N.lang)].filter(Boolean).join(" · ") : (has(fields["6.2.1"]) ? i18nMsg(title(enumName("6.2.1", fields["6.2.1"]))) : "");
   const g = s.game || {}, z = zoneNow(g), zc = [];
   if (z.place) zc.push(z.place);
   if (z.jurisdiction) zc.push(z.jurisdiction);
@@ -3743,10 +3944,10 @@ function openHelp() {
   const box = $("helpbody"); box.textContent = "";
   const row = (head, text, cls) => { const d = el("div", "hp" + (cls ? " " + cls : "")); d.append(el("b", "", head), document.createTextNode(" " + text)); return d; };
   const now = TABS.find(x => x[0] === curTab);
-  if (now && HELP_TAB[curTab]) { box.append(el("div", "hs", "This tab")); box.append(row(now[1] + ".", HELP_TAB[curTab], "now")); }
+  if (now && HELP_TAB[curTab]) { box.append(el("div", "hs", window.tr("help.this_tab"))); box.append(row(window.tr("nav." + curTab) + ".", window.tr("help.tab." + curTab), "now")); }
   const others = TABS.filter(x => x[0] !== curTab && HELP_TAB[x[0]]);
-  box.append(el("div", "hs", "The other tabs")); for (const [id] of others) { const tip = TAB_TIP[id] || "", i = tip.indexOf(": "); box.append(row(tip.slice(0, i + 1), tip.slice(i + 2))); }
-  for (const [title, items] of HELP_SECTIONS) { box.append(el("div", "hs", title)); for (const [h, tx] of items) box.append(row(h + ":", tx)); }
+  box.append(el("div", "hs", window.tr("help.other_tabs"))); for (const [id] of others) { const tip = window.tr("help.tip." + id), i = tip.indexOf(": "); box.append(row(tip.slice(0, i + 1), tip.slice(i + 2))); }
+  HELP_SECTIONS.forEach(([title, items], si) => { box.append(el("div", "hs", window.tr("help.section." + si + ".title"))); items.forEach(([h, tx], ii) => box.append(row(window.tr("help.section." + si + ".item." + ii + ".head") + ":", window.tr("help.section." + si + ".item." + ii + ".text")))); });
   if (!$("helpdlg").open) $("helpdlg").showModal();
 }
 const paintHints = on => { document.body.classList.toggle("hints", on); $("hintbtn").classList.toggle("on", on); $("hintbtn").setAttribute("aria-pressed", on); };
@@ -3755,11 +3956,11 @@ $("hintbtn").onclick = () => { const on = !document.body.classList.contains("hin
 $("helpbtn").onclick = openHelp; $("helpclose").onclick = () => $("helpdlg").close();
 addEventListener("keydown", e => { if (e.key === "?" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") && !document.querySelector("dialog[open]")) { e.preventDefault(); openHelp(); } });
 for (const [gid, label, subs] of TGROUPS) {
-  const b = el("button", "", label); b.dataset.t = gid; b.dataset.g = gid; b.title = subs ? subs.map(x => x[1]).join(", ") + "." : (TAB_TIP[gid] || "");
+  const b = el("button", "", label); b.dataset.t = gid; b.dataset.g = gid; b.title = subs ? subs.map(x => window.tr("nav." + x[0])).join(", ") + "." : window.tr("help.tip." + gid);
   b.onclick = () => { const last = lget("sub-" + gid, null); setTab(subs ? (subs.some(x => x[0] === last) ? last : subs[0][0]) : gid, true); }; $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, subs ? subs[0][0] : gid));                     // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll).then(onbStart);
+loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " " + window.tr("nav.tooltip_popout"); }).then(upNow).then(launchPoll).then(onbStart);
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
@@ -3863,7 +4064,7 @@ function updateHangar(h) {
   for (const m of ["all", ...seen]) { const o = el("option", "", m === "all" ? "All makers" : (MFR[m] || [m])[0]); o.value = m; sel.append(o); }
   sel.value = hgMaker; sel.onchange = () => { hgMaker = sel.value; updateHangar(lastState && lastState.hangar); };
   const shown = ships.filter(s => hgMaker === "all" || makerOf(s.cls) === hgMaker), total = h.total_secs || 0;
-  $("hg-count").textContent = ships.length ? shown.length + " of " + ships.length + " ship" + (ships.length === 1 ? "" : "s") + (total >= 60 ? " \u00B7 " + hgDur(total) + " piloted" : "") : "";
+  $("hg-count").textContent = ships.length ? window.tr("hangar.count", { shown: shown.length, total: ships.length }) + (total >= 60 ? " \u00B7 " + window.tr("hangar.total_piloted", { time: hgDur(total) }) : "") : "";
   list.textContent = "";
   if (!ships.length) list.append(el("div", "empty", "No ships yet. A ship is added when you sit in its pilot seat."));
   const day = t => new Date(t * 1000).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }), top = Math.max(1, ...ships.map(s => s.secs || 0));
@@ -3883,11 +4084,11 @@ function updateHangar(h) {
     if (gn && (gn.role || gn.career)) c.append(d("Role ", [gn.role, gn.career].filter(Boolean).join(" \u00B7 ")));
     c.append(d("Last piloted ", day(s.last)), d("Sittings ", s.count + (s.first < s.last - 86400 ? " since " + day(s.first) : "")));
     if (s.secs >= 60) {
-      const bar = el("div", "hg-bar"), i = el("i"); i.style.width = Math.max(2, Math.round((s.secs / top) * 100)) + "%"; bar.append(i); bar.title = Math.round((s.secs / Math.max(total, 1)) * 100) + " % of your piloting time";
+      const bar = el("div", "hg-bar"), i = el("i"); i.style.width = Math.max(2, Math.round((s.secs / top) * 100)) + "%"; bar.append(i); bar.title = window.tr("hangar.share_title", { percent: Math.round((s.secs / Math.max(total, 1)) * 100) });
       c.append(d("Time piloted ", hgDur(s.secs) + (total ? " (" + Math.round((s.secs / total) * 100) + " %)" : "")), bar);
       if (s.longest >= 60) c.append(d("Longest sitting ", hgDur(s.longest)));
     }
-    if (s.vmax || s.gmax) { const r = d("Seen while you piloted ", [s.vmax ? "top speed " + Math.round(s.vmax) + " m/s" : "", s.gmax ? "peak " + s.gmax + " G" : ""].filter(Boolean).join(", ")); r.title = "Highest readings the telemetry showed since " + day(s.since || s.last) + ". Not the ship's real limits."; c.append(r); }
+    if (s.vmax || s.gmax) { const seen = [s.vmax ? window.tr("hangar.top_speed", { value: Math.round(s.vmax) }) : "", s.gmax ? window.tr("hangar.peak_g", { value: s.gmax }) : ""].filter(Boolean).join(", "); const r = d("Seen while you piloted ", seen); r.title = window.tr("hangar.highest_tip", { date: day(s.since || s.last) }); c.append(r); }
     const note = el("input", "hg-note"); note.type = "text"; note.maxLength = 60; note.placeholder = "Add a note"; note.value = s.note || ""; note.title = "Your own note for this ship (press Enter or click away to save)";
     note.onkeydown = e => { if (e.key === "Enter") note.blur(); }; note.onchange = () => { if (note.value.trim() !== (s.note || "")) hgPost({ note: s.cls, text: note.value }); };
     const x = el("button", "hbtn hg-x", "Remove"); x.title = "Take this ship off the list. It comes back only if you pilot it again."; x.onclick = () => hgPost({ remove: s.cls });
@@ -3953,7 +4154,7 @@ function indProspect(game) {
   const key = JSON.stringify([d.state, indMineAt && ready ? d.ores.length + "/" + d.places.length : 0, indKind, mode, mode === "ore" ? ore && ore.name : place && place.place]);
   $("ind-refining").hidden = !(ready && (d.refining || []).length);
   if (indKeyed($("ind-methods"), JSON.stringify(ready ? d.refining || [] : [])) && ready)
-    for (const m of d.refining || []) $("ind-methods").append(indRow(m.name, [m.speed && "Speed: " + m.speed, m.cost && "Cost: " + m.cost, m.yield && "Yield: " + m.yield].filter(Boolean).join(" \u00B7 ")));
+    for (const m of d.refining || []) $("ind-methods").append(indRow(m.name, [m.speed && window.tr("industry.method_speed", { value: i18nTranslate(String(m.speed), I18N.lang) }), m.cost && window.tr("industry.method_cost", { value: i18nTranslate(String(m.cost), I18N.lang) }), m.yield && window.tr("industry.method_yield", { value: i18nTranslate(String(m.yield), I18N.lang) })].filter(Boolean).join(" \u00B7 ")));
   if (!indKeyed(out, key)) return;
   ctl.textContent = "";
   if (!ready) {
@@ -3973,7 +4174,7 @@ function indProspect(game) {
   rows.sort((a, b) => b[1] - a[1]);
   const card = el("div", "ind-card"), top = Math.max(.0001, ...rows.map(r => r[1])), h = el("h3"); h.append(el("span", "", cur)); card.append(h);
   if (mode === "ore") {
-    const facts = [["Instability", ore.instability], ["Resistance", ore.resistance]].filter(f => has(f[1]) && f[1] !== null).map(f => f[0] + " " + f[1]).join(" \u00B7 ");
+    const facts = [["industry.instability", ore.instability], ["industry.resistance", ore.resistance]].filter(f => has(f[1]) && f[1] !== null).map(f => window.tr(f[0], { value: f[1] })).join(" \u00B7 ");
     if (facts) h.append(el("small", "", facts));
   }
   for (const [name, chance] of rows) {
@@ -3998,7 +4199,7 @@ async function indPost(body) {                                             // th
 }
 function indRefinery(game) {
   const ref = (game && game.industry && game.industry.refinery) || {}, orders = ref.orders || [], done = ref.completed, box = $("ind-orders");
-  const note = ref.completed_seq && done ? done.count + (done.count === 1 ? " work order" : " work orders") + " completed at " + done.place + " (" + indClock(done.t) + ")" : "";
+  const note = ref.completed_seq && done ? window.tr(done.count === 1 ? "industry.completed_one" : "industry.completed_many", { count: done.count, place: done.place, time: indClock(done.t) }) : "";
   if ($("ind-done").textContent !== note) $("ind-done").textContent = note;
   const place = $("ind-place");
   if (!place.dataset.typed && document.activeElement !== place) place.value = zoneNow(game).place.slice(0, 60);
@@ -4029,7 +4230,7 @@ function indEarnings(game) {
   if (!indKeyed(box, JSON.stringify([l.since, l.net, rows.length, rows[0]]))) { const b = box.querySelector(".ind-rate"); if (b) b.textContent = indRate(l); return; }          // the rate creeps: redrawing for it would swallow taps
   const signed = n => (n > 0 ? "+" : "") + indNum(n || 0);
   const big = el("div", "ind-big"), fig = (label, text, cls) => { const d = el("div"), b = el("b", "ind-num " + (cls || ""), text); d.append(el("small", "", label), b); big.append(d); };
-  fig("Net aUEC" + (l.since ? " since " + indClock(l.since) : ""), signed(l.net), l.net > 0 ? "up" : l.net < 0 ? "down" : "");
+  fig(l.since ? window.tr("industry.net_since", { time: indClock(l.since) }) : window.tr("industry.net"), signed(l.net), l.net > 0 ? "up" : l.net < 0 ? "down" : "");
   fig("Per hour", indRate(l), "ind-rate");
   const reset = el("button", "hbtn ind-act", "Reset"); reset.title = "Start the list and the totals again";
   reset.onclick = async () => {                                                // two taps: one stray touch must not wipe the session
@@ -4039,7 +4240,7 @@ function indEarnings(game) {
   big.append(reset); box.append(big);
   if (!rows.length) { box.append(el("div", "ind-empty", "No money changes yet. With telemetry connected, every change of your aUEC shows here; the hourly rate appears after 10 minutes.")); return; }
   const card = el("div", "ind-card");
-  for (const r of rows) card.append(indRow(r.what || IND_KINDS[r.kind] || "Other", indClock(r.t) + " \u00B7 " + (IND_KINDS[r.kind] || "Other"), el("span", "ind-num " + (r.amount > 0 ? "up" : "down"), signed(r.amount))));
+  for (const r of rows) { const kind = IND_KINDS[r.kind] ? window.tr("industry.kind_" + r.kind) : window.tr("industry.kind_other"); card.append(indRow(r.what || kind, indClock(r.t) + " \u00B7 " + kind, el("span", "ind-num " + (r.amount > 0 ? "up" : "down"), signed(r.amount)))); }
   box.append(card);
 }
 function updateIndustry(game) {
@@ -4129,7 +4330,7 @@ function osEditRow(cell, r, tag) {
   const done = async v => {
     if (v === null || v === r.value) { osRender(); return; }
     const far = osFar(r.default, v);                                            // a number far from the game's own default: ask before saving
-    if (far && !confirm(far + "\n\nSave " + v + " anyway? A backup is made first, and the Restore button undoes it.")) { osRender(); return; }
+    if (far && !confirm(window.tr("options.confirm_save", { warning: far, value: v }))) { osRender(); return; }
     cell.textContent = "Saving\u2026"; const j = await osPost({ change: { file: tag, name: r.name, value: v } }); if (j.ok === false) osRender(); };
   const save = el("button", "hbtn", "Save"), def = el("button", "hbtn", "Default"), no = el("button", "hbtn", "Cancel");
   save.onclick = () => done(inp.value); no.onclick = () => done(null); def.onclick = () => done(r.default);
@@ -4156,15 +4357,15 @@ function osRender() {
   const bk = $("os-bk"); bk.textContent = "";
   if (ed && ed.on && ed.backups.length) {
     bk.append(document.createTextNode("Backups kept next to your files: "));
-    for (const [tag, label] of [["attributes", "Restore the last options file"], ["cfg", "Restore the last user.cfg"]]) {
+    for (const [tag, label] of [["attributes", window.tr("options.restore_attributes")], ["cfg", window.tr("options.restore_cfg")]]) {
       const last = ed.backups.find(b => b.file === tag); if (!last) continue;
       const b = el("button", "hbtn", label); b.disabled = !canEdit; b.title = "Puts back the copy from " + last.when.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)$/, "$1-$2-$3 $4:$5:$6") + ". The file it replaces is backed up too.";
-      b.onclick = async () => { if (confirm(label + "? The file as it is now is backed up first.")) osPost({ restore: { file: tag } }); }; bk.append(b);
+      b.onclick = async () => { if (confirm(window.tr("options.confirm_restore", { label }))) osPost({ restore: { file: tag } }); }; bk.append(b);
     }
   }
   list.textContent = ""; note.className = "";
   const ready = df.state === "ready";
-  if (!ready && !d.found) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No options file found either. Set the game folder in Settings, and start the game once so it writes your options."; $("os-count").textContent = ""; return; }
+  if (!ready && !d.found) { note.classList.add("bad"); note.textContent = (df.message ? i18nMsg(df.message) + " " : "") + window.tr("options.no_file"); $("os-count").textContent = ""; return; }
   if (d.error) { note.classList.add("bad"); note.textContent = "Could not read one of your files: " + d.error; }
   const q = $("osq").value.toLowerCase().split(/\s+/).filter(Boolean), groups = new Map(); let shown = 0;
   for (const r of d.rows) {
@@ -4221,9 +4422,9 @@ function osRender() {
   }
   $("os-count").textContent = shown + (shown === 1 ? " option" : " options");
   if (!d.error) {
-    if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only what your own files hold for now."; }
+    if (df.state === "building") { note.classList.add("bad"); note.textContent = i18nMsg(df.message) + window.tr("options.showing_own"); }
     else if (ready) note.textContent = "";
-    else { note.classList.add("bad"); note.textContent = (df.message || "The game's option list could not be read.") + " Showing only your own files."; }
+    else { note.classList.add("bad"); note.textContent = (i18nMsg(df.message) || window.tr("options.list_missing")) + window.tr("options.showing_own_files"); }
   }
 }
 // ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)
@@ -4264,7 +4465,7 @@ function kbRender() {
   if (!d) return;
   list.textContent = ""; note.className = "";
   const df = d.defaults || {}, haveDef = df.state === "ready";
-  if (!d.found && !haveDef) { note.classList.add("bad"); note.textContent = (df.message ? df.message + " " : "") + "No keybind file found either. Set the game folder in Settings, and start the game once so it writes your action map."; $("kb-count").textContent = ""; return; }
+  if (!d.found && !haveDef) { note.classList.add("bad"); note.textContent = (df.message ? i18nMsg(df.message) + " " : "") + window.tr("keybinds.no_file"); $("kb-count").textContent = ""; return; }
   if (d.error) { note.classList.add("bad"); note.textContent = "Could not read your keybind file: " + d.error; if (!haveDef) { $("kb-count").textContent = ""; return; } }
   const words = $("kbq").value.toLowerCase().split(/\s+/).filter(Boolean);
   let shown = 0; const groups = new Map();
@@ -4284,7 +4485,7 @@ function kbRender() {
     if (!maps.length) continue;
     const shut = !filtering && kbShut[c.id] !== undefined ? kbShut[c.id] : (!filtering && haveDef && c.shut), sec = el("div", "kbcat" + (shut ? " shut" : "")), h = el("h3");
     const arrow = el("span", "arr", shut ? "▸" : "▾");
-    h.append(arrow, document.createTextNode(c.name), el("small", "", n + (n === 1 ? " action" : " actions")), el("span", "why", c.note));
+    h.append(arrow, document.createTextNode(c.name), el("small", "", n === 1 ? window.tr("keybinds.action_one", { count: n }) : window.tr("keybinds.action_many", { count: n })), el("span", "why", c.note));
     sec.id = "kbc-" + c.id;
     h.onclick = () => { const s = sec.classList.toggle("shut"); arrow.textContent = s ? "▸" : "▾"; kbShut[c.id] = s; lset("kbshut", kbShut); };
     const b = el("button", "hbtn", c.name); b.append(el("small", "", String(n)));
@@ -4309,12 +4510,16 @@ function kbRender() {
     }
     sec.append(grid); list.append(sec);
   }
-  $("kb-count").textContent = shown + (shown === 1 ? " action" : " actions");
+  $("kb-count").textContent = shown === 1 ? window.tr("keybinds.action_one", { count: shown }) : window.tr("keybinds.action_many", { count: shown });
   const devs = d.devices.map(x => x.name).join(", ");
   if (!d.error) {
-    if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message || "") + " Showing only the bindings you changed for now."; }
-    else if (df.state === "ready") note.textContent = "Every action with the game's default keys. Solid keys are your own changes (" + d.changed + " actions), dashed ones are the game's defaults. " + d.count + " of " + d.total + " actions have a binding. " + (devs ? "Your devices: " + devs + "." : "") + (d.found ? "" : " No personal keybind file yet, so this is the defaults only.");
-    else { note.classList.add("bad"); note.textContent = (df.message || "The game's defaults could not be read.") + " Showing only the bindings you changed."; }
+    if (df.state === "building") { note.classList.add("bad"); note.textContent = (df.message ? i18nMsg(df.message) + " " : "") + window.tr("keybinds.building_note"); }
+    else if (df.state === "ready") {
+      let text = window.tr("keybinds.summary", { changed: d.changed, count: d.count, total: d.total });
+      if (devs) text += " " + window.tr("keybinds.devices", { devices: devs });
+      if (!d.found) text += " " + window.tr("keybinds.no_personal");
+      note.textContent = text;
+    } else { note.classList.add("bad"); note.textContent = (i18nMsg(df.message) || window.tr("keybinds.defaults_missing")) + " " + window.tr("keybinds.changed_only"); }
   }
   if (!shown) list.append(el("div", "", "Nothing matches."));
 }
@@ -4401,7 +4606,8 @@ const ONB_STEPS = [
   { t: "Find your way", tour: true, done: () => onb.tour >= ONB_TOUR.length, body: b => {
       const s = ONB_TOUR[onb.tour];
       if (!s) { b.append(onbCheck("ok", "That is every tab", "Hold a finger on anything to read what it does.")); return; }
-      b.append(el("div", "kick", "Tap the lit tab \u00b7 " + (onb.tour + 1) + " of " + ONB_TOUR.length), el("div", "", s[1] + ". " + s[2])); } },
+      const line = el("div", ""); line.append(s[1], ". ", s[2]);
+      b.append(el("div", "kick", "Tap the lit tab \u00b7 " + (onb.tour + 1) + " of " + ONB_TOUR.length), line); } },
   { t: "Tap for alerts", tab: "flight", spot: () => [document.querySelector('[data-tap="altitude"]')], done: () => onb.tried.alert, body: b => b.append(
       onbCheck(onb.tried.alert ? "ok" : "", "Tap the Altitude box", onb.tried.alert ? "Its settings opened: on or off, limits and more. Changes save at once." : "Most readouts open their own warning settings when tapped."),
       el("div", "note", "Also: speed, fuel, shields, countermeasures, the On foot gauges, ping, aUEC and the clock.")) },
@@ -4419,7 +4625,7 @@ const ONB_STEPS = [
       if (appInfo.textpack) opt("Text pack", "Component names and blueprints added to the game's own text.", "Open", () => $("settpopen").click()); } },
   { t: "Ready", next: "Finish", body: b => {
       const chips = el("div", "chips"), list = [["Game folder", onbFolder() === "ok", onbLocal()], ["Game connected", onbConnected(), true], ["Tablet", onbTablet(), true], ["Sound", soundOn, true]];
-      for (const [name, ok, show] of list) if (show) chips.append(el("span", "chip" + (ok ? " ok" : ""), (ok ? "\u2713 " : "\u25cb ") + name));
+      for (const [name, ok, show] of list) if (show) { const chip = el("span", "chip" + (ok ? " ok" : "")); chip.append(ok ? "\u2713 " : "\u25cb ", name); chips.append(chip); }
       b.append(el("div", "", "Where you stand:"), chips, el("div", "note", "Anything with \u25cb can wait: the dashboard still asks when it needs something. Help explains the tab you are on and has Run setup again.")); } },
 ];
 const onbList = () => ONB_STEPS.filter(s => !s.pc || onbLocal());

@@ -30,6 +30,7 @@ else:
     _WEBVIEW_ERR = ""
 
 from . import BRAND, __version__, alerts, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from .i18n import tr  # noqa: E402
 from .web import make_server  # noqa: E402
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -111,7 +112,7 @@ def main():
     a = ap.parse_args()
 
     url = "http://127.0.0.1:%d/" % a.port
-    _splash.status("Starting mobiCockpit...")
+    _splash.status(tr("splash.starting"))
 
     def bail(text, extra):
         """Leave before anything was started: tell the user (or the self-test report) why."""
@@ -125,7 +126,7 @@ def main():
             ctypes.windll.user32.MessageBoxW(None, text, BRAND, 0x40)
 
     if a.after_restart:                      # started by "Restart as administrator": the old copy is closing
-        _splash.status("Restarting...")
+        _splash.status(tr("splash.restarting"))
         runner.wait_until_port_free(a.port)
     hooks = {}
     try:
@@ -138,9 +139,8 @@ def main():
             if not shown and not a.no_open and not a.selftest:
                 webbrowser.open(url)             # an older build or browser mode: its page is the next best thing
             return bail("", {"already_running": True, "asked_to_show": shown})
-        return bail("mobiCockpit cannot use port %d: another program is using it.\n\n%s\n\nClose that program, or start "
-                    "mobiCockpit with --port and another number." % (a.port, e), {"port_error": str(e)})
-    _splash.status("Opening the window...")
+        return bail(tr("app.port_in_use", {"port": a.port, "error": e}), {"port_error": str(e)})
+    _splash.status(tr("splash.opening"))
     settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
     holder, lan = {"srv": srv}, {"on": info["lan"]}
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -202,7 +202,7 @@ def main():
             except OSError:
                 pass
             if icon:
-                icon.notify("Could not change tablet access: %s" % e, BRAND)
+                icon.notify(tr("tray.lan_error", {"error": e}), BRAND)
             return
         lan["on"] = new
         try:
@@ -214,7 +214,7 @@ def main():
 
     def lan_text(item):
         urls = runner.lan_urls(a.port)
-        return "Tablet address: " + (", ".join(urls) if urls else "no private network address found")
+        return tr("tray.tablet_address", {"urls": ", ".join(urls) if urls else tr("tray.no_private_address")})
 
     def open_browser(icon=None, item=None):
         webbrowser.open(url)
@@ -272,7 +272,8 @@ def main():
     # ---- pop-out windows (M8a): one tab per window, each with its own remembered geometry
     pops, pop_lock = {}, threading.Lock()              # tab -> open pywebview window
     pop_label = dict(runner.POP_TABS)
-    pop_label.update({i: "MFD" for i in runner.MFD_IDS})
+    pop_label.update({i: tr("window.mfd") for i in runner.MFD_IDS})
+    pop_label.update({tab: tr("window." + tab) for tab, _ in runner.POP_TABS})
     ghost = {"on": False}                              # pop-outs ignore the mouse (runtime only, never saved)
 
     def geo(wid):
@@ -631,32 +632,32 @@ def main():
 
     items = []
     if use_window:
-        items += [pystray.MenuItem("Show / hide", toggle, default=True),
-                  pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")))]
-    items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
-              pystray.MenuItem("Tablet access (LAN, no login)", toggle_lan, checked=lambda item: lan["on"]),
+        items += [pystray.MenuItem(tr("tray.show_hide"), toggle, default=True),
+                  pystray.MenuItem(tr("tray.always_on_top"), on_top, checked=lambda item: bool(st.get("top")))]
+    items += [pystray.MenuItem(tr("tray.open_browser"), open_browser, default=not use_window),
+              pystray.MenuItem(tr("tray.tablet_access"), toggle_lan, checked=lambda item: lan["on"]),
               pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan["on"])]
     pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:
         pop_items += [pystray.Menu.SEPARATOR,
-                      pystray.MenuItem("New MFD window (all panels)", lambda icon, item: pop_open("mfd", list(runner.MFD_PANELS))),
-                      pystray.MenuItem("Tile MFD windows on their monitor", lambda icon, item: mfd_tile(), enabled=lambda item: len(mfd_open_ids()) > 1),
-                      pystray.MenuItem("Close all MFD windows", lambda icon, item: mfd_close_all(), enabled=lambda item: bool(mfd_open_ids())),
+                      pystray.MenuItem(tr("tray.new_mfd"), lambda icon, item: pop_open("mfd", list(runner.MFD_PANELS))),
+                      pystray.MenuItem(tr("tray.tile_mfd"), lambda icon, item: mfd_tile(), enabled=lambda item: len(mfd_open_ids()) > 1),
+                      pystray.MenuItem(tr("tray.close_mfd"), lambda icon, item: mfd_close_all(), enabled=lambda item: bool(mfd_open_ids())),
                       pystray.Menu.SEPARATOR,
-                      pystray.MenuItem("Pop-outs always on top", pops_on_top, checked=lambda item: st["pop_top"]),
-                      pystray.MenuItem("Click-through (mouse passes through)", pops_ghost, checked=lambda item: ghost["on"])]
-    items += [pystray.MenuItem("Pop out", pystray.Menu(*pop_items))]
-    items += [pystray.MenuItem("HUD", pystray.Menu(
-        hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
-        hud_item("Clock window (left of the HUD)", "clock"), hud_item("24-hour clock (off: 12-hour)", "clock24"),
-        hud_item("Location window (right of the HUD)", "place"),
-        hud_item("Combat line outside armistice zones", "combat_line"),
-        hud_item("Combat line in your ship during a fight", "ship_combat_line"),
-        hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
-        hud_item("Hide unless Star Citizen is in front", "game_only"),
-        hud_item("...but keep showing while the game is running", "game_running"),
-        pystray.MenuItem("Restart as administrator (if the hotkey fails in the game)", restart_elevated, visible=lambda item: not hudwin.is_admin())))]
-    items += [pystray.MenuItem("Quit", quit_all)]
+                      pystray.MenuItem(tr("tray.pops_top"), pops_on_top, checked=lambda item: st["pop_top"]),
+                      pystray.MenuItem(tr("tray.pops_click_through"), pops_ghost, checked=lambda item: ghost["on"])]
+    items += [pystray.MenuItem(tr("tray.pop_out"), pystray.Menu(*pop_items))]
+    items += [pystray.MenuItem(tr("tray.hud"), pystray.Menu(
+        hud_item(tr("tray.hud_show"), "enabled"), hud_item(tr("tray.hud_edit"), "edit"),
+        hud_item(tr("tray.hud_clock"), "clock"), hud_item(tr("tray.hud_clock24"), "clock24"),
+        hud_item(tr("tray.hud_place"), "place"),
+        hud_item(tr("tray.hud_combat_line"), "combat_line"),
+        hud_item(tr("tray.hud_ship_combat_line"), "ship_combat_line"),
+        hud_item(tr("tray.hud_click_through"), "locked"), hud_item(tr("tray.hud_drawer"), "drawer"),
+        hud_item(tr("tray.hud_game_only"), "game_only"),
+        hud_item(tr("tray.hud_game_running"), "game_running"),
+        pystray.MenuItem(tr("tray.restart_admin"), restart_elevated, visible=lambda item: not hudwin.is_admin())))]
+    items += [pystray.MenuItem(tr("tray.quit"), quit_all)]
     class Tray(pystray.Icon):
         """The tray icon with a DPI-aware message thread. pystray starts that thread before the window toolkit sets the
         process DPI mode, so on a scaled display (125 %) its menu popped up far from the cursor: GetCursorPos returned real
@@ -944,7 +945,7 @@ def main():
         if not a.no_open:
             webbrowser.open(url)
         try:
-            tray.notify("Dashboard opened in your browser (%s). Use this icon to quit." % reason, BRAND)
+            tray.notify(tr("tray.browser_fallback", {"reason": reason}), BRAND)
         except Exception:
             pass
         if a.selftest:

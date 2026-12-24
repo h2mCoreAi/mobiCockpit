@@ -617,3 +617,19 @@ implementer is not messaged (20 refused calls in one run); four real bug pattern
 Kept: models (sonnet, haiku), the three tiers, one reviewer (almost every review found a real fault). Rejected: a security, test-writing, documentation or planning agent (no fault in the
 record that one would have caught better than the reviewer or a test), hooks that enforce the hard rules (no violation in any run), agent memory (a second, unreviewed copy of `AGENTS.md`), higher models or effort.
 Left to the owner: a lower automatic-compaction limit for the main session (theirs is set to 1,000,000 tokens).
+
+## 2026-12-23: interface localization (ru-localization branch)
+
+English and Russian interface text uses one flat UTF-8 JSON catalog per language in
+`cockpit/locales/` (`en.json` is the source and fallback), shared by the web panel and the
+stdlib Python helper `cockpit/i18n.py`. Flat JSON was chosen over gettext, Babel or ICU to keep
+the project dependency-free and let community translators copy one file; the format mirrors the
+idea of Star Citizen's `Data\Localization\<lang>\global.ini` (one file per language, flat keys,
+UTF-8, `{name}` placeholders). The large single-file page keeps a DOM phrase pass (exact English
+values and literal `{name}` templates) beside explicit `tr(key, vars)` calls so legacy
+string-building code is covered without a risky rewrite; generic placeholder-only pieces are
+excluded from DOM matching. The language is chosen per browser in the header
+(`Auto`/`English`/`Русский`) and saved in `localStorage` key `dash-lang`; `Auto` picks Russian
+for a Russian browser locale, English otherwise. Python-side messages use the process language
+(`MOBICOCKPIT_LANG`, then OS UI locale) at start. Native HUD drawing and Python alert sentences
+are deliberately out of scope of this first pass.

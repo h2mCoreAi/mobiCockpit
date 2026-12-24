@@ -19,6 +19,8 @@ are fixed (`tests/test_portability.py`). The owner is starting to share the app 
 the Windows version, language and game folder. Their own running copy may be older than the release (they chose not to rebuild).
 The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS_ARCHIVE.md`, `CHANGELOG.md`.
 
+- **Interface localization (branch `ru-localization`, rebased onto `origin/main` 4c6348d / Release 0.7.5, 2026-12-24):** flat English/Russian catalogs in `cockpit/locales` (1,270 keys), header Auto/English/Русский selector saved per browser in `localStorage` key `dash-lang`, `tr()` + DOM phrase pass in the page, Python `i18n.tr` for tray/splash/startup messages, `/locales/<name>.json` served by `web.py`, resources added to `tools/build.ps1`, tests in `tests/test_i18n.py`, guide in `docs/LOCALIZATION.md`. Covered upstream 0.7.5 additions: Setup guide/walkthrough, 3D On foot person and 3D ship hints, Damage and Drug level cards, kit/missing list, new alert titles and labels. Verified: `tests/test_i18n.py`, `tests/test_docs.py`, `node --check` on the page script, headless Edge mock probe of the setup guide (all steps/tour), all tabs, alert dialogs, Help and Settings in Russian. Not verified: native WebView2/tray, packaged build, real game/tablet, mock `bare` scene probe. Native in-game HUD text, backend alert sentences/parameter labels and game data remain English. Not pushed or released.
+
 Steps:
 1. If the owner's message names a task, do that.
 2. If it is only "start" or "continue": ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
