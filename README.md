@@ -135,7 +135,9 @@ Free code signing provided by [SignPath.io](https://signpath.io/), certificate b
 (Show/hide, Always on top, Open in browser, Tablet access, Pop out, HUD, Quit). The dashboard is at
 `http://127.0.0.1:8750` in any browser on the PC. If the window cannot start (no WebView2) it opens
 your browser instead. On first start it reads the field names from your own `StarCitizen.exe` (a few
-seconds); if it cannot find the game it asks for the `LIVE` folder.
+seconds); if it cannot find the game it asks for the `LIVE` folder. A skippable setup guide then walks you through the
+rest (run it again from Help or Settings). The game also needs you to paste its telemetry passphrase once: in the game,
+Options, Comms, FOIP, VR & Head Tracking, Game Telemetry Passphrase.
 
 **From source** (Python 3.14):
 

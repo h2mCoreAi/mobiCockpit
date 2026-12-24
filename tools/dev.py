@@ -181,6 +181,7 @@ def refuse(sets, game_dir):
 
 def mock_start(scene, sets, game_dir=None):
     sets = parse_set(sets)
+    sets.setdefault("setup", 1)                                # the setup guide would cover the page under test; --set setup=null shows it
     why = refuse(sets, game_dir)
     if why:
         print(why)

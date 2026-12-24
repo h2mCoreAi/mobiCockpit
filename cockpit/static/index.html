@@ -33,6 +33,30 @@
   dialog .note { font-size:12px; color:var(--dim); } dialog .note.err { color:var(--red); } dialog .note.ok { color:var(--green); }
   dialog code { user-select:all; color:var(--text); background:#050b12; padding:2px 6px; border-radius:4px; }
   dialog::backdrop { background:#000a; }
+  /* setup guide: a card over the page. Steps that need a tap on the page itself dock it and light the target instead of shading. */
+  #onbshade { position:fixed; inset:0; background:#000c; z-index:900; }
+  #onb { position:fixed; z-index:901; left:50%; top:50%; transform:translate(-50%,-50%); width:min(580px,94vw); max-height:calc(92vh / var(--z,1)); overflow-y:auto; box-sizing:border-box;
+         background:#0a1420; border:1px solid #1d3549; border-radius:16px; box-shadow:0 0 50px -8px #58b0e088, inset 0 0 40px #000b; padding:14px 18px; font-size:14px; line-height:1.45; }
+  #onb.dock { top:auto; bottom:8px; transform:translateX(-50%); max-height:calc(52vh / var(--z,1)); } #onb.dock.high { bottom:auto; top:8px; }
+  #onb h3 { margin:2px 0 8px; color:var(--cyan); font-size:15px; letter-spacing:.2em; text-transform:uppercase; }
+  #onb .dots { display:flex; gap:4px; } #onb .dots button { flex:1; min-width:0; height:44px; margin:-10px 0 -8px; background:none; border:0; padding:0; cursor:pointer; }
+  #onb .dots i { display:block; height:5px; border-radius:3px; background:var(--line); } #onb .dots .done i { background:var(--green); } #onb .dots .later i { background:var(--amber); } #onb .dots .now i { background:var(--cyan); }
+  #onb .kick { font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; } #onb .note { font-size:13px; color:var(--dim); } #onb .note.err { color:var(--red); }
+  #onb ol { margin:6px 0; padding-left:20px; } #onb code { user-select:all; background:#050b12; padding:4px 8px; border-radius:5px; overflow-wrap:anywhere; }
+  #onb input { width:100%; box-sizing:border-box; min-height:44px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; margin:6px 0; }
+  #onb .hbtn { min-height:44px; min-width:96px; }
+  #onb .ck { display:flex; gap:10px; border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin:8px 0; }
+  #onb .ck > i { flex:none; width:22px; height:22px; border-radius:50%; border:2px solid var(--amber); color:var(--amber); display:grid; place-items:center; font:700 13px/1 var(--ui); }
+  #onb .ck.ok { border-color:#4be3a066; } #onb .ck.ok > i { background:var(--green); border-color:var(--green); color:#04120c; } #onb .ck.bad { border-color:#ff5c5c88; } #onb .ck.bad > i { border-color:var(--red); color:var(--red); }
+  #onb .ck > div { min-width:0; overflow-wrap:anywhere; } #onb .ck.wait > i { animation:pulse 1s infinite; } #onb .ck div div { font-size:13px; color:var(--dim); }
+  #onb .foot { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; } #onb .foot .sp { flex:1; }
+  #onb .opt { display:flex; gap:12px; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding:8px 0; } #onb .opt .hbtn { flex:none; }
+  #onb .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  #onb .addr { display:flex; gap:14px; align-items:center; flex-wrap:wrap; } #onb canvas { flex:none; border-radius:4px; }
+  .onb-spot { outline:3px solid var(--cyan) !important; outline-offset:2px; filter:drop-shadow(0 0 9px var(--cyan)); animation:onbglow 1.1s ease-in-out infinite; scroll-margin-top:48px; }
+  @keyframes onbglow { 50% { outline-color:#58b0e066; } }
+  #tabs .onb-spot { outline-offset:-3px; background:#58b0e055 !important; color:#fff !important; }   /* the tab bar clips anything drawn outside a tab */
+  @media (max-width:480px) { #onb { padding:12px; } #onb.dock { max-height:calc(62vh / var(--z,1)); } #onb .hbtn { min-width:0; padding:3px 10px; } #onb .foot { gap:6px; } }
   .hbtn:hover, .hbtn.on { color:var(--cyan); border-color:var(--cyan); }
 
   @keyframes alertA { 50% { box-shadow:0 0 28px #ffb54a99, inset 0 0 22px #ffb54a33; background:#241a08; } }
@@ -977,7 +1001,7 @@
   <section><div id="setlan" class="note"></div></section>
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
-    <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setclose" class="hbtn">Close</button></span></div></section>
+    <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setsetup" class="hbtn">Run setup</button> <button id="setclose" class="hbtn">Close</button></span></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
 <dialog id="huddlg" class="setlike"><h3>In-game HUD</h3>
   <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
@@ -993,10 +1017,11 @@
 <dialog id="clrdlg"><h3>Clear all deaths?</h3><div id="clrmsg" class="note"></div>
   <div class="row" style="justify-content:flex-end"><button id="clrno" class="hbtn">Cancel</button> <button id="clrgo" class="hbtn on">Clear all</button></div></dialog>
 <dialog id="helpdlg"><h3>Help</h3><div id="helpbody"></div>
-  <div class="row" style="justify-content:space-between"><span class="note">Press ? any time to open this.</span><button id="helpclose" class="hbtn on">Close</button></div></dialog>
+  <div class="row" style="justify-content:space-between"><span class="note">Press ? any time to open this.</span><button id="helpsetup" class="hbtn">Run setup again</button><button id="helpclose" class="hbtn on">Close</button></div></dialog>
 <dialog id="thrdlg"><h3>Throttle setup</h3><div id="thrbody"></div>
   <div class="row" style="justify-content:space-between"><button id="thrback" class="hbtn">Back</button><span id="thrpos" class="note"></span>
     <span><button id="thrcancel" class="hbtn">Close</button> <button id="thrnext" class="hbtn on">Next</button></span></div></dialog>
+<div id="onbshade" hidden></div><section id="onb" aria-label="Setup guide" hidden></section>
 <div id="banner"></div>
 <div id="upd" hidden><span id="updmsg"></span><span class="sp"></span><span id="updact"></span></div>
 <dialog id="aldlg"><h3 id="al-title"></h3><div id="al-body"></div>
@@ -2907,6 +2932,7 @@ async function openAlert(id) {
   await alHudState(); await alRefresh(alKey(id)); const ok = await alFetch();
   alId = id; if (!ok) alDefs = [];
   alPaint(); if (!$("aldlg").open) $("aldlg").showModal();
+  if (onb.open) { onb.tried.alert = true; onbPaint(); }
   alPlace(id);
 }
 // Combat kit dialog: the saved loadout (game.fps.standard), stored and compared by the app (POST /api/fps)
@@ -3722,7 +3748,8 @@ const HELP_SECTIONS = [
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
-    ["Settings", "ship buttons, window opacity and Pin, updates, game folder and your own text pack. Warnings, the HUD and the throttle bar are on the HUD Manager tab."]]],
+    ["Settings", "ship buttons, window opacity and Pin, updates, game folder and your own text pack. Warnings, the HUD and the throttle bar are on the HUD Manager tab."],
+    ["Run setup again", "the button below: the first-run guide, step by step, with a live check on each."]]],
   ["Windows and tablet", [
     ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Industry holds Haul, Mining, Refinery and Earnings. Ops holds Activity, Hangar, Server, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
@@ -3753,7 +3780,7 @@ for (const [gid, label, subs] of TGROUPS) {
   b.onclick = () => { const last = lget("sub-" + gid, null); setTab(subs ? (subs.some(x => x[0] === last) ? last : subs[0][0]) : gid, true); }; $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, subs ? subs[0][0] : gid));                     // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll);
+loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll).then(onbStart);
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
@@ -4314,7 +4341,7 @@ function kbRender() {
 }
 function autoTab() {                      // boarding or leaving a ship moves Flight <-> On foot, but never pulls you off other tabs
   const inShip = inShipNow();
-  if (qp.get("tab")) { prevShip = inShip; return; }      // a pop-out or deep link keeps the tab it was opened for
+  if (qp.get("tab") || onb.open) { prevShip = inShip; return; }      // a pop-out or deep link keeps its tab, and so does the setup guide
   if (prevShip !== null && inShip !== prevShip && autoTabOn && (curTab === "flight" || curTab === "foot")) setTab(inShip ? "flight" : "foot");
   prevShip = inShip;
 }
@@ -4327,6 +4354,165 @@ $("lockbtn").addEventListener("pointerdown", e => {
 });
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
+
+// ---------- setup guide (first run, then Help or Settings): a card over the page that checks each step live and lets every step be skipped.
+// Seen is kept in the app's settings on the PC (the app's window forgets browser storage) and in the browser on a tablet.
+const onb = { open: false, i: 0, tour: 0, tried: {}, sig: "", timer: 0, poll: 0, lockedByUs: false };
+const ONB_TOUR = [["flight", "Flight", "Your ship, speed, altitude, shields and weapons. Its second sub-tab, MFD, has ship-system panels."],
+  ["foot", "On foot", "Your armor, injuries, kit and vitals. It switches by itself when you leave the ship."],
+  ["missions", "Missions", "Your contracts and every objective."], ["industry", "Industry", "Hauling drop-offs, where to mine, refinery timers, aUEC earned."],
+  ["hudm", "HUD Manager", "Every warning and popup window in one list."], ["ops", "Ops", "Activity log, your ships, the server and the game's options."]];
+const onbLocal = () => appInfo.local !== false;
+const onbConnected = () => !!(lastState && lastState.connected);
+const onbFolder = () => { const st = lastState && lastState.setup && lastState.setup.state; return !st || st === "ok" ? "ok" : st === "missing" || st === "error" ? "bad" : "busy"; };
+const onbAuth = () => (!onbConnected() && lastState && lastState.auth && lastState.auth.state) || "";
+const onbTablet = () => !onbLocal() || !!appInfo.tablet_seen;
+const onbTourTab = () => $("tabs").querySelector('[data-g="' + (ONB_TOUR[onb.tour] || [""])[0] + '"]');
+function onbCheck(cls, title, text) { const d = el("div", "ck " + cls), t = el("div"); d.append(el("i", "", cls === "ok" ? "\u2713" : cls === "bad" ? "!" : "\u2026"), t); t.append(el("b", "", title)); if (text) t.append(el("div", "", text)); return d; }
+function onbBtn(label, fn, on) { const b = el("button", "hbtn" + (on ? " on" : ""), label); b.type = "button"; b.onclick = fn; return b; }
+function onbSteps(list) { const o = el("ol"); for (const t of list) o.append(el("li", "", t)); return o; }
+async function onbSend(url, body) {                 // the game folder and the passphrase, the same requests as the banners
+  const n = $("onbnote"); n.className = "note"; n.textContent = "Checking...";
+  try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    n.textContent = r.ok ? "Sent. This updates by itself." : await r.text(); if (!r.ok) n.className = "note err"; }
+  catch (e) { n.className = "note err"; n.textContent = "The dashboard is not answering. Is mobiCockpit still running?"; }
+}
+function onbForm(box, type, hint, label, url, key) {
+  const inp = el("input"); inp.type = type; inp.placeholder = hint; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("aria-label", hint);
+  const go = () => onbSend(url, { [key]: inp.value }); inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  const n = el("div", "note"); n.id = "onbnote"; box.append(inp, onbBtn(label, go, true), n);
+}
+function onbQr(rows) {
+  const s = 5, q = 4, n = rows.length + 2 * q, c = el("canvas"); c.width = c.height = n * s; c.style.width = c.style.height = "150px";
+  c.setAttribute("role", "img"); c.setAttribute("aria-label", "QR code of the tablet address");
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, n * s, n * s); g.fillStyle = "#000";
+  rows.forEach((row, r) => { for (let i = 0; i < row.length; i++) if (row[i] === "1") g.fillRect((i + q) * s, (r + q) * s, s, s); });
+  return c;
+}
+const ONB_STEPS = [
+  { t: "Welcome", next: "Start setup", body: b => b.append(el("div", "", "mobiCockpit is a second screen for Star Citizen: ship, vitals, contracts and alerts, on this PC or a tablet."),
+      onbCheck("ok", "Read-only unless you say otherwise", "It reads what the game writes on your own PC. It never reads the game's memory. Unofficial: use at your own risk."),
+      el("div", "note", "About 3 minutes. Skip any step, and run this again any time from Help.")) },
+  { t: "Find the game", pc: true, done: () => onbFolder() === "ok", body: b => {
+      const f = onbFolder(), su = (lastState && lastState.setup) || {};
+      if (f === "ok") b.append(onbCheck("ok", "Game folder found", su.game_dir || ""));
+      else if (f === "busy") b.append(onbCheck("wait", "Reading the game's field names", su.message || "A few seconds."));
+      else { b.append(onbCheck("bad", "Game folder not found", "Type the LIVE folder, the one that contains Bin64."));
+        onbForm(b, "text", "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE", "Use this folder", "/api/setup", "game_dir"); } } },
+  { t: "Connect to the game", done: onbConnected, body: b => {
+      const auth = onbAuth(), a = (lastState && lastState.auth) || {};
+      if (onbConnected()) { b.append(onbCheck("ok", "Connected", "Live data is arriving.")); return; }
+      if (!auth) { b.append(onbCheck("wait", "Waiting for Star Citizen", "Start the game. This updates by itself."));
+        if (!$("launchbtn").hidden) b.append(onbBtn("Launch game", () => $("launchbtn").click(), true));
+        b.append(el("div", "note", "No time now? Press Skip step: it connects whenever the game is up.")); return; }
+      b.append(auth === "refused" ? onbCheck("bad", "The game refused the passphrase", a.source === "user.cfg" ? "It is set in user.cfg: change that line, or remove it and paste the game's own passphrase here." : "Copy it again: a new passphrase replaces the old one.")
+                                  : onbCheck("", "The game needs its passphrase", "Asked once. It stays on this PC."));
+      b.append(onbSteps(["In the game open Options, Comms, FOIP, VR & Head Tracking", "Copy the Game Telemetry Passphrase", "Paste it here"]));
+      if (!onbLocal()) b.append(el("div", "note", "Enter it on the PC that runs mobiCockpit. This ticks by itself."));
+      else if (a.source !== "user.cfg") onbForm(b, "password", "Telemetry passphrase", "Use this passphrase", "/api/passphrase", "passphrase"); } },
+  { t: "Use a tablet", done: onbTablet, body: b => {
+      if (!onbLocal()) { b.append(onbCheck("ok", "This tablet is connected", "Nothing else to do on the PC."), el("div", "note", "Tip: your browser's menu can add this page to the home screen, so it opens like an app.")); return; }
+      const urls = appInfo.lan_urls || [];
+      if (appInfo.lan !== true) { b.append(onbCheck("", "Tablet access is off", appInfo.window ? "Optional. Right-click the mobiCockpit icon by the clock and tick Tablet access (LAN, no login). This ticks by itself." : "Optional. Use the mobiCockpit app's tray icon, or start the server with \u2011\u2011lan."),
+        el("div", "note", "No password and not encrypted: use it only on a home network you trust.")); return; }
+      if (!urls.length) { b.append(onbCheck("bad", "No home network address found", "Connect this PC to your router or Wi-Fi.")); return; }
+      const row = el("div", "addr"), t = el("div"); if (appInfo.lan_qr) row.append(onbQr(appInfo.lan_qr));
+      t.append(el("div", "", "Scan with the tablet, or type"), el("code", "", urls[0]), el("div", "note", "Same Wi-Fi. If Windows asks, allow private networks.")); row.append(t); b.append(row);
+      b.append(appInfo.tablet_seen ? onbCheck("ok", "A tablet is connected", "Carry on there or here.") : onbCheck("wait", "Waiting for the tablet", "Open the address. This ticks by itself.")); } },
+  { t: "Find your way", tour: true, done: () => onb.tour >= ONB_TOUR.length, body: b => {
+      const s = ONB_TOUR[onb.tour];
+      if (!s) { b.append(onbCheck("ok", "That is every tab", "Hold a finger on anything to read what it does.")); return; }
+      b.append(el("div", "kick", "Tap the lit tab \u00b7 " + (onb.tour + 1) + " of " + ONB_TOUR.length), el("div", "", s[1] + ". " + s[2])); } },
+  { t: "Tap for alerts", tab: "flight", spot: () => [document.querySelector('[data-tap="altitude"]')], done: () => onb.tried.alert, body: b => b.append(
+      onbCheck(onb.tried.alert ? "ok" : "", "Tap the Altitude box", onb.tried.alert ? "Its settings opened: on or off, limits and more. Changes save at once." : "Most readouts open their own warning settings when tapped."),
+      el("div", "note", "Also: speed, fuel, shields, countermeasures, the On foot gauges, ping, aUEC and the clock.")) },
+  { t: "Sound, Lock, Hints", spot: () => [$("soundbtn"), $("lockbtn"), $("hintbtn")], done: () => onb.tried.sound && onb.tried.lock && onb.tried.hints, body: b => b.append(
+      el("div", "", "Try each lit button."),
+      onbCheck(onb.tried.sound ? "ok" : "", "Sound", "Tap until it says Sound on: warning beeps and alarms. A tablet needs one tap before it can play anything."),
+      onbCheck(onb.tried.lock ? "ok" : "", "Lock", "Blocks stray touches. Tap to lock, then hold it about a second to unlock."),
+      onbCheck(onb.tried.hints ? "ok" : "", "Hints", "Puts a corner mark on everything you can tap.")) },
+  { t: "Optional extras", pc: true, body: b => {
+      b.append(el("div", "note", "All off until you turn them on. You find them again in Settings and HUD Manager."));
+      const opt = (name, what, label, fn) => { const d = el("div", "opt"), t = el("div"); t.append(el("b", "", name), el("div", "note", what)); d.append(t, onbBtn(label, fn)); b.append(d); };
+      if (appInfo.hud) opt("In-game HUD", "See-through overlay. The game must run windowed or borderless.", "Set up", () => openHudDlg("huddlg"));
+      opt("Ship buttons", "Taps use the game's own actions. Also switch Game Telemetry Actions on in the game.", "Settings", () => $("setbtn").click());
+      if (appInfo.hud) opt("Throttle bar", "Your controller's throttle shown over the game.", "Set up", () => openHudDlg("thrsetdlg"));
+      if (appInfo.textpack) opt("Text pack", "Component names and blueprints added to the game's own text.", "Open", () => $("settpopen").click()); } },
+  { t: "Ready", next: "Finish", body: b => {
+      const chips = el("div", "chips"), list = [["Game folder", onbFolder() === "ok", onbLocal()], ["Game connected", onbConnected(), true], ["Tablet", onbTablet(), true], ["Sound", soundOn, true]];
+      for (const [name, ok, show] of list) if (show) chips.append(el("span", "chip" + (ok ? " ok" : ""), (ok ? "\u2713 " : "\u25cb ") + name));
+      b.append(el("div", "", "Where you stand:"), chips, el("div", "note", "Anything with \u25cb can wait: the dashboard still asks when it needs something. Help explains the tab you are on and has Run setup again.")); } },
+];
+const onbList = () => ONB_STEPS.filter(s => !s.pc || onbLocal());
+function onbNotice() {                               // what the person has tried, read from the page itself
+  if (soundOn && onb.tried.soundTap) onb.tried.sound = true;
+  if (locked) onb.tried.locked = true; else if (onb.tried.locked) onb.tried.lock = true;
+}
+function onbPaint(force) {
+  if (!onb.open) return;
+  const L = onbList(); onb.i = Math.max(0, Math.min(onb.i, L.length - 1));
+  const s = L[onb.i], box = $("onb"); onbNotice();
+  const spots = (s.tour ? [onbTourTab()] : s.spot ? s.spot() : []).filter(Boolean);
+  for (const n of document.querySelectorAll(".onb-spot")) if (!spots.includes(n)) n.classList.remove("onb-spot");
+  for (const n of spots) n.classList.add("onb-spot");
+  const seek = s.t + onb.tour;
+  if (spots.length && onb.seek !== seek && spots[0].getBoundingClientRect().height) {
+    onb.seek = seek; const r = spots[0].getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight * .45 || r.left < 0 || r.right > innerWidth) spots[0].scrollIntoView({ block: s.tab ? "start" : "nearest", inline: "center" });
+    force = true;                                    // dock on the other side of where it now is
+  }
+  const sig = JSON.stringify([s.t, onb.tour, onb.tried, onbFolder(), lastState && lastState.setup && lastState.setup.message, onbConnected(), onbAuth(), appInfo.lan, appInfo.lan_urls, appInfo.tablet_seen, soundOn, $("launchbtn").hidden]);
+  if (!force && sig === onb.sig) return;            // only redraw on a change, so typing is never wiped
+  onb.sig = sig;
+  const was = box.dataset.step === s.t ? box.querySelector("input") : null, typed = was && was.value, focused = was && document.activeElement === was;
+  box.dataset.step = s.t;
+  const dock = !!(s.tour || s.spot); $("onbshade").hidden = dock; box.hidden = false; box.classList.toggle("dock", dock);
+  box.classList.toggle("high", dock && spots.some(n => n.getBoundingClientRect().top > innerHeight / 2));
+  box.textContent = "";
+  const dots = el("div", "dots");
+  L.forEach((x, n) => { const b = el("button", n === onb.i ? "now" : n > onb.i ? "" : x.done && !x.done() ? "later" : "done"); b.type = "button"; b.title = x.t; b.setAttribute("aria-label", "Step " + (n + 1) + ": " + x.t); b.append(el("i")); b.onclick = () => onbGo(n); dots.append(b); });
+  const body = el("div"); box.append(dots, el("div", "kick", "Setup \u00b7 " + (onb.i + 1) + " of " + L.length), el("h3", "", s.t), body); s.body(body);
+  const foot = el("div", "foot"), last = onb.i === L.length - 1;
+  if (onb.i) foot.append(onbBtn("Back", () => onbGo(onb.i - 1)));
+  foot.append(el("span", "sp"));
+  if (!last) foot.append(onbBtn(onb.i ? "Close" : "Skip", onbClose));
+  foot.append(onbBtn(s.next || (s.done && !s.done() ? "Skip step" : "Next"), () => last ? onbClose() : onbGo(onb.i + 1), true));
+  box.append(foot);
+  const inp = typed && box.querySelector("input");                 // a redraw of the same step keeps what was typed
+  if (inp) { inp.value = typed; if (focused) inp.focus(); }
+}
+function onbGo(i) {
+  const L = onbList(); onb.i = Math.max(0, Math.min(i, L.length - 1)); onb.seek = "";
+  const s = L[onb.i]; try { sessionStorage.setItem("onbstep", onb.i); } catch (e) {}      // finding the game reloads the page
+  if (s.tab && curTab !== s.tab) setTab(s.tab);
+  onbPaint(true);
+  if (s.spot) setTimeout(() => { onb.seek = ""; onbPaint(); }, 600);      // once more when the tab has settled
+}
+function onbOpen(i) {
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  if (locked) { locked = false; lset("lock", false); syncLock(); }
+  Object.assign(onb, { open: true, tour: 0, tried: {}, sig: "", seek: "" });
+  clearInterval(onb.timer); onb.timer = setInterval(onbPaint, 300);
+  clearInterval(onb.poll); onb.poll = setInterval(() => loadAppInfo(), 2000);             // tablet access and tablets come and go
+  loadAppInfo().then(() => onbGo(i || 0));
+}
+function onbClose() {
+  onb.open = false; clearInterval(onb.timer); clearInterval(onb.poll);
+  $("onb").hidden = $("onbshade").hidden = true;
+  for (const n of document.querySelectorAll(".onb-spot")) n.classList.remove("onb-spot");
+  if (locked) { locked = false; lset("lock", false); syncLock(); }
+  try { sessionStorage.removeItem("onbstep"); } catch (e) {}
+  if (onbLocal()) save("setup", 1); else lset("setup", 1);
+}
+function onbStart() {                                // once on each device; never in a pop-out, a bare window or a deep link
+  if (qp.has("tab") || qp.has("bare") || qp.has("pop")) return;
+  let at = null; try { at = sessionStorage.getItem("onbstep"); } catch (e) {}      // set while the guide is open: a reload brings it back
+  if (at !== null || !(onbLocal() ? load("setup", 0) : lget("setup", 0))) onbOpen(+at || 0);
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (onb.open && b && onbList()[onb.i].tour && b === onbTourTab()) { onb.tour++; onbPaint(true); } });
+$("soundbtn").addEventListener("click", () => { if (onb.open) { onb.tried.soundTap = true; onbPaint(); } });
+$("hintbtn").addEventListener("click", () => { if (onb.open) { onb.tried.hints = true; onbPaint(); } });
+$("helpsetup").onclick = () => onbOpen(0); $("setsetup").onclick = () => onbOpen(0);
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });
 </script>

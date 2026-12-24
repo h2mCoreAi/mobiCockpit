@@ -273,6 +273,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tools\dev.py test hud docs    # only those; each file also runs alone: .venv\Scripts\python tests\test_hud.py
 .venv\Scripts\python tools\dev.py mock start --scene alerts --set actions_on=true   # test instance on 8751, scratch folders
 .venv\Scripts\python tools\dev.py mock stop        # stops what listens on 8751, nothing else
+# the mock marks the setup guide as seen; --set setup=null shows it
 .venv\Scripts\python tools\dev.py map hangar       # line ranges in index.html (without a word: its sections)
 .venv\Scripts\python tools\dev.py doc 8,11 hangar  # the parts of this file with that word (without a word: whole sections)
 ```

@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Setup guide:** the first time you open the app (and once on each tablet) it walks you through the game folder, the telemetry passphrase, tablet access with a QR code, the tabs, alerts and the header buttons, ticking each as it works. Skip it whenever you like; run it again from Help or Settings.
+
 - The RRR reminder shows 1 second after you land instead of 5.
 
 - The Help text for the Flight tab now describes the 3D ship.
