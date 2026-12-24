@@ -14,7 +14,7 @@ and PRIVACY (what is read and written, CIG's API is documented now); README scre
 
 **State (2026-12-23):** `v0.7.4` is the latest release (setup guide, RRR reminder 1 s; its QR code, a real tablet and the live game are not tried. Before it `v0.7.3`: fix for non-English Windows; before it `v0.7.2`: the 3D armor starts facing you; before it `v0.7.1`: Flight tab around a 3D ship, 3D armor, On foot kit list; before it `v0.7.0`: one layout on every tab; before it `v0.6.13`: ship combat, Industry, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying).
 
-**Handover (2026-12-24):** everything up to `v0.7.4` is pushed and released; the documentation review after it is committed, not pushed. No work is in progress. Since `v0.7.0`: the Flight tab is built
+**Handover (2026-12-24):** everything up to `v0.7.4` is pushed and released; the documentation review after it is pushed, not released. No work is in progress. Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for
 the Windows version, language and game folder. Their own running copy may be older than the release (they chose not to rebuild).
