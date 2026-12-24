@@ -47,9 +47,9 @@ lights, zone and clock.
 
 | Tab | What is there |
 |---|---|
-| **Flight**: Cockpit | The view through a pilot's visor: location, ping and server fps, master mode and status lamps, shields, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. The middle stays empty until something matters. |
+| **Flight**: Cockpit | The view through a pilot's visor, with your ship in 3D in the middle (drag to turn it, tap it for the shield and hull settings) and its shields around it; location, ping and server fps, master mode and status lamps, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. |
 | **Flight**: MFD | Ship-system panels for a second screen. Choose size and columns, drag to rearrange, open up to four in their own windows. |
-| **On foot** | The view through a helmet visor: your suit with the armor you wear and any injuries, your vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
+| **On foot** | The view through a helmet visor: the armor you wear in 3D with any injuries lit up (drag to turn it), your kit list, vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
 | **Missions** | Active contracts with every objective, finished contracts and this session's counts. |
 | **Industry**: Haul | Deliveries grouped by destination, with the SCU left. |
 | **Industry**: Mining | Where an ore is found, or what a place holds, with odds from the game files. Ship, vehicle or FPS mining follows where you are. |
@@ -170,6 +170,7 @@ tab bar. Your tab choice, view and lock are remembered per device. From the tabl
   built from your game files, `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
   settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `tray.log` (where the tray menu opened).
+- `meshes\` in the same folder: the 3D shapes of your ship and armor, made from your own game files. Delete it any time; it is rebuilt.
 - Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
   contain your player name and aUEC balance: do not post them publicly.
@@ -194,10 +195,13 @@ lines the parser did not recognise (the early warning after a patch).
 
 ## Known limits
 
+- 3D models take a few seconds to build the first time (about 20 seconds and up to 1 GB of memory for the largest ships), show
+  the ship's factory fittings rather than yours, and use a standard male head; where one cannot be made, a drawing shows.
+- The game folder is found by itself for LIVE in the usual places on drives C to H; otherwise enter it once.
 - The HUD cannot show over exclusive fullscreen, and only over the game's window, not over other programs' fullscreen.
 - Not sent by the game: weapon fire/ammo/heat, quantum fuel, and server or shard population. LIVE 4.10 also sends no location, ping or
   server fps; 5.0 does (ping and frame rates only with the game's Debug Info on).
-- Ship combat, the Industry tab, the altitude steadying and the tablet touch layout have been checked with fake data only, not yet in
+- The 3D models, ship combat, the Industry tab, the altitude steadying and the tablet touch layout have been checked with fake data only, not yet in
   the game or on a real tablet.
 - The COOL light reads "off" even with coolers powered; its meaning is unknown (cooler power is in the
   Power indicators).

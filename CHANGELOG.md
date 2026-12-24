@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- The Help text for the Flight tab now describes the 3D ship.
+
 ## [0.7.3] - 2026-12-23
 
 - On some non-English Windows (German, for one) the check whether the game is running could fail while it was closed, breaking the Launch button and related settings. Fixed.

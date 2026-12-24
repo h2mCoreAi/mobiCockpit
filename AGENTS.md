@@ -9,7 +9,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-23 (ship combat, Industry tab, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying). Latest release `v0.7.3` (fix for non-English Windows), next would be 0.7.4. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-23 (handover check after `v0.7.3`: 3D ship and armor, the new Flight and On foot layouts, portability). Latest release `v0.7.3` (fix for non-English Windows), next would be 0.7.4. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -39,7 +39,8 @@ Last full review: 2026-12-23 (ship combat, Industry tab, HUD Manager filters, ta
 A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
 already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:2942` on 5.0, CIG's documented port; `50051` on 4.10) and `Game.log`.
 It decodes them, and serves a web page (ship/on-foot cockpit, missions, loadout, zone, alerts,
-log) to a native window, any browser on the PC, or a tablet on the home network.
+log) to a native window, any browser on the PC, or a tablet on the home network. The ship you are in and the armor you
+wear also show in 3D, built on the player's PC from their own game files (`docs/ARMOR3D_CONTRACT.md`).
 
 CIG's official Telemetry API / SDK documentation (read 2026-12-18): https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/ , summarised in `docs/TELEMETRY.md` ("Official documentation"). It says every call needs a passphrase; from game 5.0.205.33738 the stream is refused without one. The comparison of the official protos with our schema and code is `docs/SDK_AUDIT.md` (all 243 fields match). A reference copy of the SDK (protos, Viewer source, docs) is in `local/sdk/5.0.4/` (untracked; read only, never copy from it; its licence's developer terms are summarised in `docs/TELEMETRY.md`).
 
@@ -189,6 +190,8 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Flight visor + ship buttons | Ship buttons and the cockpit were released in 0.6.7 (2026-12-19). The cockpit card grid was replaced on 2026-12-20 by a pilot-visor layout (released in 0.6.8; mock `docs/mockups/flight-visor.html`): link readout (ping, loss, server fps), tapes, one word that matters, weapons and countermeasures, 54 tap-only flight actions in a pinned set plus seven tabbed groups (rule 1 exception). Never pressed against the real game yet; see `docs/PROGRESS.md` "Flight visor" |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (tray toggle), no passcode. Tray shows the router-facing address only. Host check; setup, pop-outs, updates, Launch Game and the hotkeys stay on the PC; a tablet may change alerts, HUD and overlay settings (2026-12-23). Touch sizing and hold-for-tooltip not tried on the real tablet |
+| 3D ship and armor (v0.7.1 to v0.7.2) | `/api/mesh?c=<class>`, `cockpit/armormesh.py` + `shipmesh.py`, cache `%APPDATA%\mobiCockpit\meshes\`; contract `docs/ARMOR3D_CONTRACT.md`. Seen with real game files in test copies; not reported from a tablet or in game. CIG has not been asked (`docs/DECISIONS.md`) |
+| Other PCs (v0.7.3) | `tests/test_portability.py` (other Windows languages and user names, text-encoding guard scans). Not tried on a second PC |
 | Added in v0.7.0 | One page frame on every tab (drawer, centre, drawer; `docs/UI_STANDARD.md`), a rewritten README with new screenshots. Mock only; `CHANGELOG.md` `[0.7.0]` |
 | Added in v0.6.13 | Ship combat (HUD line, shield callout, kill tally, ship check, debrief), the Industry tab, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying. Tests and mock only; `CHANGELOG.md` `[0.6.13]` |
 | Packaging | `tools\build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data), `START-HERE.txt` inside, logs in `%APPDATA%`. First-run schema extraction + game-folder banner |
@@ -285,6 +288,13 @@ Run all tests before every commit; all must pass. Pure-Python edits need the own
 `index.html`**, so UI changes reach the exe only after a rebuild.
 
 ## 8. UI structure (`cockpit/static/index.html`)
+
+**The two cockpit views today (2026-12-23):** Flight is a pilot's visor with the ship as its centrepiece: a WebGL hull between the
+speed and altitude tapes (drag turns it, tap opens the Shields settings, the four shield arcs turn with it, maker and model below,
+"Building 3D model…" / "No 3D model for this ship" while there is none, the small drawn ship as fallback), a thin compass with the
+heading at the top, "Shields & hull" and fuel left, weapons and countermeasures right, buttons below (`fvShip`, `sg*` functions).
+On foot is a helmet visor with the armor in 3D in the middle (`m3*` functions; starts facing the player, drag turns it; drawn
+figure as fallback), vitals under it, surroundings left, tracked contract and the kit list right.
 
 Single file; one global `fields` (latest frame); `onState()` runs on every update and calls the `update*`
 functions. Two views share all data code:
@@ -452,6 +462,11 @@ functions. Two views share all data code:
 - If `tools\build.ps1` says `dist\mobiCockpit` is in use and no mobiCockpit process shows, something has that folder as its current folder. Known holders: the RSI Launcher started by an older build's Launch Game (the owner closes it; fixed in the code 2026-12-19) and a shell of this session that did `cd dist\mobiCockpit` (never do that: launch with the full path and the project root as working folder). Run `powershell -ExecutionPolicy Bypass -File tools\build.ps1` (scripts are blocked otherwise). For tests only, build to a scratch folder with `-OutDir C:/temp/b2` and delete it afterwards; the owner's gate for a release is still a rebuilt `dist\`.
 - **Flight page gotchas (2026-12-19):** a panel class must not be a word an old rule already styles (the Defenses panel was called `def`, which inherited the old `.def` grid and came out huge; it is `dfn` now); the column wrappers `lcol`/`pcol`/`rcol`/`pfd`/`sw` are `display:contents`, so every card is a grid item and its place is set inline by `fApply`; the caution strip and switch panel need `min-height:min-content` or the grid squashes them and the cards draw over them; on touch screens `fit()` normally never scales below 100%, except on Flight (the cockpit must fit the screen).
 - Tests start servers on ports 8761 to 8792. `tools/dev.py` never runs two files at once that name the same port, so write port numbers literally in the test file; a test that opens a window or times drawing goes in its `SCREEN` set.
+- **3D models:** the page's mesh reader takes a size limit (`m3Parse(buf, far)`: armor 10 m, ships 2000 m), and ship files need
+  far larger caps than armor (a Polaris `.cga` is 78 MB with 2.5 million points). Bump `armormesh.VERSION` whenever the index or the
+  mesh bytes change, or players keep the old cache. A ship's pods, thrusters and tools are separate loadout items, not its hull.
+- **Another PC:** read another program's output with `errors="replace"` and every text file with `encoding=`; German `tasklist`
+  output crashed the game-running check (`tests/test_portability.py` guards both).
 
 ## 12. Owner preferences
 
@@ -485,6 +500,9 @@ functions. Two views share all data code:
 | Game.log formats and findings | `docs/GAMELOG.md` |
 | Early Game.log feature brainstorm (historical) | `docs/NEXT_VERSION_OUTLINE.md` |
 | End-user usage and policy | `README.md` (incl. the "Code signing policy"), `PRIVACY.md` (what the app sends and writes: change it in the same commit as any network or file-write behaviour), `tools/START-HERE.txt` (ships in the package) |
+| 3D ship and armor: mesh format, sources, limits | `docs/ARMOR3D_CONTRACT.md` |
+| Interface contracts of built features | `docs/ALERTS_CONTRACT.md`, `docs/FPS_CONTRACT.md`, `docs/FPS2_CONTRACT.md`, `docs/SHIPCOMBAT_CONTRACT.md`, `docs/INDUSTRY_CONTRACT.md` |
+| UI rules for any new screen, HUD element or window | `docs/UI_STANDARD.md` |
 | HUD: research, review of wants, technical findings, design | `docs/HUD.md` |
 | Plan, built (history): in-app updater (rule 14): phases, gates, troubleshooting map, open items | `docs/UPDATER_PLAN.md` |
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
