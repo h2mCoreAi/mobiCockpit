@@ -2810,7 +2810,7 @@ function fvVTape(box, key, v, step, fmt, floor) {                  // speed and 
 }
 const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
 
-// repair, rearm, refuel reminder: remember an armistice zone for ten minutes; when the ship then settles on a pad (landed for 5 s) show the reminder for 15 s, once per landing.
+// repair, rearm, refuel reminder: remember an armistice zone for ten minutes; when the ship then settles on a pad (landed for 1 s) show the reminder for 15 s, once per landing.
 // ---- alert settings (docs/ALERTS_CONTRACT.md, docs/UI_STANDARD.md): one dialog for every alert, built from /api/alerts. A tap on a readout opens it.
 const qtName = () => has(fields["3.2.13.1"]) ? enumName("3.2.13.1", fields["3.2.13.1"]) : "";
 function tap(node, id, what) {            // off while Lock is on

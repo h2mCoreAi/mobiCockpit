@@ -288,11 +288,12 @@ RRR_TEXT = "RRR REMINDER: REPAIR, REARM, REFUEL"
 
 class RrrReminder:
     """Same rule as the Flight tab (owner 2026-12-21): an armistice zone seen in the last 10 minutes arms it; when the ship then settles on a pad
-    (landed for 5 s) the reminder shows for 15 s, once per landing. Needs the clock, so it is a small object, not part of the pure `alerts`."""
-    ARM_S, DELAY_S, SHOW_S = 600.0, 5.0, 20.0
+    (landed for 1 s; a hop shorter than HOP_S stays the same landing) the reminder shows for 15 s, once per landing. Needs the clock, so it is a small object, not part of the pure `alerts`."""
+    ARM_S, DELAY_S, SHOW_S, HOP_S = 600.0, 1.0, 16.0, 3.0
 
     def __init__(self):
         self.arm_at, self.landed_at, self.armed, self.done, self.was = -1e9, 0.0, False, False, False
+        self.down_at = -1e9
 
     def update(self, snap, now):
         f = snap.get("fields") or {}
@@ -300,7 +301,9 @@ class RrrReminder:
         zone = ((snap.get("game") or {}).get("zone") or {})
         official = any(isinstance(k, str) and k.startswith("6.2.6.") for k in f)
         arm = bool(f.get("6.2.6.3")) if official else zone.get("armistice") is True
-        landed = bool(ship and f.get("3.2.8.1.1"))
+        if ship and f.get("3.2.8.1.1"):
+            self.down_at = now
+        landed = bool(ship and now - self.down_at < self.HOP_S)                # a bounce on the pad is not a take-off
         if ship and arm:
             self.arm_at = now
         if landed and not self.was:
