@@ -13,7 +13,7 @@ def game_running():
     if sys.platform != "win32":
         return False
     try:
-        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq StarCitizen.exe", "/NH", "/FO", "CSV"], capture_output=True, text=True, timeout=10,
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq StarCitizen.exe", "/NH", "/FO", "CSV"], capture_output=True, text=True, errors="replace", timeout=10,
                              creationflags=0x08000000).stdout
         return "starcitizen.exe" in out.lower()
     except (OSError, subprocess.SubprocessError):

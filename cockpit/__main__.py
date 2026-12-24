@@ -4,6 +4,7 @@ from . import runner
 
 
 def main():
+    runner.safe_console()
     a = runner.make_parser().parse_args()
     url = "http://127.0.0.1:%d" % a.port
     try:

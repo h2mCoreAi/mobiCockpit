@@ -222,6 +222,13 @@ def clean_popouts(saved, bounds=None):
             "pop_top": bool(saved.get("pop_top", True))}
 
 
+def safe_console(*streams):
+    """A name the console's code page cannot write (a non-English user folder, output saved to a file) is printed with marks, not a crash."""
+    for s in streams or (sys.stdout, sys.stderr):
+        if s is not None and hasattr(s, "reconfigure"):
+            s.reconfigure(errors="replace")
+
+
 def start(a, hooks=None):
     """Start the data threads and build (not run) the HTTP server. Returns (srv, stop_event, info).
     Raises OSError when the port cannot be bound; nothing has been started in that case."""

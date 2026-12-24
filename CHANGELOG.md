@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- On some non-English Windows (German, for one) the check whether the game is running could fail while it was closed, breaking the Launch button and related settings. Fixed.
+
 ## [0.7.2] - 2026-12-23
 
 - The 3D armor on the On foot tab now starts facing you, not from behind.
