@@ -7,6 +7,9 @@
     .venv/Scripts/python tools/dev.py mock start [--scene fight] [--set actions_on=true] [--game-dir DIR]
                                                            test instance on 8751; without --game-dir it sees an empty game folder
     .venv/Scripts/python tools/dev.py mock stop            stops what listens on 8751, and nothing else
+    .venv/Scripts/python tools/dev.py look [--tabs foot,flight] [--scene fight] [--set K=V] [--sizes 1920x1080,820x1180] [--shots DIR]
+                                                           layout faults on every tab (or those) at four sizes, in a headless browser, as text;
+                                                           uses the mock that runs, else starts one and stops it again
     .venv/Scripts/python tools/dev.py map                  the sections of index.html with their line ranges
     .venv/Scripts/python tools/dev.py map loadout          every section, function and constant whose name or comment has that word
     .venv/Scripts/python tools/dev.py doc 2,11             whole sections of AGENTS.md
@@ -231,6 +234,25 @@ def mock_stop():
     return 1
 
 
+# ---------- look
+
+def show_look(a):
+    import look                               # tools/look.py; only this command needs it
+    ours = not listener()
+    if ours:
+        code = mock_start(a.scene or "alerts", a.set)
+        if code:
+            return code
+    elif a.scene or a.set:
+        print("a mock already runs on %d with its own scene: leave out --scene and --set to look at that one, or run 'mock stop' first if it is yours" % PORT)
+        return 2
+    try:
+        return look.run("http://127.0.0.1:%d/" % PORT, a.sizes or look.SIZES, [t for t in (a.tabs or "").split(",") if t], a.shots)
+    finally:
+        if ours:
+            mock_stop()
+
+
 # ---------- map
 
 def page_map(text):
@@ -296,6 +318,12 @@ def main(argv):
     m.add_argument("--scene", default="demo")
     m.add_argument("--set", action="append", metavar="KEY=VALUE")
     m.add_argument("--game-dir", metavar="DIR", help="a LIVE folder to read real names from")
+    lk = sub.add_parser("look")
+    lk.add_argument("--tabs", help="tab ids, comma separated; without it every tab")
+    lk.add_argument("--sizes")
+    lk.add_argument("--scene")
+    lk.add_argument("--set", action="append", metavar="KEY=VALUE")
+    lk.add_argument("--shots", metavar="DIR", help="also save a picture of each tab and size there")
     sub.add_parser("map").add_argument("word", nargs="?")
     d = sub.add_parser("doc")
     d.add_argument("number")
@@ -308,6 +336,8 @@ def main(argv):
         return code
     if a.cmd == "log":
         return show_log()
+    if a.cmd == "look":
+        return show_look(a)
     if a.cmd == "mock":
         return mock_start(a.scene, a.set, a.game_dir) if a.what == "start" else mock_stop()
     return show_map(a.word) if a.cmd == "map" else show_doc(a.number, a.word)

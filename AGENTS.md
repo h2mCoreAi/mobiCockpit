@@ -32,7 +32,7 @@ Last full review: 2026-12-24 (this file and the player documents against the cod
    push, tag and release still need their word). After the commit, **rewrite the Next action** so the following
    session starts at the right place.
 
-**Director workflow (Claude Code, owner 2026-12-19, reworked 2026-12-22; decision entries in `docs/DECISIONS.md`).** In Claude Code the main session is the Director; `CLAUDE.md` holds its rules (tiers, who does what, the brief, the fix loop). Subagents in `.claude/agents/`: `implementer` (writes one change), `reviewer` (reads the diff), `verifier` (checks the page against the mock on port 8751), `Explore` (searches). They never commit, push, tag, build into `dist\` or touch port 8750. The rest of this file, including the Handover protocol, applies to every tier.
+**Director workflow (Claude Code, owner 2026-12-19, reworked 2026-12-22; decision entries in `docs/DECISIONS.md`).** In Claude Code the main session is the Director; `CLAUDE.md` holds its rules (tiers, who does what, the brief, the fix loop). Subagents in `.claude/agents/`: `implementer` (writes one change), `reviewer` (reads the diff), `verifier` (checks the page against the mock on port 8751), `researcher` (traces game data), `Explore` (searches). They never commit, push, tag, build into `dist\` or touch port 8750. The rest of this file, including the Handover protocol, applies to every tier.
 
 ## 1. What this is, in 60 seconds
 
@@ -313,6 +313,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 .venv\Scripts\python tools\dev.py mock start --scene alerts --set actions_on=true   # test instance on 8751, scratch folders
 .venv\Scripts\python tools\dev.py mock stop        # stops what listens on 8751, nothing else
 # the mock marks the setup guide as seen; --set setup=null shows it
+.venv\Scripts\python tools\dev.py look --tabs foot   # layout faults at four sizes in a headless Edge, as text (no --tabs: every tab, about 15 s); --shots DIR saves pictures
 .venv\Scripts\python tools\dev.py map hangar       # line ranges in index.html (without a word: its sections)
 .venv\Scripts\python tools\dev.py doc 8,11 hangar  # the parts of this file with that word (without a word: whole sections)
 ```
@@ -424,7 +425,7 @@ functions. The page has one view:
   ```powershell
   $c = Get-NetTCPConnection -LocalPort 8751 -State Listen -EA SilentlyContinue; if ($c) { Stop-Process -Id $c.OwningProcess -Force }
   ```
-- For UI checks use the built-in browser pane: `resize_window` to 1920x1080 / 1024x768 / 820x1180 /
+- Layout first with `tools\dev.py look` (headless, own mock). To operate the page use the built-in browser pane: `resize_window` to 1920x1080 / 1024x768 / 820x1180 /
   390x844, test with `--mock`, and against the live game for real data; reset the viewport to `desktop`
   afterwards. Prefer `javascript_tool` / `get_page_text` over screenshots for facts.
 - `cockpit.app --selftest N --report FILE` opens the real window briefly (the splash, the window, a pop-out, four MFD windows and the HUD
@@ -485,8 +486,8 @@ functions. The page has one view:
   the game never receives it, so it needs a modifier and is released while the HUD is hidden. The default Compatibility method
   (`HotkeyPoller`) only reads the key state of the configured combination. Never replace either with a keyboard hook
   (`SetWindowsHookEx`/raw input): anti-cheat dislikes that. Tests post `WM_HOTKEY` to our own window instead of sending keys.
-- README screenshots: start the mock, then `msedge --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --user-data-dir=<scratch> --hide-scrollbars --window-size=1600,870
-  --timeout=8000 --screenshot=<full path> "http://127.0.0.1:8751/?tab=flight"` (2026-12-24). `--virtual-time-budget` never finishes, because the page keeps `/events` open. The mock
+- README screenshots: `tools\dev.py look --tabs flight --scene flight --set actions_on=true --sizes 1600x870 --shots <folder>` (foot: scene foot, 1600x1000). The page draws nothing in a hidden or background tab and holds `/events` open, so a
+  headless browser needs a window per page and must not wait for the network to go quiet (`tools/look.py` does both). The mock
   draws blocks in place of the ship and the armor.
 - `--selftest` toggles LAN by rebinding to 127.0.0.2 for a few seconds: a second test instance started in that
   window sees a free 127.0.0.1 port. Start the second one later (about 15 s in).
@@ -552,4 +553,4 @@ functions. The page has one view:
 | Throttle bar plan, built in v0.2.0 (history) | `docs/THROTTLE_PLAN.md` |
 | P4KX catalog research: structure, what matched our data, options (research only) | `docs/P4KX_PLAN.md` |
 | Claude Code entry point: short pointer plus the Director workflow (tiers, checkpoints) | `CLAUDE.md` |
-| Subagent definitions | `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`, `.claude/agents/verifier.md`, `.claude/agents/Explore.md` |
+| Subagent definitions | `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`, `.claude/agents/verifier.md`, `.claude/agents/researcher.md`, `.claude/agents/Explore.md` |

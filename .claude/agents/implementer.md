@@ -21,6 +21,7 @@ You implement one change in the mobiCockpit repo (a read-only Star Citizen dashb
 - Touch only the files you own; if you need another, report it. Use Edit/Write, not heredocs (backslash sequences corrupt text).
 - Page: `textContent` for game text; a missing telemetry field means 0 (`zf()`), null means no value; a card must also be right when the data is empty, refused or offline.
 - Add or update plain-assert tests in the matching `tests/test_*.py`. A new source, test or tool file needs a row in `docs/ARCHITECTURE.md`. Leave `CHANGELOG.md`, `AGENTS.md` and `docs/PROGRESS.md` to the Director.
+- Page change: check it with `$D look --tabs <tabs> --scene <scene>` (starts and stops its own mock; about 10 s; text: what is cut off, hidden, scrolls sideways or is too small for a finger, at four sizes). `--shots <scratch folder>` saves pictures: read at most three. Never write your own screenshot or browser script. If it says a mock already runs, that is another agent's: do not stop it, leave the check to the Director and say so.
 - Test with `$D test <names>` (for example `$D test hangar docs`). Before you report, go through the acceptance criteria one by one against the finished code.
 
 Report in under 150 words: files changed; each criterion met or not; tests run and result; not verified; anything the Director must decide.

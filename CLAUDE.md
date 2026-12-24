@@ -18,23 +18,23 @@ Default is **autonomous: do the work, report at the end.** What costs most is no
 
 | Tier | When | Who |
 |---|---|---|
-| **Quick** | A small change in one or two files; no `snapshot()`/schema/`State` change; no hard-rule area (H1 to H4, game files, network, input, `hud*.py`/`winfx.py`/`app.py` Win32 code) | You alone. A visible change: look at it once in the mock |
-| **Standard** | One lane, more than that | You write it if you already have the code in context and it takes about ten steps or fewer; otherwise one `implementer`. Then `reviewer`, and `verifier` in parallel only if the page changed visibly |
+| **Quick** | A small change in one or two files; no `snapshot()`/schema/`State` change; no hard-rule area (H1 to H4, game files, network, input, `hud*.py`/`winfx.py`/`app.py` Win32 code) | You alone. A visible change: `tools/dev.py look --tabs <tab>`, and one picture |
+| **Standard** | One lane, more than that | You write it if you already have the code in context and it takes about ten steps or fewer; otherwise one `implementer`. Then `reviewer`; page changed: `look`, and `verifier` in parallel only if something must be operated or judged by eye |
 | **Full** | Several lanes, HUD or window code, `State`/`snapshot()` changes, code behind a numbered guideline | Fix the contract between the lanes first (names, shapes), then one `implementer` per lane, then `reviewer` and `verifier` as above |
 
-Lanes (backend / page / HUD and window / tools) own disjoint files in this same checkout. Do not use worktrees for them: a worktree starts from the default branch, without the uncommitted work, unpushed commits or `.venv`. `index.html` has one writer at a time.
+Lanes (backend / page / HUD and window / tools) own disjoint files in this same checkout. Do not use worktrees for them: a worktree starts from the default branch, without the uncommitted work, unpushed commits or `.venv`. `index.html` has one writer at a time, and nobody edits it while a `verifier` runs. Do not message a running implementer (its next calls are refused; seen 2026-12-23): collect, and send once when it reports.
 
 **3. The brief.** A subagent sees only its prompt. Give: the goal in one sentence; the acceptance criteria; the files it owns; where to look (line ranges from `tools/dev.py map <word>`); what is out of scope; the owner's own words where the look matters. Never tell it to read a whole file or all of `AGENTS.md`: its own file says how it finds the rules. One new task = one new implementer; do not feed a second task to one that has already done a big one.
 
 **4. Fix loop.** Wait for `reviewer` and `verifier`, check each finding against the code, and make one list. Fix small things yourself; send larger ones once to the same implementer (`SendMessage`). Then ask the same verifier to re-check only what failed; a new review only if the fix changed the design. After two rounds without a pass, stop patching and find the cause yourself.
 
-**5. Models.** The agents are pinned in `.claude/agents/` (`sonnet`; `Explore` on `haiku`). Never raise one, or pass a higher `model`, without the owner's OK. `general-purpose`, `Plan` and forks run on this session's model: pass `model: "sonnet"` (a fork cannot be lowered, so do not fork). Research that needs real tracing (game files, protos, logs): `general-purpose` on `sonnet`, with the question, the known facts and a stopping point.
+**5. Models.** The agents are pinned in `.claude/agents/` (`sonnet`; `Explore` on `haiku`). Never raise one, or pass a higher `model`, without the owner's OK. `general-purpose`, `Plan` and forks run on this session's model: pass `model: "sonnet"` (a fork cannot be lowered, so do not fork). Research that needs real tracing (game files, protos, logs): `researcher`, with the question, the known facts, a scratch folder and a stopping point; several questions, one each, in parallel.
 
 **6. Keep this session small.**
-- `tools/dev.py test` for tests (all of them, about 20 s, one line when they pass), `mock start|stop`, `map`, `doc`. No hand-written loops or server starts.
-- `index.html` (about 100k tokens): `map <word>`, then read that range; never whole. Cut long output (`head`, `cut -c1-200`). Searches across many files or long logs: `Explore`.
+- `tools/dev.py test` for tests (all of them, about 20 s, one line when they pass), `look` (layout faults on every tab at four sizes, about 15 s), `mock start|stop`, `map`, `doc`. No hand-written loops, server starts or screenshot scripts.
+- `index.html` (about 100k tokens): `map <word>`, then read that range; never whole. Cut long output (`head`, `cut -c1-200`). More than about three searches for one answer, or long logs: `Explore` (it was never used 2026-12-22 to 24 while this session ran 700 shell calls).
 - Batch: independent calls in one message, browser steps in one `browser_batch`.
-- When a task is committed and the next one is unrelated, tell the owner in one line that a new session would be cheaper; `docs/PROGRESS.md` carries the state over.
+- When a task is committed and the next one is unrelated, or this session has passed about 200k tokens of context, tell the owner in one line that a new session would be cheaper (one session of 1,223 turns was 60% of all cost); `docs/PROGRESS.md` carries the state over.
 
 **7. Ask the owner only when** the choice is genuinely theirs (look and feel, scope, anything outward-facing), a guideline would be exceeded (then log it in `docs/DECISIONS.md`), the change is hard to undo, or review left something `AGENTS.md` does not settle. One short question with a recommendation; go on with what does not depend on it. Never ask before tests, reviews, doc updates or preparing a commit.
 
