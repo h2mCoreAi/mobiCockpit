@@ -27,8 +27,10 @@ checked without the game.
 
 ## Page
 
-The canvas takes the drawn figure's place when WebGL2 is there and every worn piece that should show has a mesh or a final 404, and at least the core, the
-undersuit or the bare body has one. Otherwise the drawn figure stays (once in 3D, the last picture is held for up to 20 s while a new piece is being made or no core/undersuit is listed, as during an armor change). Worn = `game.loadout` ports `Armor_Helmet/Torso/Arms/Legs/Undersuit` and `backpack`.
+There is no drawn figure any more (owner, 2026-12-24: "never again"). The canvas shows as soon as the undersuit or the bare body has a mesh (or the core, if the body has none for good); `_body` and
+`_head` stand in for an undersuit or helmet that is not worn or not ready, and each piece appears when its mesh arrives. Until then a short note stands there ("Building your 3D figure…", or why there is
+none) and the big INJURED word tells the injuries. The app asks for `_head` and `_body` at start (`armormesh.warm`). A game update changes `Data.p4k`, so everything is made again once (about 4 s).
+Worn = `game.loadout` ports `Armor_Helmet/Torso/Arms/Legs/Undersuit` and `backpack`.
 Colors: armor cyan, undersuit darker, injured part red (tier 1) or amber; arms and legs split by the sign of x. Starts seen from behind (left is left);
 a drag turns it; a tap opens the Armor alert settings. It draws only when something changed (the game is running).
 

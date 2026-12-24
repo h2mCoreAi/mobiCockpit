@@ -334,8 +334,8 @@ Run all tests before every commit; all must pass. Pure-Python edits need the own
 speed and altitude tapes (drag turns it, tap opens the Shields settings, the four shield arcs turn with it, maker and model below,
 "Building 3D model…" / "No 3D model for this ship" while there is none, the small drawn ship as fallback), a thin compass with the
 heading at the top, "Shields & hull" and fuel left, weapons and countermeasures right, buttons below (`fvShip`, `sg*` functions).
-On foot is a helmet visor with the armor in 3D in the middle (`m3*` functions; starts facing the player, drag turns it; drawn
-figure as fallback), vitals under it, surroundings left (with the drug level and damage cards under them when they matter), tracked contract and the kit list right.
+On foot is a helmet visor with the armor in 3D in the middle (`m3*` functions; starts facing the player, drag turns it; the bare body first, each piece when its mesh is ready;
+a short note while there is nothing, **never a drawn figure again** (owner, 2026-12-24)), vitals under it, surroundings left (with the drug level and damage cards under them when they matter), tracked contract and the kit list right.
 
 Single file; one global `fields` (latest frame); `onState()` runs on every update and calls the `update*`
 functions. The page has one view:

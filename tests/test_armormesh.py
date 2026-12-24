@@ -175,6 +175,26 @@ def test_the_mock_loadout_has_solids_in_the_right_places():
         assert armormesh.mock_lookup(other) == ("none", None), other
 
 
+def test_the_bare_figure_is_asked_for_until_it_is_there():
+    asked, stop = [], threading.Event()
+
+    def lookup(cls):
+        asked.append(cls)
+        return ("ready", b"x") if asked.count(cls) > (1 if cls == "_head" else 2) else ("none", None)
+    armormesh.warm(lookup, stop, pause=0.001)
+    assert asked.count("_head") == 2 and asked.count("_body") == 3
+    stop.set()
+    asked.clear()
+    armormesh.warm(lambda c: asked.append(c) or ("none", None), stop)
+    assert len(asked) == 2                                                               # the app is closing: no second round
+
+
+def test_the_page_has_no_drawn_figure():
+    page = (pathlib.Path(__file__).resolve().parents[1] / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    code = page[page.index("const FIG_PARTS"):page.index("function footFps")]
+    assert "<svg" not in code and "<polygon" not in code, "owner, 2026-12-24: the drawn figure never comes back"
+
+
 def test_the_bare_scene_wears_and_carries_nothing_but_is_known():
     bare = mock.FakeFps("bare")
     assert bare.loadout() == [] and bare.view()["kit"]["known"] and not bare.view()["kit"]["weapons"] and "missing" not in bare.view()

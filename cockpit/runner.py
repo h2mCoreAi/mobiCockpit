@@ -272,6 +272,8 @@ def start(a, hooks=None):
     found = gamelog.find_game_log(a.game_log)
     game_dir = a.game_dir or settings.get().get("game_dir") or (found.parent if found else None)
     setup.start(game_dir)
+    if not a.mock:
+        threading.Thread(target=armormesh.warm, args=(hooks["mesh"], stop), daemon=True, name="mesh-warm").start()      # the bare figure, ready before the On foot tab asks
     threads = [threading.Thread(target=client.run, args=(target, state, stop, types), kwargs={"passphrase": pw}, daemon=True)]
     log_path = None
     if not a.no_log:
