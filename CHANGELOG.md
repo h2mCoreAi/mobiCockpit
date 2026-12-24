@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Localization:** interface in English or Russian. Pick Auto, English or Русский in the header; the choice is remembered per browser and applies without a restart. Catalogs live in `cockpit/locales/` (community-editable, UTF-8, flat keys, `{name}` placeholders), the tray/splash follow the OS language, and `docs/LOCALIZATION.md` explains how to add a language. Native in-game HUD text and live backend alert sentences remain English for now.
+- **Localization:** interface in English or Russian. Pick Auto, English or Русский in the header; the choice is remembered per browser and applies without a restart. Catalogs live in `cockpit/locales/` (community-editable, UTF-8, flat keys, `{name}` placeholders), the tray/splash follow the OS language, and `docs/LOCALIZATION.md` explains how to add a language. Native in-game HUD text and live backend alert sentences remain English for now. Rebased onto 0.7.5: the setup guide, 3D On foot/Flight hints, Damage and Drug level cards, kit list and new alerts are translated too (1,270 keys).
 
 ## [0.7.5] - 2026-12-24
 

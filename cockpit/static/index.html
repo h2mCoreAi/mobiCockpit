@@ -2713,11 +2713,14 @@ function flashHit(size) {                         // a red edge flash on a hit; 
   vzHit.style.setProperty("--hs", Math.min(0.95, 0.4 + size * 2.2));
   vzHit.classList.add("on"); clearTimeout(vzS.hitT); vzS.hitT = setTimeout(() => vzHit.classList.remove("on"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 90);
 }
-const KIT_COUNTED = ["Med pens", "Grenades", "Oxy pens"];
 function missText(list) {                         // what the saved loadout has that you do not (game.fps.missing): at most three, then +N
   list = list || [];
-  const out = list.slice(0, 3).map(m => { const short = (m.want || 0) - (m.have || 0);
-    return KIT_COUNTED.includes(m.what) ? short + " " + m.what : String(m.what).endsWith(" magazines") ? m.what + " x" + short : String(m.what); });
+  const out = list.slice(0, 3).map(m => { const short = (m.want || 0) - (m.have || 0), what = String(m.what);
+    if (what === "Med pens") return window.tr("misc.med_pens_count", { count: short });
+    if (what === "Grenades") return window.tr("misc.grenades_count", { count: short });
+    if (what === "Oxy pens") return window.tr("misc.oxy_pens_count", { count: short });
+    if (what.endsWith(" magazines")) return window.tr("foot.magazines_missing", { name: what.slice(0, -" magazines".length), count: short });
+    return what; });
   return out.join(", ") + (list.length > 3 ? " +" + (list.length - 3) : "");
 }
 function footFigure(g) {                          // what each slot holds (game.loadout), and the worst injury per body part (game.fps.injuries)
@@ -2737,7 +2740,10 @@ function footFps(fps, lo) {                       // the Clear injuries row, the
   fps = fps || {};
   const inj = fps.injuries || [], parts = FIG_PARTS.map(p => p[0].toLowerCase());
   vInj.hidden = !inj.length;
-  setT(vInjU, inj.filter(i => !parts.includes(String(i.part).toLowerCase())).map(i => (i.part || "Unknown part") + (i.tier ? " T" + i.tier : "")).join(", "));
+  setT(vInjU, inj.filter(i => !parts.includes(String(i.part).toLowerCase())).map(i => {
+    const part = i.part || window.tr("foot.unknown_part");
+    return i.tier ? window.tr("foot.injury_part_tier", { part, tier: i.tier }) : part;
+  }).join(", "));
   const kit = fps.kit || {}, c = alStates.combat, obj = alLive() && c && c.show ? "Objective " + (c.value && c.value !== "--" ? c.value : "active") : "";
   // weapons (with their spare magazines), then any other gear the loadout lists, then supplies
   const n = x => x === undefined || x === null ? "--" : String(x), list = [...(kit.weapons || [])], held = kit.hand;
@@ -2748,17 +2754,17 @@ function footFps(fps, lo) {                       // the Clear injuries row, the
   if (!kit.known) rows.push(["Not seen yet", ""]);
   else if (!list.length && !gear.size && !kit.medpens && !kit.oxypens && !kit.grenades) {
     rows.push(["Nothing carried", ""]);
-    const miss = missText(fps.missing); if (miss) rows.push(["Missing: " + miss, "", "miss"]);
+    const miss = missText(fps.missing); if (miss) rows.push([window.tr("foot.missing_list", { list: miss }), "", "miss"]);
   } else {
     rows.push(["Weapons"]);
     if (!list.length) rows.push(["None", ""]);
-    list.forEach((w, i) => rows.push([w.name || "Unknown", n(i === at ? held.spare : w.spare) + " mags", i === at ? "hand" : ""]));
-    if (gear.size) { rows.push(["Gear"]); gear.forEach((count, cls) => rows.push([itemNm(cls), count > 1 ? "\u00D7" + count : ""])); }
+    list.forEach((w, i) => rows.push([w.name || "Unknown", window.tr("foot.mags_count", { count: n(i === at ? held.spare : w.spare) }), i === at ? "hand" : ""]));
+    if (gear.size) { rows.push([window.tr("foot.kit_gear")]); gear.forEach((count, cls) => rows.push([itemNm(cls), count > 1 ? "\u00D7" + count : ""])); }
     rows.push(["Supplies"], ["Med pens", n(kit.medpens)]);
     if (kit.oxypens) rows.push(["Oxygen pens", n(kit.oxypens)]);
     rows.push(["Grenades", n(kit.grenades)]);
     const miss = missText(fps.missing);
-    if (miss) rows.push(["Missing: " + miss, "", "miss"]);
+    if (miss) rows.push([window.tr("foot.missing_list", { list: miss }), "", "miss"]);
   }
   const kk = JSON.stringify(rows);
   if (vzS.kit !== kk) {
@@ -2822,14 +2828,14 @@ function updateFootTab(g, s) {
     else { const col = vcol("health", hp); vHpN.textContent = Math.round(hp * 100); vHpS.textContent = Math.round(fields["6.1.1.1"] ?? 0) + " / " + Math.round(fields["6.1.1.2"]); vHpN.style.color = col; }
   }
   const hr = fields["6.1.7"]; setT(vHrV, has(hr) ? String(Math.round(hr)) : "--");
-  const dk = live ? tx + "|" + dr.peak + "|" + Math.floor((now - dr.since) / 1000) + "|" + dr.log.length : "-";
+  const dk = live ? I18N.lang + "|" + tx + "|" + dr.peak + "|" + Math.floor((now - dr.since) / 1000) + "|" + dr.log.length : "-";
   if (vzS.dk !== dk) {
     vzS.dk = dk; const c = tx >= 3 ? "crit" : tx >= 1 ? "warn" : "ok", cls = "vz-dr" + (live ? " s" + tx : "") + (tx >= 3 ? " od" : ""); if (vDr.className !== cls) vDr.className = cls;
     vDrI.forEach((e, i) => { const k = i < tx ? "on" : ""; if (e.className !== k) e.className = k; });
     setT(vDrW, live ? DRUG[tx] : "--"); setT(vDrA, live ? DRUG_TIP[tx] : "");
     setT(vDrFor, live ? (tx ? mmss((now - dr.since) / 1000) : dr.clearAt ? "clear for " + mmss((now - dr.clearAt) / 1000) : "clear") : "--"); setC(vDrFor, c === "ok" ? "" : c);
     setT(vDrPk, live ? (dr.peak ? DRUG[dr.peak] : "none seen") : "--"); setC(vDrPk, dr.peak >= 3 ? "crit" : dr.peak ? "warn" : "");
-    vDrLog.textContent = ""; for (const k of dr.log.slice(-3).reverse()) { const r = el("div", "", ""); r.append(el("span", "t", hhmmss(new Date(k.t))), document.createTextNode(DRUG[k.from] + " \u2192 " + DRUG[k.to])); vDrLog.append(r); }
+    vDrLog.textContent = ""; for (const k of dr.log.slice(-3).reverse()) { const r = el("div", "", ""); r.append(el("span", "t", hhmmss(new Date(k.t))), document.createTextNode(window.tr("foot.drug_change", { from: i18nMsg(DRUG[k.from]), to: i18nMsg(DRUG[k.to]) }))); vDrLog.append(r); }
   }
   const log = ht.log, win = log.filter(h => now - h.t1 < 10000).reduce((a, h) => a + h.size, 0);
   const recent = log.filter(h => now - h.t1 < 600000);        // only the last ten minutes: an old hit never shows
@@ -2856,7 +2862,7 @@ function updateFootTab(g, s) {
   for (const a of act) if (a.level === 1) conds.push(alCond(a));
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
   if (vFigC.offsetParent && !m3Unseen) { const n = conds.findIndex(c => c[4] === "injury"); if (n >= 0) conds.splice(n, 1); }      // the figure shows the injuries: no big word for them where it has room (it is hidden only where there is no room for it)
-  const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
+  const main = conds[0], sub = main ? i18nMsg(main[2]) + (conds.length > 1 ? "  \u00B7  " + window.tr("misc.also", { others: conds.slice(1).map(x => i18nMsg(x[3])).join(", ") }) : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
   if (vzS.st !== sk) { vzS.st = sk; vSt.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
   const vc = "visor" + (aLv("health") === 2 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
   if (vzS.hitSeq === undefined) vzS.hitSeq = ht.seq;
@@ -3316,7 +3322,7 @@ function updateFlightTab(g, s) {
   }
   if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
-  const main = conds[0], sub2 = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
+  const main = conds[0], sub2 = main ? i18nMsg(main[2]) + (conds.length > 1 ? "  \u00B7  " + window.tr("misc.also", { others: conds.slice(1).map(x => i18nMsg(x[3])).join(", ") }) : "") : "", wk = main ? main[0] + "|" + main[1] + "|" + sub2 : "";
   const sc = ship ? cleanId(String(fields["3.2.2"] || fields["3.2.1"] || "")) : "", making = shipBuilding.has(sc), noMesh = shipNone.has(sc);
   setT(fHint, making ? "Building 3D model\u2026" : noMesh ? "No 3D model for this ship" : !main && fStage.classList.contains("d3") ? "Drag to turn \u00B7 tap for shield and hull settings" : "");
   fHint.classList.toggle("busy", making || noMesh);
@@ -4600,7 +4606,8 @@ const ONB_STEPS = [
   { t: "Find your way", tour: true, done: () => onb.tour >= ONB_TOUR.length, body: b => {
       const s = ONB_TOUR[onb.tour];
       if (!s) { b.append(onbCheck("ok", "That is every tab", "Hold a finger on anything to read what it does.")); return; }
-      b.append(el("div", "kick", "Tap the lit tab \u00b7 " + (onb.tour + 1) + " of " + ONB_TOUR.length), el("div", "", s[1] + ". " + s[2])); } },
+      const line = el("div", ""); line.append(s[1], ". ", s[2]);
+      b.append(el("div", "kick", "Tap the lit tab \u00b7 " + (onb.tour + 1) + " of " + ONB_TOUR.length), line); } },
   { t: "Tap for alerts", tab: "flight", spot: () => [document.querySelector('[data-tap="altitude"]')], done: () => onb.tried.alert, body: b => b.append(
       onbCheck(onb.tried.alert ? "ok" : "", "Tap the Altitude box", onb.tried.alert ? "Its settings opened: on or off, limits and more. Changes save at once." : "Most readouts open their own warning settings when tapped."),
       el("div", "note", "Also: speed, fuel, shields, countermeasures, the On foot gauges, ping, aUEC and the clock.")) },
@@ -4618,7 +4625,7 @@ const ONB_STEPS = [
       if (appInfo.textpack) opt("Text pack", "Component names and blueprints added to the game's own text.", "Open", () => $("settpopen").click()); } },
   { t: "Ready", next: "Finish", body: b => {
       const chips = el("div", "chips"), list = [["Game folder", onbFolder() === "ok", onbLocal()], ["Game connected", onbConnected(), true], ["Tablet", onbTablet(), true], ["Sound", soundOn, true]];
-      for (const [name, ok, show] of list) if (show) chips.append(el("span", "chip" + (ok ? " ok" : ""), (ok ? "\u2713 " : "\u25cb ") + name));
+      for (const [name, ok, show] of list) if (show) { const chip = el("span", "chip" + (ok ? " ok" : "")); chip.append(ok ? "\u2713 " : "\u25cb ", name); chips.append(chip); }
       b.append(el("div", "", "Where you stand:"), chips, el("div", "note", "Anything with \u25cb can wait: the dashboard still asks when it needs something. Help explains the tab you are on and has Run setup again.")); } },
 ];
 const onbList = () => ONB_STEPS.filter(s => !s.pc || onbLocal());

@@ -149,6 +149,16 @@ def test_page_script_parses_and_uses_catalog_keys():
     assert not missing, "keys used in code but missing from en.json: %s" % missing
 
 
+def test_new_075_screens_have_catalog_text():
+    """The 0.7.5 setup guide, 3D views and cards must keep their new text in both catalogs."""
+    en, ru = _pairs(LOCALES / "en.json"), _pairs(LOCALES / "ru.json")
+    for key in ("setup.guide", "setup.run", "setup.tour.flight", "setup.auth_step_options", "foot.no_armor",
+                "foot.nothing_carried", "foot.drug_change", "foot.recovery_full", "foot.deaths_downed",
+                "fv.building_3d", "fv.no_shield_data", "fv.face_front", "alerts.title.armor"):
+        assert key in en and key in ru, key
+    assert len(en) == 1270 and len(ru) == 1270
+
+
 def test_pyinstaller_build_includes_catalogs():
     build = (ROOT / "tools" / "build.ps1").read_text(encoding="utf-8")
     assert '--add-data "$root\\cockpit\\locales;cockpit/locales"' in build
