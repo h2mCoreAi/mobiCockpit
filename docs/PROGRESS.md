@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** phone layout mockup noted here; no code change; parent `f0e13d1` (the text pack never keeps or restores a StarStrings file). Confirm with `git log -n 3 --oneline`.
+- **Last commit:** tablet layout mockups noted here; no code change; parent `9de2bd9`. Confirm with `git log -n 3 --oneline`.
 - **Working tree:** clean after this commit. Local commits are not pushed (do not push unless the owner says).
-- **Just completed:** a drawing of Flight and On foot on a small phone (`local/mockups/phone-flight.png`, `phone-onfoot.png`, untracked): slim top bar, bottom tabs, vitals first, fixed action buttons, ship controls in a slide-up panel; PC layout unchanged. **Waiting for the owner:** build it or change it; may ping, server FPS, clock and aUEC go under the menu; is the phone ever held sideways. The drawing leaves out the armor piece names (On foot) and the tracked contract (Flight). Earlier today: the StarStrings fix (unreleased; the installed 0.7.5 lacks it).
-- **Verified / Not verified:** all 38 test files passed. Not verified: the mockup on a real phone or tablet (no tablet size drawn); the rebuilt game text in game; that a new Claude Code session loads the `@AGENTS.md` import.
+- **Just completed:** drawings of a touch layout for Flight and On foot (`local/mockups/`, untracked: `tablet-*`, `portrait-*`, `edge-*`, `display-settings.png`; `phone-*` is older). Owner's devices: Galaxy Tab S7, maybe iPad/iPad Pro, maybe a Xeneon Edge; must work for other people too; layout adapts by space, with optional per-device Layout, Size and Buttons side. **Waiting for the owner:** build it or change it. Not in the drawings: the Loadout and Contracts side drawers, the On foot event lines, deaths count. Seen at 1707x480 (mock): today's Flight tab breaks (ship gone, buttons over fuel). Also today: the StarStrings fix (unreleased).
+- **Verified / Not verified:** all 38 test files passed. Not verified: the drawings on a real tablet, iPad Safari or a Xeneon Edge; the rebuilt game text in game; that a new Claude Code session loads the `@AGENTS.md` import.
 - **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current automatically at the end of every completed task and on every commit.
 
 ## Status
