@@ -56,17 +56,22 @@ def review(lines, now):
                 rows.append((t, m.group(1)[11:], m.group(2), m.group(3)))
     if not rows:
         return []
-    raised, odd, recent, up = {}, [], {}, {}
+    raised, odd, recent, up, level_of, counts = {}, [], {}, {}, {}, None
     for i, (t, at, what, text) in enumerate(rows):
-        key = what
+        key, counted = what, True
         if what == "start":
-            recent, up = {}, {}
+            recent, up, level_of, counts = {}, {}, {}, None
             continue
         if what == "alert":
             aid, _, level = text.split()[:3]
             key, up[aid] = "alert " + aid, level != "0"
             if up[aid]:
                 raised[aid] = raised.get(aid, 0) + 1
+            counted = not 0 < level_of.get(aid, 0) < int(level)        # getting worse is not flapping
+            level_of[aid] = int(level)
+        if what == "kit":                               # swapping or holstering is play: only the counts can flap
+            held, counts = counts, text.split(", in hand ")[0]
+            counted = counts != held
         if re.search(r"\bNone spare\b|\b(?:medpens|oxypens|grenades) None\b", text):
             odd.append("%s %s unknown: %s" % (at, what, text))
         near = [r for r in rows[i:] if r[0] - t <= WITHIN]
@@ -75,8 +80,8 @@ def review(lines, now):
             odd.append("%s %s but no death recap" % (at, text))
         if what == "druglevel" and text in ("2", "3") and not said("drugs"):
             odd.append("%s drug level %s but no warning" % (at, text))
-        times = recent[key] = [x for x in recent.get(key, []) if t - x <= 60] + [t]
-        if len(times) == FLAPS:
+        times = recent[key] = [x for x in recent.get(key, []) if t - x <= 60] + [t] * counted
+        if counted and len(times) == FLAPS:
             odd.append("%s %s changed %d times in a minute" % (at, key, FLAPS))
     head = "check log, last %d h: %d lines; raised: %s" % (HOURS, len(rows), ", ".join("%s %d" % x for x in sorted(raised.items())) or "nothing")
     return [head] + (["  LOOK: " + o for o in odd[-8:]] or ["  nothing looks wrong"])

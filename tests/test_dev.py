@@ -73,6 +73,15 @@ def test_the_check_log_review_flags_what_looks_wrong():
     found = "\n".join(dev.review(bad, now))
     assert all(x in found for x in ("None spare", "no death recap", "no warning", "combatline changed 6 times")), found
     assert dev.review(good, now + 3 * 86400) == []
+    swaps = [line("2026-12-22 11:40:%02d" % i, "kit", "medpens 3, oxypens 0, grenades 3, in hand %s" % ("None" if i % 2 else "P4-AR Rifle"))
+             for i in range(12)]                                           # drawing and holstering
+    swaps += [line("2026-12-22 11:45:%02d" % i, "alert", "damage level %d" % lv)         # two bursts of hits, each getting worse
+              for i, lv in enumerate((1, 2, 0, 1, 2, 0))]
+    assert dev.review(swaps, now)[1:] == ["  nothing looks wrong"]
+    bounce = [line("2026-12-22 11:50:%02d" % i, "kit", "medpens %d, oxypens 0, grenades 3, in hand None" % (2 + i % 2)) for i in range(6)]
+    bounce += [line("2026-12-22 11:55:%02d" % i, "alert", "damage level %d" % (i % 2 == 0)) for i in range(6)]
+    found = "\n".join(dev.review(bounce, now))
+    assert "kit changed 6 times" in found and "alert damage changed 6 times" in found, found
 
 
 def test_look_talks_websocket_and_groups_what_it_finds():

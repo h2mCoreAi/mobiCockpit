@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** handoff notes after the owner's try of the touch layout (code is in `910349e`). Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean after this commit. Pushed to `origin/main` at the owner's word (2026-12-25). Not tagged, not released.
-- **Just completed:** touch layout for Flight and On foot (tablet landscape, upright, wide strip), Display settings, Loadout and All contracts buttons; test copy built into `dist\` and run for the owner, who said "it looks great". PC layout unchanged; phones under 600 px keep the old page.
-- **Verified / Not verified:** verified: all test files pass; `tools/dev.py look` finds nothing at PC, tablet and strip sizes; browser checks on the mock; the owner's approval of the test copy (which device and which screens were tried was not reported).
-- **Not verified:** iPad Safari, a Xeneon Edge, phones, Lock hold-to-unlock in the strip menu, the setup guide on these layouts. Known: a few px of scroll in Flight's button column on the strip at 1707x420 and 1280x400, and in the right column at 1280x720 touch.
+- **Last commit:** the check log review no longer calls weapon swaps or worsening damage flapping (`tools/dev.py`). Confirm with `git log -n 3 --oneline`.
+- **Working tree:** clean after this commit, which is not pushed. The touch layout before it is pushed; nothing is tagged or released since v0.7.5.
+- **Just completed:** the 2026-12-25 `LOOK:` lines were false alarms. Every `kit` change was a weapon drawn, swapped or holstered (counts unchanged); `damage` was two bursts of hits ending in a death. The review now counts `kit` count changes only, and not an alert's rise from one level to a higher one.
+- **Verified / Not verified:** all test files pass (new cases in `tests/test_dev.py`); `tools/dev.py log` on the real check log says nothing looks wrong. `telemetry.log` no longer reached back to those times, so the check log alone is the evidence.
+- **Touch layout (before):** owner approved the test copy. Not verified: iPad Safari, a Xeneon Edge, phones, Lock hold-to-unlock in the strip menu, the setup guide there; a few px of scroll in Flight's side columns at 1707x420, 1280x400 and 1280x720 touch.
 - **Next up:** if the owner names a task, do that; else the Next action below. The test copy may still be running from `dist\` on 8750: check `Get-Process mobiCockpit` before building.
 
 ## Status
