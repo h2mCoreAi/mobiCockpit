@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** a touch layout for tablets, landscape and upright, on the Flight and On foot tabs: bigger text and buttons, one status line, no side handles (Loadout and All contracts are buttons), and nothing important below the screen.
+- **New:** a side-by-side layout for short, wide screens such as a Corsair Xeneon Edge.
+- **New:** Display settings (in the menu, or Settings): Layout, Size and Buttons side, kept per device. Auto needs no setup.
 - **Fixed:** the text pack no longer keeps or restores a StarStrings file left by an old version as your original text; it is renamed aside instead.
 - **Fixed:** the text pack now refuses to write when it cannot tell whether Star Citizen is running.
 - **Fixed:** the bottom bar no longer cuts off the clock; on a phone it takes two rows.

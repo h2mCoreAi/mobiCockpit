@@ -2,11 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** tablet layout mockups noted here; no code change; parent `9de2bd9`. Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean after this commit. Local commits are not pushed (do not push unless the owner says).
-- **Just completed:** drawings of a touch layout for Flight and On foot (`local/mockups/`, untracked: `tablet-*`, `portrait-*`, `edge-*`, `display-settings.png`; `phone-*` is older). Owner's devices: Galaxy Tab S7, maybe iPad/iPad Pro, maybe a Xeneon Edge; must work for other people too; layout adapts by space, with optional per-device Layout, Size and Buttons side. **Waiting for the owner:** build it or change it. Not in the drawings: the Loadout and Contracts side drawers, the On foot event lines, deaths count. Seen at 1707x480 (mock): today's Flight tab breaks (ship gone, buttons over fuel). Also today: the StarStrings fix (unreleased).
-- **Verified / Not verified:** all 38 test files passed. Not verified: the drawings on a real tablet, iPad Safari or a Xeneon Edge; the rebuilt game text in game; that a new Claude Code session loads the `@AGENTS.md` import.
-- **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current automatically at the end of every completed task and on every commit.
+- **Last commit:** the touch layout for tablets and the Xeneon Edge shape, with Display settings. Confirm with `git log -n 3 --oneline`.
+- **Working tree:** clean after this commit. Not pushed, not released (only on the owner's word).
+- **Just completed:** built from the approved drawings (`local/mockups/`, untracked): wide, upright and strip layouts of Flight and On foot, ☰ menu, status line, Display dialog, Loadout and All contracts buttons; then a review, a reuse audit and fixes. PC layout unchanged. Phones under 600 px keep the old page.
+- **Verified / Not verified:** verified: all test files pass; `tools/dev.py look` finds nothing at PC, landscape, upright and strip sizes; browser checks on the mock of menu, drawers, Display, ship buttons, Buttons side and rotation (before the last fix round, which was checked by tests and `look` only).
+- **Not verified:** any real tablet, iPad Safari, Xeneon Edge or live game; phones; Lock hold-to-unlock in the strip menu; the setup guide on these layouts. Known: a few px of scroll in Flight's button column on the strip at 1707x420 and 1280x400, and in the right column at 1280x720 touch.
+- **Next up:** owner tries it on the Galaxy Tab S7 (run the app, turn on network access, open it on the tablet) and reports what to change.
 
 ## Status
 
@@ -15,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Handoff rules are in this commit (2026-12-25), not pushed.** Read `Current Handoff` above, then `git status --short` and `git log -n 3 --oneline`. If the owner named a task, do that; if they only say start, follow the steps under this section. Nothing else is in progress.
+**Get the owner's tablet test of the touch layout (unreleased).** Run `git status --short` and `git log -n 3 --oneline`. Ask what they saw on the Galaxy Tab S7 in landscape and upright (Flight, On foot, ☰, Display, ship buttons), and fix that. The layout code is `body.touch` in `cockpit/static/index.html` (handbook section 8). If the owner named another task, do that instead.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

@@ -280,8 +280,8 @@
   .chip { display:inline-block; padding:3px 10px; border-radius:999px; border:1px solid var(--edge); font-size:12px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; white-space:nowrap; }
   .chip.on { color:var(--cyan); border-color:color-mix(in srgb, var(--cyan) 55%, transparent); background:color-mix(in srgb, var(--cyan) 10%, transparent); }
   .chip.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
-  .chip.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
-  .chip.crit { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
+  .chip.warn, body.touch .tal.warn, body.touch .tdrop { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
+  .chip.crit, body.touch .tal.crit { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
   .chip.off { color:#2f4556; }
   .sv-verdict { margin:0 0 10px; padding:8px 10px; border:1px solid var(--line, #1a2b3a); border-radius:8px; font-size:13px; color:var(--dim); }
   .sv-verdict.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
@@ -968,6 +968,185 @@
     [title] { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   }
   #tip { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:99; max-width:min(92%, 560px); padding:12px 16px; border:1px solid var(--cyan); border-radius:10px; background:#06111a; color:var(--text); font:14px/1.45 var(--body); box-shadow:0 6px 24px #000a; pointer-events:none; }
+
+  /* ===== Touch layout (2026-12-25): body.touch is set by wantTouch() for touch screens held sideways (or Display, Layout: Touch). Every rule here is scoped to it, so a PC page is unchanged.
+     The page zoom is the Display Size; --tap is the finger size at any zoom. Ids (#v-flight, #v-foot) are used to win over the narrow-window container queries. ===== */
+  body.touch { --tap:max(46px, calc(44px / var(--z,1))); }
+  body.tabbed.touch { height:calc(100vh / var(--z,1)); height:calc(100dvh / var(--z,1)); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body.tabbed.touch > header { flex-wrap:nowrap; gap:8px; padding:0 10px; min-height:calc(var(--tap) + 10px); }
+  body.tabbed.touch h1 { font-size:19px; align-self:center; } body.touch > header .by, body.touch > header #ver, body.touch > header #hsp { display:none; }
+  body.tabbed.touch #tabs { flex:1 1 0; min-width:0; align-self:stretch; gap:0; flex-wrap:nowrap; overflow:hidden; }
+  body.tabbed.touch #tabs button { flex:1 1 auto; min-width:0; height:auto; min-height:var(--tap); padding:0 3px; clip-path:none; letter-spacing:.06em; font-size:13px; line-height:1.15; white-space:normal; }
+  body.tabbed.touch > header .hbtn, body.touch > header #conn { align-self:center; min-height:var(--tap); min-width:var(--tap); padding:0 8px; font-size:12px; }
+  body.touch > header #conn { display:flex; align-items:center; justify-content:center; gap:6px; }
+  body.touch #tmenubtn { font-size:20px; }
+  body.touch #tmenu { position:absolute; right:8px; top:100%; z-index:400; display:flex; flex-direction:column; gap:8px; min-width:190px; padding:10px; border:1px solid var(--cyan); border-radius:12px; background:#08121c; box-shadow:0 12px 30px #000c; }
+  body.touch #tmenu[hidden], body.touch #tmenu [hidden] { display:none; } body.touch #tmenu .hbtn { min-height:var(--tap); width:100%; font-size:14px; }
+  /* one status line: (Cockpit | MFD), the alert, then the link, aUEC and the clock. The bottom strip is not shown. */
+  body.tabbed.touch #bottom { display:none; }
+  body.touch #tst { display:flex; flex:none; align-items:center; gap:10px; min-height:calc(var(--tap) + 8px); padding:0 10px; border-bottom:1px solid var(--edge); }
+  body.touch #tst #subtabs:not([hidden]) { display:flex; flex:none; padding:0; gap:0; background:none; border:1px solid var(--edge); border-radius:8px; overflow:hidden; }
+  body.touch #subtabs button { min-height:var(--tap); }
+  body.touch #tst #subtabs button { padding:0 14px; letter-spacing:.08em; } body.touch #tst #subtabs button.on::after { display:none; }
+  body.touch .tal { flex:1 1 0; min-width:0; padding:8px 12px; border:1px solid var(--edge); border-radius:8px; font:700 14px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--green); }
+  body.touch .tal.crit { animation:pulse .8s infinite; } body.touch .tal.info { color:var(--cyan); }
+  body.touch .tnums { display:flex; flex:none; align-items:center; gap:2px; white-space:nowrap; }
+  body.touch .tnums > span { display:flex; align-items:center; justify-content:center; gap:5px; min-height:var(--tap); padding:0 6px; font-size:11px; letter-spacing:.08em; color:var(--dim); }
+  body.touch .tnums > #clock { font:600 15px var(--num); letter-spacing:0; color:var(--text); }
+  body.touch .tnums > span[hidden] { display:none; } body.touch .tnums b { font:600 15px var(--num); letter-spacing:0; color:var(--text); }
+  body.touch .tnums .ok b { color:var(--green); } body.touch .tnums .warn b { color:var(--amber); } body.touch .tnums .crit b { color:var(--red); }
+  body.touch .tdrop { display:flex; flex:none; align-items:center; min-height:var(--tap); padding:0 10px; border-width:1px; border-style:solid; border-radius:8px; font:700 12px var(--ui); white-space:nowrap; }
+  body.touch .tdrop[hidden] { display:none; }
+  body.touch #tst #silence { position:static; transform:none; flex:none; min-height:var(--tap); padding:4px 10px; }
+  /* one column; the drawers are not side handles but panels opened by their buttons */
+  body.tabbed.touch #dash { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr); gap:0; padding:8px; }
+  body.tabbed.touch:is([data-tab="flight"],[data-tab="foot"]) #dash { padding:0; }
+  body.touch #rail, body.touch #contracts { display:none; }
+  body.touch.tdraw-r #rail, body.touch.tdraw-c #contracts { display:flex; flex-direction:column; position:absolute; top:6px; bottom:6px; z-index:80; width:min(380px,90%); overflow:auto; box-shadow:0 0 40px #000e; }
+  body.touch.tdraw-r #rail { left:6px; padding:14px; gap:10px; } body.touch.tdraw-c #contracts { right:6px; }
+  body.touch.tdraw-r #rail > #r-loadbox { display:block; flex:none; } body.touch.tdraw-c #contracts .c-body { display:block; } body.touch.tdraw-c #contracts .c-src { display:block; }
+  body.touch.tdraw-r #r-toggle, body.touch.tdraw-c #c-toggle { flex-direction:row; flex:none; height:auto; min-height:var(--tap); padding:4px 8px; gap:10px; }
+  body.touch.tdraw-r #r-toggle .v, body.touch.tdraw-c #c-toggle .v { writing-mode:horizontal-tb; } body.touch.tdraw-r #r-toggle .sp, body.touch.tdraw-c #c-toggle .sp { display:block; }
+  body.touch.tdraw-r #r-toggle .ch, body.touch.tdraw-c #c-toggle .ch { order:0; width:var(--tap); height:var(--tap); animation:none; }
+  body.touch.tdraw-r #r-toggle .ch::before, body.touch.tdraw-c #c-toggle .ch::before { content:"\2715"; }
+
+  body.touch.locked.tdraw-r #r-toggle, body.touch.locked.tdraw-c #c-toggle { pointer-events:auto; }      /* an open panel can always be closed */
+
+  /* shared card look, the contract card and chips */
+  body.touch .tcard, body.touch #v-flight .pn, body.touch #v-flight .fv-rd, body.touch #v-foot .vz-dmg, body.touch #v-foot .vz-dr, body.touch #v-foot .vz-gear, body.touch #v-foot :is(.vg, .vz-hp, .vz-hr, .vz-eco) { border:1px solid var(--rim); border-radius:12px; background:var(--card); padding:7px 12px; box-shadow:none; }
+  body.touch .tcard { flex:none; text-align:left; min-width:0; }
+  body.touch .tct > div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:14px; line-height:1.5; }
+  body.touch .tct > div > :first-child { min-width:0; overflow-wrap:anywhere; } body.touch .tct .k { font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); } body.touch .tct { font-family:var(--ui); } body.touch .tct .tgo button { text-transform:none; letter-spacing:0; color:var(--cyan); font-weight:700; }
+  body.touch .tct > .tgo { align-items:center; margin-top:4px; } body.touch .tct .tgo .bar { flex:1; } body.touch .tct .bar::after { content:none; }      /* a plain bar: no segment ticks */
+  body.touch .tct .tgo button { flex:none; min-height:var(--tap); white-space:nowrap; }
+  body.touch .tchips { justify-content:center; align-items:center; flex:none; margin-top:4px; }
+  body.touch .tchips .chip { font-size:12px; padding:4px 10px; } body.touch .tchips button.chip, body.touch button.chip.tlo { min-height:var(--tap); cursor:pointer; }
+  body.touch .tchips .chip[hidden] { display:none; } body.touch .tchips button.chip::before, body.touch button.chip.tlo::before { content:none; }      /* they are finger size already */
+  body.touch :is(#setdsp, #dspreset, #dspclose, #helpclose) { min-height:var(--tap); } body.touch.locked button.chip.tlo { opacity:.55; }
+  body.touch button.chip.tlo { color:var(--cyan); padding:4px 14px; font-size:12px; }
+
+  /* the visors lose their curved glass in touch mode */
+  body.tabbed.touch:is([data-tab="flight"],[data-tab="foot"]) #center > .view { height:100%; min-height:0; }
+  body.touch #center .visor { flex:1 1 0; min-height:0; overflow:hidden; border:0; border-radius:0; background:none; box-shadow:none; }
+  body.touch .visor::before, body.touch .visor::after, body.touch .visor .vz-br { display:none; }
+
+  /* Flight: speed, shields, fuel | heading, place, lamps, ship | altitude, contract, weapons, countermeasures; the buttons along the bottom */
+  body.touch #v-flight .fv-in { display:grid; flex:1 1 auto; min-height:0; overflow:hidden; padding:8px 10px; gap:8px 10px; grid-template-columns:290px minmax(0,1fr) 300px; grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"L M R" "rail rail rail"; }
+  body.touch.tnarrow #v-flight .fv-in { grid-template-columns:232px minmax(0,1fr) 262px; }
+  body.touch #v-flight .fv-col { flex-direction:column; flex-wrap:nowrap; gap:8px; min-height:0; overflow-y:auto; order:0; }
+  body.touch #v-flight .fv-col > * { flex:none; }
+  body.touch #v-flight .fv-M { order:0; min-height:0; overflow-y:auto; }
+  body.touch #v-flight .fv-rd { position:static; transform:none; width:100%; text-align:left; }
+  body.touch #v-flight .fv-rd b { display:inline-block; font-size:52px; line-height:1.05; } body.touch #v-flight .fv-rd small:nth-of-type(2) { display:inline-block; margin-left:6px; } body.touch #v-flight .fv-rd .sub { font-size:13px; }
+  body.touch #v-flight .fv-top { width:100%; gap:4px; flex:none; align-items:center; }
+  body.touch #v-flight .fv-th, body.touch #v-flight .fv-side, body.touch #v-flight .fv-word, body.touch #v-flight .fv-ctr, body.touch #v-flight .fv-tape { display:none !important; }
+  body.touch #v-flight .fv-hdg { width:100%; text-align:center; } body.touch #v-flight .fv-hb { position:static; transform:none; display:inline-block; }
+  body.touch #v-flight .fv-r1 { display:block; width:100%; } body.touch #v-flight .fv-loc { max-width:none; } body.touch #v-flight .fv-loc b { font-size:17px; }
+  body.touch #v-flight .fv-lampsrow { flex-wrap:wrap; } body.touch #v-flight .lamps { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; } body.touch #v-flight .lamp { min-width:0; padding:3px 7px; }
+  body.touch #v-flight .lamp[data-tap]::before { content:""; position:absolute; inset:-12px -4px; }
+  body.touch #v-flight .fv-mid { display:flex; flex-direction:column; flex:1 1 0; height:auto; min-height:220px; margin:0; }
+  body.touch #v-flight .fv-c { flex:1 1 0; min-height:0; } body.touch #v-flight .fv-stage { flex:1 1 0; height:auto; min-height:150px; }
+  body.touch #v-flight .fv-sh .pn-b { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; } body.touch #v-flight .fv-big { font-size:36px; margin:0; } body.touch #v-flight .fv-st { margin:0; } body.touch #v-flight .fv-hull { flex:0 0 100%; }
+  body.touch #v-flight .fv-fu .pn-h, body.touch #v-flight .fv-cm .pn-h { display:none; }
+  body.touch #v-flight .fv-gs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 14px; }
+  body.touch #v-flight .fv-vg { align-items:stretch; gap:2px; } body.touch #v-flight .fv-vg[hidden] { display:none; } body.touch #v-flight .fv-vg .k { order:-1; } body.touch #v-flight .fv-vg .n { font-size:22px; }
+  body.touch #v-flight .fv-vg .bar { width:100%; height:9px; border:0; border-radius:5px; background:#142538; } body.touch #v-flight .fv-vg .bar i { height:100% !important; width:var(--f,0%); }
+  body.touch #v-flight .fv-gl { text-align:left; justify-content:flex-start; gap:1px; } body.touch #v-flight .fv-gl .n { font-size:22px; }
+  body.touch #v-flight .fv-wpn .wr .nm { font-size:14px; } body.touch #v-flight .fv-wpn .wr .chip { border:0; background:none; padding:0; font-size:13px; text-transform:none; }
+  body.touch #v-flight .fv-cm .cmx { display:flex; justify-content:space-between; gap:10px; } body.touch #v-flight .fv-cm .cmx div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; border:0; background:none; padding:0; }
+  body.touch #v-flight .fv-cm .cmx b { order:1; font-size:26px; } body.touch #v-flight .fv-cm .cmx span.cmlast { order:2; margin:0; }
+  body.touch #v-flight .fv-cm .cmkey { margin-top:2px; }
+  body.touch #v-flight .fv-rail { order:0; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:stretch; border:0; background:none; padding:0; }
+  body.touch #v-flight .fv-pin { display:flex; border:0; padding:0; }
+  body.touch #v-flight .fv-pin button.cb[data-n="v_flightready"] { grid-column:3; grid-row:1 / span 2; }
+  /* a narrow button: the switch goes under its name */
+  body.touch.tnarrow #v-flight .fv-pin button.cb.tg, body.touch.tstrip #v-flight .fv-grp button.cb.tg { padding:0 4px 14px; text-align:center; }
+  body.touch.tnarrow #v-flight .fv-pin button.cb.tg::after, body.touch.tstrip #v-flight .fv-grp button.cb.tg::after { right:auto; left:50%; margin:0 0 0 -13px; top:auto; bottom:7px; }
+  body.touch #v-flight .fv-tabs { flex-wrap:nowrap; gap:6px; margin-bottom:6px; } body.touch #v-flight .fv-tabs button { flex:1 1 0; min-height:var(--tap); padding:0 2px; border-radius:9px; font-size:13px; letter-spacing:0; }
+  body.touch #v-flight .fv-grps { min-height:calc(var(--tap) + 30px); }
+  body.touch #v-flight .fv-in .cbs { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:max(52px, var(--tap)); gap:6px; } body.touch #v-flight .fv-grp:first-child .cbs { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  body.touch #v-flight .fv-in .fv-pin .cbs { grid-template-columns:repeat(3,104px); grid-auto-rows:minmax(var(--tap),1fr); } body.touch.tnarrow #v-flight .fv-in .fv-pin .cbs { grid-template-columns:repeat(3,86px); }
+  body.touch #v-flight .fv-grp .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } body.touch #v-flight .fv-grp .chips .chip { flex:1 1 auto; padding:3px 4px; }      /* a second row before a name is cut */
+
+  /* On foot: vitals and surroundings | place and armor with every piece named | contract, kit, damage; five wide buttons */
+  body.touch #v-foot .vz-in { display:grid; flex:1 1 auto; min-height:0; overflow:hidden; align-content:stretch; padding:8px 10px; gap:8px 10px; grid-template-columns:280px minmax(0,1fr) 320px; grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"vit mid hlt" "kit kit kit"; }
+  body.touch.tnarrow #v-foot .vz-in { grid-template-columns:240px minmax(0,1fr) 262px; }
+  body.touch #v-foot .vz-vit, body.touch #v-foot .vz-hlt { display:flex; flex-direction:column; gap:8px; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+  body.touch #v-foot .vz-vit > *, body.touch #v-foot .vz-hlt > * { flex:none; }
+  body.touch #v-foot .vz-mid { justify-content:flex-start; gap:4px; min-height:0; overflow-y:auto; scrollbar-width:thin; padding:0; }
+  body.touch #v-foot :is(.vz-eco, .vz-st, .vz-feed, .vz-ct, .vz-figh, .fv-link, .vz-clock, .vz-pilot) { display:none; }
+  body.touch #v-foot .vz-nums { order:-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  body.touch #v-foot :is(.vg, .vz-hr) { max-width:none; align-items:flex-start; gap:2px; } body.touch #v-foot .vg-l, body.touch #v-foot .vz-hr span { order:-1; } body.touch #v-foot :is(.vg-n, .vz-hr b) { font-size:28px; }
+  body.touch #v-foot .vz-hp { order:-1; grid-column:1 / -1; max-width:none; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; align-content:center; }
+  body.touch #v-foot .vz-hp span { grid-area:1 / 1; align-self:end; } body.touch #v-foot .vz-hp small { grid-area:2 / 1; align-self:start; } body.touch #v-foot .vz-hp b { grid-area:1 / 2 / span 2; font-size:56px; }
+  body.touch #v-foot .vz-sk { border:0; padding:0; gap:3px 10px; margin-top:4px; } body.touch #v-foot .vz-sk span { font-size:14px; letter-spacing:0; text-transform:none; color:var(--text); }
+  body.touch #v-foot .vz-r1 { justify-content:center; gap:4px 6px; } body.touch #v-foot .vz-loc { order:-1; flex:1 0 100%; margin:0; } body.touch #v-foot .vz-loc b { font-size:19px; }
+  body.touch #v-foot .vz-top .chip { font-size:12px; }
+  body.touch #v-foot .vz-fig { flex:1 1 0; height:auto; min-height:200px; max-width:700px; } body.touch #v-foot .vz-figc { max-height:none; }
+  body.touch #v-foot .vz-figl b { font-size:14px; } body.touch #v-foot .vz-figl .none b { color:var(--amber); }
+  body.touch #v-foot .vz-figl { display:flex; flex-direction:column; justify-content:space-around; } body.touch #v-foot .vz-figl .lb { position:static; transform:none; }      /* stacked, so names never overlap on a short screen */
+  body.touch #v-foot .vz-gear h5, body.touch #v-foot .vz-dmg .kv.hit ~ .kv.hit { display:none; } body.touch #v-foot .vz-ki b, body.touch #v-foot .vz-ki span { font-size:14px; }
+  body.touch #v-foot .vz-inj { flex-wrap:wrap; border:0; } body.touch #v-foot .vz-inj button.vz-clr { flex:1 1 0; min-width:0; min-height:var(--tap); font-size:12px; }
+  body.touch #v-foot .vz-kit { grid-area:kit; border:0; background:none; padding:0; } body.touch #v-foot .vz-kit[hidden] { display:none; }
+  body.touch #v-foot .vz-act { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; } body.touch #v-foot .vz-act[hidden] { display:none; }
+  body.touch #v-foot button.vz-ab { max-width:none; min-height:max(64px, var(--tap)); font-size:16px; text-transform:none; text-align:center; }
+
+  /* upright (body.tport): two-row header, alert and link lines, one column that splits in two where it can. The middle gives or takes the height. */
+  body.tabbed.touch.tport > header { flex-wrap:wrap; gap:0 8px; }
+  body.tabbed.touch.tport h1 { flex:1 1 0; min-width:0; }
+  body.tabbed.touch.tport > header .hbtn, body.touch.tport > header #conn { margin:5px 0; }
+  body.tabbed.touch.tport #tabs { order:9; flex:1 0 100%; border-top:1px solid var(--edge); }
+  body.touch.tport #tst { flex-wrap:wrap; row-gap:0; padding-top:4px; }
+  body.touch.tport #tst .tal { min-height:0; }
+  body.touch.tport .tnums { order:9; flex:1 0 100%; justify-content:center; gap:14px; border-top:1px solid var(--edge); }
+  body.touch.tport .tnums > span { min-height:max(34px, var(--tap) - 12px); }
+  body.touch.tport #v-flight .fv-in { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto minmax(min-content,1fr) auto auto; grid-template-areas:"spd alt" "M M" "L R" "rail rail"; overflow-y:auto; }
+  body.touch.tport #v-flight .fv-in > .fv-rd { grid-area:spd; align-self:stretch; } body.touch.tport #v-flight .fv-in > .fv-altb { grid-area:alt; }
+  body.touch.tport #v-flight .fv-col { overflow:visible; min-height:auto; }
+  body.touch.tport #v-flight .fv-M { overflow:visible; min-height:auto; } body.touch.tport #v-flight .fv-mid { min-height:180px; } body.touch.tport #v-flight .fv-stage { min-height:120px; }
+  body.touch.tport #v-flight .fv-top { flex-direction:row; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  body.touch.tport #v-flight :is(.fv-hdg, .fv-r1) { width:auto; flex:0 1 auto; } body.touch.tport #v-flight .fv-lampsrow { flex:1 0 100%; justify-content:center; }
+  body.touch:is(.tport, .tstrip) #v-flight .fv-rail { grid-template-columns:minmax(0,1fr); gap:6px; }
+  body.touch:is(.tport, .tstrip) #v-flight .fv-in .fv-pin .cbs { flex:1; min-width:0; grid-template-columns:repeat(5,minmax(0,1fr)); grid-auto-rows:max(var(--pin,60px), var(--tap)); }
+  body.touch:is(.tport, .tstrip) #v-flight .fv-pin button.cb[data-n="v_flightready"] { grid-column:auto; grid-row:auto; }
+  body.touch.tport #v-foot .vz-in { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto minmax(min-content,1fr) auto auto; grid-template-areas:"nums nums" "mid mid" "vit hlt" "kit kit"; overflow-y:auto; }
+  body.touch.tport #v-foot .vz-in > .vz-nums { grid-area:nums; order:0; grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr)); }
+  body.touch.tport #v-foot .vz-nums .vz-hp { grid-column:auto; } body.touch.tport #v-foot .vz-hp b { font-size:44px; }
+  body.touch.tport #v-foot :is(.vz-vit, .vz-hlt, .vz-mid) { overflow:visible; }
+
+  /* a short wide strip (body.tstrip): the header is a rail down the left edge and everything sits side by side. --hz undoes the header's own zoom. */
+  body.tabbed.touch:is(.tport, .tstrip)::after { display:none; }      /* the corner frame would cross the rail */
+  body.tabbed.touch.tstrip { padding-left:calc(env(safe-area-inset-left) + 104px * var(--hz,1)); }
+  body.tabbed.touch.tstrip > header { position:fixed; z-index:90; left:env(safe-area-inset-left); top:0; bottom:0; width:104px; min-height:0; flex-direction:column; align-items:stretch; gap:4px; padding:0 0 6px; border:0; border-right:1px solid var(--edge); }
+  body.touch.tstrip > header h1 { display:none; }
+  body.tabbed.touch.tstrip #tabs { flex:1 1 0; flex-direction:column; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+  body.tabbed.touch.tstrip #tabs button { flex:1 0 auto; }
+  body.tabbed.touch.tstrip #tabs button.on { box-shadow:inset 3px 0 0 var(--cyan); }
+  body.tabbed.touch.tstrip > header > .hbtn, body.touch.tstrip > header > #conn { align-self:stretch; margin:0 6px; }
+  body.touch.tstrip > header > #conn.ok { display:none; }      /* the rail only says something about the link when it is not live */
+  body.touch.tstrip #tmenu { left:100%; right:auto; top:auto; bottom:6px; display:grid; grid-template-columns:repeat(2,minmax(130px,1fr)); }
+  body.touch.tstrip #tmenu[hidden] { display:none; }
+  body.touch.tstrip #v-flight .fv-in { grid-template-columns:minmax(0,250fr) minmax(0,497fr) minmax(0,290fr) minmax(0,520fr); grid-template-rows:minmax(0,1fr); grid-template-areas:"L M R B"; }
+  body.touch.tstrip.tleft #v-flight .fv-in { grid-template-columns:minmax(0,520fr) minmax(0,250fr) minmax(0,497fr) minmax(0,290fr); grid-template-areas:"B L M R"; }
+  body.touch.tstrip #v-flight .fv-B { grid-area:B; gap:6px; }
+  body.touch.tstrip #v-flight .fv-rail { flex:none; --pin:56px; }
+  body.touch.tstrip #v-flight .fv-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  body.touch.tstrip #v-flight .fv-grps { min-height:0; }
+  body.touch.tstrip #v-flight .fv-in .fv-grp .cbs { grid-auto-rows:max(52px, var(--tap)); }
+  body.touch.tstrip #v-flight .fv-in .fv-grp button.cb { min-height:var(--tap); }
+  body.touch.tstrip #v-foot .vz-in { grid-template-columns:minmax(0,250fr) minmax(0,240fr) minmax(0,580fr) minmax(0,300fr) minmax(0,200fr); grid-template-rows:minmax(0,1fr); grid-template-areas:"vit sur mid hlt kit"; }
+  body.touch.tstrip.tleft #v-foot .vz-in { grid-template-columns:minmax(0,200fr) minmax(0,250fr) minmax(0,240fr) minmax(0,580fr) minmax(0,300fr); grid-template-areas:"kit vit sur mid hlt"; }
+  body.touch.tstrip #v-foot .vz-sur { grid-area:sur; display:flex; flex-direction:column; gap:8px; min-height:0; overflow-y:auto; scrollbar-width:thin; } body.touch.tstrip #v-foot .vz-sur > * { flex:none; }
+  body.touch.tstrip #v-foot .vz-vit .vz-eco { display:block; align-self:stretch; text-align:left; }
+  body.touch.tstrip #v-foot .vz-sur h4 { margin:0; font:600 10px var(--ui); letter-spacing:.2em; color:var(--cyan); text-transform:uppercase; }
+  body.touch.tstrip #v-foot .vz-sur .vz-dr :is(.da, .dlog, .kv.pk) { display:none; }      /* room for Clear injuries */
+  body.touch.tstrip #v-foot .vz-kit { align-self:stretch; min-height:0; overflow-y:auto; }
+  body.touch.tstrip #v-foot .vz-act { flex:1 0 auto; grid-auto-flow:row; grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(var(--tap),1fr); } body.touch.tstrip #v-foot .vz-act[hidden] { display:none; }
+  body.touch.tstrip #v-foot button.vz-ab { min-height:var(--tap); }
+  /* the Display window: the same option groups as the MFD bar, finger sized */
+  #dspbox .g { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; margin-top:8px; } #dspbox .g .l { margin-right:auto; font-weight:700; }
+  #dspbox .hbtn { min-height:44px; min-width:64px; } #dspbox .hbtn:disabled { opacity:.4; cursor:default; }
+  body.touch.tstrip #dspdlg { width:min(760px,92vw); max-height:calc(94vh / var(--z,1)); }
 </style>
 </head>
 <body class="tabbed">
@@ -1001,10 +1180,14 @@
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></div></section>
   <section><div id="setlan" class="note"></div></section>
+  <section><div class="row"><button id="setdsp" class="hbtn" title="Layout and size of this screen">Display&hellip;</button></div></section>
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setsetup" class="hbtn">Run setup</button> <button id="setclose" class="hbtn">Close</button></span></div></section>
   <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+<dialog id="dspdlg" class="setlike"><h3>Display</h3><div class="note">Saved in this browser only. Changes apply at once.</div>
+  <section><div id="dspbox"></div></section>
+  <div class="row" style="justify-content:space-between"><button id="dspreset" class="hbtn" type="button">Reset to Auto</button><button id="dspclose" class="hbtn">Close</button></div></dialog>
 <dialog id="huddlg" class="setlike"><h3>In-game HUD</h3>
   <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
@@ -2118,6 +2301,7 @@ const OS_SUBS = [["game", "Game Settings"], ["gfx", "Graphics"], ["audio", "Audi
 let osSub = lget("ossub", "game"); if (!OS_SUBS.some(x => x[0] === osSub)) osSub = "game";
 if (qp.get("tab") === "keys" || lget("tab", null) === "keys") { osSub = "keys"; lset("ossub", "keys"); lset("tab", "opts"); }      // the Keybinds tab now lives inside Options
 let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
+let touchOn = false, tMode = "";      // the touch layout is in use, and its shape: "wide", "port" or "strip" (setTouch)
 let rOpen = lget("ropen", false);     // the pilot drawer (left): folded unless the player opened it, the same on every tab
 let cClosed = lget("cclosed", true);                     // the contracts rail starts folded away; one click opens it and the choice is remembered
 if (qp.get("bare") === "1") document.body.classList.add("bare");
@@ -2512,6 +2696,20 @@ function updateDeaths(d) {                 // the death log (cockpit/deaths.py):
 const vfrac = (c, m) => { const mx = fields[m]; return mx > 0 ? Math.max(0, Math.min(1, (fields[c] ?? 0) / mx)) : null; };      // a missing current with a known maximum is 0 (proto3 leaves zero out)
 const setChip = (e, t, c) => { if (e.textContent !== t) e.textContent = t; const k = "chip " + (c || ""), d = t ? "" : "none"; if (e.className !== k) e.className = k; if (e.style.display !== d) e.style.display = d; };
 const setC = (e, c) => { if (e.className !== c) e.className = c; };
+// the tracked contract's time left ("" when it has none) and how much of it is done (0 to 1, null when it has no count)
+const ctLeft = (ck, now = Date.now()) => { if (!ck || !ck.ends_ms) return ""; const m = Math.round((ck.ends_ms - now) / 60000); return m > 0 ? "ends in " + (m >= 90 ? Math.round(m / 60) + " h" : m + " min") : "time is up"; };
+const ctPart = ck => ck && ck.total ? Math.max(0, Math.min(1, (ck.done || 0) / ck.total)) : null;
+// ping, packet loss and server fps as [shown, name, value, colour class]; pct and fps are the unit texts
+const linkReads = (pct, fps) => {
+  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
+  return [[net, "Ping", Math.round(ping) + " ms", pingCls(ping)], [net, "Loss", loss.toFixed(1) + pct, lossCls(loss)], [srv, "Server", Math.round(sfps) + fps, sfpsCls(sfps)]];
+};
+// a labelled row of choices (MFD bar, Hangar bar, Display window); set(id) applies the choice and repaints
+const optGroup = (label, opts, cur, set) => {
+  const g = el("span", "g"); g.append(el("span", "l", label));
+  for (const [id, text] of opts) { const b = el("button", "hbtn" + (String(cur) === id ? " on" : ""), text); b.type = "button"; b.onclick = () => set(id); g.append(b); }
+  return g;
+};
 const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 const pct1 = x => (x < 0.095 ? (x * 100).toFixed(1) : String(Math.round(x * 100))) + "%";
 const agoMs = ms => { const s = Math.max(0, ms / 1000); return s < 90 ? Math.round(s) + " s ago" : hm(s) + " ago"; };
@@ -2541,9 +2739,9 @@ function footFigure(g) {                          // what each slot holds (game.
   const known = !!(lo.length || (fps.kit || {}).known);      // an empty loadout after a spawn was seen means nothing is worn
   m3Last = { by, inj }; m3Refresh();
   const names = FIG_LABELS.map(([p]) => by[p] ? itemNm(by[p]) : !known ? "--" : p === "Armor_Helmet" && g.helmet === "off" && lo.length ? "Off" : "Nothing worn");
-  const k = JSON.stringify([names, known, ar && ar.weight]);
+  const k = JSON.stringify([names, known, ar && ar.weight, touchOn]);
   if (vzS.fig === k) return; vzS.fig = k;
-  FIG_LABELS.forEach(([p], n) => { const t = vFigT[n]; t.b.textContent = names[n]; t.d.className = by[p] ? "lb" : "lb none"; t.d.hidden = !by[p] && names[n] !== "Off";      /* no label for an empty slot */ t.d.title = by[p] ? names[n] + " (" + by[p] + ")" : ""; });
+  FIG_LABELS.forEach(([p], n) => { const t = vFigT[n]; t.b.textContent = names[n]; t.d.className = by[p] ? "lb" : "lb none"; t.d.hidden = !touchOn && !by[p] && names[n] !== "Off";      /* no label for an empty slot (touch names every slot) */ t.d.title = by[p] ? names[n] + " (" + by[p] + ")" : ""; });
   const worn = ["Armor_Helmet", "Armor_Torso", "Armor_Arms", "Armor_Legs"].filter(p => by[p]).length;
   vFigH.textContent = known ? (worn ? (ar && ar.weight ? ar.weight + " armor \u00B7 " : "Armor \u00B7 ") + worn + " of 4 pieces" : "No armor worn") : "Loadout not seen yet";
 }
@@ -2595,9 +2793,7 @@ function updateFootTab(g, s) {
   const role = loco === 3 && has(fields["6.2.2"]) ? " \u00B7 " + title(enumName("6.2.2", fields["6.2.2"])) : "";
   setChip(vcLoco, LOCO[loco] ? LOCO[loco] + role : "", "on");
   const gm = fields["9.3"]; setChip(vcMode, gm ? String(gm).replace(/_/g, " ") : "", "dim"); vcMode.title = "Game mode, as the game reports it";
-  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
-  const lnk = [[net, "Ping", Math.round(ping) + " ms", pingCls(ping)], [net, "Loss", loss.toFixed(1) + " %", lossCls(loss)],
-    [srv, "Server", Math.round(sfps) + " fps", sfpsCls(sfps)]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
+  const lnk = linkReads(" %", " fps"), net = lnk[0][0], srv = lnk[2][0], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
   if (vzS.lk !== lk) {                                                      // the same rules as the Flight tab: ping over 250 ms or 5 % loss or server under 10 fps is red
     vzS.lk = lk; vLink.style.display = net || srv ? "" : "none";
     lnk.forEach(([on, n, t, c], i) => { vLc[i].style.display = on ? "" : "none"; vLc[i].className = c; vLc[i].innerHTML = n + "<b>" + t + "</b>"; });
@@ -2606,11 +2802,10 @@ function updateFootTab(g, s) {
   setT(vClock, hhmmss(new Date()));
   const c = s.contract, ck = c && (c.revision || c.title) ? c : null;
   if (ck) {
-    const left = ck.ends_ms ? Math.round((ck.ends_ms - now) / 60000) : null;
     const title = ck.title || (ck.details ? "(no title)" : "Waiting for the game to send the details\u2026");
     setT(vCtT, title); setT(vCtG, ck.giver ? "From " + ck.giver : ""); setT(vCtO, ck.objective || "");
-    setT(vCtL, left === null ? "" : left > 0 ? "ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "time is up");
-    const pr = ck.total ? Math.max(0, Math.min(1, (ck.done || 0) / ck.total)) : null, pw = pr === null ? "0%" : Math.round(pr * 100) + "%";
+    setT(vCtL, ctLeft(ck, now));
+    const pr = ctPart(ck), pw = pr === null ? "0%" : Math.round(pr * 100) + "%";
     vCtB.hidden = pr === null; if (vCtBi.style.width !== pw) vCtBi.style.width = pw; vCtB.title = ck.total ? (ck.done || 0) + " of " + ck.total + " objectives done" : "";
     vCt.title = [title, ck.objective].filter(Boolean).join(" \u00B7 "); if (vCt.className !== "vz-ct") vCt.className = "vz-ct";
   } else { setT(vCtT, "No tracked contract"); setT(vCtG, ""); setT(vCtO, ""); setT(vCtL, ""); vCtB.hidden = true; vCt.title = ""; if (vCt.className !== "vz-ct none") vCt.className = "vz-ct none"; }
@@ -2669,7 +2864,7 @@ function updateFootTab(g, s) {
   else if (tx === 2) conds.push(["INTOXICATED", "warn", "Stop healing with med pens until the drug level drops", "Intoxicated"]);
   for (const a of act) if (a.level === 1) conds.push(alCond(a));
   if (fields["9.1"] === 2) conds.push(["LOADING", "info", "The game is loading", "Loading"]);
-  if (vFigC.offsetParent && !m3Unseen) { const n = conds.findIndex(c => c[4] === "injury"); if (n >= 0) conds.splice(n, 1); }      // the figure shows the injuries: no big word for them where it has room (it is hidden only where there is no room for it)
+  if (!touchOn && vFigC.offsetParent && !m3Unseen) { const n = conds.findIndex(c => c[4] === "injury"); if (n >= 0) conds.splice(n, 1); }      // the figure shows the injuries: no big word for them where it has room (it is hidden only where there is no room for it)
   const main = conds[0], sub = main ? main[2] + (conds.length > 1 ? "  \u00B7  also: " + conds.slice(1).map(x => x[3]).join(", ") : "") : "", sk = main ? main[0] + "|" + main[1] + "|" + sub : "";
   if (vzS.st !== sk) { vzS.st = sk; vSt.hidden = !main; if (main) { vSt.className = "vz-st " + main[1]; vStW.textContent = main[0]; vStS.textContent = sub; } }
   const vc = "visor" + (aLv("health") === 2 ? " low" : "") + (down ? " vz-down" : ""); if (VF.className !== vc) VF.className = vc;
@@ -2805,7 +3000,7 @@ for (const [name, names] of FGRP) {
 }
 fTabs.title = "One tap sends one action the game offers."; showGrp();
 
-const fvBar = (G, f, col) => { const k = f === undefined ? "-" : Math.round(f * 100) + col; if (G.k === k) return; G.k = k; if (f === undefined) { G.n.textContent = "--"; G.i.style.height = "0%"; G.d.style.removeProperty("--accent"); } else { G.n.textContent = Math.round(f * 100) + "%"; G.i.style.height = f * 100 + "%"; G.d.style.setProperty("--accent", col); } };
+const fvBar = (G, f, col) => { const k = f === undefined ? "-" : Math.round(f * 100) + col; if (G.k === k) return; G.k = k; if (f === undefined) { G.n.textContent = "--"; G.i.style.height = "0%"; G.d.style.removeProperty("--accent"); } else { G.n.textContent = Math.round(f * 100) + "%"; G.i.style.height = f * 100 + "%"; G.i.style.setProperty("--f", f * 100 + "%"); G.d.style.setProperty("--accent", col); } };
 const FV_ARCS = [["M70 52 A92 92 0 0 1 190 52", 130, 42], ["M190 176 A92 92 0 0 1 70 176", 130, 186], ["M52 150 A92 92 0 0 1 52 78", -6, 118], ["M208 78 A92 92 0 0 1 208 150", 266, 118]];      // front, back, left, right (the game's order)
 const FV_CARD = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 function fvHTape(h) {                                      // heading tape: a label every 10 degrees, 7 px a degree, the centre is where the nose points
@@ -3064,9 +3259,7 @@ function updateFlightTab(g, s) {
   setT(fPlace, z.where.length ? z.where.join(" \u203A ") : (z.place || z.jurisdiction || "Location not reported"));
   const jur = z.where.length || z.place ? (z.where.some(w => w.toLowerCase() === String(z.jurisdiction || "").toLowerCase()) ? "" : (z.jurisdiction || "")) : "";
   setT(fJur, [jur, z.armistice === true ? "Armistice zone" : "", z.monitored === true ? "Monitored space" : ""].filter(Boolean).join(" \u00B7 "));
-  const net = has(fields["9.5.7.1"]) || has(fields["9.5.7.2"]), srv = has(fields["9.5.8.1"]), ping = Number(fields["9.5.7.1"] ?? 0), loss = Number(fields["9.5.7.2"] ?? 0), sfps = Number(fields["9.5.8.1"] ?? 0);
-  const lnk = [[net, "Ping", Math.round(ping) + " ms", pingCls(ping)], [net, "Loss", loss.toFixed(1) + " %", lossCls(loss)],
-    [srv, "Server", Math.round(sfps) + " fps", sfpsCls(sfps)]], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
+  const lnk = linkReads(" %", " fps"), net = lnk[0][0], srv = lnk[2][0], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
   if (fvS.lk !== lk) {
     fvS.lk = lk; fLink.style.display = net || srv ? "" : "none";
     lnk.forEach(([on, n, t, c], i) => { fLc[i].style.display = on ? "" : "none"; fLc[i].className = c; fLc[i].innerHTML = n + "<b>" + t + "</b>"; });
@@ -3350,8 +3543,7 @@ if (!["auto", "1", "2", "3"].includes(String(mfdCols))) mfdCols = "auto";
 function mfdBarPaint() {
   const bar = $("mfdbar"); bar.textContent = "";
   const GTIP = { Size: "Text size: Auto fits the window; S, M and L set it by hand.", Columns: "How many columns the panels use: Auto picks the best fit." };
-  const group = (label, opts, cur, set) => { const g = el("span", "g"); g.title = GTIP[label] || ""; g.append(el("span", "l", label));
-    for (const [id, text] of opts) { const b = el("button", "hbtn" + (String(cur) === id ? " on" : ""), text); b.onclick = () => { set(id); mfdBarPaint(); }; g.append(b); } bar.append(g); };
+  const group = (label, opts, cur, set) => { const g = optGroup(label, opts, cur, id => { set(id); mfdBarPaint(); }); g.title = GTIP[label] || ""; bar.append(g); };
   group("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], mfdSize, id => { mfdSize = id; lset("mfd-size-" + mfdInst, id); fit(); });
   group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"]], mfdCols, id => { mfdCols = id; lset("mfd-cols-" + mfdInst, id); VMFD.dataset.cols = id; });
   if (Object.keys(MFD).length > 1) { const rb = el("button", "hbtn", "Reset order"); rb.title = "Put the panels back in their default order (drag a panel's title to move it)"; rb.onclick = mfdReset; bar.append(rb); }
@@ -3623,10 +3815,10 @@ function trackedCard(c) {
   d.append(k, el("div", "ct-t", c.title || (c.details ? "(no title)" : "Waiting for the game to send the details\u2026")));
   if (c.giver) d.append(el("div", "ct-o", "From " + c.giver));
   if (c.objective) d.append(el("div", "ct-o", c.objective));
-  const left = c.ends_ms ? Math.round((c.ends_ms - Date.now()) / 60000) : null;
+  const left = ctLeft(c);
   if (c.total) d.append(ctBar(c.done || 0, c.total));
   const f = el("div", "ct-f"); d.append(f);
-  f.append(el("span", "", c.total ? (c.done || 0) + " of " + c.total + " objectives" : ""), el("span", "", left === null ? "" : left > 0 ? "Ends in " + (left >= 90 ? Math.round(left / 60) + " h" : left + " min") : "Time is up"));
+  f.append(el("span", "", c.total ? (c.done || 0) + " of " + c.total + " objectives" : ""), el("span", "", left && left[0].toUpperCase() + left.slice(1)));
   return d;
 }
 let dashMKey = "";
@@ -3677,6 +3869,7 @@ function updateBottom(s) {
   $("sess").textContent = g.session === "game" ? "In game" : g.session === "menu" ? "In menu" : "";
   const sv = g.server || {}, diff = ((g.shards || {}).match === "different"), chip = sv.connected ? srvShort(sv) + (diff ? "  (not your drop server)" : "") : "";
   setT($("srvchip"), chip); $("srvchip").style.display = chip ? "" : "none"; $("srvchip").classList.toggle("warn", diff);
+  if (touchOn) tstPaint(s, al);
 }
 function updateDash(s) {
   updateRail(s.game); updateContracts(s.game, s.contract); updateServer(s.game); updateLive();
@@ -3689,7 +3882,7 @@ setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("cl
 
 // ---- tabs, auto-switch, cockpit lock
 function subtabsPaint(grp, t) {
-  const box = $("subtabs"); box.hidden = !grp[2]; if (!grp[2]) return; box.textContent = "";
+  const box = $("subtabs"); touchTab(); box.hidden = !grp[2]; if (!grp[2]) return; box.textContent = "";
   for (const [id, label] of grp[2]) { const b = el("button", id === t ? "on" : "", label); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
 }
 function setTab(t, fromUser) {
@@ -3735,11 +3928,12 @@ const HELP_SECTIONS = [
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
     ["Settings", "ship buttons, window opacity and Pin, updates, game folder and your own text pack. Warnings, the HUD and the throttle bar are on the HUD Manager tab."],
+    ["Display", "(in Settings, or the menu of the touch layout) Layout Auto, Touch or PC, the Size of the touch layout, and on a wide strip which side the buttons sit on; saved in that browser."],
     ["Run setup again", "the button below: the first-run guide, step by step, with a live check on each."]]],
   ["Windows and tablet", [
     ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Industry holds Haul, Mining, Refinery and Earnings. Ops holds Activity, Hangar, Server, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
-    ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust."]]],
+    ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust. A touch screen at least tablet size, held either way, gets the touch layout: Hints, Help, Settings and Display are in the menu button, the alert, link and aUEC have their own lines, and Loadout and All contracts are buttons. A short, wide screen such as a Xeneon Edge gets it too, with the tabs down the left side; Sound, Auto and Lock are then in the menu as well."]]],
   ["If something is wrong", [
     ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
     ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, In-game HUD, Drawer hotkey, choose Compatibility."],
@@ -3767,12 +3961,158 @@ for (const [gid, label, subs] of TGROUPS) {
   b.addEventListener("contextmenu", e => showTabMenu(e, subs ? subs[0][0] : gid));                     // right-click: pop out or HUD
 }
 loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll).then(onbStart);
+// ---- touch layout: a mode decided by the space and the input, not by the device. body.touch gets its own look (the last CSS block); the few things CSS cannot
+// place are moved here and put back when the mode ends, so a PC page is exactly the PC page. A change of shape (wide, upright, strip) ends one mode and starts
+// the next the same way. Display (Settings or the menu) overrides Auto and Size, per browser.
+const TSIZES = { s: 0.9, m: 1, l: 1.2 };
+const layoutPref = () => { const v = lget("layout", "auto"); return v === "touch" || v === "pc" ? v : "auto"; };
+const sizePref = () => { const v = lget("tsize", "auto"); return TSIZES[v] ? v : "auto"; };
+function wantTouch() {                                 // "" (the PC page), "wide" (a screen held sideways), "port" (upright) or "strip" (short and wide)
+  const p = layoutPref(); if (qp.get("bare") === "1" || p === "pc") return "";
+  const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|range|button)$/.test(a.type)))) return tMode;      // the on-screen keyboard shrinks the window: keep the mode while typing
+  const w = innerWidth, h = innerHeight;
+  // a strip (a Xeneon Edge: 2560x720, or 1707x480 at 150%) is a PC monitor, so Auto takes it with a mouse too. With a mouse the screen itself has to be a strip:
+  // a PC window snapped to half height has the same shape.
+  const mouse = p === "auto" && !matchMedia("(pointer:coarse)").matches;
+  if (w >= 1100 && ((h < 560 && w >= 2.6 * h) || (h <= 760 && w >= 3.2 * h)) && (!mouse || (screen.width >= 3 * screen.height && screen.height <= 800))) return "strip";
+  if (mouse) return "";
+  if (w >= 900 && h >= 520 && w > h) return "wide";
+  return w >= 600 && h >= w ? "port" : "";             // narrower than that is a phone: the normal page
+}
+function touchZoom() {                                 // Display Size, else what fits: each shape has the size it was drawn at (strip 1707x480, upright 800x1180)
+  const w = innerWidth, h = innerHeight, own = TSIZES[sizePref()];
+  const z = tMode === "strip" ? Math.max(0.7, Math.min(own || Math.min(w / 1707, h / 480), w / 1500, 2))
+    : tMode === "port" ? Math.max(0.75, Math.min(own || Math.min(w / 800, h / 1180), w / 720, 2))
+    : Math.max(0.9, Math.min(own || Math.max(1, Math.min(2, w / 1250, h / 720)), w / 900));
+  return Math.round(z * 100) / 100;
+}
+const stripLeft = () => lget("bside", "right") === "left";
+const tMoved = [], tMade = [];
+const tmove = (node, parent, first) => { const mark = document.createComment("t"); node.before(mark); if (first) parent.prepend(node); else parent.append(node); tMoved.push([node, mark]); };
+const tmake = (parent, tag, cls, text) => { const e = el(tag, cls, text); parent.append(e); tMade.push(e); return e; };
+let tUi = null;
+function tDraw(side) {                               // the Loadout ("r") or Contracts ("c") drawer as a panel over the page; null closes it
+  const was = document.body.classList.contains("tdraw-" + side);
+  if (locked && side && !was) return;                // Lock: nothing opens (an open panel can still be closed)
+  document.body.classList.toggle("tdraw-r", side === "r" && !was); document.body.classList.toggle("tdraw-c", side === "c" && !was);
+}
+function touchContract(box) {                         // the tracked contract, with the way to all of them
+  const c = tmake(box, "div", "tcard tct"), h = tmake(c, "div"), k = tmake(h, "span", "k", "Contract"), ends = tmake(h, "span", "k"), t = tmake(c, "div"), title = tmake(t, "b"), giver = tmake(t, "span", "k");
+  const o = tmake(c, "div"), obj = tmake(o, "span"), num = tmake(o, "b"), go = tmake(c, "div", "tgo"), bar = tmake(go, "div", "bar"), fill = tmake(bar, "i"), all = tmake(go, "button", "hbtn", "All contracts \u203A");
+  all.type = "button"; all.onclick = e => { e.stopPropagation(); tDraw("c"); }; all.addEventListener("keydown", e => e.stopPropagation());
+  tap(c, "contract", "Contract");
+  return { c, ends, title, giver, obj, num, bar, fill };
+}
+function tBuild() {
+  const strip = tMode === "strip", port = tMode === "port";
+  const header = document.querySelector("header"), tst = el("div"); tst.id = "tst"; header.after(tst); tMade.push(tst);
+  const al = tmake(tst, "div", "tal"), nums = tmake(tst, "div", "tnums");
+  const num = (label, id, what) => { const s = tmake(nums, "span", "", label), b = tmake(s, "b", "", "--"); tap(s, id, what); return { s, b }; };
+  const ui = tUi = { al, ping: num("PING", "link", "Connection"), loss: num("LOSS", "link", "Connection"), srv: num("SERVER", "link", "Connection"), auec: num("aUEC", "money", "aUEC") };
+  tmove($("silence"), tst); ui.drop = tmake(tst, "span", "tdrop", "Not your drop server"); ui.drop.hidden = true; tap(ui.drop, "link", "Connection"); tst.append(nums); tmove($("clock"), nums);
+  const mb = tmake(header, "button", "hbtn", "\u2630"), menu = tmake(header, "div"); mb.id = "tmenubtn"; mb.type = "button"; mb.title = "Menu"; menu.id = "tmenu"; menu.hidden = true;
+  mb.onclick = () => { menu.hidden = !menu.hidden; };
+  const item = (text, fn) => { const b = tmake(menu, "button", "hbtn", text); b.type = "button"; b.onclick = fn; };
+  item("Loadout", () => tDraw("r")); item("Display", openDisplay);
+  for (const id of ["hintbtn", "helpbtn", "setbtn", "launchbtn", "hudbtn", ...(strip ? ["soundbtn", "autobtn", "lockbtn"] : [])]) tmove($(id), menu);      // the rail has room for the tabs and the menu only
+  menu.addEventListener("click", () => { menu.hidden = true; });
+  // Flight
+  const fL = VL.querySelector(".fv-L"), fR = VL.querySelector(".fv-R");
+  tmove(fTop, fM, true);
+  if (port) { tmove(fRs, fvIn); tmove(fRa, fvIn); }        // speed and altitude side by side on top
+  else if (strip) { tmove(fRa, fL, true); tmove(fRs, fL, true); tmove(pFu.c, fR, true); }
+  else { tmove(fRs, fL, true); tmove(fRa, fR, true); }
+  const chips = tmake(fC, "div", "chips tchips"); for (const c of [cFly, cMode, cSeat, cPilot, cKills, cTap, cRrr]) tmove(c, chips);
+  let fc;
+  if (strip) { const fB = tmake(fvIn, "div", "fv-col fv-B"); fc = touchContract(fB); tmove(fRail, fB); }      // the contract and every button in their own column
+  else { fc = touchContract(fR); if (port) fR.prepend(fc.c); else fR.insertBefore(fc.c, fRa.nextSibling); }
+  // On foot
+  tmove(vTop, vMid, true); tmove(vNums, port ? vzIn : vVit, true);
+  const sur = strip ? tmake(vzIn, "div", "vz-sur") : vVit, around = tmake(sur, "div", "tcard"); sur.prepend(around); if (tMode === "wide") vNums.after(around);
+  for (const n of [vVit.querySelector(":scope > h4"), vSk]) tmove(n, around);
+  if (strip) { tmove(vDmg, sur); tmove(vDr, sur); tmove(vEco, vVit); }      // damage first: Clear injuries stays in view
+  const oc = touchContract(vHlt); vHlt.prepend(oc.c); if (tMode === "wide") { tmove(vDmg, vHlt); tmove(vDr, vHlt); }
+  ui.cards = [fc, oc];
+  ui.armor = tmake(vR1, "span", "chip"); const lo = tmake(vR1, "button", "chip tlo", "Loadout \u203A"); lo.type = "button"; lo.onclick = () => tDraw("r");
+}
+function setTouch(mode) {
+  if (mode === tMode) return false;
+  if (tMode) {                                         // put everything back first: a change of shape starts from the PC page too
+    document.body.classList.remove("touch", "tnarrow", "tport", "tstrip", "tleft", "tdraw-r", "tdraw-c");
+    while (tMoved.length) { const [n, mark] = tMoved.pop(); mark.replaceWith(n); }
+    document.querySelector("header").after($("subtabs"));                     // out of the status line before that goes
+    for (const e of tMade.splice(0)) e.remove();
+    tUi = null;
+  }
+  tMode = mode; touchOn = !!mode;
+  document.querySelector("meta[name=viewport]").content = "width=device-width, initial-scale=1" + (mode ? ", viewport-fit=cover" : "");      // cover: the page handles the safe areas itself (iPad)
+  if (mode) { document.body.classList.add("touch"); if (mode !== "wide") document.body.classList.add("t" + mode); tBuild(); }
+  touchTab(); vzS.fig = null; setTimeout(() => { if (lastState) onState(lastState); });
+  if ($("dspdlg").open) dspPaint();
+  return true;
+}
+function touchTab() {                                  // Flight's Cockpit | MFD sits in the status line; a tab change closes a drawer
+  const sub = $("subtabs"), tst = $("tst");
+  if (tst && document.body.dataset.grp === "flight") { if (sub.parentNode !== tst) tst.prepend(sub); }
+  else if (tst && sub.parentNode === tst) tst.after(sub);
+  document.body.classList.remove("tdraw-r", "tdraw-c");
+}
+function tstPaint(s, al) {                              // the status line and the contract cards
+  const ui = tUi; if (!ui) return;
+  // what the visor would shout on Flight and On foot (it also says menu open, downed, no air...), else the alerts
+  const w = curTab === "flight" && fWord.style.display !== "none" ? [fWb, fWs, fWord] : curTab === "foot" && !vSt.hidden ? [vStW, vStS, vSt] : null;
+  let text, cls;
+  if (w) { const word = w[0].textContent, sub = w[1].textContent; text = sub.toUpperCase().startsWith(word.toUpperCase()) ? sub : [word, sub].filter(Boolean).join(" \u00B7 "); cls = /\b(crit|warn|info)\b/.exec(w[2].className); cls = cls ? cls[1] : ""; }
+  else if (al.length) { text = al[0].text + (al.length > 1 ? "  \u00B7  also: " + al.slice(1).map(a => a.text).join(", ") : ""); cls = al[0].level === 2 ? "crit" : "warn"; }
+  else { text = $("overalltxt").textContent; cls = ""; }
+  ui.drop.hidden = !$("srvchip").classList.contains("warn");
+  if (cls === "crit" || cls === "warn") text = "\u26A0 " + text;
+  setT(ui.al, text); ui.al.title = text; setC(ui.al, "tal " + cls);
+  const bal = fields["6.2.4"];
+  linkReads("%", " FPS").forEach(([on, , t, c], i) => { const n = [ui.ping, ui.loss, ui.srv][i]; n.s.hidden = !on; setT(n.b, t); setC(n.s, c); });
+  setT(ui.auec.b, has(bal) ? Number(bal).toLocaleString() : "--");
+  setT(ui.armor, vFigH.textContent);
+  const ck = s.contract && (s.contract.revision || s.contract.title) ? s.contract : null;
+  for (const c of ui.cards) {
+    const pr = ctPart(ck);
+    setT(c.ends, ctLeft(ck));
+    setT(c.title, ck ? ck.title || "(no title)" : "No tracked contract"); setT(c.giver, ck && ck.giver ? ck.giver : ""); setT(c.obj, ck ? ck.objective || "" : "");
+    setT(c.num, pr === null ? "" : (ck.done || 0) + "/" + ck.total); c.bar.style.visibility = pr === null ? "hidden" : ""; c.fill.style.width = (pr || 0) * 100 + "%";
+  }
+}
+addEventListener("click", e => { const m = $("tmenu"); if (m && !m.hidden && !m.contains(e.target) && e.target.id !== "tmenubtn") m.hidden = true; }, true);
+function dspPaint() {                                   // the Display window: each tap applies and is saved at once, in this browser
+  const box = $("dspbox"); box.textContent = "";
+  const row = (label, opts, cur, set, note, off) => {
+    const g = optGroup(label, opts, cur, id => { set(id); dspApply(); });
+    for (const b of g.querySelectorAll("button")) b.disabled = !!off;
+    box.append(g, el("div", "note", note));
+  };
+  row("Layout", [["auto", "Auto"], ["touch", "Touch"], ["pc", "PC"]], layoutPref(), v => lset("layout", v), "Auto: touch screens and short, wide strips get the touch layout. Phones and small windows keep the normal page.");
+  row("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], sizePref(), v => lset("tsize", v), "Text and buttons of the touch layout. Auto fits this screen.");
+  const strip = tMode === "strip";
+  row("Buttons side", [["right", "Right"], ["left", "Left"]], stripLeft() ? "left" : "right", v => lset("bside", v), strip ? "Which side the ship and on-foot buttons sit on." : "Only on a wide strip, such as a Xeneon Edge.", !strip);
+}
+const dspApply = () => { fit(); dspPaint(); };
+function openDisplay() { if ($("setdlg").open) $("setdlg").close(); dspPaint(); if (!$("dspdlg").open) $("dspdlg").showModal(); }
+$("dspreset").onclick = () => { lset("layout", "auto"); lset("tsize", "auto"); lset("bside", "right"); dspApply(); };
+$("setdsp").onclick = openDisplay; $("dspclose").onclick = () => $("dspdlg").close();
+
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
 // CSS zoom on <html>; the layout then sees the window width divided by the scale, so the wide layout holds as it shrinks.
 // Main window under 900 px keeps the stacked phone/tablet layout at scale 1; touch screens never shrink (finger targets).
 let fitScale = 1;
 function fit() {
   const bare = qp.get("bare") === "1", coarse = matchMedia("(pointer:coarse)").matches;
+  setTouch(wantTouch());
+  if (touchOn) {                                            // one zoom (the Display Size) for every tab, the MFD's own Size on top of it; the header keeps the plain one
+    const z = touchZoom(), p = Math.round(z * (curTab === "mfd" && MFD_SIZES[mfdSize] ? MFD_SIZES[mfdSize] : 1) * 100) / 100, hd = document.querySelector("header"), hz = Math.round(z / p * 1000) / 1000;
+    fitScale = p; document.documentElement.style.zoom = p === 1 ? "" : p; document.documentElement.style.setProperty("--z", p);
+    hd.style.zoom = hz === 1 ? "" : hz; hd.dataset.z = String(hz); document.documentElement.style.setProperty("--hz", hz);
+    document.body.classList.toggle("tnarrow", tMode === "wide" && innerWidth / z < 1200);
+    document.body.classList.toggle("tleft", tMode === "strip" && stripLeft());
+    return;
+  }
   let s = 1;
   if (bare || innerWidth >= 900) s = Math.min(innerWidth / (bare ? (curTab === "foot" ? 1000 : curTab === "flight" ? 1200 : 760) : 1500), innerHeight / (bare ? (curTab === "foot" ? 640 : curTab === "flight" ? 720 : 520) : curTab === "flight" ? 920 : 860));          // the Flight cockpit is taller than the other tabs: scale it so nothing needs scrolling
   if (curTab === "mfd") {                                   // MFD: a size the player chose, or (Auto) a window with a few panels grows its text with its area
@@ -3826,8 +4166,8 @@ for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { if
 addEventListener("click", e => { if (tipHeld) { tipHeld = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 addEventListener("contextmenu", e => { if (tipHeld) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function syncRail() { document.body.classList.toggle("r-closed", !rOpen); }
-$("r-toggle").onclick = () => { rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
-$("c-toggle").onclick = () => { cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
+$("r-toggle").onclick = () => { if (touchOn) return tDraw("r"); rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
+$("c-toggle").onclick = () => { if (touchOn) return tDraw("c"); cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 // ---- Hangar tab: ships the player has piloted (cockpit/hangar.py, from Game.log; no CIG art, the colours are the maker's)
@@ -3835,8 +4175,7 @@ let hgMaker = "all", hgSize = lget("hgsize", "m"), hgCols = String(lget("hgcols"
 if (!["s", "m", "l"].includes(hgSize)) hgSize = "m"; if (!["auto", "1", "2", "3", "4"].includes(hgCols)) hgCols = "auto";
 function hgBarPaint() {                                                            // Size and Columns, the way the MFD tab does it
   const bar = $("hg-cols"); bar.textContent = ""; $("hg-list").dataset.size = hgSize; $("hg-list").dataset.cols = hgCols;
-  const group = (label, opts, cur, set) => { const g = el("span", "g"); g.append(el("span", "l", label));
-    for (const [id, text] of opts) { const b = el("button", "hbtn" + (cur === id ? " on" : ""), text); b.onclick = () => { set(id); hgBarPaint(); }; g.append(b); } bar.append(g); };
+  const group = (label, opts, cur, set) => bar.append(optGroup(label, opts, cur, id => { set(id); hgBarPaint(); }));
   group("Size", [["s", "S"], ["m", "M"], ["l", "L"]], hgSize, id => { hgSize = id; lset("hgsize", id); });
   group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], hgCols, id => { hgCols = id; lset("hgcols", id); });
 }
@@ -4412,8 +4751,8 @@ const ONB_STEPS = [
   { t: "Tap for alerts", tab: "flight", spot: () => [document.querySelector('[data-tap="altitude"]')], done: () => onb.tried.alert, body: b => b.append(
       onbCheck(onb.tried.alert ? "ok" : "", "Tap the Altitude box", onb.tried.alert ? "Its settings opened: on or off, limits and more. Changes save at once." : "Most readouts open their own warning settings when tapped."),
       el("div", "note", "Also: speed, fuel, shields, countermeasures, the On foot gauges, ping, aUEC and the clock.")) },
-  { t: "Sound, Lock, Hints", spot: () => [$("soundbtn"), $("lockbtn"), $("hintbtn")], done: () => onb.tried.sound && onb.tried.lock && onb.tried.hints, body: b => b.append(
-      el("div", "", "Try each lit button."),
+  { t: "Sound, Lock, Hints", spot: () => [...new Set([$("soundbtn"), $("lockbtn"), $("hintbtn")].map(e => e.closest("#tmenu[hidden]") ? $("tmenubtn") : e))], done: () => onb.tried.sound && onb.tried.lock && onb.tried.hints, body: b => b.append(
+      el("div", "", tMode === "strip" ? "Try each button. They are in the menu button (\u2630) at the bottom left." : touchOn ? "Try each lit button. Hints is in the menu button (\u2630) at the top right." : "Try each lit button."),
       onbCheck(onb.tried.sound ? "ok" : "", "Sound", "Tap until it says Sound on: warning beeps and alarms. A tablet needs one tap before it can play anything."),
       onbCheck(onb.tried.lock ? "ok" : "", "Lock", "Blocks stray touches. Tap to lock, then hold it about a second to unlock."),
       onbCheck(onb.tried.hints ? "ok" : "", "Hints", "Puts a corner mark on everything you can tap.")) },

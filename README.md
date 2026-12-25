@@ -165,7 +165,11 @@ Tray menu, **Tablet access (LAN, no login)**, then open the address it shows (li
 `http://192.168.1.40:8750/`) on a tablet on the same Wi-Fi. There is no password, so use it only on a
 network you trust; it only answers devices on private networks. Windows may ask to allow the app on
 private networks the first time. `/?tab=flight` shows one tab, and `&bare=1` hides the header and
-tab bar. Your tab choice, view and lock are remembered per device. From the tablet you can also change the HUD and overlay windows; pop-outs, updates, Launch Game and the drawer hotkey stay on the PC.
+tab bar. A touch screen of tablet size, held either way, gets the touch layout: bigger buttons, plain status lines, Hints, Help,
+Settings and Display in the menu button, and Loadout and All contracts as buttons. A short, wide screen such as a
+Corsair Xeneon Edge gets it too (with a mouse as well), with the tabs down the left side. Phones keep the normal page.
+**Display** (in the menu button, or in Settings) sets Layout (Auto, Touch, PC), Size, and on a wide strip which side
+the buttons sit on. Your tab choice, view and lock are remembered per device. From the tablet you can also change the HUD and overlay windows; pop-outs, updates, Launch Game and the drawer hotkey stay on the PC.
 
 ## Where things are saved
 
