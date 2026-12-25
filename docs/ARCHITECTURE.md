@@ -1,6 +1,6 @@
 # Architecture: source file table
 
-Moved out of `AGENTS.md` (2026-12-13) so that file fits in one read. Same rule as before: **every source, test and tool file must be listed here**; `tests/test_docs.py` checks it, and `.githooks/pre-commit` blocks a commit that adds such a file without this file staged. Read `AGENTS.md` first (data flow diagram in its section 6).
+Moved out of the guide (now `docs/HANDBOOK.md`) on 2026-12-13 to keep it shorter. Same rule as before: **every source, test and tool file must be listed here**; `tests/test_docs.py` checks it, and `.githooks/pre-commit` blocks a commit that adds such a file without this file staged. Read `AGENTS.md` first; the data flow diagram is in `docs/HANDBOOK.md` section 6.
 
 ## Source files
 
@@ -73,7 +73,7 @@ Moved out of `AGENTS.md` (2026-12-13) so that file fits in one read. Same rule a
 | `tools/audit_log.py` | Telemetry audit from the app's own change log (read-only, stdlib only; no recorder, no running app): reads `telemetry.log.1` and `telemetry.log` (`%APPDATA%\mobiCockpit\logs`, else `logs\`) and, per ship (class name), lists the fields that changed (with change counts and distinct values), the constant ones, and the schema fields that never appeared. Options `--log`, `--since`, `--until`, `--ship`, `--all` (include vitals), `--json`. The output holds item ids: keep it out of the repo and write only conclusions into `docs/TELEMETRY.md` |
 | `tools/vt_report.py` | Polls VirusTotal for the verdict on the uploaded files (by SHA-256), prints engine counts, writes a Markdown table to the release notes and the job summary, warns on a detection, never fails the build (stdlib only; tested in `tests/test_updater.py`) |
 | `tools/extract_schema.py` | Dev wrapper around `cockpit/schema.py`: writes `schema_dump.json` and `cockpit/static/labels.json` |
-| `tools/dev.py` | The shared helper for sessions and subagents: `test` (all test files side by side, files that name the same port or need the screen kept apart, only failures printed), `mock start/stop` (test instance fixed to port 8751 with scratch folders), `map` (line ranges in `index.html`), `doc` (sections of `AGENTS.md`, or only the parts with a word). Stdlib only |
+| `tools/dev.py` | The shared helper for sessions and subagents: `test` (all test files side by side, files that name the same port or need the screen kept apart, only failures printed), `mock start/stop` (test instance fixed to port 8751 with scratch folders), `map` (line ranges in `index.html`), `doc` (sections of `docs/HANDBOOK.md`, or only the parts with a word). Stdlib only |
 | `tools/look.py` | `tools/dev.py look`: headless Edge over its debugging websocket (stdlib only, this PC only, own empty profile), one window per size; walks the tabs and prints layout faults as text (`PROBE`), `KNOWN` leaves out what the owner already knows; `--shots` saves pictures. Not used by CI |
 | `tools/watch.py` | Debug helper (change recorder). An untracked reflection probe may sit in the git-ignored `local/` folder; the game does not support reflection |
 | `tests/test_wire_and_stream.py` | Decoder, mock stream and scenes, logger (late-arriving labels, unwritable folder), event timestamps, client survives errors, end-to-end |
@@ -101,7 +101,7 @@ Moved out of `AGENTS.md` (2026-12-13) so that file fits in one read. Same rule a
 | `tests/test_optionlist.py` | The chosen list parses, names are unique, the value rules (switch, choices, slider range with the menu scale) and that the editor refuses what the game's menu would not allow. |
 | `tests/test_keybinds.py` | CryXmlB decoding (a small encoder is in the test), the `Data.p4k` reader on a synthetic archive (never written, encrypted and oversized entries refused), action-map parsing, readable names, merging defaults with the player's changes (replace per kind, cleared, unknown actions), the defaults cache per build, found / missing / cached / damaged / oversized file, the GET-only endpoint. Temp folders only, ports 8784 and 8785 |
 | `tests/test_release_check.py` | The release tally: only `[Unreleased]` is read, nothing is ever due on its own, the next version is always a patch bump. No git |
-| `tests/test_dev.py` | `tools/dev.py`: picking tests, port and screen conflicts, the mock's fixed port and folders, page map ranges, `AGENTS.md` sections. Starts nothing |
+| `tests/test_dev.py` | `tools/dev.py`: picking tests, port and screen conflicts, the mock's fixed port and folders, page map ranges, `docs/HANDBOOK.md` sections. Starts nothing |
 | `tests/test_verify_release.py` | The delivery check's judgement: a complete release passes, missing files and a feed that hides the update (new version absent, delta only, unattached file) fail. No network, no gh |
 | `tests/test_actions.py` | The tap encoding (no hold), off by default, the allowlist (eject and self destruct never), one tap one action, the press log, lost game or refusal reported, the endpoint's loopback and tablet gating |
 | `tests/test_launcher.py` | Finding the launcher, one start per click window, refusal while the game runs or the launcher is missing, a failed start reported, the cached process check, the loopback-only strict endpoint (exactly `{"action": "launch"}`, cross-origin refused, 404 without the hook) |
@@ -111,6 +111,6 @@ Moved out of `AGENTS.md` (2026-12-13) so that file fits in one read. Same rule a
 | `tests/test_checklog.py` | Check log: lines only on change, old events not replayed, size cap |
 | `tests/test_updater.py` | Version compare, saved options, every stage and error code with a fake manager (check, not installed, refused install, install order and quit, bad checksum cleaned up and never applied, failing apply keeps the app, one check at a time), log cap, source run cannot self-update, the endpoint (this PC only, cross-origin refused, strict input). No network, no Velopack install |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
-| `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, no control characters, a real "Next action" exists |
+| `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, the root `AGENTS.md` stays one page with the hard rules, no control characters, a real "Next action" exists |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
 | `requirements.txt`, `requirements-window.txt`, `requirements-lock.txt` (exact versions for the CI release build, from `pip freeze`) | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller, velopack (installer/updater client; `mobicockpit_window.py` calls `velopack.App().run()` first) |

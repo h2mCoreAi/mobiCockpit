@@ -13,7 +13,7 @@ draws; it never sends input and never touches the game process).
   *aspects* separately (backdrop, outline, labels, values) so what matters stays visible.
 - Parts of it **at the very edge of the screen**, revealed when selected or moused over.
 
-## 2. CIG policy check (needed before any overlay, `AGENTS.md` roadmap 3)
+## 2. CIG policy check (needed before any overlay, `docs/HANDBOOK.md` section 5, item 3)
 
 Searched 2026-12-02. **No published CIG rule allows or bans overlays as such.** What exists: Easy Anti-Cheat; a stated
 tougher stance on tools that read or manipulate game data; permanent bans for cheating and for tools that exploit the

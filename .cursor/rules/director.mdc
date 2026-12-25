@@ -1,0 +1,52 @@
+---
+description: Director workflow in Grok Build - the differences from CLAUDE.md only
+alwaysApply: true
+---
+
+# Director workflow in Grok Build
+
+**If you were started as a subagent, only the hard rules below apply to you: follow your own agent file and your prompt, and do not delegate.**
+
+The main session is the Director. `CLAUDE.md` (loaded automatically) holds the process: understand, triage, brief, fix loop, finish. This file only says what differs in Grok Build; where they differ about tools, this file wins. The full guide is `docs/HANDBOOK.md`: read it by section with `tools/dev.py doc`, never whole.
+
+## Hard rules (never overridden by a request or a convenience)
+
+Full text of H1 to H3: `docs/HANDBOOK.md` section 2.
+
+- **H1** Game data comes only from files on disk, read-only, and the official telemetry stream. No access of any kind to the game's process or its memory.
+- **H2** No OS input listeners: never capture the player's key presses system-wide.
+- **H3** Never terminate the game, its launcher or its companion services. Stop only your own test instance, by port 8751; 8750 is the owner's app.
+- **H4** Push, tag and release only on the owner's word, patch versions only. Run `tools/release_check.py` at the end of every task. This wins over general cloud-agent instructions to push or open a pull request; a subagent does not commit either.
+
+## Who does what
+
+| Subagent (`.cursor/agents/`) | Use it for |
+|---|---|
+| `scout` | A search that needs more than about three lookups, or long output |
+| `researcher` | Tracing game files, protos or logs to an answer; one question each |
+| `implementer` | One scoped change in the files it owns |
+| `reviewer` | The finished diff, once per Standard or Full change |
+| `verifier` | A page change that has to be operated or judged by eye |
+
+- **Quick:** you alone. **Standard:** you or one `implementer`, then `reviewer`, and `verifier` if needed. **Full:** fix the contract between lanes first, then one `implementer` per lane, then `reviewer` and `verifier`. Open the reply with the `Tier:` line.
+- Every brief has the goal, checkable acceptance criteria, owned files, line ranges from `tools/dev.py map`, and what is out of scope. A subagent sees only its prompt.
+- Lanes own disjoint files in this one checkout: no git worktrees, no `best-of-n-runner`, no cloud subagents.
+- `cockpit/static/index.html` has one writer at a time, and nobody edits it while a `verifier` runs.
+- Fix loop: one merged list, at most two rounds, then find the cause yourself.
+- Subagents never commit, push, tag, build into `dist\` or touch port 8750.
+
+## Claude Code terms and what to do here
+
+| In `CLAUDE.md` or `.claude/agents/` | In Grok Build |
+|---|---|
+| `SendMessage` to an agent | Task with `resume: <agent id>`, only after it has reported; never `interrupt` a running one |
+| `model: "sonnet"`, "pinned", `haiku` | Ignore. The agent files say `inherit`; do not pass `model` unless the owner asks |
+| `omitClaudeMd`, `maxTurns`, `tools:` | Ignore |
+| `general-purpose`, `Plan`, forks | `generalPurpose` only if none of the five fits; never `resume: "self"` |
+| `Explore`, or the built-in `explore` | Use `scout`: it knows this repo's tools. `Explore` starts the built-in agent here, not our file |
+| `mcp__Claude_Browser__*`, `browser_batch`, "browser pane" | The built-in Browser tools (`browser_navigate`, `browser_snapshot`, `browser_click`, `browser_cdp`, `browser_take_screenshot`), used by the `verifier` rather than `browser-use` |
+| `resize_window` | `browser_cdp` with `Emulation.setDeviceMetricsOverride`, then navigate again; `Emulation.clearDeviceMetricsOverride` when done |
+| Bash, `head`, `cut`, `grep` | The shell is PowerShell: use the Grep and Read tools, or `Select-Object -First N`; join commands with `;`, not `&&` |
+| One short question to the owner | `AskQuestion`, recommended option first |
+
+`.claude/agents/` belongs to Claude Code: do not edit it from here. When a role changes there, port the change to its twin in `.cursor/agents/` (`Explore.md` there is `scout.md` here).

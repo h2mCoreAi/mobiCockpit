@@ -3,7 +3,7 @@
 Everything here was observed on **LIVE 4.10.x** (log from 2026-12-02) on the owner's PC. The
 format has no public spec and can change per patch: tags are the contract, free text is not.
 Code: `cockpit/gamelog.py`. Tests: `tests/test_gamelog.py` with scrubbed fixtures in
-`tests/fixtures/`. Rules for touching the file: `AGENTS.md` hard rule 2 (read-only, shared access,
+`tests/fixtures/`. Rules for touching the file: `docs/HANDBOOK.md` rule 2 (read-only, shared access,
 never write, never upload or paste it: it holds the player handle and item ids).
 
 ## File lifecycle

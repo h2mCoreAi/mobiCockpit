@@ -621,3 +621,21 @@ Left to the owner: a lower automatic-compaction limit for the main session (thei
 ## 2026-12-24: no alert banner on the On foot tab
 
 The banner is fixed near the top and covered the location and ping readings. The visor on that tab already states threats and no-air in large letters, so it is off there (owner asked for the overlap to be fixed). Rejected for now: moving the banner for every tab.
+
+## 2026-12-24: the root `AGENTS.md` is one page, the guide is `docs/HANDBOOK.md`; the same agent team for Grok Build (owner)
+
+Grok Build loads the root `AGENTS.md` into every session and every subagent. With the whole guide in it (86 KB, about 20,000 tokens) that undid the point of `tools/dev.py doc`: three of the five subagents were asked in a
+trial run, and each had the full text before its first step. So the guide moved unchanged in content, with its section and rule numbers, to `docs/HANDBOOK.md`; the root file keeps H1 to H4 and says how to read the guide by section.
+"AGENTS.md rule N" in code comments and older documents was left as it is: the root page says it means the handbook. `tests/test_docs.py` caps the root page at 4,000 characters and checks the hard rules and the section list.
+Rejected: leaving it (the cost above), splitting the guide into several files (the numbers are cited everywhere), an ignore file (it would also hide the guide from searches).
+
+Grok Build also gets the Director workflow: `.cursor/rules/director.mdc` holds only what differs from `CLAUDE.md`, and `.cursor/agents/` has the five roles under the same names, because Grok Build documents that `.cursor/` wins over `.claude/`
+for equal names. Exception (2026-12-25, owner): our `Explore` is called `scout` in `.cursor/agents/`, because a smoke test showed that Grok Build starts its built-in `explore` for that name. `.claude/agents/Explore.md` keeps its name.
+`reviewer` and `researcher` were first `readonly: true`; Grok Build then starts them in Ask mode and refuses every shell command, even `git status`, so they could not see the diff or use the game file readers. The owner chose
+`readonly: false`: only their written instructions keep them from editing, as with `verifier`. `.claude/agents/` is unchanged, so a change to a role has to be made in both folders.
+
+## 2026-12-25: Grok Build H1 to H3 wording in `.cursor/`; `scout` may run `tools/dev.py` (owner)
+
+Grok Build's usage filter reacted to words in the H1 to H3 lines. The owner asked to reword those lines in `.cursor/rules/director.mdc` and `.cursor/agents/*.md` with the same meaning, pointing to `docs/HANDBOOK.md` section 2. The root `AGENTS.md`, `CLAUDE.md` and the handbook keep the original wording; `tests/test_docs.py` pins the `AGENTS.md` lines.
+
+`scout` was `readonly: true` and could not run `tools/dev.py`. Same choice as `reviewer` and `researcher`: `readonly: false` with a written no-edit rule. A smoke test in the same chat quoted those limits and ran `tools/dev.py map banner`.

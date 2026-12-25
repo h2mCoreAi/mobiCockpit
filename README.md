@@ -8,7 +8,7 @@
 > may change or disappear, and CIG has not reviewed or approved this app. Use at your own risk.
 
 > Working on this with an AI agent or taking over the project? Start with [`AGENTS.md`](AGENTS.md)
-> (the single handover file), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> (one page that points to the full guide, [`docs/HANDBOOK.md`](docs/HANDBOOK.md)), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 A companion app for **Star Citizen** (LIVE 4.10). It puts your ship or suit, your contracts and your industry work on a
 second screen, a floating window or a tablet, warns you when something needs attention, and can draw a see-through HUD

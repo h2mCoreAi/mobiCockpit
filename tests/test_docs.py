@@ -1,17 +1,19 @@
 r"""Docs stay in step with the code (plain asserts). Run: .venv\Scripts\python tests\test_docs.py
 
-Two checks that make the handover protocol in AGENTS.md hard to forget:
-1. every source, test and tool file is named in docs/ARCHITECTURE.md (the table moved out of AGENTS.md);
-2. every file path AGENTS.md and docs/ARCHITECTURE.md put in backticks exists on disk (generated or optional paths excepted).
+Checks that make the handover protocol in docs/HANDBOOK.md hard to forget, among them:
+1. every source, test and tool file is named in docs/ARCHITECTURE.md (the source file table);
+2. every file path AGENTS.md, docs/HANDBOOK.md and docs/ARCHITECTURE.md put in backticks exists on disk (generated or optional paths excepted);
+3. the root AGENTS.md, which agents load into every session, stays one page and keeps the hard rules.
 """
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")                # the one page agents load by themselves
+GUIDE = (ROOT / "docs" / "HANDBOOK.md").read_text(encoding="utf-8")      # the full guide it points to
 ARCH = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")   # the source file table lives here
-BOTH = AGENTS + "\n" + ARCH
+NAMED = "\n".join((AGENTS, GUIDE, ARCH))
 
 # paths that legitimately do not exist in a clean checkout (generated, per-user, or examples)
 OPTIONAL = {
@@ -22,7 +24,7 @@ OPTIONAL = {
 }
 
 
-def test_every_source_file_is_listed_in_agents_md():
+def test_every_source_file_is_listed_in_architecture_md():
     wanted = [p for pat in ("cockpit/*.py", "tests/test_*.py", "tools/*.py", "tools/*.ps1", "tests/fixtures/*")
               for p in sorted(ROOT.glob(pat))]
     wanted += [ROOT / "mobicockpit_window.py", ROOT / "cockpit" / "static" / "index.html", ROOT / ".githooks" / "pre-commit"]
@@ -38,9 +40,9 @@ def test_every_source_file_is_listed_in_agents_md():
     assert not missing, "add these to the source file table in docs/ARCHITECTURE.md: %s" % missing
 
 
-def test_paths_named_in_agents_md_exist():
+def test_paths_named_in_the_guides_exist():
     bad = []
-    for m in re.finditer(r"`([A-Za-z0-9_./\\-]+\.(?:py|md|ps1|html|json|txt|log|cmd)|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)`", BOTH):
+    for m in re.finditer(r"`([A-Za-z0-9_./\\-]+\.(?:py|md|ps1|html|json|txt|log|cmd)|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)`", NAMED):
         s = m.group(1).replace("\\", "/")
         if s in OPTIONAL or s.startswith(("http", "%APPDATA%", "..", "/")) or "*" in s or "<" in s or " " in s:   # "/..." = URL routes
             continue
@@ -50,15 +52,29 @@ def test_paths_named_in_agents_md_exist():
             bad.append(s)
         elif "/" in s and not (ROOT / s).exists() and not (ROOT / s.rstrip("/")).exists():
             bad.append(s)
-    assert not bad, "AGENTS.md or docs/ARCHITECTURE.md names paths that do not exist: %s" % sorted(set(bad))
+    assert not bad, "AGENTS.md, docs/HANDBOOK.md or docs/ARCHITECTURE.md names paths that do not exist: %s" % sorted(set(bad))
 
 
-def test_every_numbered_guideline_is_in_agents_md():
+def test_every_numbered_guideline_is_in_the_handbook():
     """Guidelines 3 to 12 were once deleted by accident together with a retired one, while the docs and code went on citing them.
     A retired guideline keeps its number and one line."""
-    rules = AGENTS[AGENTS.index("\n## 2. "):AGENTS.index("\n## 3. ")]
+    rules = GUIDE[GUIDE.index("\n## 2. "):GUIDE.index("\n## 3. ")]
     missing = [n for n in [str(i) for i in range(1, 16)] + ["13a"] if not re.search(r"^%s\. \*\*" % n, rules, re.M)]
-    assert not missing, "AGENTS.md section 2 lost these guidelines: %s" % missing
+    assert not missing, "docs/HANDBOOK.md section 2 lost these guidelines: %s" % missing
+
+
+def test_the_root_agents_md_stays_one_page_with_the_hard_rules():
+    """Agents load the root AGENTS.md into every session and subagent. It held the whole guide (86 KB) until 2026-12-24; details go in the handbook."""
+    assert len(AGENTS) <= 4000, "AGENTS.md is loaded by every agent: put details in docs/HANDBOOK.md (%d characters, limit 4000)" % len(AGENTS)
+    assert "`docs/HANDBOOK.md`" in AGENTS and "tools/dev.py doc" in AGENTS and "`docs/PROGRESS.md`" in AGENTS
+    rules = ["- **H1** Never read the running game's memory, and never open, scan or inject into its process. Files on disk are fine.",
+             "- **H2** Never install a keyboard hook (`SetWindowsHookEx`, raw input).",
+             "- **H3** Never kill or force-stop Star Citizen, its launcher or its anti-cheat. Stop only a mobiCockpit you started, by port.",
+             "- **H4** Release, tag and push only when the owner says so, patch version numbers only; the procedure is section 3b."]
+    assert re.findall(r"^- \*\*H\d.*$", AGENTS, re.M) == rules, "a hard rule in AGENTS.md changed: only the owner changes one, then here and in the handbook too"
+    assert re.findall(r"^- \*\*(H\d)\.", GUIDE, re.M) == ["H1", "H2", "H3", "H4"], "docs/HANDBOOK.md section 2 lost a hard rule"
+    listed = re.search(r"^Sections: (.*)$", AGENTS, re.M).group(1)
+    assert re.findall(r"(?:^|, )(\d+[a-z]?) ", listed) == re.findall(r"^## (\d+[a-z]?)\. ", GUIDE, re.M), "the section list in AGENTS.md differs from the handbook"
 
 
 def test_no_control_characters_in_text_files():
@@ -75,9 +91,9 @@ def test_no_control_characters_in_text_files():
 
 
 def test_handover_has_a_start_section_and_a_next_action():
-    """A fresh agent must know what to do first without being told: AGENTS.md says how to start and
+    """A fresh agent must know what to do first without being told: the handbook says how to start and
     docs/PROGRESS.md carries a real, self-contained Next action."""
-    assert "## 0. Start here" in AGENTS and "Next action" in AGENTS
+    assert "## 0. Start here" in GUIDE and "Next action" in GUIDE and "Next action" in AGENTS
     progress = (ROOT / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
     m = re.search(r"## Next action[^" + chr(10) + r"]*" + chr(10) + r"(.*?)" + chr(10) + r"## ", progress, re.S)
     assert m, "docs/PROGRESS.md needs a '## Next action' section"

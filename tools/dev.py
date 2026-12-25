@@ -12,7 +12,7 @@
                                                            uses the mock that runs, else starts one and stops it again
     .venv/Scripts/python tools/dev.py map                  the sections of index.html with their line ranges
     .venv/Scripts/python tools/dev.py map loadout          every section, function and constant whose name or comment has that word
-    .venv/Scripts/python tools/dev.py doc 2,11             whole sections of AGENTS.md
+    .venv/Scripts/python tools/dev.py doc 2,11             whole sections of docs/HANDBOOK.md
     .venv/Scripts/python tools/dev.py doc 8,11 hangar      only those sections' paragraphs and bullets that have the word
 """
 import argparse
@@ -29,6 +29,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PAGE = ROOT / "cockpit" / "static" / "index.html"
+GUIDE = ROOT / "docs" / "HANDBOOK.md"           # "AGENTS.md section N" in the code and docs means this file
 PORT = 8751                                   # the only port a test instance may use; 8750 is the owner's app
 SCRATCH = pathlib.Path(tempfile.gettempdir()) / "mobicockpit-mock"
 WORKERS = 6
@@ -297,11 +298,11 @@ def matching(body, word):
 
 
 def show_doc(numbers, word):
-    text, code = (ROOT / "AGENTS.md").read_text(encoding="utf-8"), 0
+    text, code = GUIDE.read_text(encoding="utf-8"), 0
     for n in numbers.split(","):
         body = section(text, n.strip())
         if body is None:
-            print("AGENTS.md has no section %s" % n)
+            print("docs/HANDBOOK.md has no section %s" % n)
             code = 1
             continue
         print(matching(body, word) if word else body)

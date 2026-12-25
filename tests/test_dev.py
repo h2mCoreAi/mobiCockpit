@@ -54,9 +54,9 @@ def test_doc_prints_one_section_or_only_the_matching_bullets():
     assert dev.section(text, "11").startswith("## 11. Got") and "## 12" not in dev.section(text, "11")
     assert dev.section(text, "9") is None
     assert dev.matching(dev.section(text, "11"), "HANGAR") == "## 11. Got\n- two hangar\n  tail"
-    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    guide = dev.GUIDE.read_text(encoding="utf-8")
     for n in ("2", "3b", "8", "10", "11"):                       # the sections the subagent files send people to
-        assert dev.section(agents, n), n
+        assert dev.section(guide, n), n
 
 
 def test_the_check_log_review_flags_what_looks_wrong():

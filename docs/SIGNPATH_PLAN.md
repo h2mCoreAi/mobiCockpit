@@ -81,7 +81,7 @@ What helps, honestly and without gaming it (no fake stars or accounts; SignPath 
 5. **Apply** when reputation has something to show and items 1 to 3 are on `main`. Claude supplies the final answers from the table above, updated with the real numbers.
 6. **After acceptance:** SignPath project and signing policy setup; the GitHub Actions trusted-build connector; an artifact configuration that signs `mobiCockpit.exe` first, then packs with
    `vpk`, then signs `Setup.exe` (Velopack can call an external signing command, so test that on a scratch pack first); every release waits for the owner's approval in SignPath.
-   Update the README/START-HERE (they currently explain the unsigned warning; keep that text until the first signed release ships), `docs/DECISIONS.md` and `AGENTS.md`.
+   Update the README/START-HERE (they currently explain the unsigned warning; keep that text until the first signed release ships), `docs/DECISIONS.md` and `docs/HANDBOOK.md`.
 
 ## Paused until there is usage (owner decision, 2026-12-06)
 
