@@ -11,7 +11,7 @@ and fit. Not reported separately: which steps the owner tried, the tablet, the D
 
 **Since v0.7.5, unreleased (2026-12-24, from a project review):** the text pack uses the strict running-game check (`gamefiles.game_running_strict`); the bottom bar never cuts the clock and takes two rows below 900 px; no alert banner on On foot (its visor states the warning); `client.py` docstring corrected. Verified by tests and `tools/dev.py look` against the mock; not on the tablet or in game. Not reviewed in that review: `Game.log` parsing, alert rules, HUD drawing, game-file readers, most page script.
 
-**Project moved (2026-12-24)** to `..\`; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. Not tried after the move: a `dist\` build or starting the app.
+**Project moved (2026-12-24)** to `..\`; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; not tried after the move: starting the built app (`--selftest`; skipped because the game was running) or building into `dist\`.
 
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
 whether page lanes stopped writing their own screenshot scripts, and how the verifier does a full check with its new text.
