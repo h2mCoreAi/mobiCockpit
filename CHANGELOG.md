@@ -5,6 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** the text pack now refuses to write when it cannot tell whether Star Citizen is running.
+- **Fixed:** the bottom bar no longer cuts off the clock; on a phone it takes two rows.
+- **Fixed:** the alert banner no longer covers your location and ping on the On foot tab, which shows the warning itself.
+
 ## [0.7.5] - 2026-12-24
 
 - **On foot without armor:** the figure is now a person in 3D (the game's standard male body in shorts, from your own game files) instead of a drawing that looked armored. The drawing is gone for good: the person shows first and each piece of armor appears on it when it is ready, with a short note in the first seconds after a game update. It says "No armor worn", empty slots have no label, and an empty kit is one line, "Nothing carried".

@@ -116,6 +116,22 @@ def test_preview_writes_nothing_and_everything_is_refused_while_the_game_runs():
     assert nofolder.start("apply")["state"] == "refused"
 
 
+def test_an_unreadable_process_list_refuses_the_write():
+    import subprocess
+    import sys
+    root = game()
+    tp = textapply.TextPack(lambda: str(root), textapply.clean_store({}), lambda: None, builder=lambda a, o: ("x=1\r\n", {}))     # the real running check
+    real, platform = subprocess.run, sys.platform
+    try:
+        def fail(*a, **k):
+            raise subprocess.TimeoutExpired("tasklist", 10)
+        subprocess.run, sys.platform = fail, "win32"
+        r = tp.start("apply")
+    finally:
+        subprocess.run, sys.platform = real, platform
+    assert r["state"] == "refused" and textapply.file_state(root) == "none"
+
+
 def test_a_game_that_starts_during_the_build_stops_the_write_and_errors_are_reported():
     root = game(b"orig")
     tp = textapply.TextPack(lambda: str(root), textapply.clean_store({}), lambda: None, running=lambda: threading.current_thread().name == "textpack", builder=lambda a, o: ("x=1\r\n", {}))

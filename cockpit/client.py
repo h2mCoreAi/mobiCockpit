@@ -1,7 +1,7 @@
 """Read-only client for the game's local telemetry stream.
 
-Only the TelemetryStream RPC is ever called. There is deliberately no code
-path for ListTriggerableActions / TriggerGameAction.
+This module calls only the TelemetryStream RPC. The one place that lists or presses the
+game's own actions is cockpit/actions.py (opt-in, off by default, AGENTS.md rule 1).
 
 Since game 5.0.205 (CIG's Telemetry API docs) every call must carry the player's passphrase as gRPC metadata
 `authorization: Bearer <passphrase>` (cockpit/passphrase.py). Without it, or with a wrong one, the game answers UNAUTHENTICATED.

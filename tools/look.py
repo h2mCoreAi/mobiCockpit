@@ -19,7 +19,7 @@ TOUCH_BELOW = 1100                            # these widths are looked at as a 
 SETTLE = 2.0                                  # seconds after the first data: before that the page still shows dashes and empty cards
 WORKERS = 4                                   # pages at a time: each holds one /events connection, and a browser opens only six per site
 # faults the owner knows about (docs/PROGRESS.md, Open work): (kind, start of the element name, sizes). Remove an entry when it is fixed.
-KNOWN = [("cut", "footer#bottom", ("1024x768", "390x844"))]
+KNOWN = []
 
 PROBE = r"""(async (tab, touch) => {
   if (!TABS.some(t => t[0] === tab)) return null;

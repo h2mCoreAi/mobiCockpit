@@ -617,3 +617,7 @@ implementer is not messaged (20 refused calls in one run); four real bug pattern
 Kept: models (sonnet, haiku), the three tiers, one reviewer (almost every review found a real fault). Rejected: a security, test-writing, documentation or planning agent (no fault in the
 record that one would have caught better than the reviewer or a test), hooks that enforce the hard rules (no violation in any run), agent memory (a second, unreviewed copy of `AGENTS.md`), higher models or effort.
 Left to the owner: a lower automatic-compaction limit for the main session (theirs is set to 1,000,000 tokens).
+
+## 2026-12-24: no alert banner on the On foot tab
+
+The banner is fixed near the top and covered the location and ping readings. The visor on that tab already states threats and no-air in large letters, so it is off there (owner asked for the overlap to be fixed). Rejected for now: moving the banner for every tab.

@@ -173,7 +173,7 @@ def clean_options(raw):
 class TextPack:
     """Builds and applies the pack on a background thread and keeps the status the page reads. `store` is the dict the caller saves."""
 
-    def __init__(self, get_game_dir, store, save, running=gamefiles.game_running, builder=None):
+    def __init__(self, get_game_dir, store, save, running=gamefiles.game_running_strict, builder=None):
         self.get_game_dir, self.store, self.save, self.running = get_game_dir, store, save, running
         self.builder = builder or textpack.build
         self.lock = threading.Lock()
@@ -218,7 +218,7 @@ class TextPack:
             self.store["options"] = clean_options(options)
             self.save()
         if action != "preview" and self.running():
-            return self._set(state="refused", message="Star Citizen is running. Close it first: its files are in use.", report=None)
+            return self._set(state="refused", message="Star Citizen is running, or that could not be checked. Close the game first: its files are in use.", report=None)
         roots = self._roots()
         if only_ours:
             roots = [(n, r) for n, r in roots if file_state(r) == "ours"]

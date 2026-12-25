@@ -11,8 +11,6 @@ import os
 import pathlib
 import re
 import shutil
-import subprocess
-import sys
 import threading
 import time
 from xml.sax.saxutils import quoteattr
@@ -35,17 +33,6 @@ class _SwapFailed(OSError):
     def __init__(self, bak):
         super().__init__("the file could not be replaced")
         self.bak = bak
-
-
-def game_running_strict():
-    """Like gamefiles.game_running, but when the process list cannot be read it says True (refuse), never False: a write must not slip through a failed look."""
-    if sys.platform != "win32":
-        return False
-    try:
-        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq StarCitizen.exe", "/NH", "/FO", "CSV"], capture_output=True, text=True, errors="replace", timeout=10, creationflags=0x08000000)
-        return out.returncode != 0 or "starcitizen.exe" in out.stdout.lower()
-    except (OSError, subprocess.SubprocessError):
-        return True
 
 
 def read_text(path):
@@ -108,7 +95,7 @@ def edit_cfg(text, name, value):
 
 
 class OptionEditor:
-    def __init__(self, get_game_dir, get, put, rows, log_path=None, running=game_running_strict, clock=time.time):
+    def __init__(self, get_game_dir, get, put, rows, log_path=None, running=gamefiles.game_running_strict, clock=time.time):
         self.get_game_dir, self.get, self.put, self.rows, self.log_path, self.running, self.clock = get_game_dir, get, put, rows, log_path, running, clock
         self.lock = threading.Lock()
 

@@ -9,6 +9,8 @@ Update this file in the same commit as any change (Handover protocol, `AGENTS.md
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
 and fit. Not reported separately: which steps the owner tried, the tablet, the Damage card in a real fight. Ordinary clothes are not drawn: someone in clothes sees the body in shorts (the log names clothes, ports `Clothing_*`, `Hat_ItemPort`); offered, not asked for.
 
+**Since v0.7.5, unreleased (2026-12-24, from a project review):** the text pack uses the strict running-game check (`gamefiles.game_running_strict`); the bottom bar never cuts the clock and takes two rows below 900 px; no alert banner on On foot (its visor states the warning); `client.py` docstring corrected. Verified by tests and `tools/dev.py look` against the mock; not on the tablet or in game. Not reviewed in that review: `Game.log` parsing, alert rules, HUD drawing, game-file readers, most page script.
+
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
 whether page lanes stopped writing their own screenshot scripts, and how the verifier does a full check with its new text.
 
@@ -32,7 +34,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).
-5. Page, found 2026-12-22 and not fixed: the bottom status strip is cut off at 1024 px and at phone width when its fields are filled; at 820 px the alert banner covers the sub-tabs. When fixed, take them off the known lists in `.claude/agents/verifier.md` and `KNOWN` in `tools/look.py`.
+5. Page, found 2026-12-22 and not fixed: at 820 px the alert banner covers the header buttons and sub-tabs (not on Flight's threat or On foot). When fixed, take it off the known list in `.claude/agents/verifier.md`.
    Found 2026-12-24 by `tools/dev.py look`: On foot on a 1024x768 touch screen the right column (contract, kit, events) is up to about 86 px too tall; it scrolls, with a thin scrollbar since 2026-12-24; Silence alarm is 31 px high there; sub-tab buttons are 31 px wide at 390.
 6. Research only, notes in the archive (search "3D ship models" and "a map in the dashboard"): 3D models on the Hangar tab (Flight has them), a map. A social relay idea is in the archive (its plan file is not in the repository).
 7. Refinery (researched 2026-12-23, not asked for): `Game.log` names only finished orders (station, count, time), so a "ready" row could be

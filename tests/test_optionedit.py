@@ -13,7 +13,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import test_gamesettings as tg  # noqa: E402
-from cockpit import gamesettings as gs, optionedit as oe  # noqa: E402
+from cockpit import gamefiles, gamesettings as gs, optionedit as oe  # noqa: E402
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
 
@@ -158,10 +158,10 @@ def test_a_failed_process_list_counts_as_running():
     try:
         def fail(*a, **k):
             raise OSError("no tasklist")
-        oe.subprocess.run = fail
-        assert oe.game_running_strict() is (sys.platform == "win32")
+        subprocess.run = fail
+        assert gamefiles.game_running_strict() is (sys.platform == "win32")
     finally:
-        oe.subprocess.run = real
+        subprocess.run = real
 
 
 def test_the_switch_and_the_endpoint_are_loopback_only_and_strict():

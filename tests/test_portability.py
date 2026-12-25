@@ -8,7 +8,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from cockpit import gamefiles, optionedit
+from cockpit import gamefiles
 
 # tasklist on German Windows with the game closed, in the console's code page: the u-umlaut is byte 0x81, which cp1252 cannot read
 GERMAN = "INFORMATION: Es werden keine Aufgaben ausgeführt.".encode("cp850")
@@ -26,7 +26,7 @@ def test_the_game_check_reads_another_languages_answer():
     subprocess.run, sys.platform = german, "win32"
     try:
         assert gamefiles.game_running() is False
-        assert optionedit.game_running_strict() is False
+        assert gamefiles.game_running_strict() is False
     finally:
         subprocess.run, sys.platform = real, platform
 

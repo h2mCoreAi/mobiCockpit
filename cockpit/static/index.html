@@ -573,7 +573,9 @@
   /* bottom status strip */
   #bottom { align-items:center; gap:16px; padding:0 16px; height:44px; font-size:13px; color:var(--dim); letter-spacing:.12em; text-transform:uppercase;
             background:linear-gradient(180deg,#07101a,#050a10); border-top:1px solid var(--edge); white-space:nowrap; overflow:hidden; }
-  #bottom .sp { flex:1; } #bottom .sep { color:#223646; }
+  #bottom > * { flex:none; } #bottom .sp { flex:1; } #bottom .sep { color:#223646; }
+  /* a full strip shortens the alert text, the place and the server chips, never the clock */
+  #bottom > #overall { flex:0 1 auto; min-width:9em; } #bottom > #zonechips, #bottom > #ctx, #bottom > #srvchip { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; } #overalltxt, #zonechips span { min-width:0; overflow:hidden; text-overflow:ellipsis; } #zonechips span + span { flex:none; }
   #overall { display:flex; align-items:center; gap:8px; color:var(--green); font-weight:bold; }
   #overall .dot { background:var(--green); box-shadow:0 0 8px var(--green); }
   #overall.l1 { color:var(--amber); } #overall.l1 .dot { background:var(--amber); box-shadow:0 0 8px var(--amber); }
@@ -620,6 +622,11 @@
     #c-toggle .ch::before, #r-toggle .ch::before { content:"\25B4"; }
     body.r-closed #rail { padding:0; }
     #bottom .hide-s { display:none; }
+    /* phone and narrow tablet: alert and clock on one row, the status lamps under them; Silence sits above the taller strip */
+    body.tabbed #bottom { flex-wrap:wrap; height:auto; min-height:44px; padding:6px 12px; gap:6px 10px; } #bottom .sep { display:none; }
+    #bottom > #overall { min-width:0; max-width:calc(100% - 110px); }
+    #bottom #annun { order:2; flex:0 0 100%; flex-wrap:wrap; gap:4px; } #bottom #annun span { padding:2px 3px; letter-spacing:0; }
+    body.tabbed #silence { bottom:76px; }
     body.tabbed #os-head, body.tabbed #kb-head { top:-12px; }
     .g-log .c-log { min-height:70vh; }
     .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; } .g-log .c-deaths { min-height:40vh; }
@@ -2654,10 +2661,10 @@ function updateFootTab(g, s) {
     else if (down.kind === "died") conds.push(["DEAD", "crit", "Waiting to respawn \u00B7 " + dt, "Dead"]);
     else conds.push(["HEALTH ZERO", "crit", "Health is at zero \u00B7 " + dt + " (the game sent no downed or death event)", "Health zero"]);
   }
-  if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);
   const act = activeAlerts().filter(a => !(down && a.id === "health"));
   for (const a of act) if (a.level === 2) conds.push(alCond(a));
   if (live && (loco === 1 || loco === 2) && !air) conds.push(["NO AIR", "warn", "No breathable air out here: a helmet is required", "No air"]);
+  if (fields["9.2"]) conds.push(["MENU OPEN", "info", "The game's menu is open", "Menu open"]);      // after the dangers: with no banner on this tab, this word is the warning
   if (tx >= 3) conds.push(["OVERDOSED", "crit", "Drug level maxed out: stop healing and wait for it to clear", "Overdosed"]);
   else if (tx === 2) conds.push(["INTOXICATED", "warn", "Stop healing with med pens until the drug level drops", "Intoxicated"]);
   for (const a of act) if (a.level === 1) conds.push(alCond(a));
@@ -3655,7 +3662,7 @@ function updateBottom(s) {
   const inShip = inShipNow();
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
   const ban = al.filter(a => a.id === "threat" || a.id === "air");           // the others are color-coded and sounded, no popup
-  const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" ? ban.filter(a => a.id !== "air") : ban, ft = fl[0];      // Flight and On foot say their own: no banner over them
+  const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" ? [] : ban, ft = fl[0];      // Flight says threats itself, On foot says both: no banner over their readouts
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";

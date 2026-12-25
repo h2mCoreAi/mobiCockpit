@@ -20,6 +20,17 @@ def game_running():
         return False
 
 
+def game_running_strict():
+    """Like game_running, but when the process list cannot be read it says True (refuse), never False: a write must not slip through a failed look."""
+    if sys.platform != "win32":
+        return False
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq StarCitizen.exe", "/NH", "/FO", "CSV"], capture_output=True, text=True, errors="replace", timeout=10, creationflags=0x08000000)
+        return out.returncode != 0 or "starcitizen.exe" in out.stdout.lower()
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
 def channel_roots(game_dir):
     """[(name, folder)] of the installed channels: LIVE and PTU next to each other, or just the chosen folder."""
     if not game_dir:
