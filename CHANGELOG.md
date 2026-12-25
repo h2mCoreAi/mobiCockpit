@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** the text pack no longer keeps or restores a StarStrings file left by an old version as your original text; it is renamed aside instead.
 - **Fixed:** the text pack now refuses to write when it cannot tell whether Star Citizen is running.
 - **Fixed:** the bottom bar no longer cuts off the clock; on a phone it takes two rows.
 - **Fixed:** the alert banner no longer covers your location and ping on the On foot tab, which shows the warning itself.

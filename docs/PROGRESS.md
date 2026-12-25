@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** why the "Update StarStrings" login message came back (note only, no code change); parent `3583e12` (handoff is automatic at task end). Confirm with `git log -n 3 --oneline`.
+- **Last commit:** the text pack never keeps or restores a StarStrings file; parent `8678dac`. Confirm with `git log -n 3 --oneline`.
 - **Working tree:** clean after this commit. Local commits are not pushed (do not push unless the owner says).
-- **Just completed:** an old installed 0.6.9 ran on 2026-12-23 and its automatic StarStrings updater (removed after 0.6.12) replaced LIVE and PTU `global.ini` over our text pack; the app now is 0.7.5. **The game files are not fixed yet:** with the game closed, Settings > General > Text pack: "use the game's own text" first (the `.mobicockpit-backup` is a StarStrings file, so Restore would bring it back), then Apply. Possible follow-up, not asked: have the app recognize a StarStrings file and never restore one.
-- **Verified / Not verified:** all 38 test files passed; the cause rests on file times, the file's contents and `updater.log`. Not verified: the fix in game; that a new Claude Code session loads the `@AGENTS.md` import.
+- **Just completed:** an old installed 0.6.9 had overwritten our text pack with its automatic StarStrings updater (2026-12-23). `textapply.py` now renames a StarStrings file aside instead of backing it up or restoring it (unreleased; the installed 0.7.5 lacks this). The owner's LIVE and PTU files were rebuilt with our pack (old files renamed aside).
+- **Verified / Not verified:** all 38 test files passed; review found nothing to fix; the new game files are ours and hold no StarStrings text. Not verified: in game; that a new Claude Code session loads the `@AGENTS.md` import.
 - **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current automatically at the end of every completed task and on every commit.
 
 ## Status

@@ -276,6 +276,30 @@ def test_the_games_own_text_takes_the_old_backup_out_of_the_way_too():
     assert not ini.exists()                                                                                # nothing was there before that apply
 
 
+def test_a_starstrings_file_is_never_kept_as_the_original_or_restored():
+    old = b"Frontend_play_star_citizen,P=Remember: Update StarStrings if you see broken text!!!\r\n"
+    root = game(old)                                                  # a StarStrings file is in the game folder
+    ini = textapply.ini_path(root)
+    backup = ini.with_name("global.ini.mobicockpit-backup")
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    assert not backup.exists() and [p.read_bytes() for p in ini.parent.glob("global.ini.mobicockpit-removed-*")] == [old]
+
+    root = game(b"ours-before")                                       # an earlier version already made it the backup
+    ini = textapply.ini_path(root)
+    backup = ini.with_name("global.ini.mobicockpit-backup")
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    backup.write_bytes(old)
+    assert "set aside" in textapply.restore(root) and not ini.exists() and not backup.exists()
+    assert [p.read_bytes() for p in ini.parent.glob("global.ini.mobicockpit-removed-*")] == [old]
+
+    root = game(b"hand edited")                                       # a StarStrings backup gives way to a real file
+    ini = textapply.ini_path(root)
+    backup = ini.with_name("global.ini.mobicockpit-backup")
+    backup.write_bytes(old)
+    textapply.write_pack(root, "ours\r\n", {}, {}, "s")
+    assert backup.read_bytes() == b"hand edited"
+
+
 def test_a_file_held_for_a_moment_is_tried_again():
     calls = []
 

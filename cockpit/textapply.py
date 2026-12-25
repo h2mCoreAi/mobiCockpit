@@ -5,6 +5,8 @@ The one game text write: `Data\Localization\english\global.ini` under the LIVE /
 (`global.ini.mobicockpit-backup`). A small note next to it (`global.ini.mobicockpit-pack.json`: a hash of what we wrote, when, with which options) lets us tell
 our file from anyone else's, so Restore only ever removes a file that is ours. `set_aside` (the player's "use the game's own text") renames whatever file is
 there, ours or not, and deletes nothing. `user.cfg` gets the single `g_language = english` line if there is none. No network is used.
+A file left by the old StarStrings updater (versions before 0.6.13, or another tool) is never kept as "the original" and never restored: it goes out of date with
+every game update and shows broken text. It is renamed aside, not deleted.
 Everything that touches the clock, the process list or the archive is injectable, so the tests need none of them.
 """
 import hashlib
@@ -20,6 +22,7 @@ from . import gamefiles, keydefaults, textpack
 NOTE_SUFFIX = ".mobicockpit-pack.json"
 MAX_TEXT = 64 * 1024 * 1024
 REMOVED_SUFFIX = ".mobicockpit-removed"
+STARSTRINGS_MARKS = (b"StarStrings", b"MrKraken")        # both are in its login screen text; our own pack is built from Data.p4k and has neither
 
 
 class TextPackError(Exception):
@@ -60,6 +63,12 @@ def _aside_name(path, now):
     return kept
 
 
+def is_starstrings(path):
+    """True when the text file is a StarStrings one. An unreadable file raises: we do not guess before a write."""
+    data = pathlib.Path(path).read_bytes()
+    return any(mark in data for mark in STARSTRINGS_MARKS)
+
+
 def write_pack(root, text, options, report, stamp, now=time.time):
     """Write the pack into `root`: backup once, temp file then swap, note beside it. Returns the note."""
     dest = ini_path(root)
@@ -68,9 +77,12 @@ def write_pack(root, text, options, report, stamp, now=time.time):
     if len(data) > MAX_TEXT:
         raise TextPackError("the generated text is unreasonably large")
     backup = dest.with_name(dest.name + gamefiles.BACKUP_SUFFIX)
+    if backup.exists() and is_starstrings(backup):
+        _patiently(os.rename, backup, _aside_name(dest, now))
     if file_state(root) == "other":                       # never back up our own earlier pack as if it were the original
-        # the first file replaced is the backup; a later one that is not ours (another tool, or edited by hand) is kept too
-        shutil.copy2(dest, backup if not backup.exists() else _aside_name(dest, now))
+        # the first file replaced is the backup; a later one that is not ours (another tool, or edited by hand) is kept too,
+        # and a StarStrings file is only ever kept aside
+        shutil.copy2(dest, _aside_name(dest, now) if backup.exists() or is_starstrings(dest) else backup)
     tmp = dest.with_name(dest.name + ".mobicockpit-tmp")
     try:
         tmp.write_bytes(data)
@@ -118,7 +130,7 @@ def file_state(root, cached=False):
         return "other"
 
 
-def restore(root):
+def restore(root, now=time.time):
     """Take our pack out: put the backup back, or delete the file when there was none. Only when the file is ours. Returns a message."""
     dest = ini_path(root)
     state = file_state(root)
@@ -127,12 +139,17 @@ def restore(root):
     if state == "other":
         raise TextPackError("the text file in the game folder is not ours (another tool changed it); nothing was touched")
     backup = dest.with_name(dest.name + gamefiles.BACKUP_SUFFIX)
+    old = backup.exists() and is_starstrings(backup)
+    if old:
+        _patiently(os.rename, backup, _aside_name(dest, now))
     if backup.exists():
         _patiently(os.replace, backup, dest)
         msg = "restored the file that was there before"
     else:
         _patiently(dest.unlink)
         msg = "removed our file; the game uses its own text again"
+        if old:
+            msg += " (the old StarStrings backup was set aside, not restored)"
     try:
         _patiently(dest.with_name(dest.name + NOTE_SUFFIX).unlink)
     except OSError:

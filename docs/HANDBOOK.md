@@ -144,7 +144,7 @@ the specification of what was approved, to be followed unless the owner says oth
     `Data/Game2.dcb`, both read from `Data.p4k` on disk (rule 2; never the process, H1), never the possibly modified file on disk. The output is the vanilla text with the rules the
     player ticked (component names, missile tags, contract reputation, blueprints and a guessed Flight/Land tag, see `docs/DCB_SPIKE.md`). Safeguards: never while StarCitizen.exe runs
     (also re-checked right before the write), the file that was there is kept once as `global.ini.mobicockpit-backup`, a temp file then a swap, `user.cfg` gets only the one
-    `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote) so Restore removes or restores only a file that is ours. "Use the
+    `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote) so Restore removes or restores only a file that is ours. A StarStrings file is never kept as that backup and never restored; it is renamed aside (2026-12-25). "Use the
     game's own text" (the player's click, 2026-12-22) renames whatever `global.ini` is there, ours or not, to `global.ini.mobicockpit-removed-<time>` (an older backup too); nothing is deleted. OFF by
     default (nothing is written until Apply). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no third-party text or
     rule file is used (rule 9; the rules were written from the game data and checked against it). Plan: `docs/TEXTPACK_PLAN.md`.
