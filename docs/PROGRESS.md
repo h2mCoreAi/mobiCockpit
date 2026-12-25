@@ -2,8 +2,8 @@
 
 ## Current Handoff
 
-- **Last commit:** the check log review no longer calls weapon swaps or worsening damage flapping (`tools/dev.py`). Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean after this commit, which is not pushed. The touch layout before it is pushed; nothing is tagged or released since v0.7.5.
+- **Last commit:** the check log review no longer calls weapon swaps or worsening damage flapping (`tools/dev.py`, `19385a6`). Confirm with `git log -n 3 --oneline`.
+- **Working tree:** clean; `main` pushed to `origin` at the owner's word (2026-12-25), touch layout and log review fix included. Nothing is tagged or released since v0.7.5.
 - **Just completed:** the 2026-12-25 `LOOK:` lines were false alarms. Every `kit` change was a weapon drawn, swapped or holstered (counts unchanged); `damage` was two bursts of hits ending in a death. The review now counts `kit` count changes only, and not an alert's rise from one level to a higher one.
 - **Verified / Not verified:** all test files pass (new cases in `tests/test_dev.py`); `tools/dev.py log` on the real check log says nothing looks wrong. `telemetry.log` no longer reached back to those times, so the check log alone is the evidence.
 - **Touch layout (before):** owner approved the test copy. Not verified: iPad Safari, a Xeneon Edge, phones, Lock hold-to-unlock in the strip menu, the setup guide there; a few px of scroll in Flight's side columns at 1707x420, 1280x400 and 1280x720 touch.
