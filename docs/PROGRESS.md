@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** `CLAUDE.md` imports `AGENTS.md`, on `main`; parent `58f6976` (the handoff rules). Confirm with `git log -n 1 --oneline`.
+- **Last commit:** automatic task-end handoff in `AGENTS.md` + `docs/PROGRESS.md` (on `main`). Confirm with `git log -n 1 --oneline`.
 - **Working tree:** clean after this commit. Neither commit is pushed (do not push unless the owner says).
-- **Just completed:** `@AGENTS.md` at the top of `CLAUDE.md`, so Claude Code loads the session start and handoff rules by itself.
+- **Just completed:** updated `AGENTS.md` so both Claude Code (via `@AGENTS.md` in `CLAUDE.md`) and Grok Build refresh `Current Handoff` automatically at the end of every completed task and on every commit—no "handoff" keyword needed.
 - **Verified / Not verified:** all 38 test files passed. Not verified: that a new Claude Code session loads the import; a live switch from Claude Code to Grok Build (or back) using only this section.
-- **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current on every commit and on "handoff".
+- **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current automatically at the end of every completed task and on every commit.
 
 ## Status
 

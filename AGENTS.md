@@ -35,7 +35,7 @@ After the handbook sections above, read `docs/PROGRESS.md` (`Current Handoff` fi
 
 ## Session end / handoff
 
-Update `Current Handoff` in `docs/PROGRESS.md` on every commit and whenever the owner says "handoff" or work stops mid-task. If any agent role or workflow rule changes, update both `.claude/agents/` and `.cursor/agents/` (keep Claude Code and Grok Build in sync; keep `.cursor/` wording free of usage-filter trigger words).
+Update `Current Handoff` in `docs/PROGRESS.md` automatically at the end of every completed task and on every commit (never wait for the owner to ask for a handoff), so the owner can switch between Claude Code and Grok Build anytime after a task finishes. If any agent role or workflow rule changes, update both `.claude/agents/` and `.cursor/agents/` (keep Claude Code and Grok Build in sync; keep `.cursor/` wording free of usage-filter trigger words).
 
 **A subagent skips the session start:** follow your own agent file and your prompt.
 
