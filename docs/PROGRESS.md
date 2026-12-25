@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** the text pack never keeps or restores a StarStrings file; parent `8678dac`. Confirm with `git log -n 3 --oneline`.
+- **Last commit:** phone layout mockup noted here; no code change; parent `f0e13d1` (the text pack never keeps or restores a StarStrings file). Confirm with `git log -n 3 --oneline`.
 - **Working tree:** clean after this commit. Local commits are not pushed (do not push unless the owner says).
-- **Just completed:** an old installed 0.6.9 had overwritten our text pack with its automatic StarStrings updater (2026-12-23). `textapply.py` now renames a StarStrings file aside instead of backing it up or restoring it (unreleased; the installed 0.7.5 lacks this). The owner's LIVE and PTU files were rebuilt with our pack (old files renamed aside).
-- **Verified / Not verified:** all 38 test files passed; review found nothing to fix; the new game files are ours and hold no StarStrings text. Not verified: in game; that a new Claude Code session loads the `@AGENTS.md` import.
+- **Just completed:** a drawing of Flight and On foot on a small phone (`local/mockups/phone-flight.png`, `phone-onfoot.png`, untracked): slim top bar, bottom tabs, vitals first, fixed action buttons, ship controls in a slide-up panel; PC layout unchanged. **Waiting for the owner:** build it or change it; may ping, server FPS, clock and aUEC go under the menu; is the phone ever held sideways. The drawing leaves out the armor piece names (On foot) and the tracked contract (Flight). Earlier today: the StarStrings fix (unreleased; the installed 0.7.5 lacks it).
+- **Verified / Not verified:** all 38 test files passed. Not verified: the mockup on a real phone or tablet (no tablet size drawn); the rebuilt game text in game; that a new Claude Code session loads the `@AGENTS.md` import.
 - **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current automatically at the end of every completed task and on every commit.
 
 ## Status
