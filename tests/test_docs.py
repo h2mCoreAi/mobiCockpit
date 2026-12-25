@@ -94,7 +94,18 @@ def test_handover_has_a_start_section_and_a_next_action():
     """A fresh agent must know what to do first without being told: the handbook says how to start and
     docs/PROGRESS.md carries a real, self-contained Next action."""
     assert "## 0. Start here" in GUIDE and "Next action" in GUIDE and "Next action" in AGENTS
+    assert "## Session start" in AGENTS and "## Session end / handoff" in AGENTS
+    start = AGENTS[AGENTS.index("## Session start"):AGENTS.index("## Session end / handoff")]
+    assert "Current Handoff" in start and "git status --short" in start and "git log -n 3 --oneline" in start
     progress = (ROOT / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
+    first = re.search(r"^## .+$", progress, re.M)
+    assert first and first.group(0) == "## Current Handoff", "Current Handoff must be the first ## section"
+    handoff = re.search(r"## Current Handoff\n(.*?)(?:\n## |\Z)", progress, re.S)
+    assert handoff, "docs/PROGRESS.md needs a '## Current Handoff' section at the top"
+    assert progress.index("## Current Handoff") < progress.index("## Next action")
+    assert len(handoff.group(0).splitlines()) <= 15, "Current Handoff is at most 15 lines"
+    for word in ("Last commit", "Working tree", "Just completed", "Verified / Not verified", "Next up"):
+        assert word in handoff.group(1), "Current Handoff needs '%s'" % word
     m = re.search(r"## Next action[^" + chr(10) + r"]*" + chr(10) + r"(.*?)" + chr(10) + r"## ", progress, re.S)
     assert m, "docs/PROGRESS.md needs a '## Next action' section"
     body = m.group(1)

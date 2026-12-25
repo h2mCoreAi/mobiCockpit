@@ -1,11 +1,21 @@
 # Progress
 
+## Current Handoff
+
+- **Last commit:** this handoff-rules commit on `main` (unpushed); parent `63b07e9`. Confirm with `git log -n 1 --oneline`.
+- **Working tree:** clean after this commit. This commit is not pushed (do not push unless the owner says).
+- **Just completed:** `Current Handoff` at the top of this file; session start/end rules in root `AGENTS.md`; pre-commit reminder when that section is missing.
+- **Verified / Not verified:** all 38 test files passed. Not verified: a live switch from Claude Code to Grok Build (or back) using only this section.
+- **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current on every commit and on "handoff".
+
+## Status
+
 Live status and open work, kept short on purpose: every session reads it whole (a test caps it at 16,000 characters). Rules and how to work: `docs/HANDBOOK.md`. Why things are as they are: `docs/DECISIONS.md`. Everything older: `docs/PROGRESS_ARCHIVE.md` (search it, do not read it whole).
-Update this file in the same commit as any change (Handover protocol, `docs/HANDBOOK.md` section 3).
+Update this file in the same commit as any change (Handover protocol, `docs/HANDBOOK.md` section 3). Read `Current Handoff` first.
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Agent files are committed, not pushed (2026-12-25).** If this is a new chat, ask `scout` to run `tools/dev.py map banner` and quote its shell limits, to confirm the committed file loaded. Then: if the owner named a task, do that; if they only say start, follow the steps under this section. Nothing else is in progress.
+**Handoff rules are in this commit (2026-12-25), not pushed.** Read `Current Handoff` above, then `git status --short` and `git log -n 3 --oneline`. If the owner named a task, do that; if they only say start, follow the steps under this section. Nothing else is in progress.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -21,7 +31,7 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-25):** `v0.7.5` is the latest release. This agent setup is committed with this note and is not pushed until the owner says so. `v0.7.4` before it: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2026-12-25):** `v0.7.5` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are in this commit and not pushed until the owner says so. `v0.7.4` before it: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for

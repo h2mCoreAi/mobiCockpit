@@ -2,7 +2,7 @@
 
 **This is the full guide; it was the root `AGENTS.md` until 2026-12-24.** The root file is now one page that agents load automatically and that points here. "AGENTS.md section N" or
 "rule N" anywhere in the code and docs means this file; the numbers have not changed. It is written so that any agent or AI (Claude, GPT, Cursor,
-a human) can take over the project from zero. Read sections 0 to 3, 10 and 12, then `docs/PROGRESS.md` (status and
+a human) can take over the project from zero. Read sections 0 to 3, 10 and 12, then `docs/PROGRESS.md` (`Current Handoff` first, then status and
 open work); read the other sections when a task touches them (section 0 says how). Everything else is reference, linked from "Where to read next". If another file
 disagrees with this one, this one wins.
 
@@ -10,7 +10,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Latest release `v0.7.5` (On foot: a 3D person instead of the drawing, Damage card fits), next would be 0.7.6. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Latest release `v0.7.5` (On foot: a 3D person instead of the drawing, Damage card fits), next would be 0.7.6. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -18,20 +18,20 @@ Last full review: 2026-12-24 (this file and the player documents against the cod
 
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
-1. **Orient.** Read sections 0 to 3, 10 and 12 of this file (`tools\dev.py doc 0,1,3,10,12`, then `doc 2`), then `docs/PROGRESS.md`. The rest is for the task at hand: before you edit anything, read what sections 8 (page) and 11 (traps) say about it (`tools\dev.py doc 8,11 hangar` prints only the parts with that word), and all of section 3b before a release. The whole file is over one Read and costs about 20k tokens on every later turn. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status` and `git log --oneline -5` (clean tree expected); run `tools\dev.py test`
+1. **Orient.** Read sections 0 to 3, 10 and 12 of this file (`tools\dev.py doc 0,1,3,10,12`, then `doc 2`), then `docs/PROGRESS.md` (`Current Handoff` first). The rest is for the task at hand: before you edit anything, read what sections 8 (page) and 11 (traps) say about it (`tools\dev.py doc 8,11 hangar` prints only the parts with that word), and all of section 3b before a release. The whole file is over one Read and costs about 20k tokens on every later turn. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
+2. **Check the ground.** `git status --short` and `git log -n 3 --oneline` (clean tree expected); run `tools\dev.py test`
    (every test file, about 20 s) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
    - If the owner's message names a task, do that.
    - If it is only "start", "continue" or a bare instruction to read this file, do the **Next action** in
-     `docs/PROGRESS.md` (top of the file). It is written to be self-contained: goal, steps, acceptance
+     `docs/PROGRESS.md` (after `Current Handoff` and `Status`). It is written to be self-contained: goal, steps, acceptance
      criteria, files to touch. Do not wait to be told; do not ask the owner which task unless that section
      says a decision is needed.
 4. **Report in 3-4 lines** what state you found and what you are about to do, then do it.
 5. **Finish properly:** tests pass, verified live where possible, docs updated (Handover protocol), then commit it (owner, 2026-12-21;
-   push, tag and release still need their word). After the commit, **rewrite the Next action** so the following
-   session starts at the right place.
+   push, tag and release still need their word). After the commit, **rewrite `Current Handoff` and the Next action** so the following
+   session starts at the right place. On "handoff", or if work stops mid-task, update `Current Handoff` even without a commit.
 
 **Director workflow (Claude Code, owner 2026-12-19, reworked 2026-12-22; decision entries in `docs/DECISIONS.md`).** In Claude Code the main session is the Director; `CLAUDE.md` holds its rules (tiers, who does what, the brief, the fix loop). Grok Build follows the same workflow; `.cursor/rules/director.mdc` holds only the differences, and `.cursor/agents/` the same five roles (`Explore` is called `scout` there; a change to a role goes in both folders). Subagents in `.claude/agents/`: `implementer` (writes one change), `reviewer` (reads the diff), `verifier` (checks the page against the mock on port 8751), `researcher` (traces game data), `Explore` (searches). They never commit, push, tag, build into `dist\` or touch port 8750. The rest of this file, including the Handover protocol, applies to every tier.
 
@@ -171,14 +171,14 @@ the specification of what was approved, to be followed unless the owner says oth
 Docs are part of the product. A fresh agent must be able to rely on them without reading git history.
 
 Before you commit (the commit may not be made until these are true):
-1. **`docs/PROGRESS.md`** (at most 16,000 characters, a test checks): add or adjust the short entry for what
+1. **`docs/PROGRESS.md`** (at most 16,000 characters, a test checks): rewrite **`Current Handoff`** (at the top, at most 15 lines: Last commit, Working tree, Just completed, Verified / Not verified, Next up), add or adjust the short entry for what
    changed, move entries of released versions to the top list of `docs/PROGRESS_ARCHIVE.md`, and **rewrite "Next action"** (what the next session should do first, self-contained). A
    stale Next action is the most common way a handover goes wrong. Describe what was **verified, how, and what was not verified**. Remove "uncommitted"
-   wording once committed; move finished items out of "Open work".
+   wording once committed; move finished items out of "Open work". The same `Current Handoff` update is required when the owner says "handoff" or a session stops mid-task.
 2. **`docs/HANDBOOK.md` (this file)**: if you added/removed/renamed a source, test or tool file, changed a
    command, a rule, a data location, a port, the UI structure or a gotcha, change the matching section
-   here, and bump "Last full review" above. The root `AGENTS.md` changes only when a hard rule, a section title or a
-   command on it does; it stays under 4,000 characters (a test checks). New files must appear in the source file table in `docs/ARCHITECTURE.md` (a test
+   here, and bump "Last full review" above. The root `AGENTS.md` changes only when a hard rule, a section title, a
+   standing session rule or a command on it does; it stays under 4,000 characters (a test checks). A change to an agent role or workflow rule goes in both `.claude/agents/` and `.cursor/agents/` (keep `.cursor/` wording free of usage-filter trigger words). New files must appear in the source file table in `docs/ARCHITECTURE.md` (a test
    checks this).
 3. **`docs/DECISIONS.md`**: append a dated entry for any choice a future agent might undo
    (what, why, what was rejected). Append-only.
@@ -188,8 +188,8 @@ Before you commit (the commit may not be made until these are true):
 6. Commit docs together with the code (same commit). AI agents: use the attribution line your harness gives you.
 
 Enforcement: `.githooks/pre-commit` blocks a commit that changes `cockpit/`, `tools/`, `tests/` or
-packaging files without `docs/PROGRESS.md` staged, and blocks one that **adds** a source/test/tool file
-without `docs/ARCHITECTURE.md` staged. One-time setup per clone: `git config core.hooksPath .githooks`.
+packaging files without `docs/PROGRESS.md` staged, reminds (does not block) when staged `docs/PROGRESS.md` has no `## Current Handoff`, and blocks one that **adds** a source/test/tool file
+without `docs/ARCHITECTURE.md` staged. Doc-only commits are not blocked. One-time setup per clone: `git config core.hooksPath .githooks`.
 Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit ...` (say so in the
 commit message). `tests/test_docs.py` fails if a file is missing from the table in `docs/ARCHITECTURE.md`, a path named in
 this file or the root `AGENTS.md` does not exist, a numbered guideline is missing from section 2, or the root page grows too long or loses a hard rule.

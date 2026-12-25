@@ -27,7 +27,15 @@ Run from the project folder:
 
 Sections: 0 start, 1 what this is, 2 rules, 3 handover protocol, 3b releases, 4 state, 5 roadmap, 6 architecture, 7 commands, 8 page structure, 9 data facts, 10 testing safely, 11 traps, 12 owner preferences, 13 where to read next.
 
-Then read `docs/PROGRESS.md`: status, open work and the Next action. If the owner named no task, do the Next action.
+Then read `docs/PROGRESS.md`: `Current Handoff` first, then status, open work and the Next action. If the owner named no task, do the Next action.
+
+## Session start
+
+After the handbook sections above, read `docs/PROGRESS.md` (`Current Handoff` first) and run `git status --short` + `git log -n 3 --oneline` before proposing or starting work.
+
+## Session end / handoff
+
+Update `Current Handoff` in `docs/PROGRESS.md` on every commit and whenever the owner says "handoff" or work stops mid-task. If any agent role or workflow rule changes, update both `.claude/agents/` and `.cursor/agents/` (keep Claude Code and Grok Build in sync; keep `.cursor/` wording free of usage-filter trigger words).
 
 **A subagent skips the session start:** follow your own agent file and your prompt.
 

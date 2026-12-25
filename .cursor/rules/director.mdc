@@ -7,7 +7,7 @@ alwaysApply: true
 
 **If you were started as a subagent, only the hard rules below apply to you: follow your own agent file and your prompt, and do not delegate.**
 
-The main session is the Director. `CLAUDE.md` (loaded automatically) holds the process: understand, triage, brief, fix loop, finish. This file only says what differs in Grok Build; where they differ about tools, this file wins. The full guide is `docs/HANDBOOK.md`: read it by section with `tools/dev.py doc`, never whole.
+The main session is the Director. `CLAUDE.md` (loaded automatically) holds the process: understand, triage, brief, fix loop, finish. Session start and handoff rules are in the root `AGENTS.md`. This file only says what differs in Grok Build; where they differ about tools, this file wins. The full guide is `docs/HANDBOOK.md`: read it by section with `tools/dev.py doc`, never whole.
 
 ## Hard rules (never overridden by a request or a convenience)
 
@@ -49,4 +49,4 @@ Full text of H1 to H3: `docs/HANDBOOK.md` section 2.
 | Bash, `head`, `cut`, `grep` | The shell is PowerShell: use the Grep and Read tools, or `Select-Object -First N`; join commands with `;`, not `&&` |
 | One short question to the owner | `AskQuestion`, recommended option first |
 
-`.claude/agents/` belongs to Claude Code: do not edit it from here. When a role changes there, port the change to its twin in `.cursor/agents/` (`Explore.md` there is `scout.md` here).
+`Explore.md` in `.claude/agents/` is `scout.md` here.
