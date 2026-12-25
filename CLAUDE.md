@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # mobiCockpit
 
 **`docs/HANDBOOK.md` is the full guide and wins over this one** (the root `AGENTS.md` is a one-page pointer to it; session start and handoff rules live there). At the start of a session read its sections 0 to 3, 10 and 12, then `docs/PROGRESS.md` (`Current Handoff` first):

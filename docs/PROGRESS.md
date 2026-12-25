@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** this handoff-rules commit on `main` (unpushed); parent `63b07e9`. Confirm with `git log -n 1 --oneline`.
-- **Working tree:** clean after this commit. This commit is not pushed (do not push unless the owner says).
-- **Just completed:** `Current Handoff` at the top of this file; session start/end rules in root `AGENTS.md`; pre-commit reminder when that section is missing.
-- **Verified / Not verified:** all 38 test files passed. Not verified: a live switch from Claude Code to Grok Build (or back) using only this section.
+- **Last commit:** `CLAUDE.md` imports `AGENTS.md`, on `main`; parent `58f6976` (the handoff rules). Confirm with `git log -n 1 --oneline`.
+- **Working tree:** clean after this commit. Neither commit is pushed (do not push unless the owner says).
+- **Just completed:** `@AGENTS.md` at the top of `CLAUDE.md`, so Claude Code loads the session start and handoff rules by itself.
+- **Verified / Not verified:** all 38 test files passed. Not verified: that a new Claude Code session loads the import; a live switch from Claude Code to Grok Build (or back) using only this section.
 - **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current on every commit and on "handoff".
 
 ## Status
