@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** automatic task-end handoff in `AGENTS.md` + `docs/PROGRESS.md` (on `main`). Confirm with `git log -n 1 --oneline`.
-- **Working tree:** clean after this commit. Neither commit is pushed (do not push unless the owner says).
-- **Just completed:** updated `AGENTS.md` so both Claude Code (via `@AGENTS.md` in `CLAUDE.md`) and Grok Build refresh `Current Handoff` automatically at the end of every completed task and on every commit—no "handoff" keyword needed.
-- **Verified / Not verified:** all 38 test files passed. Not verified: that a new Claude Code session loads the import; a live switch from Claude Code to Grok Build (or back) using only this section.
+- **Last commit:** why the "Update StarStrings" login message came back (note only, no code change); parent `3583e12` (handoff is automatic at task end). Confirm with `git log -n 3 --oneline`.
+- **Working tree:** clean after this commit. Local commits are not pushed (do not push unless the owner says).
+- **Just completed:** an old installed 0.6.9 ran on 2026-12-23 and its automatic StarStrings updater (removed after 0.6.12) replaced LIVE and PTU `global.ini` over our text pack; the app now is 0.7.5. **The game files are not fixed yet:** with the game closed, Settings > General > Text pack: "use the game's own text" first (the `.mobicockpit-backup` is a StarStrings file, so Restore would bring it back), then Apply. Possible follow-up, not asked: have the app recognize a StarStrings file and never restore one.
+- **Verified / Not verified:** all 38 test files passed; the cause rests on file times, the file's contents and `updater.log`. Not verified: the fix in game; that a new Claude Code session loads the `@AGENTS.md` import.
 - **Next up:** if the owner names a task, do that; else the Next action below. Keep this block current automatically at the end of every completed task and on every commit.
 
 ## Status
