@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** the touch layout for tablets and the Xeneon Edge shape, with Display settings. Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean after this commit. Not pushed, not released (only on the owner's word).
-- **Just completed:** built from the approved drawings (`local/mockups/`, untracked): wide, upright and strip layouts of Flight and On foot, ☰ menu, status line, Display dialog, Loadout and All contracts buttons; then a review, a reuse audit and fixes. PC layout unchanged. Phones under 600 px keep the old page.
-- **Verified / Not verified:** verified: all test files pass; `tools/dev.py look` finds nothing at PC, landscape, upright and strip sizes; browser checks on the mock of menu, drawers, Display, ship buttons, Buttons side and rotation (before the last fix round, which was checked by tests and `look` only).
-- **Not verified:** any real tablet, iPad Safari, Xeneon Edge or live game; phones; Lock hold-to-unlock in the strip menu; the setup guide on these layouts. Known: a few px of scroll in Flight's button column on the strip at 1707x420 and 1280x400, and in the right column at 1280x720 touch.
-- **Next up:** owner tries it on the Galaxy Tab S7 (run the app, turn on network access, open it on the tablet) and reports what to change.
+- **Last commit:** handoff notes after the owner's try of the touch layout (code is in `910349e`). Confirm with `git log -n 3 --oneline`.
+- **Working tree:** clean after this commit. Pushed to `origin/main` at the owner's word (2026-12-25). Not tagged, not released.
+- **Just completed:** touch layout for Flight and On foot (tablet landscape, upright, wide strip), Display settings, Loadout and All contracts buttons; test copy built into `dist\` and run for the owner, who said "it looks great". PC layout unchanged; phones under 600 px keep the old page.
+- **Verified / Not verified:** verified: all test files pass; `tools/dev.py look` finds nothing at PC, tablet and strip sizes; browser checks on the mock; the owner's approval of the test copy (which device and which screens were tried was not reported).
+- **Not verified:** iPad Safari, a Xeneon Edge, phones, Lock hold-to-unlock in the strip menu, the setup guide on these layouts. Known: a few px of scroll in Flight's button column on the strip at 1707x420 and 1280x400, and in the right column at 1280x720 touch.
+- **Next up:** if the owner names a task, do that; else the Next action below. The test copy may still be running from `dist\` on 8750: check `Get-Process mobiCockpit` before building.
 
 ## Status
 
@@ -16,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Get the owner's tablet test of the touch layout (unreleased).** Run `git status --short` and `git log -n 3 --oneline`. Ask what they saw on the Galaxy Tab S7 in landscape and upright (Flight, On foot, ☰, Display, ship buttons), and fix that. The layout code is `body.touch` in `cockpit/static/index.html` (handbook section 8). If the owner named another task, do that instead.
+**Nothing is mandatory.** The touch layout is pushed and unreleased; a release happens only on the owner's word (`docs/HANDBOOK.md` section 3b). Run `git status --short` and `git log -n 3 --oneline`, do what the owner names, and if they only say start, ask whether anything on the tablet needs changing and offer the open work below.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -53,7 +53,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).
 5. Page, found 2026-12-22 and not fixed: at 820 px the alert banner covers the header buttons and sub-tabs (not on Flight's threat or On foot). When fixed, take it off the known list in `.claude/agents/verifier.md` and `.cursor/agents/verifier.md`.
-   Found 2026-12-24 by `tools/dev.py look`: On foot on a 1024x768 touch screen the right column (contract, kit, events) is up to about 86 px too tall; it scrolls, with a thin scrollbar since 2026-12-24; Silence alarm is 31 px high there; sub-tab buttons are 31 px wide at 390.
+   Sub-tab buttons are 31 px wide at 390 (`tools/dev.py look`, 2026-12-24). The 1024x768 touch findings of that date no longer show (2026-12-25, touch layout).
 6. Research only, notes in the archive (search "3D ship models" and "a map in the dashboard"): 3D models on the Hangar tab (Flight has them), a map. A social relay idea is in the archive (its plan file is not in the repository).
 7. Refinery (researched 2026-12-23, not asked for): `Game.log` names only finished orders (station, count, time), so a "ready" row could be
    added from that notice; ores, quantity, cost and duration are in no file searched.
@@ -65,7 +65,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
   body are unchecked. The drawn fallback figure has the left limbs on screen left, the 3D figure faces you. Loadout is the factory one.
 - The README screenshots (`docs/img/`, 2026-12-24) come from the mock, so the ship and armor are blocks; real ones would need the owner's game files and OK.
 - Portability: never run on a second PC (clean install, other scaling, weak graphics card).
-- **Nothing** for FPS, ship combat, Industry, altitude steadying or tablet behaviour has been verified on the real game or tablet (tests, mock and, for some, real logs only).
+- **Nothing** for FPS, ship combat, Industry, altitude steadying has been verified on the real game (tests, mock and, for some, real logs only). On a tablet the owner has seen only the touch layout (2026-12-25).
 - Unconfirmed: how your own ship's loss is logged; whether NAV mode reports weapons power off (the ship check would nag); hauling fail, abandon and relog; commodity buy/sell log lines (last seen September); ground-vehicle detection by class list.
 - LAN access has no passcode and is not encrypted.
 - Proposed to the owner, **not built:** a Debug mode (one opt-in structured debug.log plus a Mark button).
@@ -83,7 +83,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 - A real save from the Options tab, and when the game itself writes `attributes.xml`.
 - CrimeStat (6.2.8), game mode (9.3), menu state (9.2) and the lag chip (9.5.x) on the live game.
 - Countermeasure "last launch N" with real bursts of 1, 2 and 3; a regenerated passphrase; real Cyclone and Ursa seats.
-- Any tab on a real tablet; MFD drag by touch; Launch game with the real RSI Launcher; an app update installing while the game runs.
+- Tabs other than Flight and On foot on a real tablet; MFD drag by touch; Launch game with the real RSI Launcher; an app update installing while the game runs.
 
 ## Practical notes
 
