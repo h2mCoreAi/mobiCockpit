@@ -7,10 +7,10 @@ and again whenever the game build changes. Also reads the small build_manifest.i
 """
 import json
 import logging
-import os
 import pathlib
 import threading
 
+from . import store
 from .wire import _varint
 
 log = logging.getLogger(__name__)
@@ -234,13 +234,6 @@ def fingerprint(game_dir):
     return {"version": version, "size": st.st_size, "mtime": int(st.st_mtime)}
 
 
-def _atomic_write(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
-
-
 class Setup:
     """Keeps `labels` / `types` (shared dicts, updated in place so running threads see changes) in step with
     the installed game, and publishes progress as state.setup."""
@@ -315,8 +308,8 @@ class Setup:
             roots, labels = build_labels(files)
             if not labels:
                 raise ValueError("no telemetry schema found in this StarCitizen.exe")
-            _atomic_write(self.lpath, json.dumps(labels, indent=1))
-            _atomic_write(self.mpath, json.dumps({"fp": fp, "game_dir": str(game_dir)}))
+            store.write_file(self.lpath, json.dumps(labels, indent=1).encode("utf-8"))
+            store.write_file(self.mpath, json.dumps({"fp": fp, "game_dir": str(game_dir)}).encode("utf-8"))
             self._apply(labels)
             self._publish("ok", "Schema ready (%d fields)." % len(labels), game_dir, version=fp["version"])
         except Exception as e:                       # shown to the user; never crash the app over this

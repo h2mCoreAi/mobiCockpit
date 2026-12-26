@@ -31,6 +31,7 @@ else:
     _WEBVIEW_ERR = None
 
 from . import BRAND, __version__, alerts, applog, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from .settings import WindowSettings  # noqa: E402
 from .web import make_server  # noqa: E402
 
 log = logging.getLogger("cockpit.app")        # by name: started from source this module is called __main__
@@ -60,24 +61,6 @@ def webview2_installed():
 def settings_path(d=None):
     base = pathlib.Path(d) if d else pathlib.Path(os.environ.get("APPDATA", pathlib.Path.home())) / "mobiCockpit"
     return base / "window.json"
-
-
-def load_settings(p):
-    try:
-        d = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return d if isinstance(d, dict) else {}              # a hand-edited or damaged file must not stop the app from starting
-
-
-def save_settings(p, d):
-    try:
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(p.suffix + ".tmp")          # atomic: a crash mid-write must not wipe every window and HUD setting
-        tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
-        os.replace(tmp, p)
-    except OSError:
-        pass
 
 
 def desktop_bounds():
@@ -164,26 +147,30 @@ def main():
     use_window = not reason
 
     sp = settings_path(a.settings_dir)
-    raw, bounds = load_settings(sp), desktop_bounds()
-    st = runner.clean_window(raw, bounds)                              # never off-screen, minimised or tiny
-    st.update(runner.clean_popouts(raw, bounds))                       # same rules for each pop-out window
-    st["mfd"] = runner.clean_mfd(raw)                                  # which panels each MFD window (mfd1..mfd4) shows
-    st["hud"] = hud.clean_config(raw.get("hud"))                       # the HUD (hud.py): layers, drawer, position
-    st["textpack"] = textapply.clean_store(raw.get("textpack"))             # our own text pack (rule 13a): off unless the player turns it on
-    st["update"] = updater.clean_store(raw.get("update"))                  # in-app updater (rule 14): the auto-check tick and a skipped version
+    bounds = desktop_bounds()
+
+    def clean(raw):
+        out = runner.clean_window(raw, bounds)                         # never off-screen, minimised or tiny
+        out.update(runner.clean_popouts(raw, bounds))                  # same rules for each pop-out window
+        out["mfd"] = runner.clean_mfd(raw)                             # which panels each MFD window (mfd1..mfd4) shows
+        out["hud"] = hud.clean_config(raw.get("hud"))                  # the HUD (hud.py): layers, drawer, position
+        out["textpack"] = textapply.clean_store(raw.get("textpack"))        # our own text pack (rule 13a): off unless the player turns it on
+        out["update"] = updater.clean_store(raw.get("update"))             # in-app updater (rule 14): the auto-check tick and a skipped version
+        return out
+
+    def new_pop(tab):
+        return runner.clean_window({}, None, *runner.pop_size(tab))
+
+    def seed(before, now):                                             # a pop-out first moved while window.json could not be read: only what changed counts
+        for tab in set(now["pop"]) - set(before["pop"]):
+            before["pop"][tab] = new_pop(tab)
+
+    windows = WindowSettings(sp, clean, parts=("textpack", "update"), seed=seed)
+    st = windows.data                                                  # read it anywhere; change it only through `remember`, which holds the lock
+    remember = windows.change
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
     quit_evt = threading.Event()
     win = None
-    saver = {"t": None}
-
-    def remember(**kw):
-        """Dragging or resizing fires many events: keep the newest values, write the file once things settle."""
-        st.update(kw)
-        if saver["t"] is not None:
-            saver["t"].cancel()
-        saver["t"] = t = threading.Timer(0.5, save_settings, (sp, json.loads(json.dumps(st))))   # a copy, nested too
-        t.daemon = True
-        t.start()
 
     # ---- tablet / LAN access (opt-in, no login, private-network clients only)
     def bind_host(on):
@@ -287,7 +274,7 @@ def main():
         """The saved settings of one window: "main" or a pop-out tab."""
         if wid == "main":
             return st
-        return st["pop"].get(wid) or dict(runner.clean_window({}, None, *runner.pop_size(wid)), top=st["pop_top"])
+        return st["pop"].get(wid) or dict(new_pop(wid), top=st["pop_top"])
 
     def fx(w, wid):
         """Title bar in the dashboard's colours, the saved opacity, and click-through for ghosted pop-outs."""
@@ -310,10 +297,13 @@ def main():
         return BRAND + " - " + pop_label[tab]
 
     def remember_pop(tab, **kw):
-        g = dict(st["pop"].get(tab) or runner.clean_window({}, None, *runner.pop_size(tab)))
-        g.update(kw)
-        st["pop"] = dict(st["pop"], **{tab: g})
-        remember()
+        def put(d):
+            g = dict(d["pop"].get(tab) or new_pop(tab), **kw)
+            d["pop"] = dict(d["pop"], **{tab: g})
+        remember(put)
+
+    def remember_mfd(inst, panels):
+        remember(lambda d: d.update(mfd=dict(d["mfd"], **{inst: runner.clean_panels(panels)})))
 
     def pop_changed():
         """The set of open pop-outs changed: remember it (they reopen next start) and refresh the tray ticks."""
@@ -336,19 +326,18 @@ def main():
     def pop_open(tab, panels=None):
         """Open (or bring forward) the pop-out for one tab. Returns True when a window is showing it.
         tab "mfd" (from the page) opens an MFD window for `panels` in the first free slot (at most four); an id mfd1..mfd4 reopens that slot."""
-        if tab == "mfd":
-            tab = mfd_slot(panels)
-            if tab is None:
-                return False                       # four MFD windows are open: the cap
-            if tab not in pops:
-                st["mfd"] = dict(st["mfd"], **{tab: runner.clean_panels(panels)})
-                remember()
-        if tab not in pop_label or state["quitting"]:
-            return False
-        if not use_window:                         # browser mode: a tab of its own is the nearest thing
-            webbrowser.open(pop_url(tab))
-            return True
-        with pop_lock:
+        with pop_lock:                             # from choosing the slot until its window is listed: two requests at once must not take the same one
+            if tab == "mfd":
+                tab = mfd_slot(panels)
+                if tab is None:
+                    return False                   # four MFD windows are open: the cap
+                if tab not in pops:
+                    remember_mfd(tab, panels)
+            if tab not in pop_label or state["quitting"]:
+                return False
+            if not use_window:                     # browser mode: a tab of its own is the nearest thing
+                webbrowser.open(pop_url(tab))
+                return True
             w = pops.get(tab)
             if w is not None:
                 try:
@@ -427,8 +416,7 @@ def main():
         """Change which panels an open MFD window shows (the page then reloads itself with the new list). False when that window is not open."""
         if inst not in runner.MFD_IDS or inst not in pops:
             return False
-        st["mfd"] = dict(st["mfd"], **{inst: runner.clean_panels(panels)})
-        remember()
+        remember_mfd(inst, panels)
         try:
             pops[inst].set_title(pop_title(inst))
         except Exception:
@@ -464,8 +452,7 @@ def main():
 
     # ---- HUD: drawn by hudwin.Hud on its own thread; this is its configuration and the page's handle on it
     def hud_set(patch):
-        st["hud"] = hud.merge_config(st["hud"], patch)
-        remember()
+        remember(lambda d: d.update(hud=hud.merge_config(d["hud"], patch)))
 
     throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
     throttle_svc.start()
@@ -493,7 +480,7 @@ def main():
 
     hooks["restart_admin"] = restart_elevated
 
-    tp_pack = textapply.TextPack(lambda: rsetup.game_dir, st["textpack"], lambda: remember(textpack=st["textpack"]))
+    tp_pack = textapply.TextPack(lambda: rsetup.game_dir, st["textpack"], remember)
 
     def textpack_hook(want):
         """GET/POST /api/textpack (rule 13a): our own text pack. `action` preview / apply / restore / remove runs on a background thread; `options`,
@@ -503,12 +490,12 @@ def main():
                 if k in want:
                     st["textpack"][k] = want[k] is True
             if any(k in want for k in ("keep", "language")):
-                remember(textpack=st["textpack"])
+                remember()
             if want.get("action"):
                 tp_pack.start(want["action"], want.get("options"))
             elif "options" in want:
                 st["textpack"]["options"] = textapply.clean_options(want["options"])
-                remember(textpack=st["textpack"])
+                remember()
         return tp_pack.snapshot()
 
     hooks["textpack"] = textpack_hook
@@ -519,7 +506,7 @@ def main():
         t1.start()
 
     iroot = updater.installed_root()
-    app_up = updater.Updater(st["update"], lambda: remember(update=st["update"]), quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"), restart_args=sys.argv[1:], running=gamefiles.game_running,
+    app_up = updater.Updater(st["update"], remember, quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"), restart_args=sys.argv[1:], running=gamefiles.game_running,
                              packages_dir=os.path.join(iroot, "packages") if iroot else None)
 
     def update_hook(want):
@@ -594,9 +581,9 @@ def main():
     hooks["hud"] = hud_hook
     hud_ctl.start()
 
-    def hud_item(label, key, invert=False):
+    def hud_item(label, key):
         def act(icon, item):
-            hud_set({key: (not st["hud"][key]) if not invert else st["hud"][key]})
+            remember(lambda d: d.update(hud=hud.merge_config(d["hud"], {key: not d["hud"][key]})))
             try:
                 tray.update_menu()
             except Exception:
@@ -612,14 +599,13 @@ def main():
         return pystray.MenuItem(pop_label[tab], act, checked=ticked)
 
     def pops_on_top(icon, item):
-        st["pop_top"] = not st["pop_top"]
+        remember(lambda d: d.update(pop_top=not d["pop_top"]))
         for tab, w in list(pops.items()):
             try:
                 w.on_top = st["pop_top"]
             except Exception:
                 pass
             remember_pop(tab, top=st["pop_top"])
-        remember(pop_top=st["pop_top"])
 
     def pops_ghost(icon=None, item=None):
         """Click-through: the pop-outs become a see-through overlay the mouse passes through. Undo it here."""
@@ -632,10 +618,9 @@ def main():
             pass
 
     def on_top(icon, item):
-        st["top"] = not st.get("top")
+        remember(lambda d: d.update(top=not d.get("top")))
         if win is not None:
             win.on_top = bool(st["top"])
-        remember(top=st["top"])
 
     items = []
     if use_window:
@@ -964,9 +949,7 @@ def main():
             threading.Thread(target=selftest_browser, daemon=True).start()
         quit_evt.wait()
 
-    if saver["t"] is not None:               # a move in the last half second: write it now
-        saver["t"].cancel()
-        save_settings(sp, st)
+    windows.close()                          # a move in the last half second: write it now
     runner.finish(stop, info)
     holder["srv"].shutdown()
     tray.thread.join(3)                      # let it take its icon away

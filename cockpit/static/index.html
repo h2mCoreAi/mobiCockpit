@@ -1370,7 +1370,11 @@ const KEYRE = /^(pins|labels|sound|ui|altitude|alerts)$/;
 let cfg = {}, cfgOnline = false;
 try {
   const x = new XMLHttpRequest(); x.open("GET", "/api/settings", false); x.send();
-  if (x.status === 200) { cfg = JSON.parse(x.responseText); cfgOnline = true; }
+  if (x.status === 200) { cfg = JSON.parse(x.responseText); cfgOnline = true; sessionStorage.removeItem("dash-cfgtry"); }
+  else if (x.status === 503) {                 // the saved settings are held by another program: load again in a moment, a few times
+    const n = +sessionStorage.getItem("dash-cfgtry") || 0;
+    if (n < 5) { sessionStorage.setItem("dash-cfgtry", n + 1); setTimeout(() => location.reload(), 3000); }
+  }
 } catch (e) {}
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsKeys = () => { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEYRE.test(k)) o.push(k); } } catch (e) {} return o; };

@@ -8,6 +8,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **New:** `errors.log` in the logs folder records the app's own errors, so a problem leaves a trace. It holds the kind of error and the place in the app's code, nothing about you or your game, and stays on your PC.
 - **Fixed:** a hydrogen reading without a value could freeze the dashboard and the HUD while they still said "streaming".
 - **Fixed:** one unexpected error no longer ends the telemetry log, the Hangar or the death log until the next start.
+- **Fixed:** a settings, hangar, death log, server history, refinery or loadout file that another program (a virus scanner, a backup) holds for a moment is no longer taken for empty or damaged. The app leaves it alone and reads it again.
+- **Fixed:** a damaged file is always kept beside the new one (its name ends in `.bad`), and an older kept copy is not replaced.
+- **Fixed:** a power cut right after a save can no longer leave an empty file.
+- **Fixed:** window and HUD settings changed in two places at once are both kept.
+- **Fixed:** the last minute of flight time and records in the Hangar is saved when you quit.
 - **Changed:** Settings now shows a problem with the alert overlays or the throttle controller.
 - **Changed:** the Feedback form and the privacy policy now say that an approved report is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed.
 

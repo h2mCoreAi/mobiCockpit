@@ -821,8 +821,8 @@ def test_fps_standard_loadout_is_saved_and_cleared_by_the_reader():
         log, saved = pathlib.Path(d) / "Game.log", pathlib.Path(d) / "loadout.json"
         log.write_text(HDR, encoding="utf-8")
         std = {"weapons": [], "medpens": 2, "oxypens": 0, "grenades": 1, "t": 5.0}
-        gamelog.write_standard(saved, std)
-        assert gamelog.read_standard(saved) == std                        # what a restart reads
+        gamelog.write_standard(gamelog.standard_file(saved), std)
+        assert gamelog.standard_file(saved).load() == std                        # what a restart reads
         state, stop, requests = State(), threading.Event(), queue.SimpleQueue()
         th = threading.Thread(target=gamelog.run, args=(str(log), state, stop), kwargs={"loadout": requests, "loadout_file": saved}, daemon=True)
         th.start()
@@ -840,7 +840,7 @@ def test_fps_standard_loadout_is_saved_and_cleared_by_the_reader():
         stop.set()
         th.join(3)
         saved.write_text("{broken", encoding="utf-8")
-        assert gamelog.read_standard(saved) is None
+        assert gamelog.standard_file(saved).load() is None and (pathlib.Path(d) / "loadout.json.bad").exists()
 
 
 def test_fps_loadout_endpoint_and_mock():

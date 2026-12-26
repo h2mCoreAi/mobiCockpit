@@ -525,6 +525,8 @@ class Spots:
 
     def set(self, aid, x=None, y=None, size=None):
         with self.lock:
+            if not self.settings.ready():                    # the other saved spots are not in view: writing now would drop them
+                return
             if aid == "altitude":
                 changes = {}
                 if x is not None:
@@ -544,6 +546,8 @@ class Spots:
     def reset(self, aid):
         """Forget the place and size of one overlay, or of all of them ("*")."""
         with self.lock:
+            if not self.settings.ready():
+                return
             changes = {}
             if aid in ("altitude", "*"):
                 changes.update(altitude_spot=None, altitude_size=None)

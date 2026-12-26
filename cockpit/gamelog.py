@@ -7,7 +7,6 @@ Three layers so each can be tested alone:
 Game.log holds the player handle and item ids: it is only read here, never
 written, uploaded or copied (see AGENTS.md rule 2).
 """
-import json
 import logging
 import os
 import pathlib
@@ -17,6 +16,7 @@ import time
 from collections import deque
 from datetime import datetime, timezone
 
+from . import store
 from .industry import Industry
 
 log = logging.getLogger(__name__)
@@ -408,29 +408,23 @@ def kit_missing(standard, kit, weapon_of):
     return out
 
 
-def read_standard(path):
-    """The saved loadout.json, or None when there is none or it is not the shape we write."""
-    try:
-        s = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-        return {"weapons": [{"cls": str(w["cls"]), "name": str(w["name"]), "mags": int(w["mags"])} for w in s["weapons"]],
-                "medpens": int(s["medpens"]), "oxypens": int(s["oxypens"]), "grenades": int(s["grenades"]), "t": float(s["t"])}
-    except (OSError, ValueError, TypeError, KeyError, OverflowError):
-        return None
+def _standard(s):
+    """loadout.json made safe. Raises when it is not the shape we write."""
+    return {"weapons": [{"cls": str(w["cls"]), "name": str(w["name"]), "mags": int(w["mags"])} for w in s["weapons"]],
+            "medpens": int(s["medpens"]), "oxypens": int(s["oxypens"]), "grenades": int(s["grenades"]), "t": float(s["t"])}
 
 
-def write_standard(path, standard):
+def standard_file(path):
+    """The saved standard loadout, as a store.JsonFile."""
+    return store.JsonFile(path, _standard)
+
+
+def write_standard(file, standard):
     """Save the standard loadout; None forgets it."""
-    path = pathlib.Path(path)
     try:
-        if standard is None:
-            path.unlink(missing_ok=True)
-            return
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(standard), encoding="utf-8")
-        os.replace(tmp, path)
+        file.save(standard) if standard is not None else file.remove()
     except OSError:
-        pass
+        log.exception("the standard loadout could not be saved")
 
 
 class GameTracker:
@@ -968,15 +962,15 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     missions_log = _SideLog(pathlib.Path(log_dir) / "missions.log" if log_dir else None)
     unknown_log = _SideLog(pathlib.Path(log_dir) / "unknown_events.log" if log_dir else None)
     tracker, tail, seen_tags, last = GameTracker(), None, set(), None
-    cleared_file = pathlib.Path(cleared_file) if cleared_file else None
+    cleared = store.JsonFile(cleared_file, float) if cleared_file else None       # one number: when the player last emptied the injury list
+    kept = standard_file(loadout_file) if loadout_file is not None else None
     if industry is not None:
         tracker.industry = industry
-    try:
-        tracker.cleared_t = float(cleared_file.read_text(encoding="utf-8"))
-    except (AttributeError, OSError, ValueError):
-        pass
-    if loadout_file is not None:
-        tracker.standard = read_standard(loadout_file)
+    was = cleared.load(store.READ_TRIES) if cleared else None
+    if was is not None:
+        tracker.cleared_t = was
+    if kept:
+        tracker.standard = kept.load(store.READ_TRIES)
     live = False                                  # False while the initial replay of the file runs
     auto, errors = None, 0
 
@@ -1007,13 +1001,17 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
         return auto
 
     def apply_loadout():
+        if kept and (kept.due() or (kept.blocked and loadout is not None and not loadout.empty())):
+            tracker.standard = kept.load()
+        if kept and kept.blocked:                 # a save or a clear waits until the saved one could be read
+            return
         while loadout is not None and not loadout.empty():
             if loadout.get() == "clear":
                 tracker.standard = None
             elif not tracker.save_loadout(facts() if facts is not None else None):
                 continue
-            if loadout_file is not None:
-                write_standard(loadout_file, tracker.standard)
+            if kept:
+                write_standard(kept, tracker.standard)
 
     def money():
         snap, sv = state.snapshot(), tracker.server
@@ -1026,9 +1024,12 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 clear.clear()
                 tracker.clear_injuries()
                 try:
-                    cleared_file.write_text(str(tracker.cleared_t), encoding="utf-8")
-                except (AttributeError, OSError):
-                    pass
+                    if cleared:
+                        if cleared.blocked:
+                            cleared.load()
+                        cleared.save(tracker.cleared_t)
+                except OSError:
+                    log.exception("the time the injuries were cleared could not be saved")
             p = locate()
             if not p or not p.exists():
                 apply_loadout()

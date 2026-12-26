@@ -8,14 +8,15 @@ air, zone and server) so the player can judge.
 
 Stored on this PC only, in `deaths.json` next to `settings.json` (newest 200). No handle, address or item id is stored.
 """
-import json
-import os
+import logging
 import pathlib
 import threading
 import time
 
-from . import place
+from . import place, store
 from .state import follow
+
+log = logging.getLogger(__name__)
 
 CAP = 200
 EV_DEAD, EV_RESPAWN, EV_DOWNED = 2, 5, 6
@@ -81,43 +82,49 @@ def _clean(rec):
             "respawned": rec.get("respawned") is True}
 
 
+def _read(data):
+    """deaths.json as a list of entries, oldest first. Raises for another shape."""
+    return sorted((r for r in (_clean(r) for r in data.get("deaths", [])) if r), key=lambda r: r["t"])[-CAP:]
+
+
 class DeathLog:
-    """`path=None` keeps it in memory only (tests). `feed()` is called with each State.snapshot(). Thread safe."""
+    """`path=None` keeps it in memory only (tests). `feed()` is called with each State.snapshot(). Thread safe.
+    While the saved file cannot be read, new entries stay in memory; they are added to it once it can (store.JsonFile)."""
 
     def __init__(self, path=None):
         self.path = pathlib.Path(path) if path else None
+        self.file = store.JsonFile(path, _read) if path else None
         self.lock = threading.Lock()
         self.recs = []
         self.error = None
         self.last_ev = 0.0
         self.prev = None               # readings from the last frame with health above zero
         self.open = None               # the entry the player is still down in
-        self._load()
+        if self.file:
+            self._load(store.READ_TRIES)
 
-    def _load(self):
-        if not self.path or not self.path.exists():
-            return
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            recs = [_clean(r) for r in data.get("deaths", [])] if isinstance(data, dict) else []
-            self.recs = sorted((r for r in recs if r), key=lambda r: r["t"])[-CAP:]
-        except (OSError, ValueError, AttributeError, TypeError):
-            try:
-                os.replace(self.path, self.path.with_suffix(".json.bad"))
-            except OSError:
-                pass
-            self.recs = []
+    def _load(self, tries=1):
+        """Read the file; entries made while it could not be read stay on top. Returns True when it holds nothing back any more."""
+        got = self.file.load(tries) or []
+        if self.file.blocked:
+            self.error = store.Unreadable.__name__
+            return False
+        self.error = None
+        have = {r["id"] for r in self.recs}
+        self.recs = sorted([r for r in got if r["id"] not in have] + self.recs, key=lambda r: r["t"])[-CAP:]
+        return True
 
     def _save(self):
-        if not self.path:
+        if not self.file:
             return
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"version": 1, "deaths": self.recs}), encoding="utf-8")
-            os.replace(tmp, self.path)
+            if self.file.blocked:
+                self._load()
+            self.file.save({"version": 1, "deaths": self.recs})
             self.error = None
         except OSError as e:
+            if not isinstance(e, store.Unreadable):                # that one is logged where it was read
+                log.exception("the death log could not be saved")
             self.error = type(e).__name__
 
     def feed(self, snap, now=None):
@@ -132,6 +139,8 @@ class DeathLog:
         live = hp_max is not None                  # the player's gauges are flowing (not a menu, not a lost connection)
         changed = False
         with self.lock:
+            if self.file and self.file.due():
+                changed = self._load()
             if live and hp > 0:
                 if self.open and EV_DEAD not in types and EV_DOWNED not in types:
                     self.open["back_at"], self.open["respawned"] = now, EV_RESPAWN in types
@@ -162,6 +171,8 @@ class DeathLog:
         """Forget every recorded death (the player asked, the page confirmed). A death in progress is dropped too, so it is not written back.
         If the file cannot be written nothing is forgotten (it would all be back after a restart) and view()["error"] says why."""
         with self.lock:
+            if self.file and self.file.blocked and not self._load():
+                return self._view()                # what is in the file cannot be forgotten now
             kept = self.recs, self.open, self.prev
             self.recs, self.open, self.prev = [], None, None
             self._save()

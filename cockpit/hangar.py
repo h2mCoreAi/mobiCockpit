@@ -19,16 +19,14 @@ start is remembered by time (a start within 5 s of a known one for the same ship
 twice.
 """
 import datetime
-import json
 import logging
 import math
-import os
 import pathlib
 import re
 import threading
 import time
 
-from . import gamelog
+from . import gamelog, store
 from .state import follow
 
 log = logging.getLogger(__name__)
@@ -42,6 +40,7 @@ SPEED, GLOAD = "3.2.8.3.1", "3.2.8.3.4.1"
 GAP = 5.0                      # seconds: a longer gap between two frames is a pause (not piloting time)
 SAVE_EVERY = 60.0              # seconds: while piloting, the totals are saved and published this often
 NOTE_MAX = 60
+RETRY = store.RETRY_SECS        # seconds between two tries to read a hangar.json that cannot be read
 VERSION = 3                    # 3: sittings carry their length; older files are rebuilt from the telemetry log
 _CLS = re.compile(r"^[A-Za-z0-9_\-]{2,80}$")
 _LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?) \| (vehicle\.state\.class_name|actor\.state\.crew_role) \| .*? -> (.*)$")
@@ -69,11 +68,29 @@ def _clean_ship(rec):
     return out
 
 
+def _read_file(data):
+    """hangar.json -> (ships, removed, seen). Raises for another shape."""
+    ships, removed, seen = {}, {}, []
+    if (data.get("version") or 1) >= VERSION:               # an older file has no sitting lengths: start the list again from the telemetry log
+        for cls, rec in (data.get("ships") or {}).items():
+            r = _clean_ship(rec)
+            if r and _CLS.match(cls):
+                ships[cls] = r
+        seen = [s for s in (data.get("seen") or []) if isinstance(s, str)][-CAP_SEEN:]
+    for cls, t in (data.get("removed") or {}).items():
+        if _num(t) is not None:
+            removed[cls] = t
+    return ships, removed, seen
+
+
 class Hangar:
-    """`path=None` keeps it in memory only (tests). Thread safe. `on_change` (optional) is called, with no arguments, after the list changed."""
+    """`path=None` keeps it in memory only (tests). Thread safe. `on_change` (optional) is called, with no arguments, after the list changed.
+    While the saved file cannot be read the list stays empty and nothing is counted (`ready`); what was flown meanwhile is read back from the telemetry
+    log afterwards."""
 
     def __init__(self, path=None, on_change=None):
         self.path = pathlib.Path(path) if path else None
+        self.file = store.JsonFile(path, _read_file) if path else None
         self.on_change = on_change
         self.lock = threading.Lock()
         self.ships = {}                # class name -> record (see the module text)
@@ -87,44 +104,38 @@ class Hangar:
         self._tick = None              # time of the last frame while piloting
         self._sit = 0.0                # seconds of the sitting in progress
         self._saved = 0.0              # when the totals were last saved while piloting
-        self._load()
+        self._dirty = False            # time or records not saved yet
+        if self.file:
+            self._load(store.READ_TRIES)
 
-    def _load(self):
-        if not self.path or not self.path.exists():
-            return
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            if not isinstance(data, dict):
-                raise ValueError("not an object")
-            old = (data.get("version") or 1) < VERSION          # an older file has no sitting lengths: start the list again from the telemetry log
-            if not old:
-                for cls, rec in (data.get("ships") or {}).items():
-                    r = _clean_ship(rec)
-                    if r and isinstance(cls, str) and _CLS.match(cls):
-                        self.ships[cls] = r
-                self.seen = [s for s in (data.get("seen") or []) if isinstance(s, str)][-CAP_SEEN:]
-                self._seen_set = set(self.seen)
-            for cls, t in (data.get("removed") or {}).items():
-                if isinstance(cls, str) and _num(t) is not None:
-                    self.removed[cls] = t
-        except (OSError, ValueError, AttributeError, TypeError):
-            try:
-                os.replace(self.path, self.path.with_suffix(".json.bad"))
-            except OSError:
-                pass
-            self.ships, self.removed, self.seen, self._seen_set = {}, {}, [], set()
+    def _load(self, tries=1):
+        self.ships, self.removed, self.seen = self.file.load(tries) or ({}, {}, [])
+        self._seen_set = set(self.seen)
+        self.error = store.Unreadable.__name__ if self.file.blocked else None
+
+    def ready(self):
+        """False while the saved file cannot be read. Tries again first."""
+        with self.lock:
+            if self.file and self.file.blocked:
+                self._load()
+            return not (self.file and self.file.blocked)
 
     def _save(self):
-        if not self.path:
+        if not self.file:
             return
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"version": VERSION, "ships": self.ships, "removed": self.removed, "seen": self.seen}), encoding="utf-8")
-            os.replace(tmp, self.path)
-            self.error = None
+            self.file.save({"version": VERSION, "ships": self.ships, "removed": self.removed, "seen": self.seen})
+            self.error, self._dirty = None, False
         except OSError as e:
+            if not isinstance(e, store.Unreadable):                # that one is logged where it was read
+                log.exception("the hangar could not be saved")
             self.error = type(e).__name__
+
+    def flush(self):
+        """The app is closing: save the time and records since the last save (at most a minute's worth)."""
+        with self.lock:
+            if self._dirty:
+                self._save()
 
     def _add(self, t, cls):
         """Count one piloting start. Returns True when anything changed. The caller holds the lock."""
@@ -221,6 +232,7 @@ class Hangar:
                 rec = self.ships.get(piloting)
                 if rec is not None:
                     dirty = self._tickrec(rec, now, f) or dirty
+            self._dirty = self._dirty or dirty
             if structural or (dirty and now - self._saved >= SAVE_EVERY):
                 self._saved = now
                 self._save()
@@ -361,7 +373,10 @@ def _read(path):
 
 
 def run(state, store, stop: threading.Event, telemetry_log=None):
-    """Thread body: rebuild the history from the app's own telemetry log once, then follow the live state."""
+    """Thread body: rebuild the history from the app's own telemetry log once, then follow the live state until the app closes."""
+    while not store.ready():                               # another program holds hangar.json: counting without it would lose what it holds
+        if stop.wait(RETRY):
+            return
     if telemetry_log:
         p = pathlib.Path(telemetry_log)
         try:
@@ -374,3 +389,4 @@ def run(state, store, stop: threading.Event, telemetry_log=None):
         if snap.get("connected"):
             store.frame(snap.get("fields"), time.time())
     follow(state, stop, feed, "hangar")
+    store.flush()

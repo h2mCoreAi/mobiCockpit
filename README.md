@@ -178,7 +178,7 @@ the buttons sit on. Your tab choice, view and lock are remembered per device. Fr
   built from your game files, `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
   settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `telemetry.json` (the telemetry passphrase, only if you typed it into the app),
-  `updater.log` and `tray.log` (where the tray menu opened).
+  `updater.log` and `tray.log` (where the tray menu opened). A file that turns out to be damaged is kept with `.bad` added to its name.
 - `meshes\` in the same folder: the 3D shapes of your ship and armor, made from your own game files. Delete it any time; it is rebuilt.
 - Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log`, `errors.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They

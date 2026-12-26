@@ -6,11 +6,11 @@ Where it comes from, in this order:
      and never sent to the page: /api/state only says whether one is needed).
 When user.cfg has none, the game makes one itself and shows it in Options, Comms, FOIP, VR & Head Tracking; the player copies it here.
 """
-import json
-import os
 import pathlib
 import re
 import threading
+
+from . import store
 
 MAX_LEN = 128                                           # the game's limit: up to 128 printable ASCII characters
 _LINE = re.compile(r"^\s*server\.game\.telemetry\.passphrase\s*(?:=|\s)\s*(.*?)\s*$", re.I)
@@ -36,20 +36,26 @@ def from_cfg(root):
     return found
 
 
+def _read(d):
+    if not valid(d["passphrase"]):
+        raise ValueError("not a passphrase")
+    return d["passphrase"]
+
+
 class Passphrase:
     def __init__(self, path, game_dir=lambda: None):
         self.path, self.game_dir, self.lock = pathlib.Path(path), game_dir, threading.Lock()
         self.saved = ""
         self.changed = threading.Event()                # set when the player types a new one: the client retries at once
-        try:
-            d = json.loads(self.path.read_text(encoding="utf-8"))
-            if isinstance(d, dict) and valid(d.get("passphrase", "")):
-                self.saved = d["passphrase"]
-        except (OSError, ValueError):
-            pass
+        self.file = store.JsonFile(self.path, _read)
+        self.saved = self.file.load(store.READ_TRIES) or ""
 
     def get(self):
         """The passphrase to send ('' when there is none yet)."""
+        if self.file.due():
+            with self.lock:
+                if self.file.blocked:
+                    self.saved = self.file.load() or ""
         return from_cfg(self.game_dir() or "") or self.saved
 
     def source(self):
@@ -61,11 +67,15 @@ class Passphrase:
         if not valid(text):
             raise ValueError("a passphrase is up to %d printable ASCII characters" % MAX_LEN)
         with self.lock:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"passphrase": text}), encoding="utf-8")
-            os.replace(tmp, self.path)
+            if self.file.blocked:                       # the new one replaces all there is, but only once the old file is readable again
+                self.file.load()
+            self.file.save({"passphrase": text})
             self.saved = text
+            for old in self.path.parent.glob(self.path.name + ".bad*"):       # a damaged copy may still hold the old secret
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
             self.changed.set()
 
     def act(self, changes):

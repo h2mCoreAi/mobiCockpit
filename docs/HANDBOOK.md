@@ -510,6 +510,8 @@ functions. The page has one view:
   being read (`cockpit/applog.py`; a test checks every call). A thread that follows the state uses `state.follow`, which goes on after an error.
 - Mutating a dict while looping over it (`GameTracker._finish` inside `_clear_active`) only fails once more than
   `KEEP_FINISHED` contracts are finished: such bugs need a test with realistic volume.
+- **Saving a file of our own:** through `cockpit/store.py` only (`JsonFile`, or `write_file` for other content), never `write_text` plus `os.replace`: it flushes to the disk, and it knows that a file which cannot be
+  read is not an empty one. Window and HUD settings are changed only through `remember` in `cockpit/app.py` (`settings.WindowSettings.change`), which holds the lock.
 - Seat names in telemetry are internal item names (`AEGS_Gladius_SCItem_Seat_Pilot`): show the crew
   role, not the seat.
 - The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing

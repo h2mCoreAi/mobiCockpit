@@ -177,6 +177,9 @@ class MemorySettings:
     def __init__(self, store):
         self.data = {}
 
+    def ready(self):
+        return True
+
     def get(self):
         return dict(self.data)
 

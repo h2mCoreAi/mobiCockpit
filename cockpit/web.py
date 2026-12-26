@@ -9,7 +9,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, armormesh, contractinfo, feedback, gamesettings, keybinds, makers, qr, shipnames
+from . import alerts, __version__, armormesh, contractinfo, feedback, gamesettings, keybinds, makers, qr, shipnames, store
 
 log = logging.getLogger(__name__)
 
@@ -345,6 +345,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                         settings.update({"game_dir": msg}, trusted=True)
                     return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
                 with saving:
+                    if not settings.ready():                             # the change was made, and would be merged, without the saved settings in view
+                        raise store.Unreadable()
                     if isinstance(changes, dict) and ("alerts" in changes or "altitude" in changes):
                         # a tablet may change alerts, including what appears over the game (owner, 2026-12-23), but deletes nothing
                         changes = alerts.apply_post(settings.get(), changes, is_loopback(self.client_address[0]))
@@ -362,6 +364,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             raw_path = self.path
             self.path = self.path.split("?", 1)[0]        # deep links such as /?tab=flight&bare=1 serve the same page
             if self.path == "/api/settings" and settings is not None:
+                if not settings.ready():                                 # the page must not take "cannot be read" for "nothing saved" and write that back
+                    return self._send(503, "text/plain", b"The saved settings cannot be read right now.")
                 self._send(200, "application/json", json.dumps(settings.get()).encode())
             elif self.path == "/api/alerts" and settings is not None:      # the alert definitions and settings; any allowed client may read
                 saved = settings.get()

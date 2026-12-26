@@ -22,6 +22,7 @@ what you typed is sent when you press Send, and an approved report is listed in 
     passphrase, folder or line of `Game.log`. Capped at about 1 MB and never sent.
   - `%APPDATA%\mobiCockpit\hangar.json` (ships you piloted, your notes) and `shards.json` (your recent server connections, no address).
   - `%APPDATA%\mobiCockpit\telemetry.json`, only if you type the game's telemetry passphrase into the app. It is never shown again or logged.
+  - If one of these files is damaged, the app keeps it beside the new one with `.bad` added to its name. Typing a new passphrase deletes such a copy of `telemetry.json`.
   - Caches built from your own game files (ship and item names, weapon and armor facts, mining data, and the 3D shapes of your ship and armor in `meshes\`), rebuilt after a game update.
   - Updater messages in `updater.log` next to your settings.
 - Your aUEC changes and hauling list (Industry tab) and ship kill tally are held in memory only and end when the app closes.

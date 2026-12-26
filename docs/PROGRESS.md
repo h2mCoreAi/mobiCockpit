@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch C of the audit (`b6c6090`) and this note, local only, not pushed (2026-12-26). Batches A and B are pushed; `v0.7.6` is still the latest tag.
+- **Last commit:** batch D part 1 of the audit (the shared store), local only, not pushed (2026-12-26). Batches A, B and C are pushed; the `test` run on GitHub for `1cc22ed` is green. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch C of `docs/BEST_PRACTICES_AUDIT.md`: 2-01 (hydrogen "no value"), 2-02 (`errors.log`, `cockpit/applog.py`), 2-03 (`state.follow`, the threads outlive an error), 4-02 (HUD, controller, sound and start failures logged; Settings shows two error fields it did not). Players notice it: `CHANGELOG.md` under Unreleased.
-- **Verified / Not verified:** verified: all 44 test files; `look` without findings; the window self-test from source on 8751 with every check true; a start on a busy port leaves an entry; the two Settings lines in the browser with made-up errors. The `test` workflow is green on GitHub for `a42396e`. Not verified: the packaged exe, a real controller fault, the live game (whether it ever sends hydrogen without a value). The manual build of `7607fd1` (Actions run 51981821879) succeeded: locked installs, package check and VirusTotal step work on GitHub. The new log shows one known entry at every start (4-11, not fixed).
-- **Next up:** batch D (the player's data). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** batch D part 1 of `docs/BEST_PRACTICES_AUDIT.md`: 2-04 and 2-05 (`cockpit/store.py`), 4-01 (`settings.WindowSettings`), 2-06 (hangar saved at quit). Players notice it: `CHANGELOG.md` under Unreleased. Before that batch C (error log, threads that outlive an error).
+- **Verified / Not verified:** verified: all 45 test files; the window self-test from source on 8751 with every check true, with a made-up window.json that kept its values; real Windows file locks and a killed process on made-up files. Not verified: a real power cut, the packaged exe, the live game, a real controller fault, whether the game ever sends hydrogen without a value. The error log shows one known entry at every start (4-11, not fixed).
+- **Next up:** batch D part 2 (3-01, the text pack), then part 3 (3-02 to 3-05). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -40,7 +40,7 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": offer batch D of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": go on with batch D of `docs/BEST_PRACTICES_AUDIT.md` where `Current Handoff` says (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.

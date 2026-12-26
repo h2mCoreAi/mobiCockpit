@@ -7,14 +7,12 @@ tells the dashboard whether the server you are on now is the one of your last dr
 Everything comes from Game.log and its logbackups folder (read-only). Stored on this PC only, in `shards.json` next to
 `settings.json`. The server's IP address is NOT stored (privacy): the shard id (`pub_euw1b_13165946_440`) identifies a server.
 """
-import json
 import logging
-import os
 import pathlib
 import threading
 import time
 
-from . import gamelog
+from . import gamelog, store
 
 log = logging.getLogger(__name__)
 
@@ -40,50 +38,56 @@ def _clean(rec):
             "ship": txt(rec.get("ship"), 80), "area": txt(rec.get("area"), 60), "place": txt(rec.get("place"), 120), "menu": rec.get("menu") is True}
 
 
+def _read(data):
+    """shards.json -> (connections, old logs already read, True for an older version). Raises for another shape."""
+    recs = [r for r in (_clean(r) for r in data.get("connections", [])) if r]
+    old = (data.get("version") or 1) < 2
+    if old:                                # v1 took the ship from the ClearDriver log line, which also fires for NPC ships
+        for r in recs:
+            r["ship"] = None
+    return sorted(recs, key=lambda r: r["joined_at"] or 0)[-CAP:], [d for d in data.get("done", []) if isinstance(d, str)][-2000:], old
+
+
 class ShardHistory:
-    """The connection list. `path=None` keeps it in memory only (tests, --no-gamelog). Thread safe."""
+    """The connection list. `path=None` keeps it in memory only (tests, --no-gamelog). Thread safe.
+    While the saved file cannot be read, new connections stay in memory; they are added to it once it can (store.JsonFile)."""
 
     def __init__(self, path=None):
         self.path = pathlib.Path(path) if path else None
+        self.file = store.JsonFile(path, _read) if path else None
         self.lock = threading.Lock()
         self.recs = []
         self.done = []                 # logbackups files already read: "name:size"
         self.error = None
-        self._upgrade = False
-        self._load()
-        if self._upgrade:
+        if self.file and self._load(store.READ_TRIES):
             self._save()
 
-    def _load(self):
-        if not self.path or not self.path.exists():
-            return
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            recs = [_clean(r) for r in data.get("connections", [])] if isinstance(data, dict) else []
-            if isinstance(data, dict) and (data.get("version") or 1) < 2:            # v1 took the ship from the ClearDriver log line, which also fires for NPC ships
-                for r in recs:
-                    if r:
-                        r["ship"] = None
-                self._upgrade = True
-            self.recs = sorted((r for r in recs if r), key=lambda r: r["joined_at"] or 0)[-CAP:]
-            self.done = [d for d in data.get("done", []) if isinstance(d, str)][-2000:] if isinstance(data, dict) else []
-        except (OSError, ValueError, AttributeError):
-            try:
-                os.replace(self.path, self.path.with_suffix(".json.bad"))      # keep a damaged file for inspection, start clean
-            except OSError:
-                pass
-            self.recs, self.done = [], []
+    def _load(self, tries=1):
+        """Read the file and add what it holds to what is in memory (nothing, unless it could not be read before). Returns True when it should be
+        written again: an older version, or connections it does not have yet."""
+        got = self.file.load(tries)
+        if self.file.blocked:
+            self.error = store.Unreadable.__name__
+            return False
+        self.error = None
+        recs, done, old = got or ([], [], False)
+        have, known = {r["id"] for r in recs}, set(done)
+        new, fresh = [r for r in self.recs if r["id"] not in have], [d for d in self.done if d not in known]
+        self.recs = sorted(recs + new, key=lambda r: r["joined_at"] or 0)[-CAP:]
+        self.done = done + fresh
+        return old or bool(new or fresh)
 
     def _save(self):
-        if not self.path:
+        if not self.file:
             return
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"version": 2, "connections": self.recs, "done": self.done}), encoding="utf-8")
-            os.replace(tmp, self.path)
+            if self.file.blocked:
+                self._load()
+            self.file.save({"version": 2, "connections": self.recs, "done": self.done})
             self.error = None
         except OSError as e:
+            if not isinstance(e, store.Unreadable):                # that one is logged where it was read
+                log.exception("the server history could not be saved")
             self.error = type(e).__name__
 
     def merge(self, records, done=None):
@@ -103,6 +107,8 @@ class ShardHistory:
         """What the dashboard shows. `server` is GameTracker.server_view(). `match` says whether the server you are on now is the
         one of your last drop: 'same', 'different', or None (no drop on record, or not on a server)."""
         with self.lock:
+            if self.file and self.file.due() and self._load():
+                self._save()
             recs = list(self.recs)
         drops = [r for r in recs if r["kind"] != "normal"]
         last = drops[-1] if drops else None

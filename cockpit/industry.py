@@ -6,12 +6,15 @@
 The ledger and the hauling list are memory only; the manual refinery orders are saved in refinery.json. Amounts and names are never written
 to any log. Player names and ids never reach this module (gamelog.parse_line drops them).
 """
-import json
-import os
+import logging
 import pathlib
 import re
 import threading
 import time
+
+from . import store
+
+log = logging.getLogger(__name__)
 
 WINDOW = 15.0           # seconds between a balance change and the log line that names it
 SETTLE = 10.0           # seconds after a (re)connect or server change in which a change of balance is not a transaction
@@ -40,14 +43,10 @@ def _item_words(cls):
     return " ".join(parts[1:] or parts)
 
 
-def read_orders(path):
-    """The saved refinery.json as a list of orders; [] when there is none or it is not the shape we write."""
-    try:
-        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-        return [{"id": int(o["id"]), "name": str(o["name"]), "place": str(o["place"]), "due": None if o["due"] is None else float(o["due"]),
-                 "done": bool(o["done"]), "added": float(o["added"])} for o in data["orders"]][:MAX_ORDERS]
-    except (OSError, ValueError, TypeError, KeyError, OverflowError):
-        return []
+def _read(data):
+    """refinery.json as a list of orders. Raises when it is not the shape we write."""
+    return [{"id": int(o["id"]), "name": str(o["name"]), "place": str(o["place"]), "due": None if o["due"] is None else float(o["due"]),
+             "done": bool(o["done"]), "added": float(o["added"])} for o in data["orders"]][:MAX_ORDERS]
 
 
 class Industry:
@@ -59,8 +58,10 @@ class Industry:
         self.lock = threading.RLock()
         self.haul = {}                   # (mission id, objective id): {"dest", "what", "done", "total"}
         self.parked = set()              # mission ids hidden since a logout, until the game mentions them again
-        self.orders = read_orders(self.path) if self.path else []
-        self.next_id = max((o["id"] for o in self.orders), default=0) + 1
+        self.file = store.JsonFile(path, _read) if path else None
+        self.orders, self.next_id = [], 1
+        if self.file:
+            self._load(store.READ_TRIES)
         self.completed_seq = 0
         self.completed = {"count": 0, "place": "", "t": None}
         self.balance, self._key, self._online, self._settle, self._last = None, None, False, 0.0, None
@@ -192,21 +193,28 @@ class Industry:
             del self.rows[MAX_ROWS:]
 
     # ----------------------------------------------------------------- refinery
+    def _load(self, tries=1):
+        """False while the saved orders cannot be read; no order is added or removed until they were."""
+        self.orders = self.file.load(tries) or []
+        self.next_id = max((o["id"] for o in self.orders), default=0) + 1
+        return not self.file.blocked
+
+    def _ready(self):
+        return self.file is None or not self.file.blocked or self._load()
+
     def _save(self):
-        if not self.path:
+        if not self.file:
             return True
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({"orders": self.orders}), encoding="utf-8")
-            os.replace(tmp, self.path)
+            self.file.save({"orders": self.orders})
             return True
         except OSError:
+            log.exception("the refinery orders could not be saved")
             return False
 
     def add_order(self, name, place, minutes):
         with self.lock:
-            if len(self.orders) >= MAX_ORDERS:
+            if not self._ready() or len(self.orders) >= MAX_ORDERS:
                 return False
             now = self.clock()
             self.orders.append({"id": self.next_id, "name": name, "place": place, "due": now + minutes * 60 if minutes else None,
@@ -216,6 +224,8 @@ class Industry:
 
     def remove_order(self, oid):
         with self.lock:
+            if not self._ready():
+                return False
             left = [o for o in self.orders if o["id"] != oid]
             if len(left) == len(self.orders):
                 return False
@@ -242,6 +252,8 @@ class Industry:
     def view(self, names=None):
         """snapshot["game"]["industry"]. names: ShipNames.lookup (never blocks), for the names of bought items."""
         with self.lock:
+            if self.file and self.file.due():
+                self._load()
             now = self.clock()
             dests = {}
             for (mid, _), h in self.haul.items():
