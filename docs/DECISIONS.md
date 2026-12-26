@@ -681,3 +681,7 @@ Approved in-app feedback is triaged in Discord and merged into `docs/ISSUES.md` 
 ## 2026-12-26: Guard against publishing the owner's name (owner)
 
 The name came back in `docs/ISSUES.md` within hours of the history rewrite, written by another agent. `main` was rewritten from that commit and force-pushed (no tag moved). Added: a rule on the root `AGENTS.md`, and a check in the commit hooks that reads an untracked list, so the list is never published. Rejected: a tracked test, which would have to hold the name. Pull request 5 on GitHub still holds the old text.
+
+## 2026-12-26: Best-practices audit, documented before anything is fixed (owner)
+
+The owner asked for a pass over the whole repository against industry practice, in phases, documenting only. The list is `docs/BEST_PRACTICES_AUDIT.md`. Security-sensitive findings appear there by number only; their detail stays in the untracked `local/audit/`, because the repository is public and nothing is fixed yet. Rejected: publishing the full reports; keeping everything untracked (another session or tool would not find it).

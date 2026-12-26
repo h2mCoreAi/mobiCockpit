@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Guard against publishing the owner's name", pushed on 2026-12-26. `v0.7.6` is still the latest tag.
+- **Last commit:** "Add the best-practices audit" (docs only), not pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** `main` rewritten from the `docs/ISSUES.md` commit and force-pushed (a clone made since then needs `git fetch` then `git reset --hard origin/main`); name rule and commit check added.
-- **Verified / Not verified:** verified: `verify_release.py v0.7.6` DELIVERED (the first CI attempt failed in `tests/test_launcher.py`, the rerun passed, cause unknown); branches and tags hold no name; the hook blocks a test line. Not verified: the hook under cloud agents, which do not have the list.
-- **Next up:** nothing required. On GitHub the owner handles pull request 4 and the `sKeepers` fork (old history), then GitHub Support. Never push a local backup branch or bundle.
+- **Just completed:** a best-practices pass over the whole repository, `docs/BEST_PRACTICES_AUDIT.md`: 95 findings (4 High, 51 Medium, 40 Low). Nothing was fixed (owner: document only).
+- **Verified / Not verified:** verified: the High and most Medium findings against the code; 2-01, 4-03 and the contrast figures reproduced. Not verified: anything that needs a browser, the packaged app or the game (marked unconfirmed); most Low items were not checked a second time.
+- **Next up:** the owner picks a batch from the audit; batch A is suggested first. The detail, the private findings and the owner's open GitHub clean-up are in `local/audit/` (untracked).
 
 ## Status
 
@@ -40,13 +40,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer batch A of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 95 findings in ten suggested batches.
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
