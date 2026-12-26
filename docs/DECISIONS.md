@@ -600,7 +600,7 @@ says another app's author (Spooner) has RSI's blessing while no money is made; t
 
 ## 2026-12-24: guidelines 3 to 12 restored; a retired guideline keeps its number
 
-Retiring rule 13 on 2026-12-22 (commit `15ec9ea`) also removed guidelines 3 to 12 and the 2026-12-21 config-file part of rule 2 from `AGENTS.md`. No decision
+Retiring rule 13 on 2026-12-22 (commit `6374f10`) also removed guidelines 3 to 12 and the 2026-12-21 config-file part of rule 2 from `AGENTS.md`. No decision
 asked for that, and the docs and code still cite them, so they were put back as they stood, updated only where the app has moved on (option editing is built, tablets may
 change HUD settings, the throttle bar's two hotkeys). Rule 13 stays as one line marked retired, so numbers never shift. `tests/test_docs.py` checks that 1 to 15 and 13a exist.
 
@@ -669,3 +669,7 @@ The owner reports that CIG approved. This answers the open point under the 2026-
 ## 2026-12-26: Overnight notes removed (owner)
 
 `BLOCKERS.md`, `MORNING_REPORT.md` and `AUDIT.md` were deleted. The one open check they held, the radar altitude in the live game, is in `docs/PROGRESS.md`.
+
+## 2026-12-26: Personal folder paths removed from history (owner)
+
+The owner asked for their real name to be removed everywhere and chose a rewrite and force-push. Folder paths in `AGENTS.md`, `docs/PROGRESS.md` and `docs/THROTTLE_PLAN.md` were replaced in every commit; nothing else changed. 35 release tags moved (from v0.2.0) with the release build switched off, so no release was rebuilt. Commit hashes cited in the docs were updated. A backup bundle is in `local/` (untracked). Still holding the old history: pull request 4, one fork, and GitHub's cached copies.

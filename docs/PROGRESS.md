@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Remove the overnight notes and record CIG approval". **Not pushed.**
+- **Last commit:** "Record the history rewrite". Pushed to `origin/main` on 2026-12-26 (no release).
 - **Working tree:** clean on `main`.
-- **Just completed:** deleted `BLOCKERS.md`, `MORNING_REPORT.md`, `AUDIT.md`; recorded CIG approval (owner). Current tracked files do not hold the owner's real name.
-- **Verified / Not verified:** verified: tests, name search of tracked files. Not verified: real tablet, rebuilt `dist\`, inside release binaries.
-- **Next up:** history cleanup waits for the owner's yes: old commits and tags from v0.2.0 on hold personal folder paths; a fork and open pull request 4 also hold that history. Then release when the owner says.
+- **Just completed:** personal folder paths removed from all history; `main` and 35 release tags force-pushed (old clones must re-clone). Releases and the update feed unchanged.
+- **Verified / Not verified:** verified: name search of branches and tags on GitHub, release list, `verify_release.py v0.7.5`, tests. Not verified: inside release binaries, real tablet, rebuilt `dist\`.
+- **Next up:** the owner handles GitHub: pull request 4 and the `sKeepers` fork still hold the old history; then ask GitHub Support to purge cached copies. Never push a local backup branch or bundle. Then release when the owner says.
 
 ## Status
 
