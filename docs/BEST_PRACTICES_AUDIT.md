@@ -156,7 +156,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 6-01 | High | CI rebuilds the exe and publishes it to every installed copy without ever starting it; the build the owner tests is a different one | `.github/workflows/build.yml:49,159`, `tools/build.ps1` | A windowless `--check` run of the packed exe before publishing | M | open (auto-publish is deliberate) |
+| 6-01 | High | CI rebuilds the exe and publishes it to every installed copy without ever starting it; the build the owner tests is a different one | `.github/workflows/build.yml:49,159`, `tools/build.ps1` | A windowless `--check` run of the packed exe before publishing | M | fixed 2026-12-26 `5c4c79f`; first runs on GitHub at the next build (auto-publish is deliberate) |
 | 6-02 | High | Detail private | | | S | partly 2026-12-26 `7228349`; the rest is with the owner |
 | 6-03 | Medium | Likely cause of the failed v0.7.6 release run: a refused POST is answered before its body is read, so Windows can drop the connection, which the test does not expect. Not proven for that run | `web.py:146-190`, `tests/test_launcher.py:89` | Read the body (with a limit) before refusing | S | fixed 2026-12-26 `d229ccc`; that it caused the v0.7.6 failure stays unproven |
 | 6-04 | Medium | The release script throws away a failing test's output | `tools/release.ps1:36-39` | Use `tools/dev.py test` there | S | fixed 2026-12-26 `d229ccc` |
