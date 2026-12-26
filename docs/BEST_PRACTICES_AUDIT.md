@@ -157,7 +157,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
 | 6-01 | High | CI rebuilds the exe and publishes it to every installed copy without ever starting it; the build the owner tests is a different one | `.github/workflows/build.yml:49,159`, `tools/build.ps1` | A windowless `--check` run of the packed exe before publishing | M | open (auto-publish is deliberate) |
-| 6-02 | High | Detail private | | | S | open |
+| 6-02 | High | Detail private | | | S | partly 2026-12-26 `7228349`; the rest is with the owner |
 | 6-03 | Medium | Likely cause of the failed v0.7.6 release run: a refused POST is answered before its body is read, so Windows can drop the connection, which the test does not expect. Not proven for that run | `web.py:146-190`, `tests/test_launcher.py:89` | Read the body (with a limit) before refusing | S | open |
 | 6-04 | Medium | The release script throws away a failing test's output | `tools/release.ps1:36-39` | Use `tools/dev.py test` there | S | open |
 | 6-05 | Medium | Nothing checks a push or a pull request; failures appear at release time | `.github/workflows/build.yml:9-12` | A small test workflow | S | open |
@@ -176,11 +176,11 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 7-01 | High | The Feedback form and `PRIVACY.md` speak of a private list, but approved entries are meant to go to the public `docs/ISSUES.md` with the sender's handle. No entry has been published yet | page 1202-1206, `PRIVACY.md:42`, `docs/ISSUES.md:3` | Publish no handle or sender text without an opt-in, or say so in both places | S | open |
-| 7-02 | High | Detail private | | | S | open |
+| 7-01 | High | The Feedback form and `PRIVACY.md` speak of a private list, but approved entries are meant to go to the public `docs/ISSUES.md` with the sender's handle. No entry has been published yet | page 1202-1206, `PRIVACY.md:42`, `docs/ISSUES.md:3` | Publish no handle or sender text without an opt-in, or say so in both places | S | fixed 2026-12-26 `7228349`; the feedback bot must follow it (owner) |
+| 7-02 | High | Detail private | | | S | fixed 2026-12-26 `7228349`; a rest is with the owner |
 | 7-03 | Medium | The package holds none of the bundled components' licenses (one is LGPL), nor this project's own; the notices list is incomplete. Judged from the build script and a local build | `tools/build.ps1:39-54`, `THIRD_PARTY_NOTICES.md` | Collect the license texts into the package | M | open |
 | 7-04 | Medium | `PRIVACY.md` lists only part of what a device on the home network may do when tablet access is on | `PRIVACY.md:28-31` | Complete the sentence | S | open |
-| 7-05 | Medium | Detail private | | | S | open (deliberate in part) |
+| 7-05 | Medium | Detail private | | | S | fixed 2026-12-26 `7228349`; a rest is with the owner |
 | 7-06 | Medium | No security policy, issue or pull request templates, or dependency update file | repository root, `.github/` | Add `SECURITY.md` with private reporting, then the templates | S | open |
 | 7-07 | Medium | Handbook rules 1 and 8 state old and new positions side by side | `docs/HANDBOOK.md` section 2 | Current rule only; history in `docs/DECISIONS.md` | M | open |
 | 7-08 | Low | Every session must read about 55,000 characters, with repeats | `AGENTS.md`, `CLAUDE.md`, handbook, progress | One home per fact | M | open |
