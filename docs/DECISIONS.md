@@ -688,7 +688,7 @@ The owner asked for a pass over the whole repository against industry practice, 
 
 ## 2026-12-26: Approved feedback is published with the sender's handle, and the app says so (owner)
 
-The form promised a private list while approved reports were meant for the public `docs/ISSUES.md`. The owner keeps the public list with the handle; the form, Help, `PRIVACY.md`, README and START-HERE now say it before anything is sent. Rejected: publishing without handle or quotes; an opt-in tick (needs a new Worker version). Copies up to 0.7.6 still show the old promise, so their senders have not been told (a report names its app version unless the box was unticked). Open, for the owner: publish those without the handle.
+The form promised a private list while approved reports were meant for the public `docs/ISSUES.md`. The owner keeps the public list with the handle; the form, Help, `PRIVACY.md`, README and START-HERE now say it before anything is sent. Rejected: publishing without handle or quotes; an opt-in tick (needs a new Worker version). Copies up to 0.7.6 still show the old promise, so their senders have not been told (a report names its app version unless the box was unticked). The owner decided the same day: the handle is included for every approved report, whatever the version, so that senders get credit for their feedback.
 
 ## 2026-12-26: Session start fetches, the agent looks, then pulls
 
