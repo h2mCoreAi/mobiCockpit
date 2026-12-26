@@ -8,6 +8,7 @@ Game.log holds the player handle and item ids: it is only read here, never
 written, uploaded or copied (see AGENTS.md rule 2).
 """
 import json
+import logging
 import os
 import pathlib
 import re
@@ -17,6 +18,8 @@ from collections import deque
 from datetime import datetime, timezone
 
 from .industry import Industry
+
+log = logging.getLogger(__name__)
 
 POLL = 0.5              # seconds between reads while the file exists
 POLL_MISSING = 5.0      # seconds between looks while it does not
@@ -1061,6 +1064,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                         if live or text.startswith("UNKNOWN EndMission"):
                             (missions_log if which == "missions" else unknown_log).write(t, text)
                 except Exception as ex:           # one odd line must never stop missions for the session
+                    log.exception("a game log line could not be read")
                     errors += 1
                     if errors <= 20:
                         private = ("<Vehicle Destroyed>", "UIProvider::", "ShoppingProvider::", "Awarded", "Fined", "Refinery", "SCU of")
@@ -1081,6 +1085,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
                 money()
                 publish("reading " + str(p), p)
         except Exception as ex:                   # keep the reader alive whatever happens
+            log.exception("the game log reader hit an error and goes on")
             publish("Game.log reader error: %s" % type(ex).__name__, None)
             wait = POLL_MISSING
         stop.wait(wait)

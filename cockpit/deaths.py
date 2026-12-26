@@ -15,6 +15,7 @@ import threading
 import time
 
 from . import place
+from .state import follow
 
 CAP = 200
 EV_DEAD, EV_RESPAWN, EV_DOWNED = 2, 5, 6
@@ -185,11 +186,8 @@ class DeathLog:
 def run(state, log, stop: threading.Event):
     """Thread body: follow the state and keep the death log; publishes its view to `state.deaths` when it changes."""
     state.set_deaths(log.view())
-    seq = -1
-    while not stop.is_set():
-        snap = state.wait(seq, timeout=2)
-        if snap["seq"] == seq:
-            continue
-        seq = snap["seq"]
+
+    def feed(snap):
         if log.feed(snap):
             state.set_deaths(log.view())
+    follow(state, stop, feed, "death log")

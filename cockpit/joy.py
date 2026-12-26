@@ -5,10 +5,13 @@ between reads, so a device that is unplugged can never leave a stale pointer beh
 
 The device layer (`Winmm`) is injectable, so everything else here is pure and tested with a fake. Values are -1..1.
 """
+import logging
 import math
 import sys
 import threading
 import time
+
+log = logging.getLogger(__name__)
 
 AXIS_NAMES = ("X", "Y", "Z", "R", "U", "V")              # winmm order
 JOYERR_NOERROR, JOYERR_UNPLUGGED = 0, 167
@@ -411,6 +414,7 @@ class Engine:
                     self.device, self.connected = None, False       # never touch it again; the next rescan finds it if it comes back
                     self._scan_at = now
                 except (KeyError, OSError):
+                    log.exception("the controller could not be read")
                     self.lost = self.connected and self.cfg["enabled"]
                     self.device, self.connected = None, False
                     self._scan_at = now
@@ -499,4 +503,5 @@ class Service:
                 self.error = None
             except Exception as e:                        # a controller driver can misbehave; never end the thread over it
                 self.error = "%s: %s" % (type(e).__name__, e)
+                log.exception("the throttle hit an error and goes on")
             self._stop.wait(1.0 / POLL_HZ if self.engine.active() else 0.5)

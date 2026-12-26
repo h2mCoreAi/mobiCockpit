@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, armormesh, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -232,6 +232,7 @@ def safe_console(*streams):
 def start(a, hooks=None):
     """Start the data threads and build (not run) the HTTP server. Returns (srv, stop_event, info).
     Raises OSError when the port cannot be bound; nothing has been started in that case."""
+    applog.setup(None if a.no_log else a.log_dir)          # first, so that a failed start is in it too
     state, stop = State(), threading.Event()
     types, labels = {}, {}                      # shared, filled in place by the setup step (and refreshed after a patch)
     settings = Settings(a.settings_dir)
@@ -352,3 +353,4 @@ def finish(stop, info, wait=1.5):
     end = time.monotonic() + wait
     for t in info.get("threads", ()):
         t.join(max(0, end - time.monotonic()))
+    applog.settle()

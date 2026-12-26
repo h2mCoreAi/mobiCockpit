@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** the merged Dependabot updates (pull requests 6 and 7) and handoff notes; batches A and B are pushed (2026-12-26), only the newest note is local. `v0.7.6` is still the latest tag.
+- **Last commit:** batch C of the audit and this note, local only, not pushed (2026-12-26). Batches A and B are pushed; `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch B of `docs/BEST_PRACTICES_AUDIT.md`, 6-01 last: `tools/release.ps1` runs the exe inside the finished update package with `--check` (`cockpit/selfcheck.py`), and a failure stops the release. Before that: 6-03, 6-04, 6-05, 6-12, 6-15, 6-08 and 5b-12 (`.github/dependabot.yml`, ESLint in `tools/lint/`); `tests/test_docs.py` no longer fails on a clean checkout.
-- **Verified / Not verified:** verified: all 43 test files; a full scratch build and package passes the check; one without a WebView2 file stops the release script, one without the grpc library fails the check; the good build still starts normally (`--selftest`, every check true). The `test` workflow passed on GitHub (43 of 43 files, 91 s) and Dependabot's first two pull requests are reviewed and merged (grpcio 1.86.1, not tried with the live game). A manual build of `7607fd1` was started (Actions run 51981821879, publishes nothing): its result proves or disproves the locked installs, the package check and the VirusTotal update in `build.yml`. Not verified: the three-minute limit was not provoked.
-- **Next up:** batch C (one log file). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** batch C of `docs/BEST_PRACTICES_AUDIT.md`: 2-01 (hydrogen "no value"), 2-02 (`errors.log`, `cockpit/applog.py`), 2-03 (`state.follow`, the threads outlive an error), 4-02 (HUD, controller, sound and start failures logged; Settings shows two error fields it did not). Players notice it: `CHANGELOG.md` under Unreleased.
+- **Verified / Not verified:** verified: all 44 test files; `look` without findings; the window self-test from source on 8751 with every check true; a start on a busy port leaves an entry; the two Settings lines in the browser with made-up errors. The `test` workflow is green on GitHub for `a42396e`. Not verified: the packaged exe, a real controller fault, the live game (whether it ever sends hydrogen without a value). The manual build of `7607fd1` (Actions run 51981821879) succeeded: locked installs, package check and VirusTotal step work on GitHub. The new log shows one known entry at every start (4-11, not fixed).
+- **Next up:** batch D (the player's data). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -40,14 +40,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": offer batch C of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer batch D of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 96 findings in ten suggested batches; A and B are done.
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 97 findings in ten suggested batches; A, B and C are done.
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

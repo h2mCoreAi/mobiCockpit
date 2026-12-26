@@ -69,8 +69,9 @@ Where things are saved
 Settings, layouts and field names:  %APPDATA%\mobiCockpit\
 Logs:                               %APPDATA%\mobiCockpit\logs\
   (telemetry.log, missions.log, unknown_events.log, checks.log, actions.log, options.log)
+  errors.log: the app's own errors, if any (nothing about you in it)
 Window and HUD settings:            %APPDATA%\mobiCockpit\window.json
 3D shapes of your ship and armor:   %APPDATA%\mobiCockpit\meshes\ (safe to delete, rebuilt when needed)
 
-The logs contain your player name and aUEC balance. Do not post them publicly.
+The other logs contain your player name and aUEC balance. Do not post them publicly.
 To remove everything, delete the app folder and %APPDATA%\mobiCockpit\.

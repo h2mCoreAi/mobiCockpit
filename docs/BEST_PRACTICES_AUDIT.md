@@ -15,12 +15,12 @@ A pass over the whole repository against common industry practice, at commit `27
 | 1 Security and network | 0 | 6 | 3 |
 | 2 Backend core | 0 | 7 | 6 |
 | 3 Game-file readers and writers | 0 | 7 | 5 |
-| 4 Window, HUD, Win32 | 0 | 5 | 5 |
+| 4 Window, HUD, Win32 | 0 | 5 | 6 |
 | 5a Page: markup, CSS, accessibility | 0 | 9 | 4 |
 | 5b Page: JavaScript | 0 | 5 | 8 |
 | 6 Tests, CI, dependencies, release | 2 | 7 | 6 |
 | 7 Docs, licensing, privacy, repo | 2 | 5 | 4 |
-| **Total (96)** | **4** | **51** | **41** |
+| **Total (97)** | **4** | **51** | **42** |
 
 **Already at or above common practice:** atomic saves; strict, narrow game-file writers with backups; request origin and host checks; no unsafe HTML building found in the page; actions pinned to commit SHAs with read-only default permissions; a release delivery check; a precise privacy document; 39 of 39 test files passing.
 
@@ -70,9 +70,9 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 2-01 | Medium | A hydrogen reading of "no value" is remembered as a level; later frames without it raise, the error is swallowed, and the page goes stale while it says "streaming". Reproduced; whether the game sends such a reading is unconfirmed | `state.py:98-101`, `client.py:90-93` | Remember numbers only; add a test | S | open |
-| 2-02 | Medium | No application error log; errors are swallowed or printed to a console that does not exist | `client.py:81,92,115`, `alerts.py:1135`, `schema.py:166`, `hangar.py:278`, `shards.py` | One rotating `logging` file, no player data in it | M | open |
-| 2-03 | Medium | The logger, hangar and deaths threads end on the first unexpected error | `logger.py:153`, `hangar.py:359`, `deaths.py:185` | One guarded "follow the state" loop for all | S | open |
+| 2-01 | Medium | A hydrogen reading of "no value" is remembered as a level; later frames without it raise, the error is swallowed, and the page goes stale while it says "streaming". Reproduced; whether the game sends such a reading is unconfirmed | `state.py:98-101`, `client.py:90-93` | Remember numbers only; add a test | S | fixed 2026-12-26 `COMMIT` |
+| 2-02 | Medium | No application error log; errors are swallowed or printed to a console that does not exist | `client.py:81,92,115`, `alerts.py:1135`, `schema.py:166`, `hangar.py:278`, `shards.py` | One rotating `logging` file, no player data in it | M | fixed 2026-12-26 `COMMIT` (`cockpit/applog.py`); the game-file readers still report some failures only on the page |
+| 2-03 | Medium | The logger, hangar and deaths threads end on the first unexpected error | `logger.py:153`, `hangar.py:359`, `deaths.py:185` | One guarded "follow the state" loop for all | S | fixed 2026-12-26 `COMMIT` (`state.follow`; also the alerts thread and the reading of old logs) |
 | 2-04 | Medium | A file that cannot be read for a moment at start is treated as empty or damaged; the next save can overwrite it | `settings.py:31`, `hangar.py:106`, `deaths.py:103`, `shards.py:67`, `industry.py:49`, `gamelog.py:415` | Tell missing, unreadable and damaged apart in one store helper | S | open |
 | 2-05 | Medium | Saves are atomic but not flushed to disk (no `fsync`), so a power cut can leave an empty file | eight places, for example `settings.py:62` | Do it once in the shared helper | S | open |
 | 2-06 | Low | Up to a minute of hangar time is lost at quit | `hangar.py:220,366` | Save when the loop ends | S | open |
@@ -106,7 +106,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
 | 4-01 | Medium | Window and HUD settings are changed by several threads without a lock (a lost change was not reproduced) | `app.py:69-80,172-180,458` | A small settings store with one lock | M | open |
-| 4-02 | Medium | HUD, controller and start failures leave no trace; some error fields are never shown | `hudwin.py:657-673,950,1012`, `joy.py:499`, `app.py:232` | Log them (2-02) and show the fields | M | open |
+| 4-02 | Medium | HUD, controller and start failures leave no trace; some error fields are never shown | `hudwin.py:657-673,950,1012`, `joy.py:499`, `app.py:232` | Log them (2-02) and show the fields | M | fixed 2026-12-26 `COMMIT` |
 | 4-03 | Low | `GetModuleHandleW` has no `restype`, so the handle is cut to 32 bits (reproduced). It works because the same wrong value is used twice | `hudwin.py:151,173`, `splash.py:154` | Declare types for every handle call | S | open |
 | 4-04 | Medium | The close handler probably also refuses a Windows sign-out or shutdown (code confirmed, effect unconfirmed) | `app.py:763-772` | Hide only on the user's close; test by signing out | S | open |
 | 4-05 | Medium | The HUD uses one system scaling for every monitor (effect unconfirmed) | `hudwin.py:1004`, `splash.py:139` | Use the scaling of each monitor | M | open |
@@ -115,6 +115,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 4-08 | Medium | `app.main` is one 860-line function with nested functions, runs on import, and no unit test imports it | `app.py:104-966` | Take out settings store, hooks, pop-outs, LAN, tray and self-test, in that order | L | open |
 | 4-09 | Low | Layered-window code is written twice | `splash.py:86-200`, `hudwin.py:45-220` | One small module | M | open |
 | 4-10 | Low | 307 basic type-check reports; those sampled were noise, which hides real ones | `app.py`, `hudwin.py`, `hud.py`, `joy.py` | Fix the three patterns, then turn the check on | M | open |
+| 4-11 | Low | The start picture fails in its last clean-up step (the window class is not removed), at every start; the picture itself is fine. Seen in the new error log on 2026-12-26, while fixing batch C; it writes one entry there each time | `splash.py:207` | Declare the argument types (with 4-03) | S | open |
 
 ### 5a Page: markup, CSS, accessibility
 
@@ -156,7 +157,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 6-01 | High | CI rebuilds the exe and publishes it to every installed copy without ever starting it; the build the owner tests is a different one | `.github/workflows/build.yml:49,159`, `tools/build.ps1` | A windowless `--check` run of the packed exe before publishing | M | fixed 2026-12-26 `5c4c79f`; first runs on GitHub at the next build (auto-publish is deliberate) |
+| 6-01 | High | CI rebuilds the exe and publishes it to every installed copy without ever starting it; the build the owner tests is a different one | `.github/workflows/build.yml:49,159`, `tools/build.ps1` | A windowless `--check` run of the packed exe before publishing | M | fixed 2026-12-26 `5c4c79f`; passed on GitHub in the manual build of 2026-12-26 (auto-publish is deliberate) |
 | 6-02 | High | Detail private | | | S | partly 2026-12-26 `7228349`; the rest is with the owner |
 | 6-03 | Medium | Likely cause of the failed v0.7.6 release run: a refused POST is answered before its body is read, so Windows can drop the connection, which the test does not expect. Not proven for that run | `web.py:146-190`, `tests/test_launcher.py:89` | Read the body (with a limit) before refusing | S | fixed 2026-12-26 `d229ccc`; that it caused the v0.7.6 failure stays unproven |
 | 6-04 | Medium | The release script throws away a failing test's output | `tools/release.ps1:36-39` | Use `tools/dev.py test` there | S | fixed 2026-12-26 `d229ccc` |

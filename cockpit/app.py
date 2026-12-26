@@ -7,6 +7,7 @@ browser instead and keeps running in the tray. Browser-only mode without any of 
 Window position/size are saved to %APPDATA%\mobiCockpit\window.json.
 """
 import json
+import logging
 import os
 import pathlib
 import sys
@@ -25,12 +26,14 @@ _splash = Splash().show()      # first thing on screen; the imports below are th
 try:                                    # a missing/broken pywebview must not stop the dashboard
     import webview  # noqa: E402
 except Exception as _e:                 # pragma: no cover
-    webview, _WEBVIEW_ERR = None, str(_e)
+    webview, _WEBVIEW_ERR = None, _e
 else:
-    _WEBVIEW_ERR = ""
+    _WEBVIEW_ERR = None
 
-from . import BRAND, __version__, alerts, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from . import BRAND, __version__, alerts, applog, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
 from .web import make_server  # noqa: E402
+
+log = logging.getLogger("cockpit.app")        # by name: started from source this module is called __main__
 
 _WV2 = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 BS = chr(92)
@@ -109,6 +112,7 @@ def main():
     ap.add_argument("--selftest", type=float, metavar="SECS", help="open, report timings, quit after SECS")
     ap.add_argument("--after-restart", action="store_true", help="used by the elevated restart: wait for the old copy to exit first")
     a = ap.parse_args()
+    applog.catch_unhandled()
 
     url = "http://127.0.0.1:%d/" % a.port
     _splash.status("Starting mobiCockpit...")
@@ -138,6 +142,7 @@ def main():
             if not shown and not a.no_open and not a.selftest:
                 webbrowser.open(url)             # an older build or browser mode: its page is the next best thing
             return bail("", {"already_running": True, "asked_to_show": shown})
+        log.exception("the app could not start: its port is not free")
         return bail("mobiCockpit cannot use port %d: another program is using it.\n\n%s\n\nClose that program, or start "
                     "mobiCockpit with --port and another number." % (a.port, e), {"port_error": str(e)})
     _splash.status("Opening the window...")
@@ -151,9 +156,11 @@ def main():
     if a.browser:
         reason = "browser mode requested"
     elif webview is None:
-        reason = "pywebview unavailable: " + _WEBVIEW_ERR
+        reason = "pywebview unavailable: %s" % _WEBVIEW_ERR
+        log.error("the window library could not be loaded", exc_info=(type(_WEBVIEW_ERR), _WEBVIEW_ERR, _WEBVIEW_ERR.__traceback__))
     elif not webview2_installed() or os.environ.get("MOBICOCKPIT_TEST_NO_WEBVIEW2"):      # env var: test hook
         reason = "WebView2 runtime not installed"
+        log.warning("no window: the WebView2 runtime is not installed")
     use_window = not reason
 
     sp = settings_path(a.settings_dir)
@@ -197,10 +204,11 @@ def main():
         try:
             rebind(new)
         except OSError as e:
+            log.exception("tablet access could not be changed")
             try:
                 rebind(lan["on"])
             except OSError:
-                pass
+                log.exception("the page could not be served again after that")
             if icon:
                 icon.notify("Could not change tablet access: %s" % e, BRAND)
             return
@@ -263,7 +271,7 @@ def main():
             win.show()
             win.restore()
         except Exception:
-            pass
+            log.exception("the window could not be brought forward")
         state["hidden"] = False
 
     hooks["show"] = show
@@ -347,7 +355,7 @@ def main():
                     w.show()
                     w.restore()
                 except Exception:
-                    pass
+                    log.exception("a pop-out window could not be brought forward")
                 return True
             g = geo(tab)
             w = webview.create_window(pop_title(tab), pop_url(tab), width=g["w"], height=g["h"],
@@ -424,7 +432,7 @@ def main():
         try:
             pops[inst].set_title(pop_title(inst))
         except Exception:
-            pass
+            log.exception("the title of an MFD window could not be changed")
         return True
 
     hooks["popout"] = pop_open
@@ -446,7 +454,7 @@ def main():
                 try:
                     w.on_top = bool(want["top"])
                 except Exception:
-                    pass
+                    log.exception("always on top could not be changed")
             fx(w, wid)
         g = geo(wid)
         return {"opacity": g.get("opacity", 1.0), "top": bool(g.get("top")), "min": winfx.OPACITY_MIN,
@@ -579,7 +587,7 @@ def main():
                 hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
             hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test", "overlay_move", "overlay_reset")})
         out = dict(st["hud"])
-        out.update(hud_ctl.info, throttle_status=throttle_svc.engine.detail(), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
+        out.update(hud_ctl.info, throttle_status=dict(throttle_svc.engine.detail(), error=throttle_svc.error), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
                    values_floor=hud.VALUES_FLOOR)
         return out
 
@@ -937,6 +945,7 @@ def main():
                 pass
             else:                            # no usable window: carry on in the browser
                 reason = "window failed: %s" % e
+                log.exception("the window failed, the app goes on in the browser")
                 use_window, win = False, None
 
     _splash.close()

@@ -3,15 +3,18 @@ lost), the tick for a tablet's button tap and the RRR reminder.
 
 Made in memory (22 kHz mono sine with a 5 ms fade, as in the owner's mobiThrottle) and played through the Windows `PlaySoundW`, which
 shares the audio device, so it works while a game has the window. Each play is a short-lived thread (a chirp is 45 ms), so nothing
-stays running between sounds; a failure is silent. Nothing here touches the game or any device.
+stays running between sounds; a failure is only logged. Nothing here touches the game or any device.
 """
 import io
+import logging
 import math
 import struct
 import sys
 import threading
 import time
 import wave
+
+log = logging.getLogger(__name__)
 
 RATE = 22050
 KINDS = {"home": (1400, 45), "detent": (900, 35), "lost": (520, 170)}      # (Hz, ms); lost is lower and longer so it sounds different
@@ -75,8 +78,8 @@ def _run(kind, count, play_once):
             if i:
                 time.sleep(GAP_MS / 1000)
             play_once(data)
-    except Exception:
-        pass                                               # a sound that cannot play is never worth an error
+    except Exception:                                      # a sound that cannot play never stops anything
+        log.exception("a sound could not be played")
 
 
 def play(kind, count=1, play_once=_play_once, start=True):

@@ -11,6 +11,8 @@ import threading
 import time
 from datetime import datetime
 
+from .state import follow
+
 MAX_BYTES = 5 * 1024 * 1024
 SETTLE = 1.5            # seconds a float must hold still before a small change is logged
 MIN_GAP = 0.5           # seconds between big-change lines for one field
@@ -152,11 +154,5 @@ class ChangeLogger:
 
 def run(state, logger, stop: threading.Event):
     logger.note("session start")
-    seq = -1
-    while not stop.is_set():
-        snap = state.wait(seq, timeout=2)
-        if snap["seq"] == seq:
-            continue
-        seq = snap["seq"]
-        logger.feed(snap)
+    follow(state, stop, logger.feed, "telemetry log")
     logger.note("session end")

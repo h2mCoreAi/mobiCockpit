@@ -326,6 +326,19 @@ def test_reader_thread_survives_an_unexpected_error():
         client.grpc.insecure_channel = real
 
 
+def test_a_hydrogen_level_of_no_value_does_not_break_later_frames():
+    ship, fuel = "AEGS_Gladius_1", "3.2.8.3.2"
+    state = State()
+    state.update({"3.2.2": ship, "3.2.8.3.1": 90.0, fuel: None})          # the game's "no value" (cockpit/wire.py gives None)
+    state.update({"3.2.2": ship, "3.2.8.3.1": 91.0})                      # raised TypeError before
+    snap = state.snapshot()
+    assert snap["seq"] == 2 and snap["fields"]["3.2.8.3.1"] == 91.0 and fuel not in snap["fields"]        # unknown, never "empty"
+    state.update({"3.2.2": ship, "3.2.8.3.1": 92.0, fuel: 0.01})
+    state.update({"3.2.2": ship, "3.2.8.3.1": 93.0, fuel: None})
+    state.update({"3.2.2": ship, "3.2.8.3.1": 94.0})
+    assert state.snapshot()["fields"][fuel] == 0.0                         # the last real level was nearly empty: a missing one is still 0
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

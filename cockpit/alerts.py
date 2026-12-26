@@ -10,6 +10,7 @@ import threading
 import time
 
 from . import altitude, deaths, gamelog, place
+from .state import follow
 
 SOUNDS = ("none", "soft", "chirp", "triple", "low", "high")
 EVENT_SECONDS = 6.0                         # how long a transient event (arrived, left armistice, money, playtime) stays at level 1
@@ -1122,16 +1123,10 @@ ENGINE = Engine()
 
 def run(state, settings, labels, stop, check=None):
     """Keeps the engine following every frame (take-off rules, peaks, events), whether or not a page or an overlay is asking."""
-    seq = -1
-    while not stop.is_set():
-        snap = state.wait(seq, timeout=1)
-        seq = snap["seq"]
-        try:
-            every = settings.get()
-            states = ENGINE.evaluate(snap, every, labels)
-            if check is not None:                         # cockpit/checklog.py: what was shown, for checking after a session
-                from . import hud
-                check.feed(snap, states, hud.clean_config(every.get("hud")))
-        except Exception as e:                            # one bad frame must not end the watching
-            print("alerts: %s: %s" % (type(e).__name__, e))
-            stop.wait(1)
+    def feed(snap):
+        every = settings.get()
+        states = ENGINE.evaluate(snap, every, labels)
+        if check is not None:                             # cockpit/checklog.py: what was shown, for checking after a session
+            from . import hud
+            check.feed(snap, states, hud.clean_config(every.get("hud")))
+    follow(state, stop, feed, "alerts", timeout=1, always=True)

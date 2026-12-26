@@ -1,5 +1,6 @@
 import ipaddress
 import json
+import logging
 import pathlib
 import socket
 import sys
@@ -9,6 +10,8 @@ from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import alerts, __version__, armormesh, contractinfo, feedback, gamesettings, keybinds, makers, qr, shipnames
+
+log = logging.getLogger(__name__)
 
 STATIC = pathlib.Path(__file__).with_name("static")
 POP_TAB_IDS = ("flight", "foot", "missions", "mfd")   # tabs that can open in their own window (runner.POP_TABS; "mfd" opens an MFD window, see MFD_IDS)
@@ -222,7 +225,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 try:
                     hooks["show"]()
                 except Exception:
-                    pass
+                    log.exception("the window could not be shown")
                 return self._send(200, "application/json", b'{"ok": true}')
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -350,6 +353,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             except (ValueError, OSError) as e:
                 self._send(400, "text/plain", str(e).encode()[:200])
             except Exception as e:                        # a hook failing must answer, not drop the connection with a traceback
+                log.exception("a request from the page failed")
                 self._send(500, "text/plain", ("%s: %s" % (type(e).__name__, e)).encode()[:200])
 
         def do_GET(self):
@@ -418,7 +422,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     if local:
                         info["tablet_seen"] = bool(LAN_SEEN[0]) and time.monotonic() - LAN_SEEN[0] < 20
                 except Exception:
-                    pass
+                    log.exception("the app details for the page failed")
                 self._send(200, "application/json", json.dumps(info).encode())
             elif self.path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())

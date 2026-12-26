@@ -6,11 +6,14 @@ Nothing derived from the game is shipped with the app: each player generates the
 and again whenever the game build changes. Also reads the small build_manifest.id next to the install.
 """
 import json
+import logging
 import os
 import pathlib
 import threading
 
 from .wire import _varint
+
+log = logging.getLogger(__name__)
 
 PREFIX = b"sc/game/telemetry/"
 CHUNK = 64 << 20
@@ -162,8 +165,8 @@ def scan(path):
                             try:
                                 fd = parse_file(entries)
                                 found[fd["name"]] = fd
-                            except Exception as e:
-                                print("skip", name, e)
+                            except Exception:
+                                log.exception("a part of the game's field names could not be read")
                 i += 1
             pos += CHUNK
     return found
@@ -317,6 +320,7 @@ class Setup:
             self._apply(labels)
             self._publish("ok", "Schema ready (%d fields)." % len(labels), game_dir, version=fp["version"])
         except Exception as e:                       # shown to the user; never crash the app over this
+            log.exception("the field names could not be read from the game")
             self._publish("error", "Could not read the schema: %s" % e, game_dir)
         finally:
             self.running = False

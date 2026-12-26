@@ -1,10 +1,11 @@
 import sys
 
-from . import runner
+from . import applog, runner
 
 
 def main():
     runner.safe_console()
+    applog.catch_unhandled()
     a = runner.make_parser().parse_args()
     url = "http://127.0.0.1:%d" % a.port
     try:

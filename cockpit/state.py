@@ -1,9 +1,12 @@
+import logging
 import re
 import threading
 import time
 from collections import deque
 
 from . import altitude
+
+log = logging.getLogger(__name__)
 
 _EVENT = re.compile(r"5\.1(?:\[\d+\])?\.1$")
 _CONTRACT = "6.2.7"                      # actor.state.tracked_contract: revision (.1) and details (.2.x)
@@ -96,7 +99,9 @@ class State:
         other flight reading and no hydrogen). So a missing level counts as 0 only when this ship's last level was nearly 0; else it stays unknown."""
         ship = f.get("3.2.2")
         if "3.2.8.3.2" in f:
-            self._fuel[ship] = f["3.2.8.3.2"]
+            level = f["3.2.8.3.2"]
+            if isinstance(level, (int, float)):   # None is the game's "no value" (cockpit/wire.py): not a level, so the last real one stays
+                self._fuel[ship] = level
         elif self._fuel.get(ship, 1.0) <= 0.05 and any(k.startswith("3.2.8.3.") for k in f):
             return dict(f, **{"3.2.8.3.2": 0.0})
         return f
@@ -140,3 +145,19 @@ class State:
             if self.seq == last_seq:
                 self.cond.wait(timeout)
         return self.snapshot()
+
+
+def follow(state, stop, handle, what, timeout=2, always=False):
+    """The loop of every thread that follows the state: `handle(snapshot)` for each new one until `stop` is set. An unexpected error is logged and
+    the loop goes on. `what` names the follower in the log. always: also call it when nothing changed for `timeout` seconds (for timers)."""
+    seq = -1
+    while not stop.is_set():
+        try:
+            snap = state.wait(seq, timeout=timeout)
+            if snap["seq"] == seq and not always:
+                continue
+            seq = snap["seq"]
+            handle(snap)
+        except Exception:
+            log.exception("the %s thread hit an error and goes on", what)
+            stop.wait(1)

@@ -709,3 +709,7 @@ Audit finding 6-01. `tools/release.ps1` unpacks the full update package and runs
 ## 2026-12-26: Dependabot and ESLint (owner)
 
 Dependabot opens monthly, grouped update pull requests, a week after a version appears at the earliest; nothing merges by itself. velopack is left out because it must match the `vpk` tool. ESLint checks the page script with rules for slips that break something, no style rules (unused names are not reported). It lives in `tools/lint/`, is used only by `tests/test_page_lint.py`, and never goes into the app.
+
+## 2026-12-26: The error log leaves out what an error says
+
+Audit batch C. `errors.log` (`cockpit/applog.py`, Python's own `logging`) holds the type of an error and the code places, never its message, because messages quote the data being read: a handle, an item id, a line of `Game.log`, a folder with the user's name. The words in the code are fixed, and a test checks every call. The same error at the same place is written at most every 10 minutes with a count. Libraries' own logs are not collected, for the same reason. Rejected: full tracebacks with a filter for private data (a filter misses things); sending errors anywhere.

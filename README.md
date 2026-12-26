@@ -180,9 +180,11 @@ the buttons sit on. Your tab choice, view and lock are remembered per device. Fr
   settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `telemetry.json` (the telemetry passphrase, only if you typed it into the app),
   `updater.log` and `tray.log` (where the tray menu opened).
 - `meshes\` in the same folder: the 3D shapes of your ship and armor, made from your own game files. Delete it any time; it is rebuilt.
-- Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
+- Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log`, `errors.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
   for the packaged app, `logs\` next to the source when run from source (`--log-dir` overrides). They
   contain your player name and aUEC balance: do not post them publicly.
+  The exception is `errors.log`, the app's own errors: only the time, the version, the kind of error and the place in the
+  app's code. It holds nothing about you or your game, is never sent, and is the one to look at when something stops working.
 - The packaged app ships a `START-HERE.txt` and shows its version in the header, window title and tray tooltip.
 
 ## Design

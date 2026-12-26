@@ -5,6 +5,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** `errors.log` in the logs folder records the app's own errors, so a problem leaves a trace. It holds the kind of error and the place in the app's code, nothing about you or your game, and stays on your PC.
+- **Fixed:** a hydrogen reading without a value could freeze the dashboard and the HUD while they still said "streaming".
+- **Fixed:** one unexpected error no longer ends the telemetry log, the Hangar or the death log until the next start.
+- **Changed:** Settings now shows a problem with the alert overlays or the throttle controller.
 - **Changed:** the Feedback form and the privacy policy now say that an approved report is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed.
 
 ## [0.7.6] - 2026-12-26

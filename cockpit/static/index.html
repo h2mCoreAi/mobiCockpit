@@ -1882,6 +1882,7 @@ function buildHudSettings() {
   hudCheck(g, "...but keep showing while the game is running (for screenshot tools)", "game_running");
   if ((h.monitors || 1) > 1) hudSelect(g, "Monitor", Array.from({ length: h.monitors }, (_, i) => [i, "Monitor " + (i + 1) + (i === 0 ? " (main)" : "")]), () => h.monitor, v => hudPost({ monitor: +v, smonitor: +v, x: null, y: null, sx: null, sy: null }));
   if (h.error) box.append(el("div", "note err", "HUD problem: " + h.error));
+  if (h.alerts_error) box.append(el("div", "note err", "Alert overlay problem: " + h.alerts_error));
 }
 // ---- throttle bar: settings section and the setup guide (the bar itself is drawn by the app; the app reads the controller)
 const thrLive = { set: [], guide: [] };
@@ -2047,6 +2048,7 @@ function buildThrottleSettings() {
   thrDetents(group(box, "Detents"), thrLive.set);
   thrSounds(group(box, "Sounds"));
   thrSpots(group(box, "Place and hotkeys"), thrLive.set);
+  if (thrStat().error) box.append(el("div", "note err", "Controller problem: " + thrStat().error));
   thrLive.set.forEach(f => f(thrStat()));
 }
 // the guide: the same controls, one idea per page; every change is saved as it is made, Close keeps what was done

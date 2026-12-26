@@ -6,6 +6,7 @@ game's own actions is cockpit/actions.py (opt-in, off by default, AGENTS.md rule
 Since game 5.0.205 (CIG's Telemetry API docs) every call must carry the player's passphrase as gRPC metadata
 `authorization: Bearer <passphrase>` (cockpit/passphrase.py). Without it, or with a wrong one, the game answers UNAUTHENTICATED.
 """
+import logging
 import random
 import threading
 import time
@@ -13,6 +14,8 @@ import time
 import grpc
 
 from .wire import flatten
+
+log = logging.getLogger(__name__)
 
 METHOD = "/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream"
 connected_target = ""                     # the address that is streaming now (cockpit.actions sends its calls there); "" while offline
@@ -79,6 +82,7 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                         try:
                             f = flatten(raw, types=types)
                         except Exception:         # WireError or anything else: skip the frame, keep the stream
+                            log.exception("a telemetry frame could not be decoded")
                             continue
                         seq = f.get(SEQ)
                         if isinstance(seq, int) and seq == last_seq:
@@ -90,6 +94,7 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                         try:
                             state.update(f)
                         except Exception:
+                            log.exception("a telemetry frame could not be used")
                             continue
                 finally:
                     done.set()
@@ -113,6 +118,7 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
             else:
                 state.set_status(False, "stream ended: %s" % name)
         except Exception as e:                    # this thread must outlive any surprise; try again in a moment
+            log.exception("the telemetry connection failed unexpectedly")
             state.set_status(False, "telemetry error: %s" % type(e).__name__)
         attempt += 1
         _pause(stop, passphrase, backoff(attempt - 1))

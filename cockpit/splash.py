@@ -6,6 +6,7 @@ shown in a plain layered Win32 window (per-pixel alpha, so the rounded corners a
 anywhere else, or if anything fails, the splash is silently skipped. It never takes focus. Click it to hide it.
 Orbitron is bundled (SIL Open Font License), see cockpit/assets/fonts/LICENSE.txt.
 """
+import logging
 import pathlib
 import queue
 import sys
@@ -14,6 +15,8 @@ import threading
 from PIL import Image, ImageDraw, ImageFont
 
 from . import BRAND
+
+log = logging.getLogger(__name__)
 
 WIDTH, HEIGHT, RADIUS = 320, 150, 10
 BG_VOID, ACCENT, TEXT_PRIMARY, TEXT_MUTED = "#04080d", "#6ec8ff", "#e4e9f5", "#8194a6"
@@ -66,6 +69,7 @@ class Splash:
     def __init__(self):
         self._q = queue.Queue()
         self._t = None
+        self._error = None                                 # why it could not show; close() logs it (the log is not open yet when the splash starts)
 
     def show(self):
         if sys.platform != "win32":
@@ -81,13 +85,16 @@ class Splash:
         self._q.put(("close", None))
         if self._t:
             self._t.join(2)
+        e, self._error = self._error, None
+        if e is not None:
+            log.error("the start picture hit an error", exc_info=(type(e), e, e.__traceback__))
 
     # ---- Win32 (all on the splash thread)
     def _run(self):
         try:
             self._loop()
-        except Exception:                                  # a splash must never stop the app
-            pass
+        except Exception as e:                             # a splash must never stop the app
+            self._error = e
 
     def _loop(self):
         import ctypes

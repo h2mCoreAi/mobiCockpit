@@ -13,4 +13,8 @@ if "--check" in sys.argv[1:]:              # the release's check of the finished
     os._exit(selfcheck.main(sys.argv[1:]))    # at once: no library thread may keep a finished check alive
 import cockpit.app
 
-cockpit.app.main()
+try:
+    cockpit.app.main()
+except Exception:                          # the packaged exe shows its own crash dialog and never calls sys.excepthook: log it here
+    cockpit.app.log.exception("the app stopped")
+    raise

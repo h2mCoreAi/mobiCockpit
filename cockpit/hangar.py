@@ -20,6 +20,7 @@ twice.
 """
 import datetime
 import json
+import logging
 import math
 import os
 import pathlib
@@ -28,6 +29,9 @@ import threading
 import time
 
 from . import gamelog
+from .state import follow
+
+log = logging.getLogger(__name__)
 
 CAP_SHIPS = 300                # ship classes kept
 CAP_SEEN = 6000                # piloting starts remembered for the double-count check (newest)
@@ -276,7 +280,7 @@ class Hangar:
             try:
                 self.on_change()
             except Exception:
-                pass
+                log.exception("the hangar could not be shown")
 
     def view(self):
         with self.lock:
@@ -360,13 +364,13 @@ def run(state, store, stop: threading.Event, telemetry_log=None):
     """Thread body: rebuild the history from the app's own telemetry log once, then follow the live state."""
     if telemetry_log:
         p = pathlib.Path(telemetry_log)
-        store.rebuild([q for q in (p.with_name(p.name + ".1"), p) if q.exists()])
-    store.on_change and store.on_change()
-    seq = -1
-    while not stop.is_set():
-        snap = state.wait(seq, timeout=2)
-        if snap["seq"] == seq:
-            continue
-        seq = snap["seq"]
+        try:
+            store.rebuild([q for q in (p.with_name(p.name + ".1"), p) if q.exists()])
+        except Exception:                              # the history is extra: following the live state matters more
+            log.exception("the hangar history could not be rebuilt")
+    store._notify()
+
+    def feed(snap):
         if snap.get("connected"):
             store.frame(snap.get("fields"), time.time())
+    follow(state, stop, feed, "hangar")

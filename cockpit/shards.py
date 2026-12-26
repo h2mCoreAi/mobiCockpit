@@ -8,12 +8,15 @@ Everything comes from Game.log and its logbackups folder (read-only). Stored on 
 `settings.json`. The server's IP address is NOT stored (privacy): the shard id (`pub_euw1b_13165946_440`) identifies a server.
 """
 import json
+import logging
 import os
 import pathlib
 import threading
 import time
 
 from . import gamelog
+
+log = logging.getLogger(__name__)
 
 CAP = 300                      # connections kept (newest)
 DROP_WINDOW = 24 * 3600        # a drop older than this no longer drives the same/different check (a ship left that long ago is a guess)
@@ -176,9 +179,9 @@ def read_file(path, tracker, stop=None):
 def _feed(lines, tracker):
     for raw in lines:
         if any(m in raw for m in _MARKERS):
-            ev = gamelog.parse_line(raw.decode("utf-8", "replace").rstrip("\r"))
-            if ev and ev["kind"] in ("log_started", "join", "shard", "disconnect", "zone", "menu", "game"):
-                try:
+            try:                                       # one odd line must not end the reading of the old logs
+                ev = gamelog.parse_line(raw.decode("utf-8", "replace").rstrip("\r"))
+                if ev and ev["kind"] in ("log_started", "join", "shard", "disconnect", "zone", "menu", "game"):
                     tracker.handle(ev, hist=True)
-                except Exception:
-                    pass
+            except Exception:
+                log.exception("a line of an old game log could not be read")

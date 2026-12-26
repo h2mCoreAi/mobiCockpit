@@ -297,7 +297,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 | What | Where |
 |---|---|
 | User data (settings, labels, window and HUD settings) | `%APPDATA%\mobiCockpit\` (`settings.json`, `labels.json`, `labels.meta.json`, `window.json` = main window, pop-outs, opacity, HUD settings incl. the hotkey; `meshes\` = 3D armor shapes made from the player's own game files, never to be committed or shared; `shards.json` = the shard history; `deaths.json` = the death log; `updater.log` = the updater's one line per stage, `window.json` key `update` = its auto tick and a skipped version; `app.ico`; `tray.log` = where each tray menu opened, rotated at 64 KB; also `hangar.json`, loadout.json (saved kit), `refinery.json` (refinery orders), `telemetry.json` (the typed passphrase) and per-game-build caches `shipnames.json`, fpsitems.json, mining.json, `contractinfo.json`, keybind_defaults.json, `gamesettings_defaults.json`); override with `--settings-dir` |
-| Logs | Packaged exe: `%APPDATA%\mobiCockpit\logs\`; source runs: `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`, checks.log, actions.log, options.log); `--log-dir` overrides (`runner.default_log_dir`) |
+| Logs | Packaged exe: `%APPDATA%\mobiCockpit\logs\`; source runs: `logs\` next to the source tree (`telemetry.log`, `missions.log`, `unknown_events.log`, checks.log, actions.log, options.log, errors.log = the app's own errors, `cockpit/applog.py`); `--log-dir` overrides (`runner.default_log_dir`) |
 | Game (owner) | `C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\` (`Bin64\StarCitizen.exe`, `Game.log`, `build_manifest.id`) |
 | Per-device UI state | browser `localStorage`, keys `dash-*` through `lget` / `lset` (not the shared settings, so tablet and monitor differ): `dash-tab`, `dash-sub-<group>`, `dash-auto`, `dash-lock`, `dash-hints`, `dash-ropen` and `dash-cclosed` (the two drawers, the same on every tab), `dash-fgroup` (the Flight button group last opened), `dash-ip` (server address shown), `dash-setup` (setup guide seen, on a tablet; the PC keeps it in `settings.json`), `dash-mfd-*` (MFD size, columns, order per window), `dash-kbshut`, `dash-kbbound2`, `dash-kbcols2` (Keybindings folds, Bound only, columns), `dash-osorder`, `dash-osshut`, `dash-ossub` (Options), `dash-hgsize`, `dash-hgcols` (Hangar), `dash-hmcat`, `dash-hmonly` (HUD Manager filters), `dash-indkind` (Mining) |
 | Ports | 8750 app (owner's), 8751 agent tests, 2942 game telemetry on 5.0, 50051 on 4.10 (the app tries 2942 then 50051; `--target` takes a comma list), 2943 mock |
@@ -506,6 +506,8 @@ functions. The page has one view:
   draws blocks in place of the ship and the armor.
 - `--selftest` toggles LAN by rebinding to 127.0.0.2 for a few seconds: a second test instance started in that
   window sees a free 127.0.0.1 port. Start the second one later (about 15 s in).
+- **A handler that catches everything logs it:** `log.exception("fixed words")`, with `log = logging.getLogger(__name__)`. Never put `str(e)` or a value in the words: error messages quote what was
+  being read (`cockpit/applog.py`; a test checks every call). A thread that follows the state uses `state.follow`, which goes on after an error.
 - Mutating a dict while looping over it (`GameTracker._finish` inside `_clear_active`) only fails once more than
   `KEEP_FINISHED` contracts are finished: such bugs need a test with realistic volume.
 - Seat names in telemetry are internal item names (`AEGS_Gladius_SCItem_Seat_Pilot`): show the crew

@@ -18,6 +18,8 @@ what you typed is sent when you press Send, and an approved report is listed in 
   - `%APPDATA%\mobiCockpit\refinery.json`, only if you add a refinery order: its name, place and timer.
   - `%APPDATA%\mobiCockpit\logs\checks.log`: what the combat features showed (kit counts, weapon names, injuries, alerts, deaths) with times. No player
     name or balance. Capped at about 1 MB.
+  - `%APPDATA%\mobiCockpit\logs\errors.log`, only once something in the app fails: the time, the app version, the kind of error and the place in the app's own code. No player name, item id, balance,
+    passphrase, folder or line of `Game.log`. Capped at about 1 MB and never sent.
   - `%APPDATA%\mobiCockpit\hangar.json` (ships you piloted, your notes) and `shards.json` (your recent server connections, no address).
   - `%APPDATA%\mobiCockpit\telemetry.json`, only if you type the game's telemetry passphrase into the app. It is never shown again or logged.
   - Caches built from your own game files (ship and item names, weapon and armor facts, mining data, and the 3D shapes of your ship and armor in `meshes\`), rebuilt after a game update.
