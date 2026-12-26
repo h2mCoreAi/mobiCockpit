@@ -56,10 +56,10 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 |---|---|---|---|
 | 1-01 | Medium | S | fixed 2026-12-26 `0cf9c94` |
 | 1-02 | Medium | S | fixed 2026-12-26 `e4fc9b9` |
-| 1-03 | Medium | M | open (deliberate) |
+| 1-03 | Medium | M | fixed 2026-12-26 `7c4ca36` |
 | 1-04 | Medium | S | fixed 2026-12-26 `0cf9c94` |
-| 1-06 | Medium | M | open (deliberate in part) |
-| 1-07 | Medium | L | open (deliberate) |
+| 1-06 | Medium | M | fixed 2026-12-26 `9648685` |
+| 1-07 | Medium | L | fixed 2026-12-26 `deaff87` |
 | 1-08 | Low | S | open (deliberate in part) |
 | 1-09 | Low | S | fixed 2026-12-26 `0cf9c94` |
 | 1-10 | Low | S | open |
