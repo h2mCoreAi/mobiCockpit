@@ -144,7 +144,7 @@
   .os-sel { background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 6px; font-size:13px; max-width:260px; } .os-sel:disabled, .os-rng:disabled { opacity:.55; }
   .os-rng { width:150px; vertical-align:middle; accent-color:var(--cyan); } .os-rv { display:inline-block; min-width:56px; text-align:right; font:13px ui-monospace,Consolas,monospace; margin-left:8px; } .os-q { display:inline-block; margin-left:8px; width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%; border:1px solid var(--amber); color:var(--amber); font-size:11px; cursor:help; }
   .os-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:5px; } .os-btns button { font-size:12px; padding:2px 10px; }
-  #os-note { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-note.bad { color:var(--amber); }
+  #os-note, #os-msg { color:var(--dim); font-size:13px; margin:0 0 10px; } #os-msg:empty { margin:0; } #os-note.bad, #os-msg.bad { color:var(--amber); }
   .osgrid.one { grid-template-columns:1fr; max-width:900px; } .osgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,380px),1fr)); gap:0 28px; border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:4px 16px; } .osgrid .osrow:first-child { border-top:0; }
   .osrow { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:6px 0; border-top:1px solid var(--edge); } .osrow:first-of-type { border-top:0; }
   .osrow .onm { min-width:0; overflow-wrap:anywhere; } .osrow .onm small { display:block; color:var(--dim); font-size:11px; font-family:ui-monospace,Consolas,monospace; } .osrow .onm i { font-style:normal; color:var(--amber); font-size:11px; margin-left:6px; }
@@ -1156,6 +1156,10 @@
   #fbdlg textarea { resize:vertical; min-height:110px; }
   #fbweb { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
   #fbmsg { min-height:1.4em; margin:6px 0; } #fbmsg.bad { color:var(--red); } #fbmsg.busy { color:var(--cyan); }
+  /* the game or the dashboard stopped answering: the last readings stay, dimmed and with a word (paintStale) */
+  body.stale .visor > *, body.stale #v-mfd, body.stale :is(#zonechips, #ctx, #srvchip) { opacity:.45; filter:saturate(.35); }
+  body.stale .visor::before { content:"Last known readings"; display:flex; justify-content:center; align-items:center; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber); }
+  body.stale .view[data-view="mfd"]::before { content:"Last known readings"; display:block; margin:0 0 12px; text-align:center; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber); }
 </style>
 </head>
 <body class="tabbed">
@@ -1324,6 +1328,7 @@
     <select id="os-grp" class="os-sel" title="Show only one group"></select>
     <span id="os-count"></span>
   </div>
+  <div id="os-msg" role="status"></div>
   <div id="os-note"></div>
   <div id="os-list"></div>
 </section>
@@ -1373,19 +1378,30 @@ let cfg = {}, cfgOnline = false;
 try {
   const x = new XMLHttpRequest(); x.open("GET", "/api/settings", false); x.send();
   if (x.status === 200) { cfg = JSON.parse(x.responseText) || {}; cfgOnline = true; sessionStorage.removeItem("dash-cfgtry"); }
-  else if (x.status === 503) {                 // the saved settings are held by another program: load again in a moment, a few times
-    const n = +sessionStorage.getItem("dash-cfgtry") || 0;
-    if (n < 5) { sessionStorage.setItem("dash-cfgtry", n + 1); setTimeout(() => location.reload(), 3000); }
-  }
-} catch (e) {}
+  else if (x.status !== 404) cfgAgain();       // for example 503: the saved settings are held by another program
+} catch (e) { cfgAgain(); }
+function cfgAgain() {                          // no settings at the first try: load the page again once the app answers with them, at most five times
+  let n = 5; try { n = +sessionStorage.getItem("dash-cfgtry") || 0; } catch (e) {}
+  if (n >= 5) return;
+  const t = setInterval(async () => { try { if (!(await fetch("/api/settings")).ok) return; clearInterval(t); sessionStorage.setItem("dash-cfgtry", n + 1); location.reload(); } catch (e) {} }, 3000);
+}
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsKeys = () => { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEYRE.test(k)) o.push(k); } } catch (e) {} return o; };
-let pend = {}, pendT = null;
-function flushCfg() {
-  pendT = null; const body = JSON.stringify(pend); pend = {};
-  fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => {});
+let pend = {}, pendT = null, sent = null, sendFails = 0;      // sent: what is on its way to the app; it goes back into pend when that fails
+async function flushCfg() {
+  pendT = null; if (sent) return;               // one at a time, so that an older value never lands last
+  sent = pend; pend = {}; let status = 0;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+  try { status = (await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent), signal: stop.signal })).status; } catch (e) {}
+  clearTimeout(timer);
+  if (status === 200) { if (sendFails) logAdd("Settings saved", "ev"); sendFails = 0; }
+  else if (status >= 400 && status < 500) { logAdd("A setting was refused and is not saved", "l1"); sendFails = 0; }      // asking again would not help
+  else { pend = Object.assign(sent, pend); if (!sendFails++) logAdd("Settings not saved yet, trying again", "l1"); }
+  sent = null;
+  if (Object.keys(pend).length && !pendT) pendT = setTimeout(flushCfg, sendFails ? Math.min(30000, 1000 * 2 ** sendFails) : 300);
 }
-const push = (k, v) => { pend[k] = v === undefined ? null : v; if (!pendT) pendT = setTimeout(flushCfg, 300); };
+const push = (k, v) => { pend[k] = v === undefined ? null : v; if (!pendT && !sent) pendT = setTimeout(flushCfg, 300); };
+const unsaved = k => k in pend || !!(sent && k in sent);
 // what each setting has to be; anything else (a file edited by hand) counts as not set, so that the page always loads
 const isObj = v => typeof v === "object" && v !== null && !Array.isArray(v), allText = a => a.every(t => typeof t === "string");
 const CFG_IS = { pins: v => Array.isArray(v) && allText(v), labels: v => isObj(v) && allText(Object.values(v)), sound: v => typeof v === "boolean", ui: v => typeof v === "number", altitude: isObj,
@@ -1395,9 +1411,13 @@ const save = (k, v) => { if (cfgOnline) { cfg[k] = v; push(k, v); } else { try {
 if (cfgOnline && !cfg._imported) {            // first run with this server: copy what older versions kept in this browser
   const imp = { _imported: true };
   for (const k of lsKeys()) if (!(k in cfg)) { const v = lsGet(k); if (v !== null && CFG_IS[k](v)) imp[k] = v; }
-  Object.assign(cfg, imp); fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(imp) }).catch(() => {});
+  Object.assign(cfg, imp); for (const k in imp) push(k, imp[k]);
 }
-window.addEventListener("pagehide", () => { if (pendT) { clearTimeout(pendT); try { navigator.sendBeacon("/api/settings", new Blob([JSON.stringify(pend)], { type: "application/json" })); } catch (e) { flushCfg(); } } });
+window.addEventListener("pagehide", () => {
+  if (!pendT && !sent) return;
+  clearTimeout(pendT); pendT = null; const all = Object.assign({}, sent, pend);
+  try { navigator.sendBeacon("/api/settings", new Blob([JSON.stringify(all)], { type: "application/json" })); pend = {}; } catch (e) { flushCfg(); }
+});
 if (load("ui", 1) < 2) { save("pins", []); save("ui", 2); }
 let pins = load("pins", []), labels = load("labels", {}), fields = {}, schema = {};
 const hist = {};
@@ -1794,6 +1814,10 @@ function hotkeyName(code) {
   if ((m = /^Arrow(Left|Right|Up|Down)$/.exec(code))) return m[1];
   return ({ Space: "Space", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Backquote: "Backquote", Tab: "Tab" })[code] || null;
 }
+let recEnd = null, hudTick = null;                       // recEnd: stops the hotkey recording that is running; hudTick: the one timer of the HUD window
+const recStop = () => { if (recEnd) recEnd(null); };
+for (const id of ["huddlg", "thrsetdlg", "thrdlg"]) $(id).addEventListener("close", recStop);
+window.addEventListener("pagehide", () => { if (recEnd) navigator.sendBeacon("/api/hud", new Blob(['{"hotkey_pause":false}'], { type: "application/json" })); });
 function hudHotkeyRow(box) {
   if (!appInfo.local) { box.append(el("div", "hudhint", "The drawer hotkey and running as administrator are set on the PC.")); return; }
   const h = hudState, r = el("div", "row"), cur = el("code", "", h.hotkey || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear");
@@ -1813,13 +1837,13 @@ function hudHotkeyRow(box) {
     rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ restart_admin: true }) });
       const j = r.ok ? await r.json() : null; rn.textContent = j && j.restart_admin ? "Restarting..." : "Not restarted (the prompt was declined)."; } catch (e) { rn.textContent = "Restarting..."; } };
   }
-  const tick = setInterval(async () => { if (!$("huddlg").open) return clearInterval(tick);
+  clearInterval(hudTick); hudTick = setInterval(async () => { if (!$("huddlg").open) return clearInterval(hudTick);
     try { const j = await (await fetch("/api/hud")).json(); st.textContent = pressText(j); } catch (e) {} }, 1500);
   clr.onclick = () => { hudPost({ hotkey: "" }); setTimeout(buildHudSettings, 300); };
   rec.onclick = () => {
-    rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
+    recStop(); rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
     const finish = combo => {
-      window.removeEventListener("keydown", on, true);
+      recEnd = null; window.removeEventListener("keydown", on, true);
       hudPost(combo ? { hotkey_pause: false, hotkey: combo } : { hotkey_pause: false }); setTimeout(buildHudSettings, 400);
     };
     const on = e => {
@@ -1836,7 +1860,7 @@ function hudHotkeyRow(box) {
       if (mods.join("+") === "Ctrl+Alt" && k === "Delete") { msg.className = "note err"; msg.textContent = "Windows reserves Ctrl+Alt+Delete."; return; }
       finish([...mods, k].join("+"));
     };
-    window.addEventListener("keydown", on, true);
+    window.addEventListener("keydown", on, true); recEnd = finish;
   };
 }
 const grpOpen = new Set();                               // which groups the person opened: kept across rebuilds
@@ -2012,9 +2036,9 @@ function thrHotkeyRow(box, label, key, live) {
   paint(); live.push(paint);
   clr.onclick = () => { thrPost({ [key]: "" }); cur.textContent = "none"; paint(); };
   rec.onclick = () => {
-    rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
+    recStop(); rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
     const finish = combo => {
-      window.removeEventListener("keydown", on, true);
+      recEnd = null; window.removeEventListener("keydown", on, true);
       if (combo) thrPost({ [key]: combo });
       hudPost({ hotkey_pause: false }); setTimeout(thrRefresh, 400);
     };
@@ -2029,7 +2053,7 @@ function thrHotkeyRow(box, label, key, live) {
         msg.textContent = !k ? "That key cannot be used. Try an F-key, numpad key or a letter with Ctrl, Alt or Shift." : bareOk ? "A plain key needs the Compatibility method (set under the HUD's drawer hotkey)." : "Hold Ctrl, Alt or Shift as well; plain letters are for typing and flying."; return; }
       finish([...mods, k].join("+"));
     };
-    window.addEventListener("keydown", on, true);
+    window.addEventListener("keydown", on, true); recEnd = finish;
   };
 }
 function thrSpots(box, live) {
@@ -2342,13 +2366,13 @@ $("launchbtn").onclick = async () => {
 };
 let lastState = null, lastSeq = null, pageUp = false;      // pageUp: false while the dashboard itself is not answering
 function onState(s) {
-  const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s; pageUp = true;      // the server repeats a frame as a keep-alive
+  const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s;      // the server repeats a frame as a keep-alive
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
   window.lastSetup = s.setup; updateSetup(s.setup); updateAuth(s.auth, s.connected);
   fields = s.fields; listMemo = {}; alStates = s.alerts || {};
   const vis = !document.hidden;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
-  paintTelemetry(s);
+  paintTelemetry(s); paintStale();
   if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
   updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); drugTrack(s); }
@@ -2359,10 +2383,15 @@ function onState(s) {
   if (vis && now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && lastState) onState(lastState); });   // catch up at once
+// the last readings stay on screen when the game or the dashboard stops answering: body.stale shows that they are old
+const paintStale = () => document.body.classList.toggle("stale", !alLive() && Object.keys(fields).length > 0);
+let es = null;
+function pageLost() { pageUp = false; $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; if (es) es.close(); es = null; paintStale(); setTimeout(connect, 2000); }
+setInterval(() => { if (es && pageUp && Date.now() - alAt > 45000) pageLost(); else paintStale(); }, 2000);      // a half-open connection never reports an error itself
 function connect() {
-  const es = new EventSource("/events");
-  es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } alAt = Date.now(); onState(s); };
-  es.onerror = () => { pageUp = false; $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; es.close(); setTimeout(connect, 2000);
+  if (es) return; es = new EventSource("/events");
+  es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } alAt = Date.now(); pageUp = true; onState(s); };
+  es.onerror = () => { pageLost();
     if (!appInfo.local) fetch("/api/app").then(r => { if (r.status === 403) location.reload(); }).catch(() => {}); };      // no longer paired: the pairing page
 }
 const inShipNow = () => document.body.classList.contains("in-ship");
@@ -3109,8 +3138,8 @@ let alDefs = [], alSet = {}, alShip = "", alId = null, alHud = true, arranging =
 const alKey = id => id === "altitude" ? "altitude" : "alerts";
 const alOwn = id => (id === "altitude" ? load("altitude", {}) : (load("alerts", {}) || {})[id]) || {};       // what is stored for one alert
 async function alRefresh(key) {           // another window or device may have changed it: read before writing
-  if (!cfgOnline || key in pend) return;
-  try { const r = await fetch("/api/settings"); if (r.ok) { const j = await r.json(); if (!(key in pend)) cfg[key] = j[key]; } } catch (e) {}
+  if (!cfgOnline || unsaved(key)) return;
+  try { const r = await fetch("/api/settings"); if (r.ok) { const j = await r.json(); if (!unsaved(key)) cfg[key] = j[key]; } } catch (e) {}
 }
 async function alFetch() {
   try { const r = await fetch("/api/alerts"); if (!r.ok) return false; const j = await r.json(); alDefs = j.defs || []; alSet = j.settings || {}; alShip = j.ship || ""; return true; } catch (e) { return false; }
@@ -4531,17 +4560,18 @@ $("osq").oninput = () => osRender();
 async function osLoad() {
   if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
   try { const e = await fetch("/api/optionedit"); osEdit = e.ok ? await e.json() : null; } catch (e) { osEdit = null; }
-  try { const r = await fetch("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel") || ae.classList.contains("os-rv")))) { osData = await r.json(); osRender(); } } catch (e) {}
+  try { const r = await fetch("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !$("os-list").querySelector(".os-in") && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel") || ae.classList.contains("os-rv")))) { osData = await r.json(); osRender(); } } catch (e) {}
   clearTimeout(osTimer); osTimer = setTimeout(osLoad, osData && osData.defaults && osData.defaults.state === "building" ? 2000 : 10000);
 }
+const osSay = (text, bad) => { $("os-msg").className = bad ? "bad" : ""; $("os-msg").textContent = text; };      // the result of the last change; it stays until the next one or another sub-tab
 async function osPost(body) {
-  osBusy = true;
+  osBusy = true; osSay("");
   try {
     const x = await fetch("/api/optionedit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = x.ok ? await x.json() : { ok: false, error: "Not allowed from this device" };
-    $("os-note").className = j.ok === false ? "bad" : ""; $("os-note").textContent = j.ok === false ? j.error : (j.note || "Done.");
+    osSay(j.ok === false ? j.error : (j.note || "Done."), j.ok === false);
     osEdit = x.ok ? j : osEdit; return j;
-  } catch (e) { $("os-note").className = "bad"; $("os-note").textContent = "No connection"; return { ok: false }; }
+  } catch (e) { osSay("No connection", true); return { ok: false }; }
   finally { osBusy = false; setTimeout(osLoad, 300); }
 }
 const osFmt = v => String(+Number(v).toFixed(6));
@@ -4609,7 +4639,7 @@ function osSubApply() {                                                         
   if (osSub === "game" || osSub === "comms") { osGroup = ""; osRender(); osLoad(); } else if (osSub === "keys") kbLoad();
   else { $("oss-t").textContent = (OS_SUBS.find(x => x[0] === osSub) || [0, ""])[1]; $("oss-b").textContent = "Not in the app yet. Tell me which options in this tab you care about and I will add them, in the game's own order."; }
 }
-for (const [id, label] of OS_SUBS) { const b = el("button", "", label); b.dataset.s = id; b.onclick = () => { osSub = id; osSubApply(); }; $("os-subbar").append(b); }
+for (const [id, label] of OS_SUBS) { const b = el("button", "", label); b.dataset.s = id; b.onclick = () => { osSub = id; osSay(""); osSubApply(); }; $("os-subbar").append(b); }
 function osRender() {
   const d = osData; if (!d) return;
   const note = $("os-note"), list = $("os-list"), df = d.defaults || {};

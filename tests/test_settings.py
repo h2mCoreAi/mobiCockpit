@@ -1,6 +1,8 @@
 r"""Settings API tests (plain asserts). Run: .venv\Scripts\python tests\test_settings.py"""
 import json
 import pathlib
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -534,6 +536,34 @@ def test_no_settings_object_means_no_api():
         assert _req("http://127.0.0.1:8764/api/settings", {"pins": []})[0] == 404
     finally:
         srv.shutdown()
+
+
+def test_the_page_keeps_a_change_until_it_is_saved():
+    """The page's own sending code, run in Node against a made-up server: a failed save is sent again, newest value first, and never lost."""
+    node = shutil.which("node")
+    if not node:
+        print("skipped: Node is not installed")
+        return
+    page = (pathlib.Path(__file__).resolve().parents[1] / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    code = page[page.index("let pend = {}, pendT"):page.index("// what each setting has to be;")]
+    js = code + """
+const said = [], got = [], answers = [0, 500, 200, 400, 200]; let hold = null;
+const logAdd = t => said.push(t), real = setTimeout; globalThis.setTimeout = (f, ms) => real(f, ms > 9000 ? ms : 1);
+globalThis.fetch = async (u, o) => { got.push(o.body); if (hold) await hold; const s = answers.shift(); if (!s) throw new TypeError("down"); return { status: s }; };
+const rest = ms => new Promise(r => real(r, ms)), eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(JSON.stringify(a) + " is not " + JSON.stringify(b)); };
+(async () => {
+  let go; hold = new Promise(r => { go = r; });
+  push("pins", ["a"]); push("sound", true); await rest(30);
+  push("sound", false); eq([unsaved("pins"), unsaved("sound"), unsaved("ui")], [true, true, false]);
+  await rest(30); eq(got.length, 1); hold = null; go(); await rest(100);
+  eq(got.slice(1).map(x => JSON.parse(x)), [{ pins: ["a"], sound: false }, { pins: ["a"], sound: false }]);
+  eq([unsaved("pins"), said.length], [false, 2]);
+  push("ui", 9); await rest(60); eq([got.length, unsaved("ui"), said.length], [4, false, 3]);      // refused: not sent for ever
+  process.exit(0);
+})().catch(e => { console.error(e.message); process.exit(1); });
+"""
+    r = subprocess.run([node, "-"], input=js, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr[-800:]
 
 
 if __name__ == "__main__":

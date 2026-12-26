@@ -27,6 +27,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** the Keybindings and Options tabs no longer stay on "reading" or an error until you restart the app; they try again after a minute.
 - **Changed:** Settings now shows a problem with the alert overlays or the throttle controller.
 - **Changed:** the Feedback form and the privacy policy now say that an approved report is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed.
+- **Changed:** when the game or the dashboard stops answering, the readings on Flight, On foot and MFD are dimmed and marked "Last known readings" instead of looking live. A tablet whose connection hangs now reconnects by itself.
+- **Fixed:** a setting changed while the connection is down is kept and sent again, and Activity says so.
+- **Fixed:** the message about a failed change on the Options tab stays until your next action.
+- **Fixed:** closing the HUD or throttle window while it waits for a hotkey no longer leaves your hotkeys off.
 
 ## [0.7.6] - 2026-12-26
 

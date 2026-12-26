@@ -725,3 +725,7 @@ Audit finding 1-07. While the app runs as administrator, tablet access, Launch G
 ## 2026-12-26: Tablets are paired once with a code (owner)
 
 Audit finding 1-03. Replaces "no login on the home network". With tablet access on, a device gets only a page that asks for the code until it is paired. The PC shows the code (Settings, setup guide, inside the QR code): 8 digits, works once, 10 minutes, few wrong tries. The device then holds a random key in a cookie; `paired.json` keeps its hash. Settings lists the devices and forgets them. This PC (loopback) needs nothing. What a paired tablet may change is as before; the game folder is no longer sent to it. The cookie belongs to the PC's address: another address means pairing again. Rejected: a password to invent and type (weaker, and typed again and again); HTTPS with our own certificate (every tablet would show a warning), so traffic stays unencrypted and the texts say so.
+
+## 2026-12-26: The look of old readings, dim text and lamps; how far the rewrites go (owner)
+
+Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, readings are dimmed and marked "Last known readings" (not blanked: the last place and state stay useful). Dim text is `#6f8b9e` and off states `#526b7e`. An amber lamp has a thick bottom edge and a red lamp is filled, so the state does not depend on color alone. Of batch I only the safe pieces are done (2-08, 3-07, strict mode); the alert engine, the loaders and `app.main` stay as they are.

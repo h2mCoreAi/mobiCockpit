@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch E of the audit is done (2-14, 3-13, 1-02, 1-01, 1-04, 1-09, then 1-06, 1-07, 1-03 as the owner decided). Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** batch F of the audit (5b-01 to 5b-05). Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** tablets are paired once with a code (`cockpit/pairing.py`, `cockpit/static/pair.html`), limits while running as administrator (`cockpit/elevated.py`), the packaged app ignores the update test address. Choices in `docs/DECISIONS.md`. New findings, not fixed: 1-12 and 3-14.
-- **Verified / Not verified:** verified: all 47 test files, `tools/dev.py look`, the window self-test from source on 8751, and pairing in the built-in browser with a simulated tablet (wrong code, QR address, forget). Not verified: a real tablet and its camera, the packaged exe (`pair.html` is new in it), the tray items, a copy that really runs as administrator, the live game.
-- **Next up:** batch F (5b-01 to 5b-05). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** the page keeps and retries settings it could not save, dims readings that are no longer live, keeps the Options message, and ends a hotkey recording when its window closes.
+- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, each change in the built-in browser on the mock. Not verified: a real tablet that loses Wi-Fi, a recording in the real HUD window, and from batch E: the tablet camera, the packaged exe, the tray items, a copy that runs as administrator, the live game.
+- **Next up:** batch G. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -40,7 +40,7 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": offer batch F of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer the next open batch of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.

@@ -143,7 +143,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where (page) | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 5b-01 | Medium | The Options tab refresh replaces a value being typed | 4475-4480, 4536 | Skip the refresh while an editor is open | S | open |
+| 5b-01 | Medium | The Options tab refresh replaces a value being typed | 4475-4480, 4536 | Skip the refresh while an editor is open | S | not reproducible 2026-12-26: the text editor with this fault can no longer be opened (every listed option has its own control, and those were already protected); a guard is in place anyway |
 | 5b-02 | Medium | The message of a failed option save is erased about 300 ms later | 4486-4491, 4634 | Keep it until the next action | S | open |
 | 5b-03 | Medium | After the game link drops, the last readings stay as if live; only the small pill changes | 2288-2310, `state.py:123` | Dim the readouts while stale | M | open |
 | 5b-04 | Medium | Settings saves are not checked or retried; a failed first load switches to browser storage for the session | 1371-1390 | Check, keep and retry | S | open |
