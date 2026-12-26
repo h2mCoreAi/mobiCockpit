@@ -16,7 +16,7 @@ import threading
 import time
 from xml.sax.saxutils import quoteattr
 
-from . import gamefiles, gamesettings as gs, optionlist, store
+from . import errors, gamefiles, gamesettings as gs, optionlist, store
 
 log = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ _BAK = re.compile(r"^(attributes\.xml|user\.cfg)\.mobicockpit-(\d{8}-\d{6})(?:-(
 SHOWN = 10                                         # backups the page gets
 
 
-class EditError(Exception):
+class EditError(errors.OwnWords):
     pass
 
 
@@ -263,7 +263,8 @@ class OptionEditor:
             try:
                 text, bom = read_text(path) if path.exists() else ("", False)
             except OSError as e:
-                raise EditError("Could not read the file: %s" % (e.strerror or e))
+                log.exception("a game options file could not be read")
+                raise EditError("Could not read the file: %s." % store.why(e))
             if len(text) > gs.MAX_BYTES:
                 raise EditError("The file is too large.")
             if tag == "attributes":
@@ -302,7 +303,8 @@ class OptionEditor:
                 text, bom = read_text(src)
                 (gs.parse_attributes if tag == "attributes" else gs.parse_cfg)(text)
             except (OSError, ValueError, EditError) as e:
-                raise EditError("That backup cannot be read: %s" % e)
+                log.exception("a backup of a game options file could not be read")
+                raise EditError("That backup cannot be read: %s" % errors.plain(e))
             cur = self._write(path, text, bom)                                         # restoring is itself undoable: the file it replaces is backed up first
             self._log("%s restored from %s (the file before was kept as %s)" % (tag, pick["name"], cur.name if cur else "none"))
         return dict(self.view(), ok=True, changed=True, note="Restored. The file as it was just before is kept as a backup too." if cur else "Restored.")

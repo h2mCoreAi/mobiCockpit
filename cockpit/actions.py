@@ -6,12 +6,16 @@ off by default (setting `actions_on`), one deliberate tap is one action (no hold
 that the game itself lists, every press logged (name and result only), a tablet only when its own switch `actions_lan` is also on.
 The game's list holds no combat actions (no countermeasures, no weapon fire): do not look for them here.
 """
+import logging
+import pathlib
 import threading
 import time
 
 import grpc
 
-from . import client
+from . import client, errors
+
+log = logging.getLogger(__name__)
 
 SERVICE = "/sc.game.telemetry.v1.GameTelemetryService/"
 STATUS = {0: "unspecified", 1: "ok", 2: "unknown_action", 3: "map_inactive", 4: "rate_limited", 5: "failed", 6: "hold_not_allowed", 7: "filtered"}
@@ -21,6 +25,7 @@ SAY = {"ok": "Done", "unknown_action": "The game does not allow this one", "map_
        "refused": "The game refused the passphrase or the actions switch", "error": "Could not reach the game"}
 MIN_GAP = 0.35                                          # seconds between two presses of the same button (the game itself refuses under 0.2)
 LIST_TTL = 30.0
+LOG_MAX = 500_000                                       # bytes: then actions.log moves to actions.log.1 (one old file is kept)
 
 # name -> (label, group). Only these can ever be sent, and only when the game lists them. Flying and fighting only: nothing that ejects, self-destructs,
 # opens a remote turret, mines or salvages, and none of the player's emotes. Every one is a plain tap. Group "foot": the five on-foot actions the game lists
@@ -127,6 +132,7 @@ class Actions:
         self.lock = threading.Lock()
         self.listed, self.listed_at, self.error, self.detail = {}, -1e9, "", ""
         self.last = {}                                  # name -> time of the last press
+        self.log_lock = threading.Lock()
 
     def _grpc(self, method, payload):
         target = client.connected_target
@@ -156,7 +162,8 @@ class Actions:
                 code = e.code().name if callable(getattr(e, "code", None)) else ""
                 self.listed, self.error, self.detail = {}, "refused" if code in ("UNAUTHENTICATED", "PERMISSION_DENIED") else "error", "gRPC " + code
             except Exception as e:
-                self.listed, self.error, self.detail = {}, "error", "%s: %s" % (type(e).__name__, str(e)[:120])
+                log.exception("the game's list of actions could not be read")
+                self.listed, self.error, self.detail = {}, "error", errors.plain(e)
             self.listed_at = self.now() - (LIST_TTL - 2.0 if self.error else 0.0)       # a failure is asked again after 2 s, a good answer is kept for LIST_TTL
             return self.listed
 
@@ -200,12 +207,19 @@ class Actions:
     def _log(self, name, status):
         if not self.log_path:
             return
+        path = pathlib.Path(self.log_path)
         try:
-            self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.log_path, "a", encoding="utf-8") as f:
-                f.write("%s %s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), name, status))
+            with self.log_lock:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if path.exists() and path.stat().st_size > LOG_MAX:
+                    try:
+                        path.replace(path.with_name(path.name + ".1"))
+                    except OSError:                    # held by another program: every press is still logged, and the next one tries again
+                        log.exception("the log of button presses could not be put aside")
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write("%s %s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), name, status))
         except OSError:
-            pass
+            log.exception("a button press could not be written to its log")
 
     def act(self, want):
         """The /api/action hook. GET (want None): the view. POST: {"press": name} or {"set": {"actions_on": bool, "actions_lan": bool}}."""

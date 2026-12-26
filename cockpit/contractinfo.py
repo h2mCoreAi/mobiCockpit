@@ -11,13 +11,16 @@ next to `settings.json` (our own file, never shipped or uploaded) and rebuilt wh
 """
 import collections
 import json
+import logging
 import os
 import pathlib
 import re
 import threading
 import time
 
-from . import dcb, keydefaults, p4k, textpack
+from . import dcb, errors, keydefaults, p4k, textpack
+
+log = logging.getLogger(__name__)
 
 CACHE_NAME = "contractinfo.json"
 VERSION = 3
@@ -150,8 +153,9 @@ class ContractInfo:
             with self._lock:
                 self._data, self._fp, self._state, self._msg = data, fp, "ready", ""
         except Exception as e:                                       # a changed database format or a locked file: say so, try again later
+            log.exception("the contracts could not be read from the game")
             with self._lock:
-                self._data, self._fp, self._state, self._msg, self._err_t = None, fp, "error", (str(e) or e.__class__.__name__)[:160], time.monotonic()
+                self._data, self._fp, self._state, self._msg, self._err_t = None, fp, "error", errors.plain(e), time.monotonic()
 
     def _get(self):
         game_dir = self.get_game_dir()

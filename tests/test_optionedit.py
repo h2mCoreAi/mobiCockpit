@@ -147,7 +147,7 @@ def test_encoding_bom_missing_file_and_failures_keep_every_other_byte():
     real = os.replace
     try:
         def boom(a, b):
-            raise OSError(32, "locked")
+            raise PermissionError(13, "in use")
         oe.os.replace = boom
         assert "locked" in refused(r2.ed.change, "attributes", "AudioMasterVolume", "0.7")
     finally:

@@ -326,7 +326,7 @@ def test_a_game_that_starts_during_the_build_stops_the_write_and_errors_are_repo
     tp.start("apply")
     st = wait(tp)
     assert st["state"] == "error" and "started" in st["message"] and textapply.ini_path(root).read_bytes() == b"orig"
-    boom = textapply.TextPack(lambda: str(root), textapply.clean_store({}), lambda: None, running=lambda: False, builder=lambda a, o: (_ for _ in ()).throw(ValueError("bad data")))
+    boom = textapply.TextPack(lambda: str(root), textapply.clean_store({}), lambda: None, running=lambda: False, builder=lambda a, o: (_ for _ in ()).throw(textapply.TextPackError("bad data")))
     boom.start("apply")
     assert wait(boom)["state"] == "error" and "bad data" in boom.status["message"]
 
@@ -373,7 +373,7 @@ def test_a_left_over_channel_folder_is_skipped_and_one_channel_failing_does_not_
 
     def builder(archive, options):
         if "PTU" in str(archive):
-            raise ValueError("unknown database version")
+            raise textapply.TextPackError("unknown database version")
         return "y=2\r\n", {"changed": 2}
     tp.builder = builder
     tp.start("apply")

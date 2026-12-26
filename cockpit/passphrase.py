@@ -10,7 +10,7 @@ import pathlib
 import re
 import threading
 
-from . import store
+from . import errors, store
 
 MAX_LEN = 128                                           # the game's limit: up to 128 printable ASCII characters
 _LINE = re.compile(r"^\s*server\.game\.telemetry\.passphrase\s*(?:=|\s)\s*(.*?)\s*$", re.I)
@@ -65,7 +65,7 @@ class Passphrase:
         """Keep the typed passphrase ('' forgets it). Raises ValueError when the game would not accept it."""
         text = text.strip() if isinstance(text, str) else text
         if not valid(text):
-            raise ValueError("a passphrase is up to %d printable ASCII characters" % MAX_LEN)
+            raise errors.Refused("a passphrase is up to %d printable ASCII characters" % MAX_LEN)
         with self.lock:
             if self.file.blocked:                       # the new one replaces all there is, but only once the old file is readable again
                 self.file.load()

@@ -10,7 +10,7 @@ import logging
 import pathlib
 import threading
 
-from . import store
+from . import errors, store
 from .wire import _varint
 
 log = logging.getLogger(__name__)
@@ -303,18 +303,18 @@ class Setup:
         try:
             fp = fingerprint(game_dir)
             if not fp:
-                raise ValueError("StarCitizen.exe not found under %s" % game_dir)
+                raise errors.Refused("StarCitizen.exe was not found in the game folder")
             files = scan(exe_for(game_dir))
             roots, labels = build_labels(files)
             if not labels:
-                raise ValueError("no telemetry schema found in this StarCitizen.exe")
+                raise errors.Refused("no telemetry schema found in this StarCitizen.exe")
             store.write_file(self.lpath, json.dumps(labels, indent=1).encode("utf-8"))
             store.write_file(self.mpath, json.dumps({"fp": fp, "game_dir": str(game_dir)}).encode("utf-8"))
             self._apply(labels)
             self._publish("ok", "Schema ready (%d fields)." % len(labels), game_dir, version=fp["version"])
         except Exception as e:                       # shown to the user; never crash the app over this
             log.exception("the field names could not be read from the game")
-            self._publish("error", "Could not read the schema: %s" % e, game_dir)
+            self._publish("error", "Could not read the schema: %s" % errors.plain(e), game_dir)
         finally:
             self.running = False
             if self.game_dir is not None and str(self.game_dir) != str(game_dir):   # the folder was changed while this ran: read the new one

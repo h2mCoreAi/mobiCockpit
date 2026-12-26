@@ -55,7 +55,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | Id | Severity | Effort | Status |
 |---|---|---|---|
 | 1-01 | Medium | S | open |
-| 1-02 | Medium | S | open |
+| 1-02 | Medium | S | fixed 2026-12-26 `e4fc9b9` |
 | 1-03 | Medium | M | open (deliberate) |
 | 1-04 | Medium | S | open |
 | 1-06 | Medium | M | open (deliberate in part) |

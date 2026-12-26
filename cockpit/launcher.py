@@ -7,12 +7,15 @@ What this does and does not do:
   * The launcher's path is found on disk (next to the game folder, or under Program Files); nothing is written anywhere.
 Code is injectable (process check, file test, opener, clock) so the tests never start anything.
 """
+import logging
 import os
 import pathlib
 import threading
 import time
 
-from . import gamefiles
+from . import errors, gamefiles
+
+log = logging.getLogger(__name__)
 
 EXE = "RSI Launcher.exe"
 RUNNING_TTL = 5.0                    # seconds a "is the game running" answer is reused (the check starts a short tasklist process)
@@ -74,6 +77,7 @@ class Launcher:
         try:
             self.opener(path)
         except OSError as e:
-            return dict(self.snapshot(), ok=False, error="Could not start the launcher: %s" % (e.strerror or e))
+            log.exception("the RSI Launcher could not be started")
+            return dict(self.snapshot(), ok=False, error="Could not start the launcher: %s." % errors.why(e))
         self._last_launch = self.clock()
         return dict(self.snapshot(), ok=True)

@@ -11,6 +11,8 @@ import sys
 import threading
 import time
 
+from . import errors
+
 log = logging.getLogger(__name__)
 
 AXIS_NAMES = ("X", "Y", "Z", "R", "U", "V")              # winmm order
@@ -502,6 +504,6 @@ class Service:
                     last_pub, pending = now, False
                 self.error = None
             except Exception as e:                        # a controller driver can misbehave; never end the thread over it
-                self.error = "%s: %s" % (type(e).__name__, e)
+                self.error = errors.plain(e)
                 log.exception("the throttle hit an error and goes on")
             self._stop.wait(1.0 / POLL_HZ if self.engine.active() else 0.5)

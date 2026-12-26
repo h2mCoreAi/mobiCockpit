@@ -10,10 +10,12 @@ offsets rather than assumed. Strings are NUL-terminated and addressed from the s
 import struct
 import xml.etree.ElementTree as ET
 
+from .errors import Refused
+
 MAGIC = b"CryXmlB\x00"
 
 
-class CryXmlError(ValueError):
+class CryXmlError(Refused):
     pass
 
 
@@ -31,7 +33,7 @@ def parse(blob):
         try:
             return ET.fromstring(blob)
         except ET.ParseError as e:
-            raise CryXmlError("bad XML: %s" % e)
+            raise CryXmlError("bad XML") from e
     if blob[:8] != MAGIC or len(blob) < 44:
         raise CryXmlError("not a CryXmlB file")
     _length, noff, ncount, aoff, acount, coff, ccount, soff, ssize = struct.unpack("<9I", blob[8:44])

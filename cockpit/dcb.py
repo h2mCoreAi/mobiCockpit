@@ -17,6 +17,8 @@ import functools
 import struct
 import uuid
 
+from .errors import OwnWords
+
 SUPPORTED_VERSIONS = (8,)
 MAX_FILE = 1 << 30                     # the real file is about 360 MB
 MAX_COUNT = 50_000_000                 # a count beyond this is not this format
@@ -33,7 +35,7 @@ _SIZE = dict(_VALUES)
 CLASS = 0x10
 
 
-class DcbError(Exception):
+class DcbError(OwnWords):
     pass
 
 

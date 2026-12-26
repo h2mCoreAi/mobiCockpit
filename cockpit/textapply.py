@@ -17,7 +17,7 @@ import pathlib
 import threading
 import time
 
-from . import gamefiles, keydefaults, store, textpack
+from . import errors, gamefiles, keydefaults, store, textpack
 from .store import patiently as _patiently
 
 log = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ REMOVED_SUFFIX = ".mobicockpit-removed"
 STARSTRINGS_MARKS = (b"StarStrings", b"MrKraken")        # both are in its login screen text; our own pack is built from Data.p4k and has neither
 
 
-class TextPackError(Exception):
+class TextPackError(errors.OwnWords):
     pass
 
 
@@ -281,7 +281,7 @@ class TextPack:
             refused = self._begin(action, options, only_ours)
         except Exception as e:                                 # or the page would show "running" until a restart
             log.exception("the text pack job could not start")
-            return self._set(state="error", message=(str(e) or type(e).__name__)[:200], report=None)
+            return self._set(state="error", message=errors.plain(e), report=None)
         return refused or self.snapshot()
 
     def _begin(self, action, options, only_ours):
@@ -334,7 +334,7 @@ class TextPack:
                 except Exception as e:
                     if not isinstance(e, TextPackError):       # those are our own refusals, shown to the player
                         log.exception("the text pack job failed for one game folder")
-                    failed[name] = (store.why(e) if isinstance(e, OSError) else str(e) or type(e).__name__)[:200]
+                    failed[name] = errors.plain(e)
             if not done and not failed:
                 return self._set(state="error", message="Data.p4k was not found in the game folder.", report=None)
             problems = "; ".join("%s: %s" % kv for kv in failed.items())
@@ -353,7 +353,7 @@ class TextPack:
             self._set(state="error" if failed else "done", message=msg, report=report)
         except Exception as e:                               # never leave the page waiting on a thread that died
             log.exception("the text pack job failed")
-            self._set(state="error", message=(str(e) or type(e).__name__)[:200], report=None)
+            self._set(state="error", message=errors.plain(e), report=None)
 
     def refresh_if_stale(self):
         """At app start: rebuild when 'keep' is ticked and the game was updated since we wrote the pack (never while the game runs)."""

@@ -191,6 +191,21 @@ def test_a_tablet_may_silence_the_alarms_and_another_website_may_not():
         srv.server_close()
 
 
+def test_the_log_has_a_size_limit():
+    import pathlib
+    import tempfile
+    path, keep = pathlib.Path(tempfile.mkdtemp()) / "actions.log", actions.LOG_MAX
+    actions.LOG_MAX = 200
+    try:
+        a = actions.Actions({}.get, log_path=path)
+        for i in range(60):
+            a._log("press_%02d" % i, "ok")
+    finally:
+        actions.LOG_MAX = keep
+    assert sorted(p.name for p in path.parent.iterdir()) == ["actions.log", "actions.log.1"]
+    assert all(p.stat().st_size < 260 for p in path.parent.iterdir()) and "press_59 ok" in path.read_text(encoding="utf-8")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

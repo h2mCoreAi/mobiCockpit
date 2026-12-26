@@ -1,7 +1,11 @@
+import base64
+import hashlib
+import io
 import ipaddress
 import json
 import logging
 import pathlib
+import re
 import socket
 import sys
 import threading
@@ -9,7 +13,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, armormesh, contractinfo, feedback, gamesettings, keybinds, makers, qr, shipnames, store
+from . import alerts, __version__, armormesh, contractinfo, errors, feedback, gamesettings, keybinds, makers, qr, shipnames, store
 
 log = logging.getLogger(__name__)
 
@@ -76,6 +80,80 @@ def allowed_host(header):
 
 
 MAX_BODY = 1024 * 1024                    # bytes: the largest POST that is read
+REQUEST_SECONDS = 30.0                    # a whole request (first line, headers, body) has to be here by then
+SEND_SECONDS = 30.0                       # and each CHUNK of an answer has to be taken in this time
+CHUNK = 256 * 1024
+# open connections and event streams: (from one address, from all others on the network together). This PC has its own count, so that nothing on the
+# network can use up what the window needs. Normal use: 8 windows on the PC, at most 6 connections per browser on a tablet.
+MAX_STREAMS, MAX_LINKS = (16, 48), (64, 128)
+MAX_STREAMS_HERE = 64
+
+# On every answer. Referrer-Policy is not stricter on purpose: with "no-referrer" the page's last save (sendBeacon) loses its Origin and is refused.
+HEADERS = (("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Referrer-Policy", "same-origin"), ("Cross-Origin-Resource-Policy", "same-origin"))
+CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+_SCRIPT = re.compile(rb"<script>(.*?)</script>", re.S)
+
+
+def page_csp(html):
+    """The Content-Security-Policy of the page: only its own script (by hash, so nothing slipped into the page runs), its own fonts and pictures, and
+    connections to this server and the feedback address. Styles stay open: the page sets them in its markup."""
+    hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(s.replace(b"\r\n", b"\n")).digest()).decode() for s in _SCRIPT.findall(html))
+    to = urlparse(feedback.endpoint())
+    away = " %s://%s" % (to.scheme, to.netloc) if to.scheme in ("http", "https") and re.fullmatch(r"[A-Za-z0-9.:\[\]-]+", to.netloc) else ""
+    return CSP + "; script-src %s; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'%s" % (hashes or "'none'", away)
+
+
+class _Request(io.RawIOBase):
+    """The bytes a client sends, with one deadline for all of them: a timeout per read would let a client that sends a byte now and then stay forever."""
+
+    def __init__(self, sock):
+        self.sock = sock
+        self.allow(REQUEST_SECONDS)
+
+    def allow(self, seconds):
+        self.end = time.monotonic() + seconds
+
+    def readable(self):
+        return True
+
+    def readinto(self, b):
+        left = self.end - time.monotonic()
+        if left <= 0:
+            raise TimeoutError()
+        self.sock.settimeout(left)
+        try:
+            return self.sock.recv_into(b)
+        finally:
+            self.sock.settimeout(SEND_SECONDS)
+
+
+class _Places:
+    """How many of something each address holds, with a limit."""
+
+    def __init__(self, limits, here=None):
+        self.limits, self.here = limits, here              # here: the limit for this PC (None: none)
+        self.held, self.lock = {}, threading.Lock()
+
+    def take(self, ip):
+        with self.lock:
+            mine = self.held.get(ip, 0)
+            if is_loopback(ip):
+                full = self.here is not None and mine >= self.here
+            else:
+                full = mine >= self.limits[0] or sum(n for a, n in self.held.items() if not is_loopback(a)) >= self.limits[1]
+            if not full:
+                self.held[ip] = mine + 1
+            return not full
+
+    def give(self, ip):
+        with self.lock:
+            left = self.held.get(ip, 0) - 1
+            if left > 0:
+                self.held[ip] = left
+            else:
+                self.held.pop(ip, None)
+
+
 DRAIN_SECONDS = 2.0                       # how long an answer waits for a body that is thrown away
 
 
@@ -85,10 +163,33 @@ class _Server(ThreadingHTTPServer):
     allow_reuse_address = sys.platform != "win32"
     daemon_threads = True
 
+    def __init__(self, *a):
+        self.links, self.streams = _Places(MAX_LINKS), _Places(MAX_STREAMS, MAX_STREAMS_HERE)
+        super().__init__(*a)
+
     def server_bind(self):
         if sys.platform == "win32":                   # fail if anyone has the port, and let nobody share ours
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
+
+    def process_request(self, request, client_address):
+        if not self.links.take(client_address[0]):
+            return self.shutdown_request(request)
+        try:
+            super().process_request(request, client_address)
+        except BaseException:                         # no thread was started, so nobody else gives the place back
+            self.links.give(client_address[0])
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.links.give(client_address[0])
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exception(), OSError):  # a client that went away is no error
+            log.exception("a request could not be handled")
 
 
 def make_server(host, port, state, settings=None, setup=None, hooks=None):
@@ -125,34 +226,108 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
         def log_message(self, *a):
             pass
 
+        timeout = SEND_SECONDS
         _unread = 0                                   # bytes of a POST body that are still on the way
+        _answered = False
+        _csp = CSP
+
+        def setup(self):
+            super().setup()
+            self.rfile.close()
+            self._in = _Request(self.connection)
+            self.rfile = io.BufferedReader(self._in)
+
+        def end_headers(self):                        # every answer passes here, the ones Python makes for a broken request too
+            for name, value in HEADERS + (("Content-Security-Policy", self._csp),):
+                self.send_header(name, value)
+            super().end_headers()
 
         def _drain(self):
             """Throw away a body nobody reads (at most MAX_BODY and DRAIN_SECONDS). Windows drops the connection when we close
             with unread data, and the client then sees a network error in place of our answer."""
             left, self._unread = min(self._unread, MAX_BODY), 0
-            end, before = time.monotonic() + DRAIN_SECONDS, self.connection.gettimeout()
+            self._in.allow(DRAIN_SECONDS)
             try:
-                while left > 0 and (wait := end - time.monotonic()) > 0:
-                    self.connection.settimeout(wait)
+                while left > 0:
                     got = len(self.rfile.read1(min(left, 65536)))
                     if not got:
                         break
                     left -= got
             except OSError:                           # too slow, or gone: answer anyway
                 pass
-            finally:
-                self.connection.settimeout(before)
 
         def _send(self, code, ctype, body):
             if self._unread:
                 self._drain()
+            self._answered = True
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.end_headers()
+                for i in range(0, len(body), CHUNK):
+                    self.wfile.write(body[i:i + CHUNK])
+            except OSError:                           # too slow, or gone: there is nobody to tell
+                pass
+
+        def _serve(self, handle):
+            """Answer whatever happens. A client gets words of ours only: the text of an error can hold a folder with the user's name."""
+            try:
+                handle()
+            except errors.Refused as e:
+                self._fail(400, str(e))
+            except store.Unreadable as e:                 # logged where the file was read
+                self._fail(503, str(e))
+            except Exception as e:                        # must answer, not drop the connection with a traceback nobody sees
+                log.exception("a request from the page failed")
+                self._fail(500, errors.plain(e))
+
+        def _fail(self, code, text):
+            if not self._answered:
+                self._send(code, "text/plain", text.encode())
+
+        def _body(self, n):
+            self._unread = 0
+            try:
+                raw = self.rfile.read(n)
+            except OSError:
+                raw = b""
+            if len(raw) < n:
+                raise errors.Refused("the request did not arrive completely")
+            try:
+                return json.loads(raw)
+            except (ValueError, RecursionError):
+                raise errors.Refused("the request is not valid JSON") from None
+
+        def _events(self):
+            ip = self.client_address[0]
+            if not self.server.streams.take(ip):
+                return self._send(503, "text/plain", b"Too many open dashboards. Close one and this page connects by itself.")
+            try:
+                self._answered = True
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                seq = -1
+                while True:                                    # state.wait comes back at least every 15 s, so a client that left is noticed
+                    snap = state.wait(seq)
+                    seq = snap["seq"]
+                    self.wfile.write(b"data: " + blob(snap) + b"\n\n")
+                    self.wfile.flush()
+                    if not is_loopback(ip):
+                        LAN_SEEN[0] = time.monotonic()         # a tablet that stays open keeps counting
+            except OSError:                                    # gone, or it did not take one update within SEND_SECONDS
+                pass
+            finally:
+                self.server.streams.give(ip)
+
+        def do_GET(self):
+            self._serve(self._get)
+
+        def do_POST(self):
+            self._serve(self._post)
 
         def _refuse_public(self):
             """LAN mode has no login, so never answer a client that comes from the public internet."""
@@ -171,7 +346,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             o = self.headers.get("Origin")
             return o is None or urlparse(o).netloc == self.headers.get("Host")
 
-        def do_POST(self):
+        def _post(self):
             size = self.headers.get("Content-Length") or "0"
             self._unread = int(size) if size.isascii() and size.isdigit() and len(size) < 16 else 0
             if self._refuse_public():
@@ -227,138 +402,131 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 except Exception:
                     log.exception("the window could not be shown")
                 return self._send(200, "application/json", b'{"ok": true}')
-            try:
-                n = int(self.headers.get("Content-Length") or 0)
-                if not 0 < n <= MAX_BODY:
-                    raise ValueError("bad length")
-                self._unread = 0
-                changes = json.loads(self.rfile.read(n))
-                if self.path == "/api/fps":                         # a tablet may too; it only changes what we keep: the injury list and the standard loadout
-                    if changes not in ({"clear": "injuries"}, {"clear": "loadout"}, {"save": "loadout"}):
-                        raise ValueError("expected {\"clear\": \"injuries\" or \"loadout\"} or {\"save\": \"loadout\"}")
-                    hooks["fps"](changes)
-                    return self._send(200, "application/json", b'{"ok": true}')
-                if self.path == "/api/industry":                    # a tablet may too; it only changes what we keep: the ledger and the refinery orders
-                    return self._send(200, "application/json", json.dumps(hooks["industry"](changes)).encode())
-                if self.path == "/api/hud":
-                    if not isinstance(changes, dict):
-                        raise ValueError("expected a JSON object of HUD settings")
-                    if hud_pc_only(changes) and not is_loopback(self.client_address[0]):     # a tablet may change the HUD (owner, 2026-12-23)
-                        return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
-                    out = hooks["hud"](changes)
-                    return self._send(200, "application/json", json.dumps(out if is_loopback(self.client_address[0]) else hud_for_lan(out)).encode())
-                if self.path == "/api/textpack":                    # loopback only (checked above); our own text pack: build, apply or restore, and its options
-                    opts = changes.get("options") if isinstance(changes, dict) else None
-                    if (not isinstance(changes, dict) or set(changes) - {"action", "options", "keep", "language"}
-                            or changes.get("action") not in (None, "preview", "apply", "restore", "remove")
-                            or not (opts is None or (isinstance(opts, dict) and len(opts) <= 16 and all(isinstance(k, str) and isinstance(v, bool) for k, v in opts.items())))
-                            or any(k in changes and not isinstance(changes[k], bool) for k in ("keep", "language"))):
-                        raise ValueError("expected {\"action\": preview, apply, restore or remove} and/or options (true or false each), keep, language")
-                    return self._send(200, "application/json", json.dumps(hooks["textpack"](changes)).encode())
-                if self.path == "/api/passphrase":                  # loopback only (checked above); sets what the app sends to the game, the answer never holds it
-                    if not (isinstance(changes, dict) and set(changes) == {"passphrase"} and isinstance(changes["passphrase"], str) and len(changes["passphrase"]) <= 128):
-                        raise ValueError("expected {\"passphrase\": text of up to 128 characters}")
-                    return self._send(200, "application/json", json.dumps(hooks["passphrase"](changes)).encode())
-                if self.path == "/api/deaths" and "deaths" in hooks:  # loopback only (checked above); the only change is emptying our own death log
-                    if not (isinstance(changes, dict) and set(changes) == {"clear"} and changes["clear"] is True):
-                        raise ValueError("expected {\"clear\": true}")
-                    return self._send(200, "application/json", json.dumps(hooks["deaths"](changes)).encode())
-                if self.path == "/api/hangar":                      # loopback only (checked above); the only change is removing a ship from our own list
-                    ok = isinstance(changes, dict) and (
-                        (set(changes) == {"remove"} and isinstance(changes["remove"], str))
-                        or (set(changes) == {"fav", "on"} and isinstance(changes["fav"], str) and isinstance(changes["on"], bool))
-                        or (set(changes) == {"note", "text"} and isinstance(changes["note"], str) and isinstance(changes["text"], str) and len(changes["text"]) <= 200))
-                    if not ok:
-                        raise ValueError("expected {\"remove\": class}, {\"fav\": class, \"on\": true or false} or {\"note\": class, \"text\": string}")
-                    return self._send(200, "application/json", json.dumps(hooks["hangar"](changes)).encode())
-                if self.path == "/api/action":                      # rule 1 (owner 2026-12-19): one tap = one listed action; the switches are loopback only
-                    tap = isinstance(changes, dict) and set(changes) == {"press"} and isinstance(changes["press"], str) and len(changes["press"]) <= 64
-                    sw = (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], dict) and set(changes["set"]) <= {"actions_on", "actions_lan"}
-                          and all(isinstance(v, bool) for v in changes["set"].values()))
-                    if not (tap or sw):
-                        raise ValueError("expected {\"press\": action name} or {\"set\": {\"actions_on\": bool, \"actions_lan\": bool}}")
-                    if sw and not is_loopback(self.client_address[0]):
-                        return self._send(403, "text/plain", b"The action switches can only be changed on the PC that runs mobiCockpit.")
-                    res = hooks["action"](changes)
-                    if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
-                        hooks["tap_sound"](bool(res.get("ok")))            # a tablet's tap is heard on the PC (in the player's headset), not on the tablet
-                    return self._send(200, "application/json", json.dumps(res).encode())
-                if self.path == "/api/optionedit":                  # rule 2 update 2026-12-21: loopback only (checked above); one option at a time, or a restore, or the switch
-                    ok = isinstance(changes, dict) and len(changes) == 1 and (
-                        (isinstance(changes.get("set"), dict) and set(changes["set"]) == {"options_edit"} and isinstance(changes["set"]["options_edit"], bool))
-                        or (isinstance(changes.get("change"), dict) and set(changes["change"]) == {"file", "name", "value"} and all(isinstance(v, str) for v in changes["change"].values()))
-                        or (isinstance(changes.get("restore"), dict) and set(changes["restore"]) <= {"file", "backup"} and "file" in changes["restore"]
-                            and all(isinstance(v, str) for v in changes["restore"].values())))
-                    if not ok:
-                        raise ValueError("expected {\"set\": {\"options_edit\": bool}}, {\"change\": {file, name, value}} or {\"restore\": {file, backup?}}")
-                    return self._send(200, "application/json", json.dumps(hooks["optionedit"](changes)).encode())
-                if self.path == "/api/launch":                      # rule 15: loopback only (checked above); the one thing it can do is start the RSI Launcher
-                    if not isinstance(changes, dict) or set(changes) - {"action"} or changes.get("action") != "launch":
-                        raise ValueError("expected {\"action\": \"launch\"}")
-                    return self._send(200, "application/json", json.dumps(hooks["launch"](changes)).encode())
-                if self.path == "/api/update":                      # rule 14: loopback only (checked above), the player's click is the only way to install
-                    if not isinstance(changes, dict) or set(changes) - {"action", "auto", "version"} or changes.get("action") not in (None, "check", "install", "skip") \
-                            or ("auto" in changes and not isinstance(changes["auto"], bool)) or (changes.get("action") == "skip" and not isinstance(changes.get("version"), str)):
-                        raise ValueError("expected {\"action\": \"check\" | \"install\" | \"skip\" (with \"version\")} and/or {\"auto\": true | false}")
-                    return self._send(200, "application/json", json.dumps(hooks["update"](changes)).encode())
-                if self.path == "/api/window":
-                    wid = changes.get("win") if isinstance(changes, dict) else None
-                    if wid not in WINDOW_IDS:
-                        raise ValueError("expected {\"win\": \"main\" | \"flight\" | \"foot\" | \"missions\"}")
-                    want = {k: changes[k] for k in ("opacity", "top") if k in changes}
-                    if "opacity" in want and (isinstance(want["opacity"], bool) or not isinstance(want["opacity"], (int, float))):
-                        raise ValueError("opacity must be a number from 0.3 to 1")
-                    if "top" in want and not isinstance(want["top"], bool):
-                        raise ValueError("top must be true or false")
-                    got = hooks["window"](wid, want)
-                    return self._send(200, "application/json", json.dumps(got if got is not None else {"ok": False}).encode())
-                if self.path == "/api/popout":
-                    tab = changes.get("tab") if isinstance(changes, dict) else None
-                    if tab not in POP_TAB_IDS:
-                        raise ValueError("expected {\"tab\": \"flight\" | \"foot\" | \"missions\" | \"mfd\"}")
-                    if tab != "mfd":
-                        if set(changes) - {"tab"}:
-                            raise ValueError("only the MFD takes more than a tab")
-                        return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab))}).encode())
-                    # MFD windows: {"tab": "mfd", "panels": [...]} opens one; + "inst" changes the panels of an open one; {"action": "tile"} arranges them
-                    if set(changes) - {"tab", "panels", "inst", "action"} or changes.get("action") not in (None, "tile"):
-                        raise ValueError("expected {\"tab\": \"mfd\", \"panels\": [...]} or {\"tab\": \"mfd\", \"action\": \"tile\"}")
-                    if changes.get("action") == "tile":
-                        if "mfd_tile" not in hooks or set(changes) - {"tab", "action"}:
-                            raise ValueError("nothing to tile")
-                        return self._send(200, "application/json", json.dumps({"ok": True, "placed": int(hooks["mfd_tile"]())}).encode())
-                    panels = changes.get("panels")
-                    if not isinstance(panels, list) or not 1 <= len(panels) <= len(MFD_PANELS) or any(p not in MFD_PANELS for p in panels):
-                        raise ValueError("panels must be a list of: " + ", ".join(MFD_PANELS))
-                    if "inst" in changes:
-                        if changes["inst"] not in MFD_IDS or "mfd_set" not in hooks:
-                            raise ValueError("unknown MFD window")
-                        return self._send(200, "application/json", json.dumps({"ok": bool(hooks["mfd_set"](changes["inst"], panels))}).encode())
-                    return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab, panels))}).encode())
-                if self.path == "/api/setup":
-                    if not isinstance(changes, dict) or not isinstance(changes.get("game_dir"), str):
-                        raise ValueError("expected {\"game_dir\": \"...\"}")
-                    ok, msg = setup.set_game_dir(changes["game_dir"])
-                    if not ok:
-                        raise ValueError(msg)
-                    if settings is not None:
-                        settings.update({"game_dir": msg}, trusted=True)
-                    return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
-                with saving:
-                    if not settings.ready():                             # the change was made, and would be merged, without the saved settings in view
-                        raise store.Unreadable()
-                    if isinstance(changes, dict) and ("alerts" in changes or "altitude" in changes):
-                        # a tablet may change alerts, including what appears over the game (owner, 2026-12-23), but deletes nothing
-                        changes = alerts.apply_post(settings.get(), changes, is_loopback(self.client_address[0]))
-                    n = settings.update(changes)
-                self._send(200, "application/json", json.dumps({"ok": n}).encode())
-            except (ValueError, OSError) as e:
-                self._send(400, "text/plain", str(e).encode()[:200])
-            except Exception as e:                        # a hook failing must answer, not drop the connection with a traceback
-                log.exception("a request from the page failed")
-                self._send(500, "text/plain", ("%s: %s" % (type(e).__name__, e)).encode()[:200])
+            n = self._unread
+            if not 0 < n <= MAX_BODY:
+                raise errors.Refused("bad length")
+            changes = self._body(n)
+            if self.path == "/api/fps":                         # a tablet may too; it only changes what we keep: the injury list and the standard loadout
+                if changes not in ({"clear": "injuries"}, {"clear": "loadout"}, {"save": "loadout"}):
+                    raise errors.Refused("expected {\"clear\": \"injuries\" or \"loadout\"} or {\"save\": \"loadout\"}")
+                hooks["fps"](changes)
+                return self._send(200, "application/json", b'{"ok": true}')
+            if self.path == "/api/industry":                    # a tablet may too; it only changes what we keep: the ledger and the refinery orders
+                return self._send(200, "application/json", json.dumps(hooks["industry"](changes)).encode())
+            if self.path == "/api/hud":
+                if not isinstance(changes, dict):
+                    raise errors.Refused("expected a JSON object of HUD settings")
+                if hud_pc_only(changes) and not is_loopback(self.client_address[0]):     # a tablet may change the HUD (owner, 2026-12-23)
+                    return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
+                out = hooks["hud"](changes)
+                return self._send(200, "application/json", json.dumps(out if is_loopback(self.client_address[0]) else hud_for_lan(out)).encode())
+            if self.path == "/api/textpack":                    # loopback only (checked above); our own text pack: build, apply or restore, and its options
+                opts = changes.get("options") if isinstance(changes, dict) else None
+                if (not isinstance(changes, dict) or set(changes) - {"action", "options", "keep", "language"}
+                        or changes.get("action") not in (None, "preview", "apply", "restore", "remove")
+                        or not (opts is None or (isinstance(opts, dict) and len(opts) <= 16 and all(isinstance(k, str) and isinstance(v, bool) for k, v in opts.items())))
+                        or any(k in changes and not isinstance(changes[k], bool) for k in ("keep", "language"))):
+                    raise errors.Refused("expected {\"action\": preview, apply, restore or remove} and/or options (true or false each), keep, language")
+                return self._send(200, "application/json", json.dumps(hooks["textpack"](changes)).encode())
+            if self.path == "/api/passphrase":                  # loopback only (checked above); sets what the app sends to the game, the answer never holds it
+                if not (isinstance(changes, dict) and set(changes) == {"passphrase"} and isinstance(changes["passphrase"], str) and len(changes["passphrase"]) <= 128):
+                    raise errors.Refused("expected {\"passphrase\": text of up to 128 characters}")
+                return self._send(200, "application/json", json.dumps(hooks["passphrase"](changes)).encode())
+            if self.path == "/api/deaths" and "deaths" in hooks:  # loopback only (checked above); the only change is emptying our own death log
+                if not (isinstance(changes, dict) and set(changes) == {"clear"} and changes["clear"] is True):
+                    raise errors.Refused("expected {\"clear\": true}")
+                return self._send(200, "application/json", json.dumps(hooks["deaths"](changes)).encode())
+            if self.path == "/api/hangar":                      # loopback only (checked above); the only change is removing a ship from our own list
+                ok = isinstance(changes, dict) and (
+                    (set(changes) == {"remove"} and isinstance(changes["remove"], str))
+                    or (set(changes) == {"fav", "on"} and isinstance(changes["fav"], str) and isinstance(changes["on"], bool))
+                    or (set(changes) == {"note", "text"} and isinstance(changes["note"], str) and isinstance(changes["text"], str) and len(changes["text"]) <= 200))
+                if not ok:
+                    raise errors.Refused("expected {\"remove\": class}, {\"fav\": class, \"on\": true or false} or {\"note\": class, \"text\": string}")
+                return self._send(200, "application/json", json.dumps(hooks["hangar"](changes)).encode())
+            if self.path == "/api/action":                      # rule 1 (owner 2026-12-19): one tap = one listed action; the switches are loopback only
+                tap = isinstance(changes, dict) and set(changes) == {"press"} and isinstance(changes["press"], str) and len(changes["press"]) <= 64
+                sw = (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], dict) and set(changes["set"]) <= {"actions_on", "actions_lan"}
+                      and all(isinstance(v, bool) for v in changes["set"].values()))
+                if not (tap or sw):
+                    raise errors.Refused("expected {\"press\": action name} or {\"set\": {\"actions_on\": bool, \"actions_lan\": bool}}")
+                if sw and not is_loopback(self.client_address[0]):
+                    return self._send(403, "text/plain", b"The action switches can only be changed on the PC that runs mobiCockpit.")
+                res = hooks["action"](changes)
+                if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
+                    hooks["tap_sound"](bool(res.get("ok")))            # a tablet's tap is heard on the PC (in the player's headset), not on the tablet
+                return self._send(200, "application/json", json.dumps(res).encode())
+            if self.path == "/api/optionedit":                  # rule 2 update 2026-12-21: loopback only (checked above); one option at a time, or a restore, or the switch
+                ok = isinstance(changes, dict) and len(changes) == 1 and (
+                    (isinstance(changes.get("set"), dict) and set(changes["set"]) == {"options_edit"} and isinstance(changes["set"]["options_edit"], bool))
+                    or (isinstance(changes.get("change"), dict) and set(changes["change"]) == {"file", "name", "value"} and all(isinstance(v, str) for v in changes["change"].values()))
+                    or (isinstance(changes.get("restore"), dict) and set(changes["restore"]) <= {"file", "backup"} and "file" in changes["restore"]
+                        and all(isinstance(v, str) for v in changes["restore"].values())))
+                if not ok:
+                    raise errors.Refused("expected {\"set\": {\"options_edit\": bool}}, {\"change\": {file, name, value}} or {\"restore\": {file, backup?}}")
+                return self._send(200, "application/json", json.dumps(hooks["optionedit"](changes)).encode())
+            if self.path == "/api/launch":                      # rule 15: loopback only (checked above); the one thing it can do is start the RSI Launcher
+                if not isinstance(changes, dict) or set(changes) - {"action"} or changes.get("action") != "launch":
+                    raise errors.Refused("expected {\"action\": \"launch\"}")
+                return self._send(200, "application/json", json.dumps(hooks["launch"](changes)).encode())
+            if self.path == "/api/update":                      # rule 14: loopback only (checked above), the player's click is the only way to install
+                if not isinstance(changes, dict) or set(changes) - {"action", "auto", "version"} or changes.get("action") not in (None, "check", "install", "skip") \
+                        or ("auto" in changes and not isinstance(changes["auto"], bool)) or (changes.get("action") == "skip" and not isinstance(changes.get("version"), str)):
+                    raise errors.Refused("expected {\"action\": \"check\" | \"install\" | \"skip\" (with \"version\")} and/or {\"auto\": true | false}")
+                return self._send(200, "application/json", json.dumps(hooks["update"](changes)).encode())
+            if self.path == "/api/window":
+                wid = changes.get("win") if isinstance(changes, dict) else None
+                if wid not in WINDOW_IDS:
+                    raise errors.Refused("expected {\"win\": \"main\" | \"flight\" | \"foot\" | \"missions\"}")
+                want = {k: changes[k] for k in ("opacity", "top") if k in changes}
+                if "opacity" in want and (isinstance(want["opacity"], bool) or not isinstance(want["opacity"], (int, float))):
+                    raise errors.Refused("opacity must be a number from 0.3 to 1")
+                if "top" in want and not isinstance(want["top"], bool):
+                    raise errors.Refused("top must be true or false")
+                got = hooks["window"](wid, want)
+                return self._send(200, "application/json", json.dumps(got if got is not None else {"ok": False}).encode())
+            if self.path == "/api/popout":
+                tab = changes.get("tab") if isinstance(changes, dict) else None
+                if tab not in POP_TAB_IDS:
+                    raise errors.Refused("expected {\"tab\": \"flight\" | \"foot\" | \"missions\" | \"mfd\"}")
+                if tab != "mfd":
+                    if set(changes) - {"tab"}:
+                        raise errors.Refused("only the MFD takes more than a tab")
+                    return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab))}).encode())
+                # MFD windows: {"tab": "mfd", "panels": [...]} opens one; + "inst" changes the panels of an open one; {"action": "tile"} arranges them
+                if set(changes) - {"tab", "panels", "inst", "action"} or changes.get("action") not in (None, "tile"):
+                    raise errors.Refused("expected {\"tab\": \"mfd\", \"panels\": [...]} or {\"tab\": \"mfd\", \"action\": \"tile\"}")
+                if changes.get("action") == "tile":
+                    if "mfd_tile" not in hooks or set(changes) - {"tab", "action"}:
+                        raise errors.Refused("nothing to tile")
+                    return self._send(200, "application/json", json.dumps({"ok": True, "placed": int(hooks["mfd_tile"]())}).encode())
+                panels = changes.get("panels")
+                if not isinstance(panels, list) or not 1 <= len(panels) <= len(MFD_PANELS) or any(p not in MFD_PANELS for p in panels):
+                    raise errors.Refused("panels must be a list of: " + ", ".join(MFD_PANELS))
+                if "inst" in changes:
+                    if changes["inst"] not in MFD_IDS or "mfd_set" not in hooks:
+                        raise errors.Refused("unknown MFD window")
+                    return self._send(200, "application/json", json.dumps({"ok": bool(hooks["mfd_set"](changes["inst"], panels))}).encode())
+                return self._send(200, "application/json", json.dumps({"ok": bool(hooks["popout"](tab, panels))}).encode())
+            if self.path == "/api/setup":
+                if not isinstance(changes, dict) or not isinstance(changes.get("game_dir"), str):
+                    raise errors.Refused("expected {\"game_dir\": \"...\"}")
+                ok, msg = setup.set_game_dir(changes["game_dir"])
+                if not ok:
+                    raise errors.Refused(msg)
+                if settings is not None:
+                    settings.update({"game_dir": msg}, trusted=True)
+                return self._send(200, "application/json", json.dumps({"ok": True, "game_dir": msg}).encode())
+            with saving:
+                if not settings.ready():                             # the change was made, and would be merged, without the saved settings in view
+                    raise store.Unreadable()
+                if isinstance(changes, dict) and ("alerts" in changes or "altitude" in changes):
+                    # a tablet may change alerts, including what appears over the game (owner, 2026-12-23), but deletes nothing
+                    changes = alerts.apply_post(settings.get(), changes, is_loopback(self.client_address[0]))
+                n = settings.update(changes)
+            self._send(200, "application/json", json.dumps({"ok": n}).encode())
 
-        def do_GET(self):
+        def _get(self):
             if self._refuse_public():
                 return
             raw_path = self.path
@@ -429,7 +597,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     log.exception("the app details for the page failed")
                 self._send(200, "application/json", json.dumps(info).encode())
             elif self.path in ("/", "/index.html"):
-                self._send(200, "text/html; charset=utf-8", (STATIC / "index.html").read_bytes())
+                html = (STATIC / "index.html").read_bytes()
+                self._csp = page_csp(html)
+                self._send(200, "text/html; charset=utf-8", html)
             elif self.path == "/fonts/Orbitron-Bold.ttf":                  # bundled wordmark font (SIL OFL)
                 self._send(200, "font/ttf", (pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf").read_bytes())
             elif self.path == "/labels.json":
@@ -444,21 +614,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             elif self.path == "/api/state":
                 self._send(200, "application/json", blob(state.snapshot()))
             elif self.path == "/events":
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                seq = -1
-                try:
-                    while True:
-                        snap = state.wait(seq)
-                        seq = snap["seq"]
-                        self.wfile.write(b"data: " + blob(snap) + b"\n\n")
-                        self.wfile.flush()
-                        if not is_loopback(self.client_address[0]):
-                            LAN_SEEN[0] = time.monotonic()         # a tablet that stays open keeps counting
-                except OSError:
-                    pass
+                self._events()
             else:
                 self._send(404, "text/plain", b"not found")
 

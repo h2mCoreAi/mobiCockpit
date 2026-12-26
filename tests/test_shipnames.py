@@ -150,7 +150,7 @@ def test_a_damaged_archive_ends_in_error_not_in_building_and_is_retried_later():
     sn = shipnames.ShipNames(lambda: str(root), None, explode)
     sn.lookup(["AEGS_Gladius"])
     r = wait_ready(sn)
-    assert r["state"] == "error" and "damaged" in r["message"]
+    assert r["state"] == "error" and "damaged" not in r["message"] and "errors.log" in r["message"]
     calls = []
     sn.builder = lambda g, a: (calls.append(1), {"names": {"aegs_gladius": "Aegis Gladius"}})[1]
     assert sn.lookup(["AEGS_Gladius"])["state"] == "error"                                       # still failed inside the retry window

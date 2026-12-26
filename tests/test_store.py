@@ -256,7 +256,7 @@ def test_the_page_is_not_told_that_unreadable_settings_are_empty():
         url = "http://127.0.0.1:%d/api/settings" % srv.server_address[1]
         try:
             assert raises(urllib.error.HTTPError, urllib.request.urlopen, url, timeout=5).code == 503
-            assert raises(urllib.error.HTTPError, urllib.request.urlopen, urllib.request.Request(url, data=b'{"pins": []}'), timeout=5).code == 400
+            assert raises(urllib.error.HTTPError, urllib.request.urlopen, urllib.request.Request(url, data=b'{"pins": []}'), timeout=5).code == 503
         except BaseException:
             srv.shutdown()
             srv.server_close()

@@ -121,8 +121,8 @@ def test_a_failing_check_reports_check_failed_and_the_thread_survives():
         u, _, _ = make(Boom(), log_path=log)
         u.check()
         s = wait(u)
-        assert s["state"] == "error" and s["error"] == "check_failed" and "offline" in s["message"]
-        assert "[check_failed]" in open(log, encoding="utf-8").read()
+        assert s["state"] == "error" and s["error"] == "check_failed" and s["message"] and "offline" not in s["message"]
+        assert "[check_failed] OSError: offline" in open(log, encoding="utf-8").read()      # the text stays in the log on this PC
         u.check()                                                                  # and it can be tried again
         assert wait(u)["error"] == "check_failed"
 
@@ -342,7 +342,7 @@ def test_a_folder_that_cannot_be_read_does_not_hide_the_real_download_error():
             s = wait(u)
         finally:
             os.listdir = real
-        assert s["state"] == "error" and s["error"] == "download_failed" and "Access is denied" in s["message"] and q == []     # not apply_failed
+        assert s["state"] == "error" and s["error"] == "download_failed" and s["message"] and q == []     # not apply_failed
 
 
 def test_the_exe_version_resource_carries_the_product_name_and_the_app_version():

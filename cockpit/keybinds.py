@@ -6,13 +6,16 @@ Two sources, merged:
 A kind (keyboard, joystick, gamepad, mouse) that the player has touched for an action replaces the default for that kind
 (a blank bind means the player cleared it); every other kind keeps the default. Nothing is ever written to a game file.
 """
+import logging
 import os
 import pathlib
 import re
 import threading
 import xml.etree.ElementTree as ET
 
-from . import keydefaults
+from . import errors, keydefaults
+
+log = logging.getLogger(__name__)
 
 MAX_BYTES = 8 * 1024 * 1024          # the real file is about 30 KB; anything far bigger is not an action map
 REL = ("user", "client", "0", "Profiles", "default", "actionmaps.xml")
@@ -103,9 +106,9 @@ def parse(text):
     try:
         root = ET.fromstring(text)
     except ET.ParseError as e:
-        raise ValueError("not a readable action map file: %s" % e)
+        raise errors.Refused("not a readable action map file") from e
     if root.tag != "ActionMaps":
-        raise ValueError("not an action map file")
+        raise errors.Refused("not an action map file")
     names = {}          # (kind, instance) -> product name, from <options type= instance= Product=>
     for o in root.iter("options"):
         t, i = o.get("type"), o.get("instance")
@@ -189,7 +192,7 @@ class Keybinds:
                     key = (str(path), st.st_size, st.st_mtime_ns)
                     if key != self._key or self._data is None:
                         if st.st_size > MAX_BYTES:
-                            raise ValueError("file is too large to be an action map")
+                            raise errors.Refused("file is too large to be an action map")
                         with open(path, "rb") as f:                         # read-only; the game may be writing it, so a half file is just retried next time
                             raw = f.read(MAX_BYTES + 1)
                         self._data = parse(raw.decode("utf-8", "replace"))
@@ -197,7 +200,8 @@ class Keybinds:
                         self._key, self._merged = key, None
                     player, mtime = self._data, self._data["mtime"]
                 except (OSError, ValueError) as e:
-                    err = str(e)
+                    log.exception("the keybind file could not be read")
+                    err = errors.plain(e)
                     self._key = self._data = self._merged = None
             else:
                 self._key = self._data = self._merged = None

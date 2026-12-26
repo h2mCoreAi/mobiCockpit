@@ -14,7 +14,7 @@ import pathlib
 import threading
 import time
 
-from . import cryxml, p4k
+from . import cryxml, errors, p4k
 
 log = logging.getLogger(__name__)
 
@@ -146,7 +146,7 @@ class Defaults:
 
     def _failed(self, fp, e):
         """The caller holds the lock."""
-        self._data, self._fp, self._state, self._msg, self._err_t = None, fp, "error", str(e) or e.__class__.__name__, time.monotonic()
+        self._data, self._fp, self._state, self._msg, self._err_t = None, fp, "error", errors.plain(e), time.monotonic()
 
     def get(self):
         """(data or None, {"state": missing|building|ready|error, "message": str}); starts the build the first time it is needed."""

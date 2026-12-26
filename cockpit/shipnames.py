@@ -15,13 +15,16 @@ never shipped, never uploaded: the game's texts must not leave the player's PC) 
 Nothing is ever written to the game folder.
 """
 import json
+import logging
 import os
 import pathlib
 import re
 import threading
 import time
 
-from . import dcb, keydefaults, p4k
+from . import dcb, errors, keydefaults, p4k
+
+log = logging.getLogger(__name__)
 
 CACHE_NAME = "shipnames.json"
 VERSION = 3                                   # bump when the cached shape changes
@@ -194,8 +197,9 @@ class ShipNames:
                 self._data, self._fp, self._state, self._msg = data, fp, "ready", ""
                 self._err_t = time.monotonic() if retry else 0.0
         except Exception as e:                                       # a damaged archive can raise zlib.error or struct.error: never leave the state on "building"
+            log.exception("the ship names could not be read from the game")
             with self._lock:
-                self._data, self._fp, self._state, self._msg = None, fp, "error", str(e) or e.__class__.__name__
+                self._data, self._fp, self._state, self._msg = None, fp, "error", errors.plain(e)
                 self._err_t = time.monotonic()
 
     def _get(self):

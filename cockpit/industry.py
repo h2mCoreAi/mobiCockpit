@@ -12,7 +12,7 @@ import re
 import threading
 import time
 
-from . import store
+from . import errors, store
 
 log = logging.getLogger(__name__)
 
@@ -246,7 +246,7 @@ class Industry:
                     and isinstance(o["name"], str) and len(o["name"]) <= 40 and isinstance(o["place"], str) and len(o["place"]) <= 60
                     and type(o["minutes"]) in (int, float) and 0 <= o["minutes"] <= 10000 and (o["name"].strip() or o["place"].strip())):
                 return {"ok": self.add_order(o["name"].strip(), o["place"].strip(), o["minutes"])}
-        raise ValueError("expected {\"reset\": \"ledger\"}, {\"add_order\": {name, place, minutes 0-10000}} or {\"remove_order\": id}")
+        raise errors.Refused("expected {\"reset\": \"ledger\"}, {\"add_order\": {name, place, minutes 0-10000}} or {\"remove_order\": id}")
 
     # --------------------------------------------------------------------- view
     def view(self, names=None):

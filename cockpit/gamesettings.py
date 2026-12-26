@@ -10,6 +10,7 @@ The game has no list that pairs an option's internal name with its menu label, s
 none matches, the label is the internal name split into words and the row says so (`label_src: "name"`). The groups are our own, from name prefixes.
 Nothing here writes a game file. Values whose name suggests a secret (the telemetry passphrase, tokens, account ids) are never sent to the page.
 """
+import logging
 import os
 import pathlib
 import re
@@ -17,7 +18,9 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-from . import cryxml, gamefiles, keydefaults, optionlist, p4k
+from . import cryxml, errors, gamefiles, keydefaults, optionlist, p4k
+
+log = logging.getLogger(__name__)
 
 DEFAULTS_ENTRY = "Data/Libs/Config/Profiles/default/attributes.xml"
 CACHE_NAME = "gamesettings_defaults.json"
@@ -174,9 +177,9 @@ def parse_attributes(text):
     try:
         root = ET.fromstring(text)
     except ET.ParseError as e:
-        raise ValueError("not a readable attributes file: %s" % e)
+        raise errors.Refused("not a readable attributes file") from e
     if root.tag != "Attributes":
-        raise ValueError("not an attributes file")
+        raise errors.Refused("not an attributes file")
     return {a.get("name"): a.get("value", "") for a in root.iter("Attr") if a.get("name")}
 
 
@@ -204,7 +207,7 @@ def same(a, b):
 def _read(path, limit=MAX_BYTES):
     st = os.stat(path)
     if st.st_size > limit:
-        raise ValueError("file is too large")
+        raise errors.Refused("file is too large")
     with open(path, "rb") as f:                                                 # read-only; the game may be writing it, a half file is retried next time
         return f.read(limit + 1).decode("utf-8-sig", "replace"), (st.st_size, st.st_mtime_ns)
 
@@ -272,7 +275,8 @@ class GameSettings:
             self._keys[tag] = None
             setattr(self, "_v_" + tag, None)
             self._merged = None
-            return None, str(e)
+            log.exception("a game options file could not be read")
+            return None, errors.plain(e)
 
     def _running_now(self):
         now = self.clock()

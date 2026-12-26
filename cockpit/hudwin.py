@@ -15,7 +15,7 @@ import time
 
 from PIL import Image, ImageChops
 
-from . import BRAND, altitude, hud
+from . import BRAND, altitude, errors, hud
 
 log = logging.getLogger(__name__)
 
@@ -662,7 +662,7 @@ class Hud:
                     self._frame(now, now - last)
                     self.info["error"] = None
                 except Exception as e:                      # one bad frame must not end the HUD
-                    self.info["error"] = "%s: %s" % (type(e).__name__, e)
+                    self.info["error"] = errors.plain(e)
                     log.exception("a HUD frame failed")
                 last = now
                 while not self._stop.is_set() and time.monotonic() - now < 1.0 / FPS:      # between frames: watch the hotkey (60 Hz)
@@ -675,11 +675,11 @@ class Hud:
                         self._thr_fast(time.monotonic())
                         self._drawer_fast(time.monotonic())
                     except Exception as e:
-                        self.info["error"] = "%s: %s" % (type(e).__name__, e)
+                        self.info["error"] = errors.plain(e)
                         log.exception("the throttle bar or the drawer could not be drawn")
                     self._stop.wait(0.016)
         except Exception as e:
-            self.info["error"] = "%s: %s" % (type(e).__name__, e)
+            self.info["error"] = errors.plain(e)
             log.exception("the HUD stopped")
         finally:
             self.info["running"] = False
@@ -957,7 +957,7 @@ class Hud:
                         default = (wl + (wr - wl - img.size[0]) // 2, default[1])
                     o.present(img, *overlay_position(spot, mons, default, img.size), alpha=alpha)
             except Exception as e:                          # one bad state must not stop the others, nor stay clickable
-                self.info["alerts_error"] = "%s: %s: %s" % (aid, type(e).__name__, e)
+                self.info["alerts_error"] = "%s: %s" % (aid, errors.plain(e))
                 log.exception("the overlay %s could not be drawn", aid)
                 if o is not None:
                     self._lock(o)
@@ -1022,7 +1022,7 @@ class Hud:
             self.info["alerts_error"] = None
         except Exception as e:                              # no states: the overlays go, the rest of the HUD stays
             states = {}
-            self.info["alerts_error"] = "%s: %s" % (type(e).__name__, e)
+            self.info["alerts_error"] = errors.plain(e)
             log.exception("the alerts for the overlays failed")
         self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
         self._rrr_sound(states)                             # nor does the reminder's sound need the panel

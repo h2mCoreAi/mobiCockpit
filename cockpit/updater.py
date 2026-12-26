@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import __version__
+from . import __version__, errors
 
 REPO = "h2mCoreAi/mobiCockpit"
 REPO_URL = "https://github.com/" + REPO
@@ -30,6 +30,8 @@ API_LATEST = "https://api.github.com/repos/%s/releases/latest" % REPO
 USER_AGENT = "mobiCockpit-update"                       # generic: no version of the PC, nothing about the player
 MAX_JSON = 512 * 1024
 LOG_MAX = 64 * 1024
+FAILED = {"check_failed": "Could not check for updates. Are you online?", "download_failed": "The download did not finish.",
+          "verify_failed": "The download was damaged, so it was thrown away.", "apply_failed": "The update could not be installed."}      # the page's words; updater.log has the details
 BUSY = ("checking", "downloading", "applying")
 TEST_FEED_ENV = "MOBICOCKPIT_TEST_UPDATE_FEED"          # tests only: a feed on THIS PC (http://127.0.0.1:port/ or localhost); any other value is ignored
 _LOCAL_FEED = re.compile(r"^http://(127\.0\.0\.1|localhost)(:\d{1,5})?/")
@@ -157,9 +159,8 @@ class Updater:
             pass                                             # a log that cannot be written must never stop an update
 
     def _fail(self, code, e):
-        msg = ("%s: %s" % (type(e).__name__, e))[:200]
-        self._log(code, msg)
-        return self._set(state="error", error=code, message=msg, progress=0)
+        self._log(code, ("%s: %s" % (type(e).__name__, e))[:200])          # updater.log, on this PC only: network and install errors need their text
+        return self._set(state="error", error=code, message=FAILED[code] + " The details are in updater.log.", progress=0)
 
     # ---- options
     def set_auto(self, on):
@@ -169,7 +170,7 @@ class Updater:
 
     def skip(self, version):
         if parse_version(version) is None:
-            raise ValueError("expected a version like 1.2.3")
+            raise errors.Refused("expected a version like 1.2.3")
         self.store["skip"] = str(version).lstrip("vV")
         self.save()
         self._log("skip", "player skipped %s" % self.store["skip"])

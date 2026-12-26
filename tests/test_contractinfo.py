@@ -101,7 +101,7 @@ def test_a_failing_build_reports_the_error_and_does_not_loop():
 
     def boom(g, a):
         n.append(1)
-        raise ValueError("unknown database version")
+        raise ci.dcb.DcbError("unknown database version")
     c = ci.ContractInfo(lambda: str(root), None, boom)
     c.lookup(["a"])
     for _ in range(100):

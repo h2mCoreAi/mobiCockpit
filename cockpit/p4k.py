@@ -7,6 +7,8 @@ keybind profile and the text file with the action names); it is not a general ex
 import struct
 import zlib
 
+from .errors import OwnWords
+
 EOCD = b"PK\x05\x06"
 EOCD64_LOC = b"PK\x06\x07"
 CHUNK = 4 * 1024 * 1024
@@ -14,7 +16,7 @@ OVERLAP = 3 * 65536 + 46                  # one whole record at its largest, so 
 FFFF32 = 0xFFFFFFFF
 
 
-class P4kError(Exception):
+class P4kError(OwnWords):
     pass
 
 

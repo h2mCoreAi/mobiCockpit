@@ -758,7 +758,7 @@ def main():
                     return True
                 win.hide()
                 hud_ctl.place_overlay(False)                  # the overlays lock again; the dialog that was asking closes too
-                threading.Thread(target=lambda: win.evaluate_js("document.querySelectorAll('dialog[open]').forEach(d => d.close())"), daemon=True).start()
+                threading.Thread(target=lambda: win.run_js("document.querySelectorAll('dialog[open]').forEach(d => d.close())"), daemon=True).start()
                 state["hidden"] = True       # keep the tray toggle in step with the close button
                 return False
 

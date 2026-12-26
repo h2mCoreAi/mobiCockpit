@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch E of the audit, part 2: the checks on settings (1-02). Part 1 was the leftovers from batch D (2-14, 3-13, `9a86b59`). Local only, not pushed (2026-12-26). Batches A to D are pushed; the `test` run on GitHub for `24fed1c` is green. `v0.7.6` is still the latest tag.
+- **Last commit:** batch E of the audit, part 3: the web server and error replies (1-01, 1-04, 1-09). Before it: the leftovers from batch D (2-14, 3-13, `9a86b59`) and the checks on settings (1-02, `e4fc9b9`). Local only, not pushed (2026-12-26). Batches A to D are pushed; the `test` run on GitHub for `24fed1c` is green. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** 2-14 (`gamelog.run`, `sync_cleared`: the time the injuries were cleared is read again and saved later when its file was locked) and 3-13 (`optionedit.py`: backups sorted by time, the newest of each file always shown).
-- **Verified / Not verified:** verified: all test files, with real Windows file locks on made-up files. Not verified: the live game.
-- **Next up:** batch E goes on with 1-01, 1-04 and 1-09, then the owner decides on 1-03, 1-06 and 1-07. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** `cockpit/web.py` (headers, limits, one place that answers when something fails), `cockpit/errors.py` (what an error may say on the page), `settings.KINDS`. Players notice it: `CHANGELOG.md` under Unreleased. New findings, not fixed: 1-12 and 3-14.
+- **Verified / Not verified:** verified: all 46 test files, `tools/dev.py look`, the window self-test from source on 8751 with every check true, and in the built-in browser every tab without a blocked script. Not verified: a real tablet, the packaged exe, the live game, a real Feedback report.
+- **Next up:** the owner decides on 1-03, 1-06 and 1-07; build only what they approve. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
