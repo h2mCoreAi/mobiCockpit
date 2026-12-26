@@ -928,8 +928,7 @@ class Hud:
                 spot, saved = self.get_spot(aid)
                 size = self._sizing.get(aid) or saved
                 if aid == "altitude":                       # its own picture, as it has always looked
-                    radar = (snap.get("fields") or {}).get(altitude.RADAR)
-                    metres = radar if altitude._number(radar) and radar > 0 else None
+                    metres = altitude.radar_metres((snap.get("fields") or {}).get(altitude.RADAR))
                     self._widths[aid] = hud.altitude_size(k)[0]
                     img = hud.render_altitude(snap, state.get("level", 0), metres, {"on": acfg.get("on", True), "move": move},
                                               k * size, now, cfg["layers"])

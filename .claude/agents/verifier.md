@@ -20,7 +20,7 @@ You check a page change someone else made. You never edit source, commit, build,
 
 **4. Console:** `read_console_messages` with `onlyErrors`. Connection refused or reset errors come from restarting the mock: ignore them.
 
-**Already known, do not report or investigate:** the alert banner covers the sub-tabs at 820; the 390 emulation really measures about 465 px (say so); the headless mock has no text-pack hook, so `/api/textpack` answers 404.
+**Already known, do not report or investigate:** the 390 emulation really measures about 465 px (say so); the headless mock has no text-pack hook, so `/api/textpack` answers 404.
 
 **Finish:** `resize_window` preset `desktop`, `$D mock stop`. Delete the pictures you saved.
 

@@ -40,8 +40,11 @@ def test_levels():
         return hud.altitude_level(s, cfg, LABELS)
     assert lv(snap(200)) == (0, 200) and lv(snap(150)) == (0, 150) and lv(snap(149)) == (1, 149)
     assert lv(snap(50)) == (1, 50) and lv(snap(49)) == (2, 49)
-    for radar in (None, 0, -3, "12", True):                            # no reading
+    for radar in (None, 0, -3, "12", True, 5.75e10, 250001):           # no reading, including the live sentinel
         assert lv(snap(radar)) == (0, None), radar
+    assert altitude.radar_metres(250000) == 250000
+    cleaned = altitude.clean_fields({"3.2.8.3.7": 5.75e10, "3.2.8.3.1": 20})
+    assert cleaned["3.2.8.3.7"] is None and cleaned["3.2.8.3.1"] == 20
     assert lv(snap(20), dict(ON, on=False)) == (0, 20)
     assert lv(snap(20, connected=False))[0] == 0 and lv(snap(20, ship=False))[0] == 0
     assert lv(snap(20, **{"3_2_8_1_1": True}))[0] == 0                                  # landed

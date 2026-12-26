@@ -16,6 +16,7 @@ SIZE_RANGE = (0.6, 3.0)                 # the overlay's size, times normal
 MOVE_LEASE = 4.0                        # seconds: it takes clicks only while the settings dialog keeps asking for it
 OPACITY_RANGE = (25, 100)               # percent; never so faint the overlay is lost
 RADAR, LANDED, GEAR, QUANTUM = "3.2.8.3.7", "3.2.8.1.1", "3.2.8.1.2", "3.2.13.1"
+RADAR_MAX = 250000                                      # metres; a live session jumped to 5.75e10, which is not a height
 GEAR_DOWN = ("deployed", "deploying")
 IN_QUANTUM = ("aligning", "traveling", "cooldown")      # the other states (unspecified, off, idle) are ordinary flight
 
@@ -26,6 +27,22 @@ SINK_SPEED, SINK_SECONDS = 12.0, 4.0                    # the safety net: sinkin
 
 def _number(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+
+
+def radar_metres(v):
+    """A usable radar height, or None when the reading is missing, not a number, or impossibly large."""
+    return v if _number(v) and 0 < v <= RADAR_MAX else None
+
+
+def clean_fields(fields):
+    """Drop an impossible radar altitude so every reader falls back the same way. Other fields stay as they are."""
+    if not isinstance(fields, dict) or RADAR not in fields:
+        return fields
+    if radar_metres(fields.get(RADAR)) is not None:
+        return fields
+    out = dict(fields)
+    out[RADAR] = None
+    return out
 
 
 def clean(raw):
@@ -61,8 +78,8 @@ class Arming:
         if f.get(LANDED) or (not ship and "6.2.1" in f):        # on the ground, or a person who is in no ship (a frame without a person says nothing)
             self.armed = False
         elif ship:
-            radar, vs = f.get(RADAR), f.get(VSPEED)
-            if _number(radar) and radar > 0 and (radar >= warn or (_number(vs) and vs < -SINK_SPEED and radar / -vs < SINK_SECONDS)):
+            radar, vs = radar_metres(f.get(RADAR)), f.get(VSPEED)
+            if radar is not None and (radar >= warn or (_number(vs) and vs < -SINK_SPEED and radar / -vs < SINK_SECONDS)):
                 self.armed = True
         return self.armed
 
@@ -99,8 +116,7 @@ def level(snap, cfg, gear_name, qt_name=""):
     `gear_name` and `qt_name` are the short enum names (hud.enum_name) of the landing gear and the quantum drive."""
     from .hud import in_ship                            # here: hud imports this module
     f = (snap or {}).get("fields") or {}
-    v = f.get(RADAR)
-    radar = v if _number(v) and v > 0 else None
+    radar = radar_metres(f.get(RADAR))
     c = clean(cfg)
     armed = bool(snap and snap.get("connected")) and _ARM.update(f, c["warn"], in_ship(f))       # followed also while the alerts are off
     if not armed or radar is None or over(snap, c, gear_name, qt_name):

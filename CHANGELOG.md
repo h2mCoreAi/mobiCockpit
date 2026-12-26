@@ -12,6 +12,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** the text pack now refuses to write when it cannot tell whether Star Citizen is running.
 - **Fixed:** the bottom bar no longer cuts off the clock; on a phone it takes two rows.
 - **Fixed:** the alert banner no longer covers your location and ping on the On foot tab, which shows the warning itself.
+- **Fixed:** on a short, wide strip the Flight button column no longer scrolls by a few pixels.
+- **Fixed:** a bogus radar altitude no longer shows as tens of thousands of kilometres. The box falls back to sea level and says so.
+- **Fixed:** on a tablet or phone the alert banner no longer covers the tab buttons. Phone tab buttons are at least 44 px wide.
 
 ## [0.7.5] - 2026-12-24
 

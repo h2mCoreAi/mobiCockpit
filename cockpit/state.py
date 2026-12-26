@@ -3,6 +3,8 @@ import threading
 import time
 from collections import deque
 
+from . import altitude
+
 _EVENT = re.compile(r"5\.1(?:\[\d+\])?\.1$")
 _CONTRACT = "6.2.7"                      # actor.state.tracked_contract: revision (.1) and details (.2.x)
 
@@ -82,7 +84,7 @@ class State:
                     self.events.append({"t": self._ev_t, "type": t})
             self._prev_events = cur
             self._track_contract(frame)
-            self.frame = self._fill_fuel(frame)
+            self.frame = altitude.clean_fields(self._fill_fuel(frame))
             self.seq += 1
             self._times = [t for t in self._times if now - t < 3] + [now]
             if len(self._times) > 1:

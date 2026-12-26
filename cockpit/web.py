@@ -184,7 +184,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
-            lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap a button only when the player turned that on (rule 1)
+            lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap only when the player turned that on
             if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry", "/api/hud") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")

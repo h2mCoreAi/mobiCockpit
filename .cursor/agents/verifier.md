@@ -17,7 +17,7 @@ You check a page change someone else made. You have a shell only to run the mock
 
 **4. Console errors:** `look` prints script errors on load; for errors after an action, install a `window.onerror` / `console.error` collector with `Runtime.evaluate` before you click, and read it afterwards. Connection refused or reset errors come from restarting the mock: ignore them.
 
-**Already known, do not report or investigate:** the alert banner covers the sub-tabs at 820; the 390 emulation really measures about 465 px (say so); the headless mock has no text-pack hook, so `/api/textpack` answers 404.
+**Already known, do not report or investigate:** the 390 emulation really measures about 465 px (say so); the headless mock has no text-pack hook, so `/api/textpack` answers 404.
 
 **Finish, also when something failed:** `Emulation.clearDeviceMetricsOverride`, `dev.py mock stop` (only if you started it), and delete your scratch folder with the pictures.
 

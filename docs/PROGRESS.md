@@ -2,12 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** the check log review no longer calls weapon swaps or worsening damage flapping (`tools/dev.py`, `19385a6`). Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean; `main` pushed to `origin` at the owner's word (2026-12-25), touch layout and log review fix included. Nothing is tagged or released since v0.7.5.
-- **Just completed:** the 2026-12-25 `LOOK:` lines were false alarms. Every `kit` change was a weapon drawn, swapped or holstered (counts unchanged); `damage` was two bursts of hits ending in a death. The review now counts `kit` count changes only, and not an alert's rise from one level to a higher one.
-- **Verified / Not verified:** all test files pass (new cases in `tests/test_dev.py`); `tools/dev.py log` on the real check log says nothing looks wrong. `telemetry.log` no longer reached back to those times, so the check log alone is the evidence.
-- **Touch layout (before):** owner approved the test copy. Not verified: iPad Safari, a Xeneon Edge, phones, Lock hold-to-unlock in the strip menu, the setup guide there; a few px of scroll in Flight's side columns at 1707x420, 1280x400 and 1280x720 touch.
-- **Next up:** if the owner names a task, do that; else the Next action below. The test copy may still be running from `dist\` on 8750: check `Get-Process mobiCockpit` before building.
+- **Last commit:** overnight layout and altitude fixes. Confirm with `git log -n 3 --oneline`.
+- **Working tree:** clean after the rewrite.
+- **Just completed:** kept strip scroll, radar sentinel, alert banner and phone tabs. Simulated keys stay approved and not built.
+- **Verified / Not verified:** 38/38 tests; `tools/dev.py look` finds nothing at the four default sizes. Not verified: live game, real tablet, rebuilt `dist\`.
+- **Next up:** live radar check waits for the game. The copy on port 8750 still has the earlier build until the owner quits it.
 
 ## Status
 
@@ -16,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**Nothing is mandatory.** The touch layout is pushed and unreleased; a release happens only on the owner's word (`docs/HANDBOOK.md` section 3b). Run `git status --short` and `git log -n 3 --oneline`, do what the owner names, and if they only say start, ask whether anything on the tablet needs changing and offer the open work below.
+**On `main`:** keep the overnight layout and altitude fixes. Live radar check waits until Star Citizen is launched again. The packaged copy on port 8750 is the earlier build; rebuild only after the owner quits it. Run `git status --short` and `git log -n 3 --oneline`.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -48,12 +47,12 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Open work (nothing started; the owner picks)
 
-1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing and simulated-key buttons (both approved 2026-12-21, rules 1 and 2, not built).
+1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).
-5. Page, found 2026-12-22 and not fixed: at 820 px the alert banner covers the header buttons and sub-tabs (not on Flight's threat or On foot). When fixed, take it off the known list in `.claude/agents/verifier.md` and `.cursor/agents/verifier.md`.
-   Sub-tab buttons are 31 px wide at 390 (`tools/dev.py look`, 2026-12-24). The 1024x768 touch findings of that date no longer show (2026-12-25, touch layout).
+5. Page, 2026-12-25: the alert banner no longer covers tabs at 820 or 390, and phone tabs are at least 44 px. The 1024x768 touch findings of 2026-12-24 no longer show.
+   **Flight altitude sentinel, 2026-12-25:** radar jumped to `5.75e10` and the box showed about 57474 KM. A reading above 250 km is no reading. Not rechecked in the live game.
 6. Research only, notes in the archive (search "3D ship models" and "a map in the dashboard"): 3D models on the Hangar tab (Flight has them), a map. A social relay idea is in the archive (its plan file is not in the repository).
 7. Refinery (researched 2026-12-23, not asked for): `Game.log` names only finished orders (station, count, time), so a "ready" row could be
    added from that notice; ores, quantity, cost and duration are in no file searched.

@@ -110,6 +110,7 @@ power pip counts. Don't build features that need them.
 - Whether HIT/PROX/MISL non-nominal states are warnings the way we label them (we assume
   yes; MISL major was never seen live, only forced in tests).
 - Whether the manufacturer field (`3.2.3`) is ever filled (it was empty on all ships seen).
+- **Radar altitude sentinel (seen 2026-12-25):** `3.2.8.3.7` read real heights of a few metres, then `5.75e10`, then real heights again, in one flight. That value is not a height. The app treats a radar reading above 250 km as no reading and falls back to sea-level altitude.
 - Quantum fuel/hull/shield levels may appear on later patches or the PTU.
 
 ## What the telemetry does not contain (checked 2026-12-03 on 4.10; OUT OF DATE for 5.0, see `docs/SDK_AUDIT.md`)

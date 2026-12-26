@@ -674,13 +674,13 @@ class Engine:
         # ---- gear up
         c = cfg["gearup"]
         armed = connected and self.gear_arm.update(f, c["height"], ship)
-        radar = _num(f, altitude.RADAR)
+        radar = altitude.radar_metres(f.get(altitude.RADAR))
         speed, sink = _num(f, "3.2.8.3.1", 0), _num(f, altitude.VSPEED, 0)
-        low = bool(armed and ship and radar is not None and 0 < radar < c["height"] and speed < c["speed"] and sink < 0
+        low = bool(armed and ship and radar is not None and radar < c["height"] and speed < c["speed"] and sink < 0
                    and not f.get(altitude.LANDED) and enum(altitude.GEAR) == "retracted"
                    and not (altitude.QUANTUM in f and enum(altitude.QUANTUM) in altitude.IN_QUANTUM))
-        st["gearup"] = _state(int(low), "GEAR UP", "GEAR UP", "%d m" % round(radar) if ship and radar and radar > 0 else "-- m",
-                              "%d m/s" % round(speed) if ship else "", show=bool(ship and radar and radar > 0))
+        st["gearup"] = _state(int(low), "GEAR UP", "GEAR UP", "%d m" % round(radar) if ship and radar is not None else "-- m",
+                              "%d m/s" % round(speed) if ship else "", show=bool(ship and radar is not None))
 
         # ---- hydrogen
         c = cfg["fuel"]
