@@ -78,7 +78,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 2-05 | Medium | Saves are atomic but not flushed to disk (no `fsync`), so a power cut can leave an empty file | eight places, for example `settings.py:62` | Do it once in the shared helper | S | fixed 2026-12-26 `6e9129c` (`store.write_file`; the caches that are rebuilt from the game files stay as they are, see 3-06) |
 | 2-06 | Low | Up to a minute of hangar time is lost at quit | `hangar.py:220,366` | Save when the loop ends | S | fixed 2026-12-26 `6e9129c` |
 | 2-07 | Low | `user.cfg` is read again for every telemetry frame | `client.py:74`, `passphrase.py:55` | Read once per connection | S | open |
-| 2-08 | Medium | Alert and altitude logic import the HUD drawing module, and it imports them back | `alerts.py:641,1133`, `altitude.py:108,117`, `hud.py:915` | Move shared facts to a small module of their own | M | fixed 2026-12-26 (batch I) |
+| 2-08 | Medium | Alert and altitude logic import the HUD drawing module, and it imports them back | `alerts.py:641,1133`, `altitude.py:108,117`, `hud.py:915` | Move shared facts to a small module of their own | M | fixed 2026-12-26 `d023da4` |
 | 2-09 | Low | JSON saving, `.bad` recovery, log rotation and folder lookup are each written several times | see 2-05; `logger.py:86`, `checklog.py:27`, `runner.py:238-335` | One storage module | M | open |
 | 2-10 | Medium | Very large branching functions and an untyped snapshot (989 functions, no return annotations) | `alerts.py:640`, `gamelog.py:229,550,948`, `runner.py:232` | Split `_evaluate` by alert group; type the module boundaries | L | open (owner, 2026-12-26: not now) |
 | 2-11 | Low | Snapshots share live objects; alert settings are cleaned again on every evaluation | `gamelog.py` `snapshot`, `state.py:133`, `alerts.py:651` | Copy when publishing; cache the cleaned settings | S | open |
@@ -96,7 +96,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 3-04 | Medium | A read-only or locked file gives the wrong message, and each try leaves another backup | `optionedit.py:147-175,236` | Check first; drop the backup of a write that did not happen | S | fixed 2026-12-26 `880d2ca` (the text pack part in `0596f2a`) |
 | 3-05 | Medium | The default keybinds and options loader can stay on "building" or "error" until a restart; `shipnames.py` already has the fix | `keydefaults.py:130-154` | Catch everything and retry, as `ShipNames` does | S | fixed 2026-12-26 `880d2ca` (`TextPack.start` in `0596f2a`) |
 | 3-06 | Medium | Four hand-written cached loaders, six readers of the same text file | `keydefaults.py`, `shipnames.py`, `contractinfo.py`, `armormesh.py` and users | One loader, one reader; move one user at a time | M | open (owner, 2026-12-26: not now) |
-| 3-07 | Medium | Six builders each unpack the large game database, with no shared lock (effect on memory and the HUD unconfirmed) | `armormesh.py:198`, `contractinfo.py:79`, `fpsitems.py:142`, `mining.py:222`, `shipnames.py:117`, `textpack.py:649` | One build at a time; measure first | M | fixed 2026-12-26 (batch I): one build at a time; memory and HUD effect still not measured |
+| 3-07 | Medium | Six builders each unpack the large game database, with no shared lock (effect on memory and the HUD unconfirmed) | `armormesh.py:198`, `contractinfo.py:79`, `fpsitems.py:142`, `mining.py:222`, `shipnames.py:117`, `textpack.py:649` | One build at a time; measure first | M | fixed 2026-12-26 `d023da4`: one build at a time; memory and HUD effect still not measured |
 | 3-08 | Low | The `user.cfg` language line is added without a backup or log | `gamefiles.py:58-69` | Use the options writer's path | S | open (deliberate in part) |
 | 3-09 | Low | Restore and remove check for the running game once, not again right before the write; status polling starts `tasklist` each time | `textapply.py` `_one`, `snapshot` | Check again; cache the display-only look | S | open |
 | 3-10 | Low | The archive and binary XML readers trust some sizes and links in the file | `p4k.py:105-134`, `cryxml.py:64-68` | Cap the unpacked size; refuse a node with two parents | S | open |
@@ -136,7 +136,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 5a-09 | Low | The reduced-motion setting covers only part of the flashing | 387, 811 | List the other animations | S | fixed 2026-12-26 `dad4839` |
 | 5a-10 | Medium | Window scaling probably cancels browser zoom (unconfirmed); 85 font sizes under 12 px | 4190-4212 | Offer the Size setting in the PC layout too | M | open (deliberate in part) |
 | 5a-11 | Low | Some touch targets are under the 44 px of `docs/UI_STANDARD.md` | 94, 141, 142, 152, 236 | Add them to the touch rules | S | fixed 2026-12-26 `dad4839` |
-| 5a-12 | Low | Style sheet: 42 repeated selectors, 321 literal colors, `--body` used but never defined | 7-1157 | Define `--body`; tidy when a section is touched | L | open |
+| 5a-12 | Low | Style sheet: 42 repeated selectors, 321 literal colors, `--body` used but never defined | 7-1157 | Define `--body`; tidy when a section is touched | L | partly 2026-12-26 `dad4839`: `--body` is defined |
 | 5a-13 | Low | No headings for cards, a button inside a button role, uneven focus rings | 2352, 4063, 150 | Headings; one focus style | S | fixed 2026-12-26 `dad4839`, except the button inside a button role |
 
 ### 5b Page: JavaScript
@@ -152,7 +152,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 5b-07 | Low | One error in a renderer stops the rest of every frame, unseen | 2289-2309 | Guard each updater and report | S | open |
 | 5b-08 | Low | Keybinds and Options lists are rebuilt every 10 s unchanged (cost not measured) | 4478, 4666 | Rebuild on change only | M | open |
 | 5b-09 | Low | Some limits are kept in the page as well as in Python, so colors and alerts can disagree | 1400, 3292 | Serve them from one place | M | open |
-| 5b-10 | Low | One global scope, long functions, no strict mode | whole script | Add `"use strict"`; later plain modules, no build needed | L | partly 2026-12-26 (batch I): strict mode. Splitting the script stays open (the single file is deliberate) |
+| 5b-10 | Low | One global scope, long functions, no strict mode | whole script | Add `"use strict"`; later plain modules, no build needed | L | partly 2026-12-26 `d023da4`: strict mode. Splitting the script stays open (the single file is deliberate) |
 | 5b-11 | Low | Five unused functions | 2334-2360, 2740, 3596 | Delete | S | open |
 | 5b-12 | Low | The only automatic check of the script is a parse, skipped without Node | `tests/test_altitude.py:348` | Fail in CI without Node; add a lint | M | fixed 2026-12-26 `d229ccc` (fails in CI without Node) and `984c565` (ESLint); unit tests for the page's helpers were not part of it |
 | 5b-13 | Low | One unguarded browser-storage read can stop the script | 1850 | Use the guarded helper | S | open |
