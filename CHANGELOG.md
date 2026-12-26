@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-26
+
 - **New:** a touch layout for tablets, landscape and upright, on the Flight and On foot tabs: bigger text and buttons, one status line, no side handles (Loadout and All contracts are buttons), and nothing important below the screen.
 - **New:** a side-by-side layout for short, wide screens such as a Corsair Xeneon Edge.
 - **New:** Display settings (in the menu, or Settings): Layout, Size and Buttons side, kept per device. Auto needs no setup.
@@ -437,6 +439,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.6
 [0.7.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.5
 [0.7.4]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.4
 [0.7.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.3
