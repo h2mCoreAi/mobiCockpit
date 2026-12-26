@@ -717,3 +717,7 @@ Audit batch C. `errors.log` (`cockpit/applog.py`, Python's own `logging`) holds 
 ## 2026-12-26: The packaged app has no update test address (owner)
 
 Audit finding 1-06. `MOBICOCKPIT_TEST_UPDATE_FEED` is read only when the app runs from source (`updater.feed_url`); the packaged app always asks this repository's releases. Cost: trying an update with a packaged build before a release needs a throwaway build made for that test. Not chosen: a release environment with a manual approval (already rejected the same day), so nothing on GitHub changed.
+
+## 2026-12-26: Running as administrator is for the hotkey only (owner)
+
+Audit finding 1-07. While the app runs as administrator, tablet access, Launch Game and installing updates are off (`cockpit/elevated.py`), with a line saying why; the saved choices stay and return at the next normal start. "Restart as administrator" stays, for a game that itself runs as administrator. On a PC where Windows' user account control is switched off, every program runs as administrator, so these three stay off there. Rejected: a separate helper process for the hotkey (much more code for the same gain).

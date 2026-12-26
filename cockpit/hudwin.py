@@ -16,6 +16,7 @@ import time
 from PIL import Image, ImageChops
 
 from . import BRAND, altitude, errors, hud
+from .elevated import is_admin
 
 log = logging.getLogger(__name__)
 
@@ -559,16 +560,6 @@ class Spots:
                     return
                 changes["overlay_spots"] = every
             self._write(changes)
-
-
-def is_admin():
-    """True when this app runs elevated (as administrator). Windows lets a normal program neither receive hotkeys nor read key
-    state while an elevated window, such as a game started as administrator, has the keyboard."""
-    try:
-        import ctypes
-        return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())
-    except Exception:
-        return False
 
 
 class HotkeyPoller:

@@ -2,7 +2,11 @@
 # with a hook argument it handles it and exits; in a normal start it does nothing. Without the module (a plain source run) it is skipped.
 try:
     import velopack
-    velopack.App().run()
+    from cockpit import elevated
+    vpk = velopack.App()
+    if elevated.is_admin():                # a copy run as administrator installs nothing, also not an update that was left waiting
+        vpk.set_auto_apply_on_startup(False)
+    vpk.run()
 except ImportError:
     pass
 import sys

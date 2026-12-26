@@ -1805,7 +1805,7 @@ function hudHotkeyRow(box) {
   const pressText = j => { const n = j.hotkey_presses || 0, f = j.hotkey_last && j.hotkey_last.front;
     return n ? "Pressed " + n + " time" + (n > 1 ? "s" : "") + " since the app started; last while \"" + (f || "?") + "\" is in front." : "Not pressed yet. Press it on the desktop and in the game, then look here."; };
   st.textContent = pressText(h); box.append(st);
-  const help = el("div", "hudhint help", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ":"));
+  const help = el("div", "hudhint help", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ". Tablet access, Launch Game and installing updates are then off until you start it normally:"));
   box.append(help);
   if (h.admin === false) {
     const rb = el("button", "hbtn", "Restart as administrator"), rn = el("span", "note", ""); const rr = el("div", "row"); rr.append(rb, rn); box.append(rr);
@@ -2160,8 +2160,8 @@ function paintUpdate() {
   else if (s.state === "applying") $("updmsg").textContent = "Installing version " + s.latest + ". mobiCockpit will close and start again by itself.";
   else if (fail) { $("updmsg").textContent = "The update did not install (" + s.error + "). The version you have still works."; btn("Check again", () => upCall({ action: "check" }).then(paintUpdate), true); btn("Dismiss", () => { upErrSeen = s.at; paintUpdate(); }); }
   else if (s.state === "available") {
-    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ")." + (s.game_running ? " Star Citizen is running: the app will restart for a few seconds." : "");
-    btn("Update now", () => upCall({ action: "install" }).then(paintUpdate), true);
+    $("updmsg").textContent = "Version " + s.latest + " is available (you have " + s.current + ")." + (s.game_running ? " Star Citizen is running: the app will restart for a few seconds." : "") + (s.blocked ? " " + s.blocked : "");
+    if (!s.blocked) btn("Update now", () => upCall({ action: "install" }).then(paintUpdate), true);
     btn("Later", () => { upDismissed = s.latest; paintUpdate(); });
     btn("Skip this version", () => upCall({ action: "skip", version: s.latest }).then(paintUpdate));
   } else {                                                                                       // notice: a copy the installer did not make
@@ -2189,8 +2189,9 @@ function paintUpdSettings() {
   msg.className = bad ? "note err" : "hudhint";
   msg.textContent = "You have version " + (s.current || "") + ". " + (s.state === "idle" ? "Not checked yet." : s.message || "") +
     (s.at && s.state !== "idle" ? " Last checked " + new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "." : "");
-  inst.hidden = s.state !== "available"; inst.textContent = "Install version " + s.latest + " now";
-  if (s.game_running && s.state === "available") msg.textContent += " Star Citizen is running: the app will restart for a few seconds.";
+  inst.hidden = !s.installable; inst.textContent = "Install version " + s.latest + " now";
+  if (s.blocked) msg.textContent += " " + s.blocked;
+  else if (s.game_running && s.state === "available") msg.textContent += " Star Citizen is running: the app will restart for a few seconds.";
   link.hidden = s.state !== "notice"; link.href = s.url || "#";
 }
 function buildUpdates() {
@@ -2244,7 +2245,8 @@ $("setbtn").onclick = async () => {
   $("settpbtnsec").hidden = !(appInfo.textpack && appInfo.local);
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
   const lan = $("setlan"); lan.textContent = "";
-  if (appInfo.lan === true) {
+  if (appInfo.admin) lan.append("mobiCockpit is running as administrator, so tablet access, Launch Game and installing updates are off. Quit it and start it normally to use them.");
+  else if (appInfo.lan === true) {
     lan.append("Tablet access on: ");
     if (appInfo.lan_urls.length) for (const u of appInfo.lan_urls) lan.append(el("code", "", u), " "); else lan.append("(no private network address found)");
   } else lan.append(appInfo.lan === false ? "Tablet access off (turn it on from the tray icon)." : "Tablet access is switched from the tray icon.");
@@ -4811,6 +4813,7 @@ const ONB_STEPS = [
   { t: "Use a tablet", done: onbTablet, body: b => {
       if (!onbLocal()) { b.append(onbCheck("ok", "This tablet is connected", "Nothing else to do on the PC."), el("div", "note", "Tip: your browser's menu can add this page to the home screen, so it opens like an app.")); return; }
       const urls = appInfo.lan_urls || [];
+      if (appInfo.admin) { b.append(onbCheck("", "Tablet access is off", "mobiCockpit is running as administrator. Quit it and start it normally to use a tablet.")); return; }
       if (appInfo.lan !== true) { b.append(onbCheck("", "Tablet access is off", appInfo.window ? "Optional. Right-click the mobiCockpit icon by the clock and tick Tablet access (LAN, no login). This ticks by itself." : "Optional. Use the mobiCockpit app's tray icon, or start the server with \u2011\u2011lan."),
         el("div", "note", "No password and not encrypted: use it only on a home network you trust.")); return; }
       if (!urls.length) { b.append(onbCheck("bad", "No home network address found", "Connect this PC to your router or Wi-Fi.")); return; }

@@ -29,7 +29,7 @@ def make(running=False, files=(EXE,), clock=None):
     def check():
         runs[0] += 1
         return running if not callable(running) else running()
-    ln = launcher.Launcher(lambda: GAME, running=check, find=lambda g: next(iter(files), None) if files else None, opener=opened.append, clock=clock or Clock())
+    ln = launcher.Launcher(lambda: GAME, running=check, find=lambda g: next(iter(files), None) if files else None, opener=opened.append, clock=clock or Clock(), admin=lambda: False)
     return ln, opened, runs
 
 
@@ -67,7 +67,7 @@ def test_cooldown_ends_and_a_failed_start_is_reported():
     assert ln.snapshot()["launching"] is False
     ln.launch()
     assert opened == [EXE, EXE]
-    bad = launcher.Launcher(lambda: GAME, running=lambda: False, find=lambda g: EXE, opener=lambda p: (_ for _ in ()).throw(OSError(2, "gone")), clock=Clock())
+    bad = launcher.Launcher(lambda: GAME, running=lambda: False, find=lambda g: EXE, opener=lambda p: (_ for _ in ()).throw(OSError(2, "gone")), clock=Clock(), admin=lambda: False)
     r = bad.launch()
     assert not r["ok"] and "Could not start" in r["error"] and r["launching"] is False
 
@@ -96,6 +96,17 @@ def _req(url, body=None, host=None):
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
+
+
+def test_nothing_is_started_while_this_app_runs_as_administrator():
+    opened = []
+    admin = [True]
+    la = launcher.Launcher(lambda: GAME, running=lambda: False, find=lambda g: EXE, opener=opened.append, clock=Clock(), admin=lambda: admin[0])
+    assert la.snapshot()["available"] is False
+    got = la.launch()
+    assert got["ok"] is False and "administrator" in got["error"] and not opened
+    admin[0] = False
+    assert la.snapshot()["available"] is True and la.launch()["ok"] is True and opened == [EXE]
 
 
 def test_endpoint_is_loopback_json_and_strict():

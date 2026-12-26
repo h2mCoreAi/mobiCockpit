@@ -30,7 +30,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = None
 
-from . import BRAND, __version__, alerts, applog, brand, chirp, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from . import BRAND, __version__, alerts, applog, brand, chirp, elevated, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
 from .settings import WindowSettings  # noqa: E402
 from .web import make_server  # noqa: E402
 
@@ -186,7 +186,11 @@ def main():
         holder["srv"] = new
         threading.Thread(target=new.serve_forever, daemon=True).start()
 
+    no_lan = elevated.is_admin() and not a.selftest                # running as administrator: nothing on the network may reach this copy
+
     def toggle_lan(icon=None, item=None):
+        if no_lan:
+            return
         new = not lan["on"]
         try:
             rebind(new)
@@ -464,7 +468,8 @@ def main():
 
     def restart_elevated(icon=None, item=None):
         """Start this app again as administrator (a UAC prompt), then close this copy. Needed only when the game itself runs as
-        administrator: Windows then keeps a normal program from seeing hotkeys and key state while the game has focus."""
+        administrator: Windows then keeps a normal program from seeing hotkeys and key state while the game has focus.
+        That copy has no tablet access, Launch Game or update installation (elevated.py)."""
         if hudwin.is_admin() or sys.platform != "win32":
             return False
         import ctypes
@@ -627,7 +632,8 @@ def main():
         items += [pystray.MenuItem("Show / hide", toggle, default=True),
                   pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")))]
     items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
-              pystray.MenuItem("Tablet access (LAN, no login)", toggle_lan, checked=lambda item: lan["on"]),
+              pystray.MenuItem("Tablet access (LAN, no login)", toggle_lan, checked=lambda item: lan["on"], enabled=not no_lan),
+              pystray.MenuItem("Off while running as administrator", None, enabled=False, visible=no_lan),
               pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan["on"])]
     pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:

@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, elevated, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -238,7 +238,8 @@ def start(a, hooks=None):
     settings = Settings(a.settings_dir)
     setup = schema.Setup(state, pathlib.Path(a.settings_dir) if a.settings_dir else default_dir(), labels, types,
                          static_labels=pathlib.Path(__file__).parent / "static" / "labels.json")
-    lan = bool(a.lan or settings.get().get("lan"))
+    wanted = bool(a.lan or settings.get().get("lan"))
+    lan = wanted and not elevated.is_admin()    # the saved choice stays: tablet access is back at the next normal start
     if hooks is not None:
         hooks.setdefault("lan_urls", lambda: lan_urls(a.port))      # shown read-only in the Settings dialog
         hooks.setdefault("lan_on", lambda: lan)                     # the window host replaces it (tray toggle)
@@ -341,6 +342,8 @@ def start(a, hooks=None):
     print("Dashboard: http://127.0.0.1:%d  (telemetry: %s%s)" % (a.port, target, ", MOCK" if a.mock else ""))
     if lan:
         print("LAN access ON (no login; private networks only): " + (", ".join(lan_urls(a.port)) or "no private address found"))
+    elif wanted:
+        print("LAN access is off: " + elevated.why_off("tablet access is off"))
     print("Log file: %s" % (log_path or "off (--no-log)"))
     return srv, stop, {"state": state, "target": target, "log_path": log_path, "settings": settings, "setup": setup,
                        "lan": lan, "threads": threads}

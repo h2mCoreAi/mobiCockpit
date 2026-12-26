@@ -13,7 +13,7 @@ import pathlib
 import threading
 import time
 
-from . import errors, gamefiles
+from . import elevated, errors, gamefiles
 
 log = logging.getLogger(__name__)
 
@@ -46,8 +46,8 @@ def _startfile(path):
 
 
 class Launcher:
-    def __init__(self, get_game_dir, running=gamefiles.game_running, find=find_launcher, opener=_startfile, clock=time.monotonic):
-        self.get_game_dir, self.running, self.find, self.opener, self.clock = get_game_dir, running, find, opener, clock
+    def __init__(self, get_game_dir, running=gamefiles.game_running, find=find_launcher, opener=_startfile, clock=time.monotonic, admin=elevated.is_admin):
+        self.get_game_dir, self.running, self.find, self.opener, self.clock, self.admin = get_game_dir, running, find, opener, clock, admin
         self._lock = threading.Lock()
         self._seen = (-1e9, False)   # (when, running) cache
         self._last_launch = -1e9
@@ -60,13 +60,15 @@ class Launcher:
             return self._seen[1]
 
     def snapshot(self):
-        """{"running": the game is in the process list, "available": the launcher was found, "launching": a click was just handled}"""
-        return {"running": self._is_running(), "available": bool(self.find(self.get_game_dir())),
+        """{"running": the game is in the process list, "available": the launcher was found and may be started from here, "launching": a click was just handled}"""
+        return {"running": self._is_running(), "available": not self.admin() and bool(self.find(self.get_game_dir())),
                 "launching": self.clock() - self._last_launch < COOLDOWN}
 
     def launch(self):
-        """Start the RSI Launcher. Refuses while the game runs, when the launcher is not found, or right after a click.
+        """Start the RSI Launcher. Refuses when this app runs as administrator (the launcher and the game would too), while the game runs, when the launcher is not found, or right after a click.
         Returns the snapshot plus `ok` and, when it did not start, `error`."""
+        if self.admin():
+            return dict(self.snapshot(), ok=False, error=elevated.why_off("it does not start the launcher"))
         if self._is_running(fresh=True):
             return dict(self.snapshot(), ok=False, error="Star Citizen is already running.")
         path = self.find(self.get_game_dir())

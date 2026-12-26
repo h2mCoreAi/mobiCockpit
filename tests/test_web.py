@@ -224,6 +224,30 @@ def test_messages_that_help_stay():
     assert "disk is full" in errors.plain(OSError(28, "No space left on device", SECRET)) and "errors.log" in errors.plain(TypeError(SECRET))
 
 
+def test_as_administrator_the_server_stays_on_this_pc():
+    from cockpit import elevated, runner
+    asked, real, real_admin = [], runner.make_server, elevated.is_admin
+
+    def refuse(host, *a):
+        asked.append(host)
+        raise OSError("stop here: nothing has been started")
+    runner.make_server = refuse
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            Settings(tmp).update({"lan": True}, trusted=True)
+            a = runner.make_parser().parse_args(["--settings-dir", tmp, "--no-log", "--no-gamelog", "--mock"])
+            for admin in (True, False):
+                elevated.is_admin = lambda admin=admin: admin
+                try:
+                    runner.start(a)
+                except OSError:
+                    pass
+            assert asked == ["127.0.0.1", "0.0.0.0"], asked
+            assert Settings(tmp).get()["lan"] is True                    # the choice is kept
+    finally:
+        runner.make_server, elevated.is_admin = real, real_admin
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

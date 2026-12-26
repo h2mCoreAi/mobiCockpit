@@ -57,6 +57,7 @@ def make(mgr=None, **kw):
     saved = []
     quit_calls = []
     store = updater.clean_store(None)
+    kw.setdefault("admin", lambda: False)                                          # the build machine runs as administrator
     u = updater.Updater(store, lambda: saved.append(dict(store)), quit_app=lambda: quit_calls.append(1),
                         factory=(lambda: mgr) if mgr is not None else kw.pop("factory"), **kw)
     return u, saved, quit_calls
@@ -67,6 +68,22 @@ def wait(u):
         u.thread.join(5)
         assert not u.thread.is_alive()
     return u.snapshot()
+
+
+def test_nothing_is_installed_while_this_app_runs_as_administrator():
+    m = FakeManager(latest="0.3.0")
+    u, saved, quits = make(m, current="0.2.2", admin=lambda: True)
+    u.check()
+    s = wait(u)
+    assert s["state"] == "available" and s["installable"] is False and "administrator" in s["blocked"]      # it still says there is one
+    assert "administrator" in u.install()["refused"]
+    assert m.calls == ["check"] and not quits
+    u.admin = lambda: False
+    s = u.snapshot()
+    assert s["installable"] is True and s["blocked"] == ""
+    u.install()
+    wait(u)
+    assert "download" in m.calls and quits
 
 
 def test_versions_compare_numbers_not_text():

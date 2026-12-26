@@ -13,7 +13,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, armormesh, contractinfo, errors, feedback, gamesettings, keybinds, makers, qr, shipnames, store
+from . import alerts, __version__, armormesh, contractinfo, elevated, errors, feedback, gamesettings, keybinds, makers, qr, shipnames, store
 
 log = logging.getLogger(__name__)
 
@@ -583,6 +583,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": "hud" in hooks,
                         "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
                         "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks, "optionedit": local and "optionedit" in hooks,
+                        "admin": local and elevated.is_admin(),
                         "lan": None, "lan_urls": [], "lan_qr": None, "tablet_seen": False}
                 try:
                     if "lan_on" in hooks:
