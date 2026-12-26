@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/); the version string lives in
-`cockpit/__init__.py`. Targets Star Citizen LIVE 4.10.
+`cockpit/__init__.py`. Targets Star Citizen LIVE 4.10 and 5.0.
 
 ## [Unreleased]
 
@@ -35,6 +35,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **New:** better use without a mouse or without seeing the screen: the first alert is announced to screen readers, buttons and fields have names and say what is on or open, Lock works with Enter and Space, and Escape closes the menu, a drawer or the setup guide.
 - **Changed:** with Windows' or the tablet's "reduce motion" setting on, nothing on the dashboard flashes or pulses.
 - **Fixed:** the switches on the Options tab and a few other small buttons are easier to hit on a touch screen.
+- **New:** the app's folder now holds its license and the licenses of everything it is built with (`licenses`).
+- **Changed:** the privacy policy lists everything a paired tablet can change, including ship buttons when you allow them there.
 
 ## [0.7.6] - 2026-12-26
 
@@ -486,6 +488,22 @@ First public release.
 [0.6.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.7
 [0.6.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.6
 [0.6.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.5
+[0.6.4]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.4
+[0.6.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.3
+[0.6.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.2
+[0.6.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.1
+[0.6.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.6.0
+[0.5.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.5.3
+[0.5.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.5.1
+[0.5.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.5.0
+[0.4.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.4.0
+[0.3.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.7
+[0.3.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.6
+[0.3.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.5
+[0.3.4]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.4
+[0.3.3]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.3
+[0.3.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.1
+[0.3.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.3.0
 [0.2.2]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.2.0

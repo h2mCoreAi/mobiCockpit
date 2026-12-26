@@ -10,7 +10,7 @@
 > Working on this with an AI agent or taking over the project? Start with [`AGENTS.md`](AGENTS.md)
 > (one page that points to the full guide, [`docs/HANDBOOK.md`](docs/HANDBOOK.md)), then [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
-A companion app for **Star Citizen** (LIVE 4.10). It puts your ship or suit, your contracts and your industry work on a
+A companion app for **Star Citizen** (built on LIVE 4.10, telemetry also checked on 5.0). It puts your ship or suit, your contracts and your industry work on a
 second screen, a floating window or a tablet, warns you when something needs attention, and can draw a see-through HUD
 over the game. It works from the game's own local telemetry stream, `Game.log` and the game files on your PC.
 
@@ -20,8 +20,8 @@ over the game. It works from the game's own local telemetry stream, `Game.log` a
 - **In-game HUD:** a see-through panel, contracts drawer and warning overlays (game windowed or borderless).
 - **Made for touch:** one layout on every tab, big targets on a tablet, and a Lock button against stray taps.
 
-**What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard, and it sends nothing by itself.
-Its only internet use is GitHub, to check for a newer version (one tick turns that off), and the red **Feedback** button, which
+**What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard. By itself it contacts
+only GitHub, to check for a newer version (no ID or setting is sent, and one tick turns it off). The red **Feedback** button
 sends what you typed, when you press Send, to the developer (approved reports are listed in public, with the handle you gave).
 
 **Out of the box it only reads.** A few extras change something, and each happens only when you switch it on or ask for it:
@@ -219,7 +219,7 @@ lines the parser did not recognise (the early warning after a patch).
   Power indicators).
 - The zone comes from HUD notices and is unknown until the first one appears after a restart.
 - Loadout names come from the game's own files; an item the files do not name shows its class name, tidied.
-- CIG may change or remove the telemetry API at any time and has not reviewed this app. Use at your own risk. Built and tested on LIVE 4.10; on newer builds (such as 5.0) it works only while the game still offers the telemetry server. Ground vehicles (Cyclone, Ursa) send no driving data, so there is nothing to show for them.
+- CIG may change or remove the telemetry API at any time and has not reviewed this app. Use at your own risk. Built and tested on LIVE 4.10; the telemetry was also checked on 5.0.205. It works only while the game offers the telemetry server. Ground vehicles (Cyclone, Ursa) send no driving data, so there is nothing to show for them.
 
 ## Tests
 
@@ -232,8 +232,8 @@ Plain asserts, no framework. Run them all (about 20 seconds), or one file by its
 
 ## License
 
-[MIT](LICENSE), copyright TheRealKestryl. Third-party parts (the Orbitron font, SIL OFL 1.1) are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE), copyright TheRealKestryl. Third-party parts are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); their license texts are in the `licenses` folder of the app.
 
 ### Forks, suggestions, corrections and bugs
 

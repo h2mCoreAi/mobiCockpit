@@ -37,7 +37,7 @@ Last full review: 2026-12-24 (this file and the player documents against the cod
 
 ## 1. What this is, in 60 seconds
 
-A **read-only** Star Citizen companion dashboard for **LIVE 4.10.x**. It reads two things the game
+A **read-only** Star Citizen companion dashboard, built on **LIVE 4.10.x** and checked against 5.0.205. It reads two things the game
 already writes on the owner's PC: the local gRPC telemetry stream (`127.0.0.1:2942` on 5.0, CIG's documented port; `50051` on 4.10) and `Game.log`.
 It decodes them, and serves a web page (ship/on-foot cockpit, missions, loadout, zone, alerts,
 log) to a native window, any browser on the PC, or a tablet on the home network. The ship you are in and the armor you

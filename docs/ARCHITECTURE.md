@@ -81,6 +81,7 @@ Moved out of the guide (now `docs/HANDBOOK.md`) on 2026-12-13 to keep it shorter
 | `.github/workflows/test.yml` | Every test file on each push to `main` and each pull request: `windows-latest`, read-only, no secrets, builds nothing |
 | `.github/dependabot.yml` | Monthly update pull requests for Python packages, actions and the lint; not velopack, which must match `vpk` |
 | `tools/lint/` | Development only: ESLint with its lock file and rules for the page script. Nothing in it is packaged |
+| `tools/licenses.py`, `tools/licenses/` | Puts the license, the notices and the license text of every bundled part into the package (`tools/build.ps1` runs it; a part without a text stops the build). The folder holds the texts that a library does not bring along |
 | `tools/lock.py` | Writes `requirements-lock.txt`: the versions in the venv with the SHA-256 of their files on PyPI (64-bit Windows wheels, a source archive only where there is no wheel). Run it after changing and testing a dependency |
 | `tools/release_check.py` | Rule 16 / H4 (changed 2026-12-14): prints the tally of `[Unreleased]` entries in `CHANGELOG.md`, the newest tag and its age, and the next version, which is always a patch bump; never says a release is due and always exits 0 (the owner says when to release). Stdlib only, writes nothing; run at the end of every task |
 | `tools/verify_release.py` | Rule 16 delivery check (needs `gh`): waits for the CI run of a tag, then checks the release is published (not a draft), carries Setup.exe, the full package, releases.win.json and the zip, and that the feed lists the new version as a full package whose file is attached (what installed apps read). Exit 0 DELIVERED, 1 NOT DELIVERED with the reasons |
@@ -118,6 +119,7 @@ Moved out of the guide (now `docs/HANDBOOK.md`) on 2026-12-13 to keep it shorter
 | `tests/test_release_check.py` | The release tally: only `[Unreleased]` is read, nothing is ever due on its own, the next version is always a patch bump. No git |
 | `tests/test_selfcheck.py` | `--check` from source passes and names every module, one failure does not hide the others, the release script runs it (fake telemetry on port 2943) |
 | `tests/test_page_lint.py` | ESLint on the script in `index.html` (undefined names, duplicate keys and the like; rules in `tools/lint/eslint.config.js`). Needs Node and `npm ci`, else skipped |
+| `tests/test_licenses.py` | Every bundled part has a license text and is named in `THIRD_PARTY_NOTICES.md`; a missing one stops the build |
 | `tests/test_ci.py` | The workflows (actions pinned, read-only, installs from the hashed lock, no secret in the test run), the release script shows failing tests, the lock is complete, `tools/lock.py` picks the right files |
 | `tests/test_dev.py` | `tools/dev.py`: picking tests, port and screen conflicts, the mock's fixed port and folders, page map ranges, `docs/HANDBOOK.md` sections, skips shown and failing in CI. Starts nothing |
 | `tests/test_verify_release.py` | The delivery check's judgement: a complete release passes, missing files and a feed that hides the update (new version absent, delta only, unattached file) fail. No network, no gh |

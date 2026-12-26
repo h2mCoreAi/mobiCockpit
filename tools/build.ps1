@@ -53,6 +53,8 @@ Remove-Item (Join-Path $work "mobiCockpit\mobiCockpit.exe") -Force -ErrorAction 
 
 $out = Join-Path $dist "mobiCockpit"
 Copy-Item (Join-Path $PSScriptRoot "START-HERE.txt") (Join-Path $out "START-HERE.txt") -Force
+& $Python (Join-Path $PSScriptRoot "licenses.py") $out          # LICENSE.txt, the notices and every bundled part's license text
+if ($LASTEXITCODE -ne 0) { throw "could not collect the license texts" }
 
 # Safety check: nothing derived from the game, no logs, no user data may ever be packaged.
 $bad = Get-ChildItem $out -Recurse -File | Where-Object {
@@ -63,7 +65,7 @@ $bad = Get-ChildItem $out -Recurse -File | Where-Object {
 if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "package contains files that must not ship" }
 
 # pywebview insists on all three WebView2 runtime folders; a missing one crashes the window at start.
-$need = @("mobiCockpit.exe", "START-HERE.txt","_internal\cockpit\static\index.html", "_internal\cockpit\static\pair.html", "_internal\cockpit\assets\fonts\Orbitron-Bold.ttf", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll", "_internal\velopack")
+$need = @("mobiCockpit.exe", "START-HERE.txt", "LICENSE.txt", "THIRD_PARTY_NOTICES.md", "licenses\pystray.txt", "licenses\Python.txt", "_internal\cockpit\static\index.html", "_internal\cockpit\static\pair.html", "_internal\cockpit\assets\fonts\Orbitron-Bold.ttf", "_internal\webview\lib\Microsoft.Web.WebView2.Core.dll", "_internal\velopack")
 foreach ($a in "win-x64", "win-x86", "win-arm64") { $need += "_internal\webview\lib\runtimes\$a\native" }
 $missing = $need | Where-Object { -not (Test-Path (Join-Path $out $_)) }
 if ($missing) { $missing | ForEach-Object { Write-Host "MISSING in package: $_" }; throw "package is incomplete" }

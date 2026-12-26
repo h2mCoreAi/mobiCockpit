@@ -42,17 +42,31 @@ def test_every_source_file_is_listed_in_architecture_md():
     assert not missing, "add these to the source file table in docs/ARCHITECTURE.md: %s" % missing
 
 
+def tracked():
+    """Every file a clean checkout has (or will have after the next commit), so that a file only this PC has does not pass."""
+    r = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0 and r.stdout, "git ls-files failed"
+    return [n for n in r.stdout.splitlines() if (ROOT / n).exists()]
+
+
+def test_every_released_version_has_a_link():
+    log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    heads, links = re.findall(r"(?m)^## \[(\d[\d.]*)\]", log), re.findall(r"(?m)^\[(\d[\d.]*)\]: https://github\.com/h2mCoreAi/mobiCockpit/releases/tag/v\1$", log)
+    assert heads == links, sorted(set(heads) ^ set(links))
+
+
 def test_paths_named_in_the_guides_exist():
-    bad = []
+    bad, files = [], tracked()
+    names = {n.rsplit("/", 1)[-1] for n in files}
     for m in re.finditer(r"`([A-Za-z0-9_./\\-]+\.(?:py|md|ps1|html|json|txt|log|cmd)|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)`", NAMED):
         s = m.group(1).replace("\\", "/")
         if s in OPTIONAL or s.startswith(("http", "%APPDATA%", "..", "/")) or "*" in s or "<" in s or " " in s:   # "/..." = URL routes
             continue
         if s.endswith("/") or s.count("/") == 0 and "." not in s:
             continue
-        if "/" not in s and s not in {p.name for p in ROOT.rglob("*") if ".venv" not in p.parts and "node_modules" not in p.parts and ".git" not in p.parts and "dist" not in p.parts and "build" not in p.parts}:
+        if "/" not in s and s not in names:
             bad.append(s)
-        elif "/" in s and not (ROOT / s).exists() and not (ROOT / s.rstrip("/")).exists():
+        elif "/" in s and s not in files and not any(n.startswith(s.rstrip("/") + "/") for n in files):
             bad.append(s)
     assert not bad, "AGENTS.md, docs/HANDBOOK.md or docs/ARCHITECTURE.md names paths that do not exist: %s" % sorted(set(bad))
 

@@ -30,7 +30,8 @@ what you typed is sent when you press Send, and an approved report is listed in 
 - There are no accounts, no analytics, no usage statistics and no automatic crash reports.
 - The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
   a device on your own network can open the dashboard after you pair it once with a code that only the PC shows. Other devices see a page that asks for the code. Paired devices see what the dashboard shows (including your aUEC and, after you lose a ship, the name of the player who
-  destroyed it) and can change alerts, the in-game HUD and overlay windows, the saved kit, injuries, refinery orders and the earnings list.
+  destroyed it) and can change alerts, pins, labels, sound and the in-game HUD and overlay windows, silence an alarm, and change the saved kit, injuries, refinery orders and the earnings list.
+  If you also allow ship buttons on tablets in Settings (off by default), a paired device can press them, and that acts in the game.
   They are not told your game folder. Forget a device in Settings and it is out at once. Traffic on your network is not encrypted.
 
 ## What the app sends over the internet
@@ -45,7 +46,7 @@ send the Feedback form. Both, like any web server, can see your IP address and t
 
 | Feedback (only when you press Send) | a Cloudflare Worker (source in `feedback-worker/`), which files it as an issue in a private GitHub repository the developer reads; from there it goes through an approval queue on Discord, and **approved reports are published** (see below) | the category, summary, details and contact you typed; and, while the box is ticked, the app version, the PC's Windows version, the browser and screen size of the device you send from, the layout and the tab. No game files or logs | never automatic | do not press Send |
 
-The Worker uses your IP address only to limit how often one sender can post, and does not put it in the issue. Cloudflare's own request logs for the service are described in [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/). To have a report removed, ask through the address below.
+The Worker uses your IP address only to limit how often one sender can post, and does not put it in the issue. Cloudflare's own request logs for the service are described in [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/). To have a report removed, ask as described in [`SECURITY.md`](SECURITY.md) (in private).
 
 **Approved reports become public.** When the developer approves a report, a public GitHub issue and a line in [`docs/ISSUES.md`](docs/ISSUES.md) show its category, a short summary of what you
 wrote and the handle you typed in Contact. Leave Contact empty and no handle is shown; do not put anything in the form that you would not want others to read. Reports that are not approved are not published.

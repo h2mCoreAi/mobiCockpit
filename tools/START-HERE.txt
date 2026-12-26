@@ -1,7 +1,7 @@
 mobiCockpit - start here
 ==========================================
 
-A companion dashboard for Star Citizen (LIVE 4.10), read-only unless you switch an extra on. It shows your ship, flight data,
+A companion dashboard for Star Citizen (LIVE 4.10 and 5.0), read-only unless you switch an extra on. It shows your ship, flight data,
 vitals, contracts, loadout and zone on a second screen, in a floating window, or on a tablet.
 
 UNOFFICIAL. Not made by, affiliated with or approved by Cloud Imperium Games. It never reads the game's memory and

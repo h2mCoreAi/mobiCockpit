@@ -23,6 +23,8 @@ used under the same MIT license as the rest of the project.
 Please do **not** attach `Game.log`, `telemetry.log` or `missions.log` files or screenshots that show your player handle or other
 private details. They contain personal information. Describe the problem, or cut the relevant lines and remove your handle first.
 
+A security problem does not belong in a public issue: see [SECURITY.md](SECURITY.md).
+
 ## A good pull request
 
 - Keep it focused: one change, with a short description of why.

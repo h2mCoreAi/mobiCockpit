@@ -1,0 +1,11 @@
+name: Idea
+description: Something you would like to see
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what would it help you do in the game?
+      description: "mobiCockpit never reads the game's memory, hooks the keyboard or stops the game, so ideas that need that cannot be built."
+    validations:
+      required: true

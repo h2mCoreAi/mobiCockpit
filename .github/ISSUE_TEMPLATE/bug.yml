@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Please do **not** add `Game.log`, `telemetry.log` or `missions.log`, player handles, item ids or balances. A security problem? See SECURITY.md instead."
+  - type: input
+    id: version
+    attributes:
+      label: mobiCockpit version
+      description: Shown in Settings
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Star Citizen version, and where the page was open (app window, browser, tablet)
+  - type: textarea
+    id: what
+    attributes:
+      label: What you did, what you expected and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: The last lines of errors.log, if there are any
+      description: "In %APPDATA%\\mobiCockpit\\logs. It holds no names or game data."

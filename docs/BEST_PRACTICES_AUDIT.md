@@ -125,19 +125,19 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where (page) | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 5a-01 | Medium | Alerts are never announced to a screen reader (no live region) | 1233, 1349, 1351, 3877 | One hidden live region, changed only when the alert changes | S | fixed 2026-12-26 (batch G) |
-| 5a-02 | Medium | The open tab and most toggles show their state by CSS class only | 3911-3916, 1618, 1739 | Set `aria-current`, `aria-pressed`, `aria-expanded` beside the class | S | fixed 2026-12-26 (batch G) |
-| 5a-03 | Medium | The cockpit lock works by pointer only | 4738-4744 | Same action for Enter and Space | S | fixed 2026-12-26 (batch G) |
-| 5a-04 | Medium | Five clickable elements are not buttons | 1462, 3699, 4597, 4621, 4698 | Make them buttons | S | fixed 2026-12-26 (batch G) |
-| 5a-05 | Medium | Many inputs and sliders have no accessible name | 1239-1331, 1765, 1775, 4501-4537 | Name them in the three builders | S | fixed 2026-12-26 (batch G) |
-| 5a-06 | Medium | 9 of 10 dialogs have no name; the setup guide shades the page but does not hold focus | 1181-1235, 4879 | `aria-labelledby`, `inert`, Escape | M | fixed 2026-12-26 (batch G) |
-| 5a-07 | Medium | Dim text is 3.9 to 4.47 to 1 (4.5 is the usual minimum for small text); "off" lamps about 2 to 1 | 8, 319, 372, 531, 582 | Lighter `--dim` and off colors; the owner decides the look | S | fixed 2026-12-26 (batch G) |
-| 5a-08 | Medium | Lamp state is color only | 1428, 3294 | Add a mark or word per level | S | fixed 2026-12-26 (batch G) |
-| 5a-09 | Low | The reduced-motion setting covers only part of the flashing | 387, 811 | List the other animations | S | fixed 2026-12-26 (batch G) |
+| 5a-01 | Medium | Alerts are never announced to a screen reader (no live region) | 1233, 1349, 1351, 3877 | One hidden live region, changed only when the alert changes | S | fixed 2026-12-26 `dad4839` |
+| 5a-02 | Medium | The open tab and most toggles show their state by CSS class only | 3911-3916, 1618, 1739 | Set `aria-current`, `aria-pressed`, `aria-expanded` beside the class | S | fixed 2026-12-26 `dad4839` |
+| 5a-03 | Medium | The cockpit lock works by pointer only | 4738-4744 | Same action for Enter and Space | S | fixed 2026-12-26 `dad4839` |
+| 5a-04 | Medium | Five clickable elements are not buttons | 1462, 3699, 4597, 4621, 4698 | Make them buttons | S | fixed 2026-12-26 `dad4839` |
+| 5a-05 | Medium | Many inputs and sliders have no accessible name | 1239-1331, 1765, 1775, 4501-4537 | Name them in the three builders | S | fixed 2026-12-26 `dad4839` |
+| 5a-06 | Medium | 9 of 10 dialogs have no name; the setup guide shades the page but does not hold focus | 1181-1235, 4879 | `aria-labelledby`, `inert`, Escape | M | fixed 2026-12-26 `dad4839` |
+| 5a-07 | Medium | Dim text is 3.9 to 4.47 to 1 (4.5 is the usual minimum for small text); "off" lamps about 2 to 1 | 8, 319, 372, 531, 582 | Lighter `--dim` and off colors; the owner decides the look | S | fixed 2026-12-26 `dad4839` |
+| 5a-08 | Medium | Lamp state is color only | 1428, 3294 | Add a mark or word per level | S | fixed 2026-12-26 `dad4839` |
+| 5a-09 | Low | The reduced-motion setting covers only part of the flashing | 387, 811 | List the other animations | S | fixed 2026-12-26 `dad4839` |
 | 5a-10 | Medium | Window scaling probably cancels browser zoom (unconfirmed); 85 font sizes under 12 px | 4190-4212 | Offer the Size setting in the PC layout too | M | open (deliberate in part) |
-| 5a-11 | Low | Some touch targets are under the 44 px of `docs/UI_STANDARD.md` | 94, 141, 142, 152, 236 | Add them to the touch rules | S | fixed 2026-12-26 (batch G) |
+| 5a-11 | Low | Some touch targets are under the 44 px of `docs/UI_STANDARD.md` | 94, 141, 142, 152, 236 | Add them to the touch rules | S | fixed 2026-12-26 `dad4839` |
 | 5a-12 | Low | Style sheet: 42 repeated selectors, 321 literal colors, `--body` used but never defined | 7-1157 | Define `--body`; tidy when a section is touched | L | open |
-| 5a-13 | Low | No headings for cards, a button inside a button role, uneven focus rings | 2352, 4063, 150 | Headings; one focus style | S | fixed 2026-12-26 (batch G), except the button inside a button role |
+| 5a-13 | Low | No headings for cards, a button inside a button role, uneven focus rings | 2352, 4063, 150 | Headings; one focus style | S | fixed 2026-12-26 `dad4839`, except the button inside a button role |
 
 ### 5b Page: JavaScript
 
@@ -171,7 +171,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 6-08 | Medium | No dependency alerts, no hashes in the lock file, loose lower bounds | `requirements*.txt` | Dependabot, a hashed lock | S | fixed 2026-12-26 `d229ccc` (hashed lock) and `984c565` (Dependabot file); alerts are a setting for the owner; the Worker's `npx wrangler` stays unpinned |
 | 6-09 | Medium | No linter or type check; no tests for the window host | `app.py`, `tools/build.ps1:24` | A minimal lint rule set in the hook and CI | M | open |
 | 6-10 | Low | About 30 fixed test ports and timing-based checks | `tests/` | Port 0; wait for a condition | S | open |
-| 6-11 | Low | `tests/test_docs.py` accepts untracked local files, so it can fail only on a clean checkout | `tests/test_docs.py:51` | Compare with `git ls-files` | S | open; one case fixed 2026-12-26 `d229ccc` (the handbook names an untracked file, so the test failed on every clean checkout) |
+| 6-11 | Low | `tests/test_docs.py` accepts untracked local files, so it can fail only on a clean checkout | `tests/test_docs.py:51` | Compare with `git ls-files` | S | fixed 2026-12-26 (batch H) |
 | 6-12 | Low | Skipped tests look like passes | `tests/test_feedback.py:61`, `tools/dev.py:147` | Show skips; fail them in CI | S | fixed 2026-12-26 `d229ccc` |
 | 6-13 | Low | The guards are local hooks only (this clone's `core.hooksPath` pointed to a tool's own folder; set back 2026-12-26) | `.githooks/` | Repeat the checks in CI | S | open |
 | 6-14 | Low | The tag and version are compared only in the last job; some step failures are hidden | `.github/workflows/build.yml:34-47,141` | Check first, fail fast | S | open |
@@ -183,14 +183,14 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 |---|---|---|---|---|---|---|
 | 7-01 | High | The Feedback form and `PRIVACY.md` speak of a private list, but approved entries are meant to go to the public `docs/ISSUES.md` with the sender's handle. No entry has been published yet | page 1202-1206, `PRIVACY.md:42`, `docs/ISSUES.md:3` | Publish no handle or sender text without an opt-in, or say so in both places | S | fixed 2026-12-26 `7228349`; the feedback bot must follow it (owner) |
 | 7-02 | High | Detail private | | | S | fixed 2026-12-26 `7228349`; a rest is with the owner |
-| 7-03 | Medium | The package holds none of the bundled components' licenses (one is LGPL), nor this project's own; the notices list is incomplete. Judged from the build script and a local build | `tools/build.ps1:39-54`, `THIRD_PARTY_NOTICES.md` | Collect the license texts into the package | M | open |
-| 7-04 | Medium | `PRIVACY.md` lists only part of what a device on the home network may do when tablet access is on | `PRIVACY.md:28-31` | Complete the sentence | S | open |
+| 7-03 | Medium | The package holds none of the bundled components' licenses (one is LGPL), nor this project's own; the notices list is incomplete. Judged from the build script and a local build | `tools/build.ps1:39-54`, `THIRD_PARTY_NOTICES.md` | Collect the license texts into the package | M | fixed 2026-12-26 (batch H) |
+| 7-04 | Medium | `PRIVACY.md` lists only part of what a device on the home network may do when tablet access is on | `PRIVACY.md:28-31` | Complete the sentence | S | fixed 2026-12-26 (batch H) |
 | 7-05 | Medium | Detail private | | | S | fixed 2026-12-26 `7228349`; a rest is with the owner |
-| 7-06 | Medium | No security policy, issue or pull request templates, or dependency update file | repository root, `.github/` | Add `SECURITY.md` with private reporting, then the templates | S | open |
+| 7-06 | Medium | No security policy, issue or pull request templates, or dependency update file | repository root, `.github/` | Add `SECURITY.md` with private reporting, then the templates | S | fixed 2026-12-26 (batch H); private reporting must be switched on by the owner; the dependency file exists since batch B |
 | 7-07 | Medium | Handbook rules 1 and 8 state old and new positions side by side | `docs/HANDBOOK.md` section 2 | Current rule only; history in `docs/DECISIONS.md` | M | open |
 | 7-08 | Low | Every session must read about 55,000 characters, with repeats | `AGENTS.md`, `CLAUDE.md`, handbook, progress | One home per fact | M | open |
 | 7-09 | Low | Finished plans still carry "nothing built" lines | `docs/THROTTLE_PLAN.md`, `docs/UPDATER_PLAN.md`, `docs/MFD_PLAN.md` | An archive folder | S | open |
-| 7-10 | Low | README: game version and the "sends nothing by itself" sentence are out of date; 16 changelog versions have no link | `README.md:13,23,219`, `CHANGELOG.md` | Update; let a test check the links | S | open |
+| 7-10 | Low | README: game version and the "sends nothing by itself" sentence are out of date; 16 changelog versions have no link | `README.md:13,23,219`, `CHANGELOG.md` | Update; let a test check the links | S | fixed 2026-12-26 (batch H) |
 | 7-11 | Low | The two agent folders are kept equal by hand and have drifted | `.claude/agents/`, `.cursor/agents/` | A test with a list of allowed differences | S | open (deliberate in part) |
 
 ## Not covered

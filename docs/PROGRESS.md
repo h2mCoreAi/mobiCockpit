@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batches F and G of the audit. Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** batches F, G and H of the audit. Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** F: settings are kept and retried, old readings are dimmed, a hotkey recording ends with its window. G: contrast, lamp marks, names and states for screen readers, keyboard use of Lock and the setup guide, reduced motion, touch sizes.
-- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, each change in the built-in browser on the mock. Not verified: a real screen reader, a real tablet (Wi-Fi loss, new touch sizes), a recording in the real HUD window; from batch E: the tablet camera, the packaged exe, the tray items, a copy that runs as administrator, the live game.
-- **Next up:** batch H. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** F: settings are kept and retried, old readings are dimmed. G: contrast, lamp marks, names and states for screen readers, keyboard use, reduced motion, touch sizes. H: license texts in the package (`tools/licenses.py`), `SECURITY.md`, issue and pull request templates, privacy and README wording.
+- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, each page change in the built-in browser on the mock, a package build into a scratch folder. Not verified: a real screen reader, a real tablet (Wi-Fi loss, new touch sizes), a recording in the real HUD window, how GitHub shows the templates; from batch E: the tablet camera, the tray items, a copy that runs as administrator, the live game.
+- **Next up:** batch I, only the safe pieces (2-08, 3-07, 5b-10 strict mode; `docs/DECISIONS.md`). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
