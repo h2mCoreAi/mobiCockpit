@@ -1,6 +1,6 @@
-# Blockers, overnight 2026-12-25
+# Blockers, 2026-12-25
 
-These need the owner, the live game, or a later decision. The branch stays usable without them.
+These need the owner, the live game, or a later decision. `main` stays usable without them.
 
 ## Needs the live game
 
@@ -8,7 +8,7 @@ The owner said real-time data may be unavailable for several hours. These checks
 
 1. Radar sentinel: fly near a planet and confirm the Altitude box no longer shows tens of thousands of KM when radar jumps.
 
-`dist\` still holds the earlier overnight build on port 8750 until the owner quits it and a new build is launched. Star Citizen was not running at the last launch.
+`dist\` still holds the earlier build on port 8750 until the owner quits it and a new build is launched. Star Citizen was not running at the last launch.
 
 ## Deliberately not built
 

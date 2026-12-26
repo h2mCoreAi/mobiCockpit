@@ -10,7 +10,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Latest release `v0.7.5` (On foot: a 3D person instead of the drawing, Damage card fits), next would be 0.7.6. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Documentation sweep after every change added 2026-12-26. Latest release `v0.7.5` (On foot: a 3D person instead of the drawing, Damage card fits), next would be 0.7.6. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -186,6 +186,7 @@ Before you commit (the commit may not be made until these are true):
    or resolve one of their open questions.
 5. **`README.md`**: update only user-visible behaviour, options or limits.
 6. Commit docs together with the code (same commit). AI agents: use the attribution line your harness gives you.
+7. **Sweep for stale claims** after every completed task, commit, merge, push or history rewrite: search tracked docs for branch names, "not pushed", ports, versions, removed features and leftover overnight notes that the change made false, and fix them in the same commit. A handoff that is current while another file still describes the old state is not done. The Grok Build rule is `.cursor/rules/docs-current.mdc`.
 
 Enforcement: `.githooks/pre-commit` blocks a commit that changes `cockpit/`, `tools/`, `tests/` or
 packaging files without `docs/PROGRESS.md` staged, reminds (does not block) when staged `docs/PROGRESS.md` has no `## Current Handoff`, and blocks one that **adds** a source/test/tool file

@@ -97,6 +97,8 @@ def test_handover_has_a_start_section_and_a_next_action():
     assert "## Session start" in AGENTS and "## Session end / handoff" in AGENTS
     start = AGENTS[AGENTS.index("## Session start"):AGENTS.index("## Session end / handoff")]
     assert "Current Handoff" in start and "git status --short" in start and "git log -n 3 --oneline" in start
+    end = AGENTS[AGENTS.index("## Session end / handoff"):]
+    assert "search tracked docs for claims the change made false" in end
     progress = (ROOT / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
     first = re.search(r"^## .+$", progress, re.M)
     assert first and first.group(0) == "## Current Handoff", "Current Handoff must be the first ## section"

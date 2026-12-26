@@ -1,0 +1,17 @@
+---
+description: Keep every tracked document and the handoff current after each change
+alwaysApply: true
+---
+
+# Keep documentation current
+
+A change is not finished while any tracked document still describes the old state.
+
+After every completed task, commit, merge, push, or history rewrite:
+
+1. Rewrite `Current Handoff` and `Next action` in `docs/PROGRESS.md`.
+2. Search tracked docs for claims the change made false: branch names, "not pushed", ports, versions, removed features, leftover overnight notes.
+3. Fix those files in the same commit. That includes `docs/HANDBOOK.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `CHANGELOG.md`, `README.md`, `tools/START-HERE.txt`, and any root report the handbook still lists.
+4. Do not leave a document pointing at a deleted branch, an unpublished rewrite, or a feature that is no longer in the tree.
+
+`docs/HANDBOOK.md` section 3 is the full protocol. The root `AGENTS.md` session-end rule is the short form both tools load.
