@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** "Fix audit batch A" (`7228349`) and two small documentation commits after it, all local, not pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** "Fix audit batch A" (`7228349`) and small documentation commits after it, all local, not pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
 - **Just completed:** batch A of `docs/BEST_PRACTICES_AUDIT.md` (7-01, 7-02, 7-05, 6-02; the Status column says what is left). The Feedback form, Help, `PRIVACY.md`, README and START-HERE say that approved reports are public with the sender's handle, as credit (owner's choice, for reports from every version). Start hooks only fetch; the session looks, then pulls. New `.githooks/pre-push` and `tests/test_hooks.py`. The release job signs a build record.
 - **Verified / Not verified:** verified: all 40 test files, the form at 1024x768 and 390x844 against the mock, the pre-push hook on real pushes between temp repositories. Not verified: the build record (it first runs at the next release tag), the start hook in Grok Build, and whether the feedback bot (not in this repository) follows the published text.

@@ -168,7 +168,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 6-10 | Low | About 30 fixed test ports and timing-based checks | `tests/` | Port 0; wait for a condition | S | open |
 | 6-11 | Low | `tests/test_docs.py` accepts untracked local files, so it can fail only on a clean checkout | `tests/test_docs.py:51` | Compare with `git ls-files` | S | open |
 | 6-12 | Low | Skipped tests look like passes | `tests/test_feedback.py:61`, `tools/dev.py:147` | Show skips; fail them in CI | S | open |
-| 6-13 | Low | The guards are local hooks only; this clone's `core.hooksPath` now points to a tool's own folder, which calls ours | `.githooks/` | Repeat the checks in CI; set the path back if unwanted | S | open |
+| 6-13 | Low | The guards are local hooks only (this clone's `core.hooksPath` pointed to a tool's own folder; set back 2026-12-26) | `.githooks/` | Repeat the checks in CI | S | open |
 | 6-14 | Low | The tag and version are compared only in the last job; some step failures are hidden | `.github/workflows/build.yml:34-47,141` | Check first, fail fast | S | open |
 | 6-15 | Low | `pre-commit` is stored without the executable bit, so Git skips it on Linux and macOS clones (found 2026-12-26, while fixing batch A) | `.githooks/pre-commit` | `git update-index --chmod=+x` | S | open |
 
