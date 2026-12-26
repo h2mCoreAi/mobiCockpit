@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.6", tagged `v0.7.6` and pushed on 2026-12-26.
+- **Last commit:** session start now pulls `docs/ISSUES.md` when the tree is clean; that pull does not run the tests. Pushed on 2026-12-26. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** release 0.7.6 (before it, the history rewrite: old clones must re-clone).
-- **Verified / Not verified:** verified: the owner tried the test build and said "It works, release"; tests; a scratch build and its `--selftest`. Not reported: which steps were tried. Delivery: run `tools/verify_release.py v0.7.6`.
+- **Just completed:** approved-feedback check at session start (`docs/ISSUES.md`, auto-pull hooks). No open approved items. Owner: that pull does not run the full test suite.
+- **Verified / Not verified:** verified: docs tests for the session pages; `docs/ISSUES.md` empty of open items. Full suite run for this doc commit.
 - **Next up:** nothing required. On GitHub the owner handles pull request 4 and the `sKeepers` fork (old history), then GitHub Support. Never push a local backup branch or bundle.
 
 ## Status
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.6` is released. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported. Run `git status --short` and `git log -n 3 --oneline`.
+**On `main`:** `v0.7.6` is released. Session start pulls `main` when the tree is clean and checks `docs/ISSUES.md`; that pull does not run the tests. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -31,7 +31,7 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-26):** `v0.7.6` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2026-12-26):** `v0.7.6` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. Session start also pulls `docs/ISSUES.md` when the tree is clean; that pull does not run the tests. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for

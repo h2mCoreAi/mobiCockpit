@@ -10,7 +10,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Documentation sweep after every change added 2026-12-26. Latest release `v0.7.5` (On foot: a 3D person instead of the drawing, Damage card fits), next would be 0.7.6. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Documentation sweep after every change added 2026-12-26. Session start also pulls `docs/ISSUES.md` when the tree is clean; that pull does not run the tests (2026-12-26). Latest release `v0.7.6` (touch and wide-strip layouts, the Feedback button), next would be 0.7.7. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -19,8 +19,8 @@ Last full review: 2026-12-24 (this file and the player documents against the cod
 ## 0. Start here (do this when a session begins, whatever the owner's first message says)
 
 1. **Orient.** Read sections 0 to 3, 10 and 12 of this file (`tools\dev.py doc 0,1,3,10,12`, then `doc 2`), then `docs/PROGRESS.md` (`Current Handoff` first). The rest is for the task at hand: before you edit anything, read what sections 8 (page) and 11 (traps) say about it (`tools\dev.py doc 8,11 hangar` prints only the parts with that word), and all of section 3b before a release. The whole file is over one Read and costs about 20k tokens on every later turn. Run `tools\release_check.py` (a tally only; releases happen when the owner says, +0.0.1 each, rule 16). Skim `docs/DECISIONS.md` headings.
-2. **Check the ground.** `git status --short` and `git log -n 3 --oneline` (clean tree expected); run `tools\dev.py test`
-   (every test file, about 20 s) and expect all to pass; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
+2. **Check the ground.** If the working tree is clean, `git pull --ff-only` and check `docs/ISSUES.md` for newly approved feedback (owner, 2026-12-26). That pull and check do not run the tests. Then `git status --short` and `git log -n 3 --oneline` (clean tree expected); run `tools\dev.py test`
+   (every test file, about 20 s) and expect all to pass, unless the session's only action is that pull and check; check `Get-Process mobiCockpit` and ports 8750/8751 (the owner's
    app may be running: leave it alone, and do not rebuild `dist\` while it runs).
 3. **Pick the task.**
    - If the owner's message names a task, do that.
@@ -445,6 +445,7 @@ functions. The page has one view:
   launch on the same port reports `already_running`; a port held by another program reports `port_error`.
   For packaged-build checks use `build.ps1 -OutDir <scratch>` and a scratch `%APPDATA%` (`$env:APPDATA`).
 - The owner usually has the app running on 8750; check `Get-Process mobiCockpit` before building.
+- Pulling or checking `docs/ISSUES.md` does not run `tools\dev.py test` (owner, 2026-12-26). Tests stay for a real code or doc change.
 
 ## 11. Gotchas (all of these bit us)
 
@@ -536,6 +537,7 @@ functions. The page has one view:
   titles, tray tooltip, message boxes and notifications. The copyright line in LICENSE and the installer's publisher name are not
   branding and stay. `tests/test_docs.py` guards it.
 - They want clean, accessible, uncluttered UI inspired by good dashboards, not copies of them.
+- Approved feedback is in `docs/ISSUES.md` (owner, 2026-12-26). Pulling or checking that file does not run the test suite.
 
 ## 13. Where to read next
 

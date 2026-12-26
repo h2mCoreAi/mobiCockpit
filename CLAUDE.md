@@ -2,7 +2,7 @@
 
 # mobiCockpit
 
-**`docs/HANDBOOK.md` is the full guide and wins over this one** (the root `AGENTS.md` is a one-page pointer to it; session start and handoff rules live there). At the start of a session read its sections 0 to 3, 10 and 12, then `docs/PROGRESS.md` (`Current Handoff` first):
+**`docs/HANDBOOK.md` is the full guide and wins over this one** (the root `AGENTS.md` is a one-page pointer to it; session start and handoff rules live there). At the start of a session, if the working tree is clean run `git pull --ff-only` and check `docs/ISSUES.md` for newly approved feedback (that pull and check do not run the tests); then read its sections 0 to 3, 10 and 12, and `docs/PROGRESS.md` (`Current Handoff` first):
 `.venv/Scripts/python.exe tools/dev.py doc 0,1,3,10,12` and `... doc 2` (two calls: one would be cut off). Read the rest when a task touches it (`tools/dev.py doc 8,11 <word>` before any edit; 3b before a release).
 
 In one line: a Star Citizen dashboard (telemetry stream + `Game.log`, LIVE 4.10), served as

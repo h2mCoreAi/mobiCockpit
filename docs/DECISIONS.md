@@ -673,3 +673,7 @@ The owner reports that CIG approved. This answers the open point under the 2026-
 ## 2026-12-26: Personal folder paths removed from history (owner)
 
 The owner asked for their real name to be removed everywhere and chose a rewrite and force-push. Folder paths in `AGENTS.md`, `docs/PROGRESS.md` and `docs/THROTTLE_PLAN.md` were replaced in every commit; nothing else changed. 35 release tags moved (from v0.2.0) with the release build switched off, so no release was rebuilt. Commit hashes cited in the docs were updated. A backup bundle is in `local/` (untracked). Still holding the old history: pull request 4, one fork, and GitHub's cached copies.
+
+## 2026-12-26: Pulling `docs/ISSUES.md` does not run the tests (owner)
+
+Approved in-app feedback is triaged in Discord and merged into `docs/ISSUES.md` on `main` twice daily. Sessions pull `main` when the tree is clean and check that file. The owner said that pull and check must not run the full test suite. Tests stay for a real code or doc change. Rejected: treating the pull as a finished task that needs `tools/dev.py test`.
