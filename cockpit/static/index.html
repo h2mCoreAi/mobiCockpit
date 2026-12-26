@@ -1199,11 +1199,11 @@
     <select id="fbcat"><option value="">Choose one&hellip;</option><option value="bug">Bug / Broken</option><option value="feature">Feature Request</option><option value="ui">UI / Tablet Layout</option><option value="localization">Translation / Language</option><option value="other">General / Other</option></select>
     <label class="f" for="fbsum">Short summary (required)</label><input id="fbsum" type="text" maxlength="120" autocomplete="off">
     <label class="f" for="fbdet">Details (required)</label><textarea id="fbdet" rows="5" maxlength="4000"></textarea>
-    <label class="f" for="fbcon">Contact (optional)</label><input id="fbcon" type="text" maxlength="100" autocomplete="off" placeholder="Discord or RSI handle">
+    <label class="f" for="fbcon">Contact (optional, can be shown in public)</label><input id="fbcon" type="text" maxlength="100" autocomplete="off" placeholder="Discord or RSI handle">
     <input id="fbweb" name="fb-x7" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="chk"><input id="fbenv" type="checkbox" checked> Include app version and basic system info</label>
     <div id="fbenvtxt" class="note"></div>
-    <div class="note">Sent over the internet to the developer's private list. Do not paste Game.log: it holds your player name.</div>
+    <div class="note">Goes over the internet to the developer. If your report is approved, a short summary of it is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed. Do not paste Game.log: it holds your player name.</div>
     <div id="fbmsg" class="note" role="status"></div>
     <div class="row" style="justify-content:space-between"><button type="button" class="hbtn dlgx">Cancel</button><button id="fbsend" type="submit" class="hbtn on">Send</button></div>
   </form>
@@ -3948,7 +3948,7 @@ const HELP_SECTIONS = [
     ["Auto", "switches Flight and On foot by itself when you board or leave a ship."],
     ["Own windows", "right-click a tab, or use the tray icon, to open it in its own window."],
     ["Hints", "puts a small corner mark on everything that does something when tapped."],
-    ["Feedback", "the red button: report a bug or suggest something. It goes over the internet to the developer only when you press Send; no account needed."],
+    ["Feedback", "the red button: report a bug or suggest something. It goes over the internet to the developer only when you press Send; approved reports are listed in public with the handle you gave. No account needed."],
     ["Lock", "blocks stray touches: tap to lock, hold about a second to unlock."],
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],

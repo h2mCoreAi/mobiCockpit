@@ -1,0 +1,36 @@
+#!/bin/sh
+# Last look before anything becomes public (the repo is public): the private-name check of pre-commit, on every commit and tag
+# this push would publish, and no local backup branch. The names are in local/private_names.txt (untracked). It never prints them.
+# Git calls this with the remote's name and gives "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
+remote="$1"
+zero="0000000000000000000000000000000000000000"
+list="$(git rev-parse --show-toplevel)/local/private_names.txt"
+names=""
+[ -f "$list" ] && names=$(tr -d '\r' < "$list" | grep -v '^[[:space:]]*$')
+
+fail=0
+while read -r lref lsha rref rsha; do
+  [ -z "$lsha" ] && continue
+  [ "$lsha" = "$zero" ] && continue                        # deleting a remote branch publishes nothing
+  case "$lref $rref" in
+    *refs/heads/backup/*)
+      echo "BLOCKED: $lref is a local backup branch; it is never pushed."
+      fail=1; continue ;;
+  esac
+  [ -z "$names" ] && continue
+  # what the remote does not have yet: ref names, tag text, authors, messages, file names and added lines
+  if ! about=$(git log --no-color --format='%an %ae %cn %ce%n%B' "$lsha" --not --remotes="$remote") ||
+     ! new=$(git log -m -p --no-color --no-ext-diff --no-textconv --format= "$lsha" --not --remotes="$remote"); then
+    echo "BLOCKED: could not read the commits of $lref to check them."
+    fail=1; continue
+  fi
+  new=$(printf '%s\n' "$new" | grep -v -e '^-' -e '^ ')          # removed and unchanged lines are not news
+  tag=""
+  [ "$(git cat-file -t "$lsha")" = tag ] && tag=$(git cat-file tag "$lsha")
+  if printf '%s\n' "$lref $rref" "$tag" "$about" "$new" | grep -q -i -F -e "$names"; then
+    echo "BLOCKED: what $lref would publish holds a name listed in local/private_names.txt."
+    echo "  Rewrite those commits first; use h2mCore or \"the owner\", and relative paths."
+    fail=1
+  fi
+done
+exit $fail

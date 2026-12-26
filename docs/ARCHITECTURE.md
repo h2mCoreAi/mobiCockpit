@@ -113,7 +113,9 @@ Moved out of the guide (now `docs/HANDBOOK.md`) on 2026-12-13 to keep it shorter
 | `tests/test_checklog.py` | Check log: lines only on change, old events not replayed, size cap |
 | `tests/test_updater.py` | Version compare, saved options, every stage and error code with a fake manager (check, not installed, refused install, install order and quit, bad checksum cleaned up and never applied, failing apply keeps the app, one check at a time), log cap, source run cannot self-update, the endpoint (this PC only, cross-origin refused, strict input). No network, no Velopack install |
 | `tests/test_splash.py` | Splash render (size, colours, text) and bundled font; no display needed |
-| `tests/test_feedback.py` | The Feedback button: the address and the app's line, the route, form and Worker agreeing, no token in the app, and the Worker's own checks (needs Node) |
+| `tests/test_feedback.py` | The Feedback button: the address and the app's line, that the form and `PRIVACY.md` say what becomes public, the route, form and Worker agreeing, no token in the app, and the Worker's own checks (needs Node) |
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, the root `AGENTS.md` stays one page with the hard rules, no control characters, a real "Next action" exists |
+| `tests/test_hooks.py` | `.githooks/pre-push` through real pushes between two temp repositories (backup branches and a private name refused, the name never printed), and the agents' start hooks only fetch. No network |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
+| `.githooks/pre-push` | Repeats the private-name check on what a push would publish; refuses local backup branches |
 | `requirements.txt`, `requirements-window.txt`, `requirements-lock.txt` (exact versions for the CI release build, from `pip freeze`) | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller, velopack (installer/updater client; `mobicockpit_window.py` calls `velopack.App().run()` first) |

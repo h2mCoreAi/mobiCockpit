@@ -7,6 +7,8 @@ Checks that make the handover protocol in docs/HANDBOOK.md hard to forget, among
 """
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -27,7 +29,7 @@ OPTIONAL = {
 def test_every_source_file_is_listed_in_architecture_md():
     wanted = [p for pat in ("cockpit/*.py", "tests/test_*.py", "tools/*.py", "tools/*.ps1", "tests/fixtures/*")
               for p in sorted(ROOT.glob(pat))]
-    wanted += [ROOT / "mobicockpit_window.py", ROOT / "cockpit" / "static" / "index.html", ROOT / ".githooks" / "pre-commit"]
+    wanted += [ROOT / "mobicockpit_window.py", ROOT / "cockpit" / "static" / "index.html", ROOT / ".githooks" / "pre-commit", ROOT / ".githooks" / "pre-push"]
     missing = []
     for p in wanted:
         rel = p.relative_to(ROOT).as_posix()
@@ -75,6 +77,14 @@ def test_the_root_agents_md_stays_one_page_with_the_hard_rules():
     assert re.findall(r"^- \*\*(H\d)\.", GUIDE, re.M) == ["H1", "H2", "H3", "H4"], "docs/HANDBOOK.md section 2 lost a hard rule"
     listed = re.search(r"^Sections: (.*)$", AGENTS, re.M).group(1)
     assert re.findall(r"(?:^|, )(\d+[a-z]?) ", listed) == re.findall(r"^## (\d+[a-z]?)\. ", GUIDE, re.M), "the section list in AGENTS.md differs from the handbook"
+
+
+def test_new_hooks_are_executable_in_git():
+    """Git on Linux and macOS skips a hook without the bit, and Windows does not show it. `pre-commit` is audit finding 6-15."""
+    if not (ROOT / ".git").exists() or not shutil.which("git"):
+        return
+    out = subprocess.run(["git", "ls-files", "-s", ".githooks/pre-push", ".githooks/commit-msg"], cwd=ROOT, capture_output=True, text=True).stdout
+    assert out.count("100755") == 2, out
 
 
 def test_no_control_characters_in_text_files():

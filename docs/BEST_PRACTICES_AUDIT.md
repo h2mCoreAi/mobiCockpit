@@ -1,6 +1,6 @@
 # Best-practices audit (2026-12-26)
 
-A pass over the whole repository against common industry practice, at commit `27e1ba3` (v0.7.6). **Nothing was fixed: this is the list to work from.** The owner picks what to do and when.
+A pass over the whole repository against common industry practice, at commit `27e1ba3` (v0.7.6). **The audit itself fixed nothing: this is the list to work from**, and the Status column says what was fixed since. The owner picks what to do and when.
 
 **How it was done.** Seven areas, eight reviewers with a fresh context each. Every finding had to quote a line it had opened. The Director then checked the High and most of the Medium ones against the code, dropped two that were wrong, merged one duplicate and lowered two severities. Nothing was run in a browser, in the packaged app or in the game, so an effect marked *unconfirmed* must be reproduced before it is fixed.
 
@@ -18,9 +18,9 @@ A pass over the whole repository against common industry practice, at commit `27
 | 4 Window, HUD, Win32 | 0 | 5 | 5 |
 | 5a Page: markup, CSS, accessibility | 0 | 9 | 4 |
 | 5b Page: JavaScript | 0 | 5 | 8 |
-| 6 Tests, CI, dependencies, release | 2 | 7 | 5 |
+| 6 Tests, CI, dependencies, release | 2 | 7 | 6 |
 | 7 Docs, licensing, privacy, repo | 2 | 5 | 4 |
-| **Total (95)** | **4** | **51** | **40** |
+| **Total (96)** | **4** | **51** | **41** |
 
 **Already at or above common practice:** atomic saves; strict, narrow game-file writers with backups; request origin and host checks; no unsafe HTML building found in the page; actions pinned to commit SHAs with read-only default permissions; a release delivery check; a precise privacy document; 39 of 39 test files passing.
 
@@ -170,6 +170,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 6-12 | Low | Skipped tests look like passes | `tests/test_feedback.py:61`, `tools/dev.py:147` | Show skips; fail them in CI | S | open |
 | 6-13 | Low | The guards are local hooks only; this clone's `core.hooksPath` now points to a tool's own folder, which calls ours | `.githooks/` | Repeat the checks in CI; set the path back if unwanted | S | open |
 | 6-14 | Low | The tag and version are compared only in the last job; some step failures are hidden | `.github/workflows/build.yml:34-47,141` | Check first, fail fast | S | open |
+| 6-15 | Low | `pre-commit` is stored without the executable bit, so Git skips it on Linux and macOS clones (found 2026-12-26, while fixing batch A) | `.githooks/pre-commit` | `git update-index --chmod=+x` | S | open |
 
 ### 7 Docs, licensing, privacy, repo
 

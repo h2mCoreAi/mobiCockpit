@@ -2,7 +2,7 @@
 
 mobiCockpit is a free, open-source (MIT), unofficial Star Citizen companion dashboard. This page says exactly what it does with your data.
 Short version: **it sends nothing by itself except the update check to GitHub**, which can be switched off. If you use the red Feedback button,
-what you typed is sent when you press Send.
+what you typed is sent when you press Send, and an approved report is listed in public with the handle you gave.
 
 ## What stays on your PC
 
@@ -39,9 +39,13 @@ send the Feedback form. Both, like any web server, can see your IP address and t
 | Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start, about hourly and when the window comes back | Settings, Updates, untick "Check for updates automatically" |
 | Install an update | the same releases | a download of the new installer package, verified against its SHA-256; **only after you click Update now**, and only for a copy installed with the installer | never automatic | do not click it |
 
-| Feedback (only when you press Send) | a Cloudflare Worker (source in `feedback-worker/`), which files it as an issue in a private GitHub repository the developer reads | the category, summary, details and contact you typed; and, while the box is ticked, the app version, the PC's Windows version, the browser and screen size of the device you send from, the layout and the tab. No game files or logs | never automatic | do not press Send |
+| Feedback (only when you press Send) | a Cloudflare Worker (source in `feedback-worker/`), which files it as an issue in a private GitHub repository the developer reads; from there it goes through an approval queue on Discord, and **approved reports are published** (see below) | the category, summary, details and contact you typed; and, while the box is ticked, the app version, the PC's Windows version, the browser and screen size of the device you send from, the layout and the tab. No game files or logs | never automatic | do not press Send |
 
 The Worker uses your IP address only to limit how often one sender can post, and does not put it in the issue. Cloudflare's own request logs for the service are described in [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/). To have a report removed, ask through the address below.
+
+**Approved reports become public.** When the developer approves a report, a public GitHub issue and a line in [`docs/ISSUES.md`](docs/ISSUES.md) show its category, a short summary of what you
+wrote and the handle you typed in Contact. Leave Contact empty and no handle is shown; do not put anything in the form that you would not want others to read. Reports that are not approved are not published.
+A public entry can be removed when you ask, but copies made by others (search engines, forks, the repository's history) may remain.
 
 Nothing else is contacted. The app does not phone home, and a copy that is not installed with the installer (the plain zip) only shows a
 "newer version exists" notice.

@@ -22,7 +22,7 @@ over the game. It works from the game's own local telemetry stream, `Game.log` a
 
 **What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard, and it sends nothing by itself.
 Its only internet use is GitHub, to check for a newer version (one tick turns that off), and the red **Feedback** button, which
-sends what you typed, when you press Send, to the developer.
+sends what you typed, when you press Send, to the developer (approved reports are listed in public, with the handle you gave).
 
 **Out of the box it only reads.** A few extras change something, and each happens only when you switch it on or ask for it:
 ship and on-foot buttons (one tap sends one action the game itself offers), editing the game's options while the game is closed
@@ -128,8 +128,8 @@ Free code signing provided by [SignPath.io](https://signpath.io/), certificate b
   Third-party files in the package (the Python runtime, libraries, Velopack's own `Update.exe`) keep their publishers' signatures or none; this project does not sign other people's binaries.
 - **Team roles** (a one-person project): committers, reviewers and approvers: [h2mCoreAi](https://github.com/h2mCoreAi), who is the only maintainer. Every release needs the
   approver's manual signing approval, and the account uses multi-factor authentication.
-- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app sends nothing by itself except the update check to GitHub (switchable off); the Feedback form is sent only when you press Send.
-- **Verify a download:** the release page lists the SHA-256 of the installer and the zip, and the VirusTotal scan of the same files.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app sends nothing by itself except the update check to GitHub (switchable off); the Feedback form is sent only when you press Send, and approved reports are listed in public with the handle you gave.
+- **Verify a download:** the release page lists the SHA-256 of the installer and the zip, and the VirusTotal scan of the same files. Releases after 0.7.6 also carry a signed build record: `gh attestation verify <file> -R h2mCoreAi/mobiCockpit` shows that GitHub built the file from this repository.
 
 ## Run
 
@@ -234,7 +234,7 @@ Plain asserts, no framework. Run them all (about 20 seconds), or one file by its
 
 ### Forks, suggestions, corrections and bugs
 
-The quickest way is the red **Feedback** button in the app: no account needed.
+The quickest way is the red **Feedback** button in the app: no account needed. Approved reports are listed in public in [`docs/ISSUES.md`](docs/ISSUES.md) with the handle you typed in Contact; leave it empty to stay unnamed.
 
 The MIT license already lets you copy, modify, fork, share and even sell this project; the only condition is that you keep the
 copyright notice and license text. No permission needed, no license change needed. Suggestions, corrections and bug reports are very

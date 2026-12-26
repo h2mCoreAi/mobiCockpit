@@ -58,6 +58,16 @@ def test_form_and_worker_agree():
         assert "github_pat_" not in text and "ghp_" not in text and "GITHUB_TOKEN" not in text
 
 
+def test_the_form_and_the_policy_say_what_becomes_public():
+    """Approved reports are listed in docs/ISSUES.md with the sender's handle (owner, 2026-12-26). A player must read that before Send."""
+    form = HTML[HTML.index('<form id="fbform"'):HTML.index('<div id="fbdone"')]
+    policy = (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
+    assert "private list" not in form and "can be shown in public" in form
+    assert "listed in public" in form and "handle" in form and "Leave Contact empty" in form
+    for word in ("Approved reports become public", "docs/ISSUES.md", "Discord", "handle"):
+        assert word in policy, "PRIVACY.md no longer says: " + word
+
+
 def test_worker():
     node = shutil.which("node")
     if not node:

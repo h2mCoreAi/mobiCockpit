@@ -121,6 +121,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write          # these two only sign and store the build record below
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,6 +138,11 @@ jobs:
           name: vt-notes
           path: vt-notes
         continue-on-error: true
+
+      - name: Sign a build record for every file (gh attestation verify <file> -R <this repository>)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release-files/*
 
       - name: Create and publish the release
         env:
@@ -154,6 +161,8 @@ jobs:
             echo "SHA-256"
             echo "- Setup.exe: \`$(sha256sum release-files/mobiCockpit-win-Setup.exe | cut -d' ' -f1)\`"
             echo "- zip: \`$(sha256sum release-files/mobiCockpit-$ver-win64.zip | cut -d' ' -f1)\`"
+            echo
+            echo "Check that GitHub built a file from this source: \`gh attestation verify <file> -R ${GITHUB_REPOSITORY}\`"
             [ -f vt-notes/vt-notes.md ] && cat vt-notes/vt-notes.md
           } > notes.md
           gh release create "$TAG" --verify-tag --title "mobiCockpit $ver" --notes-file notes.md release-files/*

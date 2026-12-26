@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Changed:** the Feedback form and the privacy policy now say that an approved report is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed.
+
 ## [0.7.6] - 2026-12-26
 
 - **New:** a touch layout for tablets, landscape and upright, on the Flight and On foot tabs: bigger text and buttons, one status line, no side handles (Loadout and All contracts are buttons), and nothing important below the screen.
