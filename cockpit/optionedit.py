@@ -26,11 +26,18 @@ TMP = ".mobicockpit.tmp"
 FILES = {"attributes": lambda gd: gs.attributes_file(gd), "cfg": lambda gd: (pathlib.Path(gd) / "user.cfg") if gd else None}
 _CVAR = re.compile(r"^[A-Za-z0-9_.]{1,100}$")
 _NAME = re.compile(r"^[A-Za-z0-9_ ./-]{1,100}$")
-_BAK = re.compile(r"^(attributes\.xml|user\.cfg)\.mobicockpit-(\d{8}-\d{6})(?:-\d+)?\.bak$")
+_BAK = re.compile(r"^(attributes\.xml|user\.cfg)\.mobicockpit-(\d{8}-\d{6})(?:-(\d+))?\.bak$")
+SHOWN = 10                                         # backups the page gets
 
 
 class EditError(Exception):
     pass
+
+
+def _age(name):
+    """Sorts the names of our backups from old to new: the time in the name, then the number added within the same second."""
+    m = _BAK.match(name)
+    return m.group(2), int(m.group(3) or 0), name
 
 
 def read_text(path):
@@ -115,12 +122,18 @@ class OptionEditor:
                         out.append({"file": tag, "name": f.name, "when": m.group(2)})
             except OSError:
                 pass
-        out.sort(key=lambda b: b["name"], reverse=True)
+        out.sort(key=lambda b: _age(b["name"]), reverse=True)
         return out
+
+    def _shown(self):
+        """The newest backups, and always the newest one of each file: many of one file must not hide the other's."""
+        every = self.backups()
+        first = [next((b for b in every if b["file"] == tag), None) for tag in FILES]
+        return [b for i, b in enumerate(every) if i < SHOWN or b in first]
 
     def view(self):
         run = bool(self.running())
-        return {"on": self.enabled(), "running": run, "can_edit": self.enabled() and not run, "backups": self.backups()[:10]}
+        return {"on": self.enabled(), "running": run, "can_edit": self.enabled() and not run, "backups": self._shown()}
 
     # ---- the one write path
     def _log(self, line):
@@ -156,7 +169,7 @@ class OptionEditor:
     def _prune(self, path):
         """Keep the newest KEEP backups of one file. Only after a write that worked: tries that failed must not push out the real ones."""
         try:
-            mine = sorted([f for f in path.parent.iterdir() if f.name.startswith(path.name + ".mobicockpit-") and _BAK.match(f.name)], key=lambda f: f.name)
+            mine = sorted([f for f in path.parent.iterdir() if f.name.startswith(path.name + ".mobicockpit-") and _BAK.match(f.name)], key=lambda f: _age(f.name))
         except OSError:
             return
         for old in mine[:-KEEP]:

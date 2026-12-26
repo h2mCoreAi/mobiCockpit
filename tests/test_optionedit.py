@@ -321,6 +321,22 @@ def test_the_switch_and_the_endpoint_are_loopback_only_and_strict():
         srv.server_close()
 
 
+def test_many_backups_of_one_file_do_not_hide_the_other():
+    r = Rig()
+    at = lambda name, when: r.root.joinpath(*(gs.REL if name == "attributes.xml" else ("user.cfg",))).with_name("%s.mobicockpit-%s.bak" % (name, when)).write_bytes(b"x")
+    at("attributes.xml", "20260101-000000")
+    at("attributes.xml", "20260102-000000")
+    for i in range(12):
+        at("user.cfg", "20260201-0000%02d" % i)
+    got = r.ed.view()["backups"]
+    assert [b["when"] for b in got if b["file"] == "attributes"] == ["20260102-000000"]
+    assert [b["when"][-2:] for b in got if b["file"] == "cfg"] == ["%02d" % i for i in range(11, 1, -1)]
+    at("attributes.xml", "20260301-000000")
+    for n in (1, 2, 10):                                                                   # several within one second: the highest number is the newest
+        at("attributes.xml", "20260301-000000-%d" % n)
+    assert r.ed.view()["backups"][0]["name"].endswith("-20260301-000000-10.bak")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

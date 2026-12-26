@@ -794,6 +794,11 @@ class GameTracker:
         self.injuries.clear()
         self.cleared_t = time.time()
 
+    def cleared_before(self, t):
+        """The injury list was emptied at `t`, learned only now (the file that says so was locked): the older ones go."""
+        self.cleared_t = t
+        self.injuries = {part: i for part, i in self.injuries.items() if not i["t"] or i["t"] > t}
+
     def save_loadout(self, facts=None):
         """Keep the current kit as the standard. False (and nothing changes) when no kit is known."""
         standard = standard_from(self.fps(facts)["kit"], time.time())
@@ -972,6 +977,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     if kept:
         tracker.standard = kept.load(store.READ_TRIES)
     live = False                                  # False while the initial replay of the file runs
+    clear_unsaved, clear_next = False, 0.0        # the player emptied the list and the file does not say so yet; when to try again
     auto, errors = None, 0
 
     def publish(status, p):
@@ -1013,6 +1019,29 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
             if kept:
                 write_standard(kept, tracker.standard)
 
+    def sync_cleared():
+        """Empty the injury list when the player asked, and keep the file and the list in step while the file is locked."""
+        nonlocal clear_unsaved, clear_next
+        if clear is not None and clear.is_set():
+            clear.clear()
+            tracker.clear_injuries()
+            clear_unsaved, clear_next = cleared is not None, 0.0
+        if clear_unsaved:
+            if time.monotonic() < clear_next:
+                return
+            try:
+                if cleared.blocked:
+                    cleared.load()
+                cleared.save(tracker.cleared_t)
+                clear_unsaved = False
+            except OSError:
+                log.exception("the time the injuries were cleared could not be saved")
+                clear_next = time.monotonic() + store.RETRY_SECS
+        elif cleared and cleared.due():
+            got = cleared.load()
+            if got is not None:
+                tracker.cleared_before(got)
+
     def money():
         snap, sv = state.snapshot(), tracker.server
         tracker.industry.sample(snap["fields"], snap["connected"], (sv["shard"], sv["joined_at"]))
@@ -1020,16 +1049,7 @@ def run(path, state, stop: threading.Event, log_dir=None, game_dir=None, history
     while not stop.is_set():
         wait = POLL
         try:
-            if clear is not None and clear.is_set():
-                clear.clear()
-                tracker.clear_injuries()
-                try:
-                    if cleared:
-                        if cleared.blocked:
-                            cleared.load()
-                        cleared.save(tracker.cleared_t)
-                except OSError:
-                    log.exception("the time the injuries were cleared could not be saved")
+            sync_cleared()
             p = locate()
             if not p or not p.exists():
                 apply_loadout()

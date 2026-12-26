@@ -436,6 +436,81 @@ def test_the_hangar_waits_for_its_file_before_it_counts():
     th.join(5)
 
 
+def _injured(d):
+    """A made-up log with two injuries, an old and a newer one."""
+    line = ('<2026-12-02T00:%s:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Severe Injury Detected - %s - Tier 1 Treatment Required : " [7] '
+            'to queue. New queue size: 1, MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team_X]\n')
+    path = d / "Game.log"
+    path.write_text("<2026-12-02T00:47:48.204Z> Log started on Wed Dec  2 00:47:48 2026\n" + line % ("48", "Torso") + line % ("50", "Head"), encoding="utf-8")
+    return path, gamelog.parse_line(line % ("49", "Torso"))["t"]
+
+
+def _reader(log, saved, clear=None):
+    state, stop = State(), threading.Event()
+    th = threading.Thread(target=gamelog.run, args=(str(log), state, stop), kwargs={"cleared_file": saved, "clear": clear}, daemon=True)
+    th.start()
+
+    def parts():
+        fps = state.snapshot()["game"].get("fps")
+        return None if fps is None else sorted(i["part"] for i in fps["injuries"])
+
+    def end():
+        stop.set()
+        th.join(5)
+    return parts, end
+
+
+def test_cleared_injuries_stay_cleared_when_their_file_was_locked_at_the_start():
+    if sys.platform != "win32":
+        print("skipped: file locks need Windows")
+        return
+    d = folder()
+    log, between = _injured(d)
+    saved = d / "injuries_cleared.txt"
+    saved.write_text(str(between), encoding="utf-8")
+    with held(saved):
+        parts, end = _reader(log, saved)
+        try:
+            assert until(lambda: parts() == ["Head", "Torso"])            # nobody can know yet which ones were cleared
+        except BaseException:
+            end()
+            raise
+    try:
+        assert until(lambda: parts() == ["Head"])                         # the newer one stays
+        assert float(saved.read_text(encoding="utf-8")) == between
+    finally:
+        end()
+
+
+def test_clearing_injuries_while_their_file_is_locked_is_saved_later():
+    if sys.platform != "win32":
+        print("skipped: file locks need Windows")
+        return
+    d = folder()
+    log, between = _injured(d)
+    saved, clear = d / "injuries_cleared.txt", threading.Event()
+    saved.write_text(str(between), encoding="utf-8")
+    with held(saved):
+        parts, end = _reader(log, saved, clear)
+        try:
+            assert until(lambda: parts() == ["Head", "Torso"])
+            clear.set()
+            assert until(lambda: parts() == [])
+        except BaseException:
+            end()
+            raise
+    try:
+        assert until(lambda: float(saved.read_text(encoding="utf-8")) > between)
+        assert parts() == []                                              # the older time in the file did not bring any back
+    finally:
+        end()
+    parts, end = _reader(log, saved)                                      # and after a restart
+    try:
+        assert until(lambda: parts() == [])
+    finally:
+        end()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

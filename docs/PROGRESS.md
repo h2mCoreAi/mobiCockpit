@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch D of the audit in three parts: the shared store (`6e9129c`), the text pack (`0596f2a`), Options and keybinds (`880d2ca`), then this note. Local only, not pushed (2026-12-26). Batches A, B and C are pushed; the `test` run on GitHub for `1cc22ed` is green. `v0.7.6` is still the latest tag.
+- **Last commit:** batch E of the audit, part 1: the two leftovers from batch D (2-14, 3-13). Local only, not pushed (2026-12-26). Batches A to D are pushed; the `test` run on GitHub for `24fed1c` is green. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch D of `docs/BEST_PRACTICES_AUDIT.md`: 2-04 and 2-05 (`cockpit/store.py`), 4-01 (`settings.WindowSettings`), 2-06 (hangar saved at quit), 3-01 (`textapply.write_pack`), 3-02 to 3-04 (`optionedit.py`), 3-05 (`keydefaults.py`). New findings, not fixed: 2-14 and 3-13. Players notice it: `CHANGELOG.md` under Unreleased.
-- **Verified / Not verified:** verified: all 45 test files; the window self-test from source on 8751 with every check true, with a made-up window.json that kept its values; real Windows file locks and a killed process on made-up files. Not verified: a real power cut, the packaged exe, the live game, a real controller fault, whether the game ever sends hydrogen without a value. The error log shows one known entry at every start (4-11, not fixed).
-- **Next up:** the owner pushes when they want; then batch E (network hardening). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** 2-14 (`gamelog.run`, `sync_cleared`: the time the injuries were cleared is read again and saved later when its file was locked) and 3-13 (`optionedit.py`: backups sorted by time, the newest of each file always shown).
+- **Verified / Not verified:** verified: all test files, with real Windows file locks on made-up files. Not verified: the live game.
+- **Next up:** batch E goes on with 1-02, then 1-01, 1-04 and 1-09, then the owner decides on 1-03, 1-06 and 1-07. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
