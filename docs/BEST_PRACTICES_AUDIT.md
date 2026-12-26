@@ -149,7 +149,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 5b-09 | Low | Some limits are kept in the page as well as in Python, so colors and alerts can disagree | 1400, 3292 | Serve them from one place | M | open |
 | 5b-10 | Low | One global scope, long functions, no strict mode | whole script | Add `"use strict"`; later plain modules, no build needed | L | open (single file is deliberate) |
 | 5b-11 | Low | Five unused functions | 2334-2360, 2740, 3596 | Delete | S | open |
-| 5b-12 | Low | The only automatic check of the script is a parse, skipped without Node | `tests/test_altitude.py:348` | Fail in CI without Node; add a lint | M | open |
+| 5b-12 | Low | The only automatic check of the script is a parse, skipped without Node | `tests/test_altitude.py:348` | Fail in CI without Node; add a lint | M | partly 2026-12-26 `d229ccc` (fails in CI without Node, strict-mode parse); the lint waits for the owner |
 | 5b-13 | Low | One unguarded browser-storage read can stop the script | 1850 | Use the guarded helper | S | open |
 
 ### 6 Tests, CI, dependencies, release
@@ -158,19 +158,19 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 |---|---|---|---|---|---|---|
 | 6-01 | High | CI rebuilds the exe and publishes it to every installed copy without ever starting it; the build the owner tests is a different one | `.github/workflows/build.yml:49,159`, `tools/build.ps1` | A windowless `--check` run of the packed exe before publishing | M | open (auto-publish is deliberate) |
 | 6-02 | High | Detail private | | | S | partly 2026-12-26 `7228349`; the rest is with the owner |
-| 6-03 | Medium | Likely cause of the failed v0.7.6 release run: a refused POST is answered before its body is read, so Windows can drop the connection, which the test does not expect. Not proven for that run | `web.py:146-190`, `tests/test_launcher.py:89` | Read the body (with a limit) before refusing | S | open |
-| 6-04 | Medium | The release script throws away a failing test's output | `tools/release.ps1:36-39` | Use `tools/dev.py test` there | S | open |
-| 6-05 | Medium | Nothing checks a push or a pull request; failures appear at release time | `.github/workflows/build.yml:9-12` | A small test workflow | S | open |
+| 6-03 | Medium | Likely cause of the failed v0.7.6 release run: a refused POST is answered before its body is read, so Windows can drop the connection, which the test does not expect. Not proven for that run | `web.py:146-190`, `tests/test_launcher.py:89` | Read the body (with a limit) before refusing | S | fixed 2026-12-26 `d229ccc`; that it caused the v0.7.6 failure stays unproven |
+| 6-04 | Medium | The release script throws away a failing test's output | `tools/release.ps1:36-39` | Use `tools/dev.py test` there | S | fixed 2026-12-26 `d229ccc` |
+| 6-05 | Medium | Nothing checks a push or a pull request; failures appear at release time | `.github/workflows/build.yml:9-12` | A small test workflow | S | fixed 2026-12-26 `d229ccc` (`test.yml`; first runs at the next push; requiring it on `main` is a setting for the owner) |
 | 6-06 | Medium | No written way to withdraw a bad release, and the one note about it is wrong | `docs/UPDATER_PLAN.md:78,200` | A short step in handbook section 3b | S | open |
 | 6-07 | Medium | The VirusTotal step cannot stop or delay a release; two texts still speak of a draft | `tools/vt_report.py` | Draft above a threshold, or say it only informs | S | open (deliberate) |
-| 6-08 | Medium | No dependency alerts, no hashes in the lock file, loose lower bounds | `requirements*.txt` | Dependabot, a hashed lock | S | open |
+| 6-08 | Medium | No dependency alerts, no hashes in the lock file, loose lower bounds | `requirements*.txt` | Dependabot, a hashed lock | S | partly 2026-12-26 `d229ccc` (hashed lock, locked installs); open: alerts and update pull requests (owner), the unpinned `npx wrangler` |
 | 6-09 | Medium | No linter or type check; no tests for the window host | `app.py`, `tools/build.ps1:24` | A minimal lint rule set in the hook and CI | M | open |
 | 6-10 | Low | About 30 fixed test ports and timing-based checks | `tests/` | Port 0; wait for a condition | S | open |
-| 6-11 | Low | `tests/test_docs.py` accepts untracked local files, so it can fail only on a clean checkout | `tests/test_docs.py:51` | Compare with `git ls-files` | S | open |
-| 6-12 | Low | Skipped tests look like passes | `tests/test_feedback.py:61`, `tools/dev.py:147` | Show skips; fail them in CI | S | open |
+| 6-11 | Low | `tests/test_docs.py` accepts untracked local files, so it can fail only on a clean checkout | `tests/test_docs.py:51` | Compare with `git ls-files` | S | open; one case fixed 2026-12-26 `d229ccc` (the handbook names an untracked file, so the test failed on every clean checkout) |
+| 6-12 | Low | Skipped tests look like passes | `tests/test_feedback.py:61`, `tools/dev.py:147` | Show skips; fail them in CI | S | fixed 2026-12-26 `d229ccc` |
 | 6-13 | Low | The guards are local hooks only (this clone's `core.hooksPath` pointed to a tool's own folder; set back 2026-12-26) | `.githooks/` | Repeat the checks in CI | S | open |
 | 6-14 | Low | The tag and version are compared only in the last job; some step failures are hidden | `.github/workflows/build.yml:34-47,141` | Check first, fail fast | S | open |
-| 6-15 | Low | `pre-commit` is stored without the executable bit, so Git skips it on Linux and macOS clones (found 2026-12-26, while fixing batch A) | `.githooks/pre-commit` | `git update-index --chmod=+x` | S | open |
+| 6-15 | Low | `pre-commit` is stored without the executable bit, so Git skips it on Linux and macOS clones (found 2026-12-26, while fixing batch A) | `.githooks/pre-commit` | `git update-index --chmod=+x` | S | fixed 2026-12-26 `d229ccc` |
 
 ### 7 Docs, licensing, privacy, repo
 
