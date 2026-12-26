@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add the in-app Feedback button and drop the byline". Local commits are not pushed.
+- **Last commit:** "Add the in-app Feedback button and drop the byline". Pushed to `origin/main` on 2026-12-26 (no release).
 - **Working tree:** clean on `main`.
 - **Just completed:** Feedback button, Worker at `feedback.h2mcore.ai` (workers.dev off), byline removed, README screenshots retaken.
 - **Verified / Not verified:** verified: 39/39 tests; a real send from the app on 8751 became issue 1 in h2mCoreAi/mobiCockpit-feedback with the right labels. Not verified: real tablet, rebuilt `dist\`.
-- **Next up:** push when the owner says (the test issue is closed). The owner wants their real name published nowhere; older public history still holds personal folder paths, a rewrite is their call.
+- **Next up:** release when the owner says (the test issue is closed). The owner wants their real name published nowhere; older public history still holds personal folder paths, a rewrite is their call.
 
 ## Status
 
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** Feedback is finished and committed; push and release wait for the owner. A new Worker secret must be deployed, not only saved. The live radar check still waits for the game. The packaged copy on port 8750 is an earlier build. Run `git status --short` and `git log -n 3 --oneline`.
+**On `main`:** Feedback is finished and pushed; a release waits for the owner. A new Worker secret must be deployed, not only saved. The live radar check still waits for the game. The packaged copy on port 8750 is an earlier build. Run `git status --short` and `git log -n 3 --oneline`.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
