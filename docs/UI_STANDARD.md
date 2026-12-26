@@ -41,6 +41,7 @@ Known limit: with monitors at different display scaling, overlays use the primar
 - [ ] 20. Everything clickable either looks like a button or carries the small corner notch (`[data-tap]`, or class `cue`, in `index.html`), shown only while the header's **Hints** button is on. No notch on anything that does nothing, and none while Lock makes it inert.
 - [ ] 21. Every alert or popup window is listed on the HUD Manager tab (automatic for anything in `alerts.REGISTRY`) and opens the same settings dialog from there. **Touch first (owner uses a tablet):** every control at least 44px by a finger, nothing only on hover, right-click, double-click or keyboard (holding shows the `title`). Give a new id its category in `HM_CATS` (a test checks); a new HUD piece that is not an alert gets a card in `HM_PARTS`.
 - [ ] 22. Keep Settings to one short page (owner: long settings make people give up). A new warning or overlay is configured on the HUD Manager, not in Settings; anything bigger than a row or two gets its own window.
+- [ ] 23. Usable without color, mouse or sight: text uses `--dim` or lighter, off states `--off`, and a level also has a mark. A toggle is set with `onOff`, a clickable element that is not a button goes through `asButton`, and every field gets an `aria-label`. A new flashing element needs nothing for reduced motion: one rule stops them all.
 
 ## Page framework (owner, 2026-12-23: every tab feels like one app)
 

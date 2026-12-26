@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mobiCockpit</title>
 <style>
-  :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
+  :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#6f8b9e; --off:#526b7e;
           --cyan:#58b0e0; --cyan2:#98c8e8; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
   * { box-sizing:border-box; }
   body { margin:0; color:var(--text); font:14px/1.35 "Share Tech Mono", Consolas, monospace; padding:0 14px 30px;
@@ -101,7 +101,7 @@
 
 
   /* ===== cockpit view (body.tabbed is always set; the free-form Classic board was removed) ===== */
-  :root { --ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --num:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  :root { --ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --body:var(--ui); --num:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
           --card:linear-gradient(180deg,#0c1824,#091119); --edge:color-mix(in srgb, var(--cyan2) 15%, #16283a); }
   #tabs, #bottom, #lockbtn, #autobtn, #dash, #alertfloat { display:none; }
   body.tabbed { display:flex; flex-direction:column; height:calc(100vh / var(--z,1)); min-height:0; overflow:hidden; padding:0; }
@@ -281,7 +281,7 @@
   .chip.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
   .chip.warn, body.touch .tal.warn, body.touch .tdrop { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
   .chip.crit, body.touch .tal.crit { color:var(--red); border-color:#ff5c5caa; background:#ff5c5c18; }
-  .chip.off { color:#2f4556; }
+  .chip.off { color:var(--off); }
   .sv-verdict { margin:0 0 10px; padding:8px 10px; border:1px solid var(--line, #1a2b3a); border-radius:8px; font-size:13px; color:var(--dim); }
   .sv-verdict.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
   .sv-verdict.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
@@ -317,8 +317,8 @@
   #r-load { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 12px; align-items:baseline; }
   #r-load .k { font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
   #r-load .v { font:500 14px var(--ui); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #r-load .v.none { color:#2f4556; }
-  .r-note { font-size:11px; color:#3d5568; margin-top:-8px; }
+  #r-load .v.none { color:var(--off); }
+  .r-note { font-size:11px; color:var(--off); margin-top:-8px; }
 
   /* centre: one grid per tab, sized by the space it gets */
   #center { min-height:0; overflow:auto; container-type:inline-size; }
@@ -370,8 +370,8 @@
   button.cb.tap { cursor:pointer; color:var(--text); border-color:#2b4d66; background:linear-gradient(#10212e,#0a151e); }
   button.cb.on { color:var(--cyan); border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 13%, #0a151e); box-shadow:0 0 10px color-mix(in srgb, var(--cyan) 28%, transparent), inset 0 0 8px color-mix(in srgb, var(--cyan) 16%, transparent); }
   button.cb.na { opacity:.35; } button.cb.bad { color:var(--amber); border-color:var(--amber); } button.cb.tap:active { transform:scale(.96); }
-  .lamps { display:flex; gap:5px; } .lamp { min-width:44px; padding:6px 0; text-align:center; font:600 11px var(--num); letter-spacing:.1em; border-radius:6px; border:1px solid #1b3144; color:#34495a; background:#07101a; }
-  .lamp.ok { color:var(--green); border-color:#2a6b52; } .lamp.warn { color:var(--amber); border-color:var(--amber); background:#241a08; } .lamp.crit { color:var(--red); border-color:var(--red); background:#2a0c0c; }
+  .lamps { display:flex; gap:5px; } .lamp { min-width:44px; padding:6px 0; text-align:center; font:600 11px var(--num); letter-spacing:.1em; border-radius:6px; border:1px solid #1b3144; color:var(--off); background:#07101a; }
+  .lamp.ok { color:var(--green); border-color:#2a6b52; } .lamp.warn { color:var(--amber); border-color:var(--amber); background:#241a08; box-shadow:inset 0 -3px 0 var(--amber); } .lamp.crit { color:#1a0505; border-color:var(--red); background:var(--red); }      /* not by color alone: a thick bottom edge, a filled lamp */
   .lamp.fl { animation:pulse .7s infinite; }
   button.chip { cursor:pointer; background:none; font-family:inherit; }
   /* a control with an on/off state is drawn as a switch (GameGlass-style): label left, a pill with a knob right; one-shot actions stay plain push buttons */
@@ -402,7 +402,7 @@
   .fv-link .warn { background:#ffb54a14; } .fv-link .crit { background:#ff5c5c18; animation:pulse 1s infinite; }
   .fv-clock { flex:none; font:600 15px var(--num); color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
   body.bare .fv-pilot { display:none; }
-  .fv-lampsrow { position:relative; display:flex; justify-content:center; } .fv-in .lamp { min-width:50px; padding:5px 0; background:#060d13; }
+  .fv-lampsrow { position:relative; display:flex; justify-content:center; } .fv-in .lamp { min-width:50px; padding:5px 0; } .fv-in .lamp:not(.warn):not(.crit) { background:#060d13; }
   .fv-lampsrow > .chip { position:absolute; right:0; top:50%; transform:translateY(-50%); }
   .fv-col { display:flex; flex-direction:column; gap:12px; min-height:0; min-width:0; } .fv-L { grid-area:L; } .fv-R { grid-area:R; }
   .fv-in .pn { border-radius:12px; background:#05101a99; padding:8px 12px 10px; box-shadow:none; flex:none; overflow:visible; }
@@ -529,7 +529,7 @@
               font:600 13px var(--ui); letter-spacing:.18em; text-transform:uppercase; text-align:left; }
   #c-toggle .n { font:600 18px var(--num); } #c-toggle .sp { flex:1; }
   .c-body { flex:1; min-height:0; overflow:auto; padding:12px; }
-  .c-src { font-size:11px; color:#3d5568; text-align:right; padding:8px 12px; }
+  .c-src { font-size:11px; color:var(--off); text-align:right; padding:8px 12px; }
   body.c-closed #contracts .c-body, body.c-closed #contracts .c-src { display:none; }
   body.c-closed #c-toggle { flex-direction:column; height:100%; border-bottom:none; padding:14px 0; gap:14px; }
   body.c-closed #c-toggle .v { writing-mode:vertical-rl; letter-spacing:.3em; } body.c-closed #c-toggle .sp { display:none; }
@@ -580,9 +580,9 @@
   #overall.l1 { color:var(--amber); } #overall.l1 .dot { background:var(--amber); box-shadow:0 0 8px var(--amber); }
   #overall.l2 { color:var(--red); animation:pulse .8s infinite; } #overall.l2 .dot { background:var(--red); box-shadow:0 0 8px var(--red); }
   #annun { display:flex; gap:4px; } body:not(.in-ship) #annun { display:none; }
-  #annun span { font-size:11px; padding:2px 7px; border-radius:5px; border:1px solid var(--edge); color:#2c4152; letter-spacing:.1em; }
-  #annun span.ok { color:var(--green); border-color:#4be3a055; } #annun span.warn { color:var(--amber); border-color:#ffb54a99; background:#ffb54a14; }
-  #annun span.crit { color:var(--red); border-color:#ff5c5cbb; background:#ff5c5c1c; }
+  #annun span { font-size:11px; padding:2px 7px; border-radius:5px; border:1px solid var(--edge); color:var(--off); letter-spacing:.1em; }
+  #annun span.ok { color:var(--green); border-color:#4be3a055; } #annun span.warn { color:var(--amber); border-color:#ffb54a99; background:#ffb54a14; box-shadow:inset 0 -3px 0 var(--amber); }
+  #annun span.crit { color:#1a0505; border-color:var(--red); background:var(--red); }
   #zonechips { display:flex; gap:6px; } #zonechips span { padding:1px 9px; border:1px solid var(--edge); border-radius:999px; color:var(--text); }
   body.tabbed #alertfloat.show { display:block; position:fixed; top:84px; left:50%; transform:translateX(-50%); z-index:300; width:min(620px,92vw); padding:14px 18px;
             border-radius:12px; border:1px solid; background:#0a121a; font:600 22px var(--ui); letter-spacing:.08em; text-align:center; text-transform:uppercase; }
@@ -660,7 +660,7 @@
   .mc b { display:block; margin-top:4px; font:600 17px var(--num); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
   .mcells.big .mc b { font-size:26px; }
   .mc.on b { color:var(--cyan); } .mc.ok b { color:var(--green); } .mc.warn { border-color:#ffb54a88; } .mc.warn b { color:var(--amber); }
-  .mc.crit { border-color:#ff5c5caa; } .mc.crit b { color:var(--red); } .mc.off b { color:#2f4556; }
+  .mc.crit { border-color:#ff5c5caa; } .mc.crit b { color:var(--red); } .mc.off b { color:var(--off); }
   @container (max-width:240px) { .mcells { grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; } .mc { padding:6px 8px; } .mc b { font-size:14px; } .mcells.big .mc b { font-size:19px; } .mc span { font-size:10px; letter-spacing:.06em; } }
   @container (min-width:440px) { .mcells { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } .mc b { font-size:21px; } .mcells.big .mc b { font-size:34px; } .mc span { font-size:12px; } }
 
@@ -787,10 +787,10 @@
   .vz-kit[hidden] { display:none; } .vz-kit { grid-area:kit; position:relative; display:flex; flex-direction:column; gap:8px; align-self:end; min-width:0; padding:8px 14px 10px; border:1px solid var(--edge); border-radius:12px; background:#05101a99; }
   .vz-kitrows { display:flex; flex-direction:column; gap:10px; min-width:0; } .vz-kr { display:flex; flex-wrap:wrap; gap:6px 20px; align-items:flex-end; justify-content:center; min-width:0; }
   .kt { display:flex; flex-direction:column; gap:2px; min-width:0; max-width:100%; } .kt small { font-size:10px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
-  .kt b { font:600 14px var(--ui); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kt b.none { color:#2f4556; font-weight:400; }
-  .kt.cnt { align-items:center; } .kt.cnt b { font:600 30px/1 var(--num); color:var(--cyan); } .kt.cnt b.none { color:#2f4556; }
+  .kt b { font:600 14px var(--ui); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kt b.none { color:var(--off); font-weight:400; }
+  .kt.cnt { align-items:center; } .kt.cnt b { font:600 30px/1 var(--num); color:var(--cyan); } .kt.cnt b.none { color:var(--off); }
   .kt .pips { display:flex; gap:3px; min-height:7px; } .kt .pips i { width:9px; height:7px; border-radius:2px; background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
-  .armr { display:flex; gap:4px; } .armr i { display:block; width:30px; padding:4px 0; text-align:center; font:600 10px var(--num); font-style:normal; border-radius:5px; border:1px solid var(--edge); color:#2f4556; }
+  .armr { display:flex; gap:4px; } .armr i { display:block; width:30px; padding:4px 0; text-align:center; font:600 10px var(--num); font-style:normal; border-radius:5px; border:1px solid var(--edge); color:var(--off); }
   .armr i.on { color:var(--cyan); border-color:color-mix(in srgb, var(--cyan) 55%, transparent); background:color-mix(in srgb, var(--cyan) 10%, transparent); }
   .vz-act { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; } .vz-act[hidden], .vz-ab[hidden] { display:none; }
   button.vz-ab { flex:1 1 88px; max-width:160px; min-height:calc(40px / var(--z,1)); padding:6px 6px; border-radius:9px; border:1px solid color-mix(in srgb, var(--cyan) 45%, var(--edge)); background:linear-gradient(#10212e,#0a151e); color:var(--text); font:600 11.5px var(--ui); letter-spacing:.05em; text-transform:uppercase; cursor:pointer; touch-action:manipulation; }
@@ -891,7 +891,7 @@
   .lo-s { min-width:0; padding:7px 11px 8px; border-radius:10px; border:1px solid #1b3348; background:linear-gradient(180deg,#0d1c2a,#07111a); box-shadow:inset 0 1px 0 rgba(150,215,255,.07), inset 0 0 16px #0006; }
   .lo-s small { display:block; font-size:9.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--dim); }
   .lo-s b { display:block; font:600 14px/1.25 var(--ui); color:var(--text); overflow-wrap:anywhere; margin-top:2px; }
-  .lo-s.none { background:none; border-style:dashed; box-shadow:none; } .lo-s.none b { color:#2f4556; font-weight:400; }
+  .lo-s.none { background:none; border-style:dashed; box-shadow:none; } .lo-s.none b { color:var(--off); font-weight:400; }
   .lo-s.cnt { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:10px; align-items:center; } .lo-s.cnt small { grid-column:1 / -1; }
   .lo-s.cnt b { font:600 26px/1 var(--num); color:var(--cyan); text-shadow:0 0 12px color-mix(in srgb, var(--cyan) 55%, transparent); margin:0; } .lo-s.cnt em { font-style:normal; font-size:12px; color:var(--dim); overflow-wrap:anywhere; }
   .lo-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } .lo-grid .lo-g, .lo-grid .lo-b { display:contents; } .lo-grid .lo-h { display:none; }       /* the centre: one flat grid of tiles, each wearing its slot name */
@@ -1160,6 +1160,14 @@
   body.stale .visor > *, body.stale #v-mfd, body.stale :is(#zonechips, #ctx, #srvchip) { opacity:.45; filter:saturate(.35); }
   body.stale .visor::before { content:"Last known readings"; display:flex; justify-content:center; align-items:center; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber); }
   body.stale .view[data-view="mfd"]::before { content:"Last known readings"; display:block; margin:0 0 12px; text-align:center; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber); }
+  .sr { position:fixed; left:-900px; top:0; width:600px; }      /* for screen readers only */
+  #onb:focus { outline:none; }
+  :is(button, [role=button], [role=switch], a, summary, input, select):focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; } }      /* no flashing or pulsing anywhere; the colors and marks stay */
+  @media (pointer:coarse) {                          /* small controls that the touch rules above missed: the same look, a bigger touch */
+    .os-sw, .os-more, .osv-val.edit { position:relative; } .os-sw::before, .os-more::before, .osv-val.edit::before { content:""; position:absolute; inset:-12px -4px; } .tile-x { min-width:44px; min-height:44px; top:0; right:0; }
+    #ctxmenu button, #upd .hbtn, #setup button, #setup input, #authbar button, #authbar input { min-height:calc(44px / var(--z,1)); }
+  }
 </style>
 </head>
 <body class="tabbed">
@@ -1234,17 +1242,18 @@
 <dialog id="thrdlg"><h3>Throttle setup</h3><div id="thrbody"></div>
   <div class="row" style="justify-content:space-between"><button id="thrback" class="hbtn">Back</button><span id="thrpos" class="note"></span>
     <span><button id="thrcancel" class="hbtn">Close</button> <button id="thrnext" class="hbtn on">Next</button></span></div></dialog>
-<div id="onbshade" hidden></div><section id="onb" aria-label="Setup guide" hidden></section>
+<div id="onbshade" hidden></div><section id="onb" role="dialog" aria-label="Setup guide" tabindex="-1" hidden></section>
+<div id="say" class="sr" role="alert"></div>
 <div id="banner"></div>
 <div id="upd" hidden><span id="updmsg"></span><span class="sp"></span><span id="updact"></span></div>
 <dialog id="aldlg"><h3 id="al-title"></h3><div id="al-body"></div>
   <div class="row" style="justify-content:flex-end"><button id="al-close" class="hbtn on">Close</button></div></dialog>
 <button id="silence" class="hbtn" hidden>Silence alarm</button>
 <div id="setup" style="display:none"><span id="setupmsg"></span>
-  <span id="setupform"><input id="setupdir" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
+  <span id="setupform"><input id="setupdir" aria-label="Game folder" type="text" size="52" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE"> <button id="setupgo" class="hbtn">Use this folder</button></span>
   <span id="setupnote" style="color:var(--dim)"></span></div>
 <div id="authbar" style="display:none"><span id="authmsg"></span>
-  <span id="authform"><input id="authpw" type="password" size="30" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Telemetry passphrase"> <button id="authgo" class="hbtn">Use this passphrase</button></span>
+  <span id="authform"><input id="authpw" aria-label="Telemetry passphrase" type="password" size="30" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Telemetry passphrase"> <button id="authgo" class="hbtn">Use this passphrase</button></span>
   <span id="authnote" style="color:var(--dim)"></span></div>
 
 <div id="dash">
@@ -1281,7 +1290,7 @@
     <div id="dbg-raw">
       <div id="tiles"></div>
       <div id="hint" style="color:var(--dim)">Pin any value from the list to track it here. Click a pinned label to rename it.</div>
-      <input id="q" type="search" placeholder="filter by name or value">
+      <input id="q" aria-label="Filter by name or value" type="search" placeholder="filter by name or value">
       <table id="rows"></table>
     </div>
   </div>
@@ -1293,7 +1302,7 @@
 </section>
 
 <section id="hgv">
-  <div id="hg-head"><select id="hg-maker" class="os-sel" title="Show the ships of one maker"></select><span id="hg-cols" class="mfdbar" title="Size: how wide each card is. Columns: how many sit side by side (Auto fits as many as the window allows)."></span><span id="hg-count"></span></div>
+  <div id="hg-head"><select id="hg-maker" aria-label="Maker" class="os-sel" title="Show the ships of one maker"></select><span id="hg-cols" class="mfdbar" title="Size: how wide each card is. Columns: how many sit side by side (Auto fits as many as the window allows)."></span><span id="hg-count"></span></div>
   <div id="hg-list"></div>
 </section>
 <section id="indv">
@@ -1322,10 +1331,10 @@
 <section id="osv">
   <div id="os-ro"><b>Read only</b><span id="os-ro-t"></span><span id="os-bk"></span></div>
   <div id="os-head">
-    <input id="osq" type="search" placeholder="Search the game's options (for example: mouse, volume, g-safe, r_width)" autocomplete="off">
+    <input id="osq" aria-label="Search the options" type="search" placeholder="Search the game's options (for example: mouse, volume, g-safe, r_width)" autocomplete="off">
     <div id="os-chips"></div>
-    <select id="os-order" class="os-sel" title="How the options are listed"><option value="game">In-game order</option><option value="groups">Grouped by us</option></select>
-    <select id="os-grp" class="os-sel" title="Show only one group"></select>
+    <select id="os-order" aria-label="Order" class="os-sel" title="How the options are listed"><option value="game">In-game order</option><option value="groups">Grouped by us</option></select>
+    <select id="os-grp" aria-label="Group" class="os-sel" title="Show only one group"></select>
     <span id="os-count"></span>
   </div>
   <div id="os-msg" role="status"></div>
@@ -1334,7 +1343,7 @@
 </section>
 <section id="kbv">
   <div id="kb-head">
-    <input id="kbq" type="search" placeholder="Search by action, key or button (for example: landing, F4, button 12)" autocomplete="off">
+    <input id="kbq" aria-label="Search the keybindings" type="search" placeholder="Search by action, key or button (for example: landing, F4, button 12)" autocomplete="off">
     <div id="kb-chips"></div>
     <button id="kb-bound" class="hbtn" title="Hide the actions that have no key or button, so only what you can use is listed (the Unbound filter still shows them)">Bound only</button>
     <span id="kb-cols" class="mfdbar" title="How many cards sit side by side: Auto fits as many as the window allows."></span>
@@ -1434,6 +1443,9 @@ const title = s => s.replace(/\b\w/g, c => c.toUpperCase());
 const cleanId = s => s.replace(/_\d{6,}$/, "");
 const shipName = s => cleanId(s).replace(/_/g, " ");
 const wName = s => cleanId(s).replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
+const onOff = (b, on, attr) => { b.classList.toggle("on", !!on); b.setAttribute(attr || "aria-pressed", !!on); return b; };      // a toggle's look and what a screen reader says, together
+const asButton = n => { n.tabIndex = 0; n.setAttribute("role", "button"); n.addEventListener("keydown", e => { if (e.target === n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); n.click(); } }); return n; };
+const lampSay = (n, st) => { if (n.dataset.st === String(st)) return; n.dataset.st = st; if (!n.hasAttribute("role")) n.setAttribute("role", "img"); n.setAttribute("aria-label", n.textContent + ": " + (st ? title(enumName("3.2.7.1", st)) : "off")); };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 const css = c => getComputedStyle(document.documentElement).getPropertyValue(c).trim();
 
@@ -1488,7 +1500,7 @@ function spark(cv, arr) {
 function renderTiles() {
   const box = $("tiles"); box.innerHTML = ""; $("hint").style.display = pins.length ? "none" : "block";
   for (const p of pins) {
-    const t = el("div", "tile"), l = el("div", "l cue", labels[p] || pretty(p)); l.title = nice(p) + ". Click to rename."; l.style.cursor = "pointer";
+    const t = el("div", "tile"), l = el("div", "l cue", labels[p] || pretty(p)); l.title = nice(p) + ". Click to rename."; l.style.cursor = "pointer"; asButton(l);
     l.onclick = () => { const n = prompt("Label for " + nice(p), labels[p] || ""); if (n !== null) { n ? labels[p] = n : delete labels[p]; save("labels", labels); renderTiles(); } };
     const n = el("div", "n"); n.dataset.p = p; const cv = el("canvas"); cv.dataset.p = p;
     const x = el("button", "tile-x", "×"); x.onclick = () => { pins = pins.filter(q => q !== p); save("pins", pins); renderTiles(); renderRows(); };
@@ -1754,7 +1766,7 @@ function paintWin() {
   for (const [id, vid] of [["pb-op", "pb-opv"], ["setop", "setopv"]]) {
     const s = $(id); if (s.min != min) s.min = min; if (+s.value !== pct && document.activeElement !== s) s.value = pct; $(vid).textContent = pct + "%";
   }
-  for (const id of ["pb-pin", "setpin"]) $(id).classList.toggle("on", !!winState.top);
+  for (const id of ["pb-pin", "setpin"]) onOff($(id), winState.top);
 }
 async function initWin() {
   if (!appInfo.window) return;
@@ -1792,7 +1804,7 @@ async function initHud() {
 $("hudbtn").onclick = () => hudPost({ enabled: !(hudState && hudState.enabled) });
 function hudSlider(box, label, get, set, lo, hi, step) {
   const r = el("div", "hudrow"), s = el("input"), v = el("span", "pv");
-  s.type = "range"; s.min = lo; s.max = hi; s.step = step; s.value = Math.round(get() * 100); v.textContent = s.value + "%";
+  s.type = "range"; s.setAttribute("aria-label", label); s.min = lo; s.max = hi; s.step = step; s.value = Math.round(get() * 100); v.textContent = s.value + "%";
   s.oninput = () => { v.textContent = s.value + "%"; set(s.value / 100); };
   r.append(el("span", "", label), s, v); box.append(r);
 }
@@ -1801,7 +1813,7 @@ function hudCheck(box, label, key, invert) {
   c.onchange = () => hudPost({ [key]: invert ? !c.checked : c.checked }); l.append(c, label); r.append(l); box.append(r);
 }
 function hudSelect(box, label, opts, get, set) {
-  const r = el("div", "hudrow"), s = el("select"); for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.append(o); }
+  const r = el("div", "hudrow"), s = el("select"); s.setAttribute("aria-label", label); for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.append(o); }
   s.value = String(get()); s.onchange = () => set(s.value); r.append(el("span", "", label), s); box.append(r);
 }
 // ---- drawer hotkey: recorded here, registered by the app (RegisterHotKey), only while the HUD is showing
@@ -1869,8 +1881,9 @@ function group(box, title) {
   d.addEventListener("toggle", () => { d.open ? grpOpen.add(title) : grpOpen.delete(title); }); box.append(d); return b;
 }
 const setLike = () => document.querySelectorAll("dialog.setlike");
-const paintSetHelp = on => { for (const d of setLike()) { d.classList.toggle("showhelp", on); for (const b of d.querySelectorAll(".helpq")) b.classList.toggle("on", on); } };
+const paintSetHelp = on => { for (const d of setLike()) { d.classList.toggle("showhelp", on); for (const b of d.querySelectorAll(".helpq")) onOff(b, on); } };
 for (const b of document.querySelectorAll("dialog.setlike .helpq")) b.onclick = () => { const on = !$("setdlg").classList.contains("showhelp"); paintSetHelp(on); try { localStorage.setItem("sethelp", on ? "1" : ""); } catch (e) {} };
+for (const d of document.querySelectorAll("dialog:not([aria-labelledby])")) { const h = d.querySelector("h3"); h.id = h.id || d.id + "-h"; d.setAttribute("aria-labelledby", h.id); }
 for (const b of document.querySelectorAll("dialog.setlike .dlgx")) b.onclick = () => b.closest("dialog").close();
 async function openHudDlg(id) {                    // the HUD's and the throttle bar's own windows, opened from the HUD Manager
   await loadAppInfo();
@@ -1934,7 +1947,7 @@ async function thrAsk(kind) {
 }
 function thrSlider(box, label, get, set, lo, hi, step, fmt) {
   const r = el("div", "hudrow"), s = el("input"), v = el("span", "pv");
-  s.type = "range"; s.min = lo; s.max = hi; s.step = step; s.value = get(); v.textContent = fmt(+s.value);
+  s.type = "range"; s.setAttribute("aria-label", label); s.min = lo; s.max = hi; s.step = step; s.value = get(); v.textContent = fmt(+s.value);
   s.oninput = () => { v.textContent = fmt(+s.value); set(+s.value); }; r.append(el("span", "", label), s, v); box.append(r);
 }
 function thrCheck(box, label, key) {
@@ -1954,7 +1967,7 @@ function thrLiveBar(box, live) {                        // the chosen axis, -100
 function thrDeviceAxis(box, live) {
   const dr = el("div", "hudrow"), ds = el("select"), ar = el("div", "hudrow"), as = el("select"), act = el("div", "row"), msg = el("div", "hudhint", "");
   const scan = el("button", "hbtn", "Rescan"), det = el("button", "hbtn", "Detect axis");
-  dr.append(el("span", "", "Controller"), ds); ar.append(el("span", "", "Axis"), as); act.append(det, scan); box.append(dr, ar, act, msg);
+  ds.setAttribute("aria-label", "Controller"); as.setAttribute("aria-label", "Axis"); dr.append(el("span", "", "Controller"), ds); ar.append(el("span", "", "Axis"), as); act.append(det, scan); box.append(dr, ar, act, msg);
   let sig = "";
   const fill = st => {
     const list = st.devices || [], cur = thrCfg(), want = cur.device || st.device_key, key = JSON.stringify([list.map(d => d.key + d.name), want, cur.axis]);
@@ -2436,7 +2449,7 @@ function setTile(T, value, o = {}) {
 }
 function mkCard(box, id, label, cls) {
   const c = el("div", "card " + (cls || "")), h = el("div", "card-h"), r = el("span", "card-r"), body = el("div", "card-b");
-  c.id = "c-" + id; h.append(el("span", "", label), r); c.append(h, body); box.append(c);
+  const name = el("span", "", label); name.setAttribute("role", "heading"); name.setAttribute("aria-level", "2"); c.id = "c-" + id; h.append(name, r); c.append(h, body); box.append(c);
   return { c, body, r };
 }
 function mkKV(box, label) { const r = el("div", "kv"), v = el("b", "", "--"); r.append(el("span", "", label), v); box.append(r); return v; }
@@ -2815,7 +2828,7 @@ const linkReads = (pct, fps) => {
 // a labelled row of choices (MFD bar, Hangar bar, Display window); set(id) applies the choice and repaints
 const optGroup = (label, opts, cur, set) => {
   const g = el("span", "g"); g.append(el("span", "l", label));
-  for (const [id, text] of opts) { const b = el("button", "hbtn" + (String(cur) === id ? " on" : ""), text); b.type = "button"; b.onclick = () => set(id); g.append(b); }
+  for (const [id, text] of opts) { const b = onOff(el("button", "hbtn", text), String(cur) === id); b.type = "button"; b.onclick = () => set(id); g.append(b); }
   return g;
 };
 const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
@@ -3101,7 +3114,7 @@ const FGRP = [
 ];
 let fGrp = lget("fgroup", "Power"); if (!FGRP.some(g => g[0] === fGrp)) fGrp = "Power";
 const fGB = {}, fTB = {};
-function showGrp() { for (const n in fGB) { fGB[n].hidden = n !== fGrp; fTB[n].className = n === fGrp ? "on" : ""; } }
+function showGrp() { for (const n in fGB) { fGB[n].hidden = n !== fGrp; onOff(fTB[n], n === fGrp); } }
 for (const [name, names] of FGRP) {
   const box = vz(fGrpBox, "div", "fv-grp"); mkBtns(box, names); fGB[name] = box; if (name === "Power") box.append(powChips);
   const t = vz(fTabs, "button", "", name); fTB[name] = t; t.onclick = () => { fGrp = name; lset("fgroup", name); showGrp(); };
@@ -3284,7 +3297,7 @@ function hmFilter() {
 }
 function hmBar(head) {
   const bar = el("div", "hm-filter"), chips = [];
-  const chip = (text, on, fn) => { const b = el("button", "hbtn", text); b.type = "button"; b.onclick = () => { fn(); for (const [c, is] of chips) c.classList.toggle("on", is()); hmFilter(); }; b.classList.toggle("on", on()); chips.push([b, on]); bar.append(b); };
+  const chip = (text, on, fn) => { const b = el("button", "hbtn", text); b.type = "button"; b.onclick = () => { fn(); for (const [c, is] of chips) onOff(c, is()); hmFilter(); }; onOff(b, on()); chips.push([b, on]); bar.append(b); };
   for (const [id, text] of [["all", "All"]].concat(HM_CATS)) chip(text, () => hmPick === id, () => { hmPick = id; lset("hmcat", id); });
   chip("Switched on", () => hmOnly, () => { hmOnly = !hmOnly; lset("hmonly", hmOnly ? "1" : ""); });
   const find = el("input", "os-sel"); find.type = "search"; find.placeholder = "Find a HUD"; find.value = hmFind; find.setAttribute("aria-label", "Find a HUD");
@@ -3303,8 +3316,8 @@ async function buildHudManager() {
   const head = $("hm-head"), box = $("hm-list"); head.textContent = ""; box.textContent = "";
   if (!ok) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings.")); return; }
   const button = (text, fn, off) => { const b = el("button", "hbtn", text); b.type = "button"; b.disabled = !!off; b.onclick = () => { if (!locked) fn(); }; head.append(b); return b; };
-  const arr = button("Arrange overlays", () => { arranging = !arranging; arr.classList.toggle("on", arranging); alPlace(arranging ? "*" : false); }, !appInfo.hud);
-  arr.classList.toggle("on", arranging);
+  const arr = button("Arrange overlays", () => { arranging = !arranging; onOff(arr, arranging); alPlace(arranging ? "*" : false); }, !appInfo.hud);
+  onOff(arr, arranging);
   button("Reset overlay positions", () => alSend({ overlay_reset: "*" }), !appInfo.hud);
   if (!appInfo.hud) head.append(el("span", "note", "Overlay windows and the HUD are set up in the app on the PC that runs mobiCockpit."));
   hmBar(head);
@@ -3376,7 +3389,7 @@ function updateFlightTab(g, s) {
   const hp = fields["6.1.1.1"], hm = fields["6.1.1.2"], pf = has(hp) && has(hm) && hm > 0 ? hp / hm : null, pt = "Pilot " + (pf === null ? "--" : Math.round(pf * 100) + "%");
   if (cPilot.textContent !== pt) { cPilot.textContent = pt; cPilot.className = "chip fv-pilot " + (pf === null ? "off" : pf < .15 ? "crit" : pf < .35 ? "warn" : "ok"); }
   setT(fClock, hhmmss(new Date()));
-  ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; });
+  ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; lampSay(lamps[i], st); });
   const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
   setChip(cTap, tt, actTap.size ? "on" : "off");
   cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
@@ -3659,7 +3672,7 @@ function mfdBarPaint() {
   if (qp.get("pop") === "1" && mfdInst !== "main") {                  // a detached MFD window: choose its panels; the app remembers them and the page reloads
     const g = el("span", "g"); g.append(el("span", "l", "Panels"));
     const have = MFD_PANELS.map(m => m[0]).filter(id => MFD[id]);
-    for (const [id, label] of MFD_PANELS) { const b = el("button", "hbtn" + (MFD[id] ? " on" : ""), label);
+    for (const [id, label] of MFD_PANELS) { const b = onOff(el("button", "hbtn", label), MFD[id]);
       b.onclick = () => { const next = MFD[id] ? have.filter(x => x !== id) : MFD_PANELS.map(m => m[0]).filter(x => x === id || have.includes(x));
         if (!next.length) return;
         fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: "mfd", inst: mfdInst, panels: next }) })
@@ -3716,7 +3729,7 @@ function mfdStartDrag(e, id) {
 for (const [id] of MFD_PANELS) if (MFD[id]) { const h = MFD[id].c.querySelector(".card-h"); h.title = "Drag to move this panel"; h.addEventListener("pointerdown", e => mfdStartDrag(e, id)); }
 mfdApplyOrder();
 VMFD.dataset.cols = String(mfdCols); mfdBarPaint();
-{ const h = el("button", "mfdh", "\u22EF"); h.title = "MFD size, columns and panels"; h.onclick = () => h.classList.toggle("on", $("mfdbar").classList.toggle("open")); document.body.append(h); }
+{ const h = el("button", "mfdh", "\u22EF"); h.title = "MFD size, columns and panels"; h.setAttribute("aria-expanded", "false"); h.onclick = () => onOff(h, $("mfdbar").classList.toggle("open"), "aria-expanded"); document.body.append(h); }
 for (const [id] of MFD_PANELS) if (MFD[id]) MFD[id].c.addEventListener("contextmenu", e => {         // right-click a panel: open it in its own window
   if (!appInfo.popout || qp.get("bare") === "1") return;
   e.preventDefault(); const m = $("ctxmenu"); m.textContent = "";
@@ -3781,7 +3794,7 @@ const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["bu
 const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
 let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.classList.add("cue"); srvKV.addr.style.paddingRight = "12px"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
-srvKV.addr.onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
+asButton(srvKV.addr).onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
 let lastGame = null;
 const hm = s => { const m = Math.round(s / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + m % 60 + " min"; };   // round once: 7190 s is 2 h 0 min
 const fmtDur = s => s < 90 ? "under 2 min" : hm(s);
@@ -3958,15 +3971,18 @@ function updateContracts(g, trk) {
 // ---- status strip and floating alert
 const annun = ANNUN.map(([l]) => { const s = el("span", "", l); $("annun").append(s); return s; });
 tap(annun[5], "quantum", "Quantum"); tap($("zonechips"), "zones", "Zone"); tap($("srvchip"), "link", "Connection"); tap($("clock"), "playtime", "Play time");
+let sayKey = "";
 function updateBottom(s) {
   const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
   const inShip = inShipNow();
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
+  const say = top && top.level > 0 ? top.id + top.level : "";                // read aloud once when the first alert changes, not at every new number in it
+  if (say !== sayKey) { sayKey = say; $("say").textContent = say ? top.text : ""; }
   const ban = al.filter(a => a.id === "threat" || a.id === "air");           // the others are color-coded and sounded, no popup
   const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" ? [] : ban, ft = fl[0];      // Flight says threats itself, On foot says both: no banner over their readouts
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (ft) { const head = document.querySelector("header"), sub = $("subtabs"); const bottom = Math.max(head.getBoundingClientRect().bottom, sub && !sub.hidden ? sub.getBoundingClientRect().bottom : 0); af.style.top = Math.round(bottom + 8) + "px"; }
-  if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); });
+  if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); lampSay(annun[i], st); });
   const role = has(fields["6.2.2"]) ? title(enumName("6.2.2", fields["6.2.2"])) : "";
   $("ctx").textContent = inShip ? [role, fields["3.2.8.1.1"] ? "Landed" : "In flight"].filter(Boolean).join(" · ") : (has(fields["6.2.1"]) ? title(enumName("6.2.1", fields["6.2.1"])) : "");
   const g = s.game || {}, z = zoneNow(g), zc = [];
@@ -3993,12 +4009,12 @@ setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("cl
 // ---- tabs, auto-switch, cockpit lock
 function subtabsPaint(grp, t) {
   const box = $("subtabs"); touchTab(); box.hidden = !grp[2]; if (!grp[2]) return; box.textContent = "";
-  for (const [id, label] of grp[2]) { const b = el("button", id === t ? "on" : "", label); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
+  for (const [id, label] of grp[2]) { const b = onOff(el("button", "", label), id === t, "aria-current"); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
 }
 function setTab(t, fromUser) {
   curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if (!qp.get("tab")) lset("tab", t);
   const grp = grpOf(t); document.body.dataset.grp = grp[0]; if (grp[2]) lset("sub-" + grp[0], t);
-  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.g === grp[0]);
+  for (const b of $("tabs").children) onOff(b, b.dataset.g === grp[0], "aria-current");
   subtabsPaint(grp, t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (t === "server" && lastGame) updateServer(lastGame);
@@ -4061,7 +4077,7 @@ function openHelp() {
   for (const [title, items] of HELP_SECTIONS) { box.append(el("div", "hs", title)); for (const [h, tx] of items) box.append(row(h + ":", tx)); }
   if (!$("helpdlg").open) $("helpdlg").showModal();
 }
-const paintHints = on => { document.body.classList.toggle("hints", on); $("hintbtn").classList.toggle("on", on); $("hintbtn").setAttribute("aria-pressed", on); };
+const paintHints = on => { document.body.classList.toggle("hints", on); onOff($("hintbtn"), on); };
 paintHints(lget("hints", false));
 $("hintbtn").onclick = () => { const on = !document.body.classList.contains("hints"); lset("hints", on); paintHints(on); };
 // ---- Feedback: the one thing the page itself sends over the internet, and only when Send is pressed. The app gives the address
@@ -4142,7 +4158,7 @@ let tUi = null;
 function tDraw(side) {                               // the Loadout ("r") or Contracts ("c") drawer as a panel over the page; null closes it
   const was = document.body.classList.contains("tdraw-" + side);
   if (locked && side && !was) return;                // Lock: nothing opens (an open panel can still be closed)
-  document.body.classList.toggle("tdraw-r", side === "r" && !was); document.body.classList.toggle("tdraw-c", side === "c" && !was);
+  document.body.classList.toggle("tdraw-r", side === "r" && !was); document.body.classList.toggle("tdraw-c", side === "c" && !was); drawSay();
 }
 function touchContract(box) {                         // the tracked contract, with the way to all of them
   const c = tmake(box, "div", "tcard tct"), h = tmake(c, "div"), k = tmake(h, "span", "k", "Contract"), ends = tmake(h, "span", "k"), t = tmake(c, "div"), title = tmake(t, "b"), giver = tmake(t, "span", "k");
@@ -4159,11 +4175,11 @@ function tBuild() {
   const ui = tUi = { al, ping: num("PING", "link", "Connection"), loss: num("LOSS", "link", "Connection"), srv: num("SERVER", "link", "Connection"), auec: num("aUEC", "money", "aUEC") };
   tmove($("silence"), tst); ui.drop = tmake(tst, "span", "tdrop", "Not your drop server"); ui.drop.hidden = true; tap(ui.drop, "link", "Connection"); tst.append(nums); tmove($("clock"), nums);
   const mb = tmake(header, "button", "hbtn", "\u2630"), menu = tmake(header, "div"); mb.id = "tmenubtn"; mb.type = "button"; mb.title = "Menu"; menu.id = "tmenu"; menu.hidden = true;
-  mb.onclick = () => { menu.hidden = !menu.hidden; };
+  mb.setAttribute("aria-expanded", "false"); mb.onclick = () => { menu.hidden = !menu.hidden; mb.setAttribute("aria-expanded", !menu.hidden); };
   const item = (text, fn) => { const b = tmake(menu, "button", "hbtn", text); b.type = "button"; b.onclick = fn; };
   item("Loadout", () => tDraw("r")); item("Display", openDisplay);
   for (const id of ["hintbtn", "helpbtn", "setbtn", "launchbtn", "hudbtn", ...(strip ? ["soundbtn", "autobtn", "lockbtn"] : [])]) tmove($(id), menu);      // the rail has room for the tabs and the menu only
-  menu.addEventListener("click", () => { menu.hidden = true; });
+  menu.addEventListener("click", () => { menu.hidden = true; mb.setAttribute("aria-expanded", "false"); });
   // Flight
   const fL = VL.querySelector(".fv-L"), fR = VL.querySelector(".fv-R");
   tmove(fTop, fM, true);
@@ -4313,9 +4329,10 @@ addEventListener("pointermove", e => { if (!tipHeld && tipAt && Math.hypot(e.cli
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, () => { if (!tipHeld) clearTimeout(tipTimer); }, true);
 addEventListener("click", e => { if (tipHeld) { tipHeld = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 addEventListener("contextmenu", e => { if (tipHeld) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-function syncRail() { document.body.classList.toggle("r-closed", !rOpen); }
+function syncRail() { document.body.classList.toggle("r-closed", !rOpen); drawSay(); }
+function drawSay() { const c = document.body.classList; for (const k of ["r", "c"]) $(k + "-toggle").setAttribute("aria-expanded", touchOn ? c.contains("tdraw-" + k) : !c.contains(k + "-closed")); }
 $("r-toggle").onclick = () => { if (touchOn) return tDraw("r"); rOpen = !rOpen; lset("ropen", rOpen); syncRail(); };
-$("c-toggle").onclick = () => { if (touchOn) return tDraw("c"); cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); };
+$("c-toggle").onclick = () => { if (touchOn) return tDraw("c"); cClosed = !cClosed; lset("cclosed", cClosed); document.body.classList.toggle("c-closed", cClosed); drawSay(); };
 function syncAuto() { $("autobtn").classList.toggle("on", autoTabOn); $("autobtn").textContent = autoTabOn ? "Auto" : "Auto off"; }
 $("autobtn").onclick = () => { autoTabOn = !autoTabOn; lset("auto", autoTabOn); syncAuto(); };
 // ---- Hangar tab: ships the player has piloted (cockpit/hangar.py, from Game.log; no CIG art, the colours are the maker's)
@@ -4382,7 +4399,7 @@ function updateHangar(h) {
       if (s.longest >= 60) c.append(d("Longest sitting ", hgDur(s.longest)));
     }
     if (s.vmax || s.gmax) { const r = d("Seen while you piloted ", [s.vmax ? "top speed " + Math.round(s.vmax) + " m/s" : "", s.gmax ? "peak " + s.gmax + " G" : ""].filter(Boolean).join(", ")); r.title = "Highest readings the telemetry showed since " + day(s.since || s.last) + ". Not the ship's real limits."; c.append(r); }
-    const note = el("input", "hg-note"); note.type = "text"; note.maxLength = 60; note.placeholder = "Add a note"; note.value = s.note || ""; note.title = "Your own note for this ship (press Enter or click away to save)";
+    const note = el("input", "hg-note"); note.type = "text"; note.maxLength = 60; note.placeholder = "Add a note"; note.setAttribute("aria-label", "Note"); note.value = s.note || ""; note.title = "Your own note for this ship (press Enter or click away to save)";
     note.onkeydown = e => { if (e.key === "Enter") note.blur(); }; note.onchange = () => { if (note.value.trim() !== (s.note || "")) hgPost({ note: s.cls, text: note.value }); };
     const x = el("button", "hbtn hg-x", "Remove"); x.title = "Take this ship off the list. It comes back only if you pilot it again."; x.onclick = () => hgPost({ remove: s.cls });
     c.append(note, x);
@@ -4454,7 +4471,7 @@ function indProspect(game) {
     out.append(el("div", "ind-empty", d.state === "loading" ? "Reading the game files. The ores show here in a moment." : d.state === "offline" ? "The dashboard did not answer." : "The ore list needs the game's files. Set the game folder in Settings on the PC."));
     return;
   }
-  const chip = (text, on, set) => { const b = el("button", "hbtn" + (on ? " on" : ""), text); b.type = "button"; b.onclick = () => { set(); indProspect(lastState && lastState.game); }; ctl.append(b); };
+  const chip = (text, on, set) => { const b = onOff(el("button", "hbtn", text), on); b.type = "button"; b.onclick = () => { set(); indProspect(lastState && lastState.game); }; ctl.append(b); };
   for (const [id, text] of [["ship", "Ship"], ["vehicle", "Vehicle"], ["fps", "FPS"]]) chip(text, indKind === id, () => { indPick = { ctx: indContext(), kind: id }; });
   ctl.append(el("span", "gap"));
   chip("By ore", mode === "ore", () => { indMode = "ore"; }); chip("By place", mode === "place", () => { indMode = "place"; });
@@ -4555,7 +4572,7 @@ let osData = null, osEdit = null, osGroup = "", osOrder = lget("osorder", "game"
 const OS_CHIPS = [["all", "All"], ["changed", "Changed by you"], ["default", "Still default"], ["cfg", "user.cfg"]];
 $("os-order").value = osOrder; $("os-order").onchange = () => { osOrder = $("os-order").value; lset("osorder", osOrder); osRender(); };
 $("os-grp").onchange = () => { osGroup = $("os-grp").value; osRender(); };
-for (const [id, label] of OS_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { osKind = id; for (const c of $("os-chips").children) c.classList.toggle("on", c.dataset.k === id); osRender(); }; $("os-chips").append(b); }
+for (const [id, label] of OS_CHIPS) { const b = onOff(el("button", "hbtn", label), id === "all"); b.dataset.k = id; b.onclick = () => { osKind = id; for (const c of $("os-chips").children) onOff(c, c.dataset.k === id); osRender(); }; $("os-chips").append(b); }
 $("osq").oninput = () => osRender();
 async function osLoad() {
   if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
@@ -4579,12 +4596,12 @@ function osMyCell(vv, r, canEdit) {                                             
   const m = r.my, rowEl = el("div", "ovr"), save = v => osPost({ change: { file: "attributes", name: r.name, value: v } }), dis = !canEdit || osBusy;
   const dflt = m.kind === "slider" ? osFmt(Number(r.default) * m.scale) : (m.labels[m.values ? m.values.indexOf(Number(r.default)) : Number(r.default)] || "");
   if (m.kind === "toggle" && (r.value === "0" || r.value === "1")) {
-    const on = r.value === "1", sw = el("button", "os-sw" + (on ? " on" : "")); sw.disabled = dis; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", on);
+    const on = r.value === "1", sw = el("button", "os-sw" + (on ? " on" : "")); sw.disabled = dis; sw.setAttribute("aria-label", r.label); sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", on);
     sw.title = canEdit ? "Click to change to " + m.labels[on ? 0 : 1] : "Close the game to change it.";
     sw.append(el("i")); sw.onclick = () => { if (osBusy) return; sw.disabled = true; save(on ? "0" : "1"); };
     rowEl.append(el("span", "os-onoff", m.labels[on ? 1 : 0]), sw);
   } else if (m.kind === "choice" || m.kind === "toggle") {
-    const sel = el("select", "os-sel"); sel.disabled = dis;
+    const sel = el("select", "os-sel"); sel.disabled = dis; sel.setAttribute("aria-label", r.label);
     const vals = m.values || m.labels.map((_, i) => i), pos = vals.indexOf(Number(r.value));
     m.labels.forEach((t, i) => { const o = el("option", "", t); o.value = String(vals[i]); sel.append(o); });
     if (pos < 0 || !/^\d+$/.test(r.value)) { const o = el("option", "", "(" + r.value + ")"); o.value = r.value; sel.append(o); }
@@ -4592,7 +4609,7 @@ function osMyCell(vv, r, canEdit) {                                             
     rowEl.append(sel);
   } else if (m.kind === "slider") {
     const shown = Number(r.value) * m.scale, inp = el("input", "os-rng"), out = el("input", "os-rv");
-    inp.type = "range"; inp.min = m.min; inp.max = m.max; inp.step = m.step; inp.value = shown; inp.disabled = dis;
+    inp.setAttribute("aria-label", r.label); out.setAttribute("aria-label", r.label + ", exact value"); inp.type = "range"; inp.min = m.min; inp.max = m.max; inp.step = m.step; inp.value = shown; inp.disabled = dis;
     out.type = "text"; out.inputMode = "decimal"; out.value = osFmt(shown); out.disabled = dis; out.title = "Type an exact value (" + m.min + " to " + m.max + ") and press Enter";
     inp.oninput = () => { out.value = osFmt(inp.value); };
     inp.onchange = () => { if (osBusy) return; inp.disabled = out.disabled = true; save(osFmt(Number(inp.value) / m.scale)); };
@@ -4620,7 +4637,7 @@ function osFar(def, v) {                                                    // "
   return "";
 }
 function osEditRow(cell, r, tag) {
-  cell.textContent = ""; const inp = el("input"); inp.value = r.value; inp.className = "os-in"; inp.size = Math.max(6, Math.min(22, r.value.length + 2));
+  cell.textContent = ""; const inp = el("input"); inp.value = r.value; inp.className = "os-in"; inp.setAttribute("aria-label", r.label); inp.size = Math.max(6, Math.min(22, r.value.length + 2));
   const done = async v => {
     if (v === null || v === r.value) { osRender(); return; }
     const far = osFar(r.default, v);                                            // a number far from the game's own default: ask before saving
@@ -4635,7 +4652,7 @@ function osEditRow(cell, r, tag) {
 }
 function osSubApply() {                                                           // which sub-tab of Options shows: the game's own six
   document.body.dataset.sub = osSub; lset("ossub", osSub);
-  for (const b of $("os-subbar").children) b.classList.toggle("on", b.dataset.s === osSub);
+  for (const b of $("os-subbar").children) onOff(b, b.dataset.s === osSub, "aria-current");
   if (osSub === "game" || osSub === "comms") { osGroup = ""; osRender(); osLoad(); } else if (osSub === "keys") kbLoad();
   else { $("oss-t").textContent = (OS_SUBS.find(x => x[0] === osSub) || [0, ""])[1]; $("oss-b").textContent = "Not in the app yet. Tell me which options in this tab you care about and I will add them, in the game's own order."; }
 }
@@ -4680,7 +4697,7 @@ function osRender() {
     if (!flat) {
       const arrow = el("span", "arr", shut ? "\u25B8" : "\u25BE");
       h.append(arrow, document.createTextNode(g), el("small", "", rows.length + (rows.length === 1 ? " option" : " options")));
-      h.onclick = () => { const x = sec.classList.toggle("shut"); arrow.textContent = x ? "\u25B8" : "\u25BE"; osShut[g] = x; lset("osshut", osShut); };
+      asButton(h).setAttribute("aria-expanded", !shut); h.onclick = () => { const x = sec.classList.toggle("shut"); h.setAttribute("aria-expanded", !x); arrow.textContent = x ? "\u25B8" : "\u25BE"; osShut[g] = x; lset("osshut", osShut); };
       sec.append(h);
     }
     const grid = el("div", "osgrid" + (flat ? " one" : "")), box = grid;
@@ -4698,13 +4715,13 @@ function osRender() {
         const tag = r.source === "user.cfg" ? "cfg" : (r.group.startsWith("Not in") ? "" : "attributes");
         const isBool = (r.default === "0" || r.default === "1") && (r.value === "0" || r.value === "1");
         if (isBool && tag) {                                                    // an on/off option is a switch, not a number box
-          const sw = el("button", "os-sw" + (r.value === "1" ? " on" : "")); sw.disabled = !canEdit; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", r.value === "1");
+          const sw = el("button", "os-sw" + (r.value === "1" ? " on" : "")); sw.disabled = !canEdit; sw.setAttribute("aria-label", r.label); sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", r.value === "1");
           sw.title = canEdit ? "Click to turn " + (r.value === "1" ? "off" : "on") + " (the game's default is " + (r.default === "1" ? "on" : "off") + ")" : "On/off. Close the game to change it.";
           sw.append(el("i")); sw.onclick = async () => { if (osBusy) return; sw.disabled = true; await osPost({ change: { file: tag, name: r.name, value: r.value === "1" ? "0" : "1" } }); };
           vv.append(sw, el("span", "os-onoff", r.value === "1" ? "on" : "off"));
           if (canEdit) { const ex = el("button", "os-more", "\u22EF"); ex.title = "Type a number instead (some options take more than 0 and 1)"; ex.onclick = () => osEditRow(vv, r, tag); vv.append(ex); }
         } else {
-          if (canEdit && tag) { pill.classList.add("edit"); pill.title = "Click to change"; pill.onclick = () => osEditRow(vv, r, tag); }
+          if (canEdit && tag) { pill.classList.add("edit"); asButton(pill); pill.title = "Click to change"; pill.onclick = () => osEditRow(vv, r, tag); }
           vv.append(pill);
         }
         if (r.changed && r.default !== "") vv.append(el("small", "", "default " + r.default));
@@ -4737,18 +4754,18 @@ const KB_CATS = [
 ];
 const kbCat = name => (KB_CATS.find(c => c.re.test(name)) || KB_CATS[KB_CATS.length - 1]).id;
 const KB_CHIPS = [["all", "All"], ["keyboard", "Keyboard"], ["joystick", "Joystick"], ["gamepad", "Gamepad"], ["mouse", "Mouse"], ["unbound", "Unbound"], ["changed", "Changed by you"]];
-for (const [id, label] of KB_CHIPS) { const b = el("button", "hbtn" + (id === "all" ? " on" : ""), label); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) c.classList.toggle("on", c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
+for (const [id, label] of KB_CHIPS) { const b = onOff(el("button", "hbtn", label), id === "all"); b.dataset.k = id; b.onclick = () => { kbKind = id; for (const c of $("kb-chips").children) onOff(c, c.dataset.k === id); kbRender(); }; $("kb-chips").append(b); }
 let kbCols = String(lget("kbcols2", "1")); if (!["auto", "1", "2", "3", "4"].includes(kbCols)) kbCols = "auto";
 function kbColsPaint() {
   const box = $("kb-cols"); box.textContent = ""; $("kb-list").dataset.cols = kbCols;
   const g = el("span", "g"); g.append(el("span", "l", "Columns"));
-  for (const [id, text] of [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]) { const b = el("button", "hbtn" + (kbCols === id ? " on" : ""), text); b.onclick = () => { kbCols = id; lset("kbcols2", id); kbColsPaint(); }; g.append(b); }
+  for (const [id, text] of [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]) { const b = onOff(el("button", "hbtn", text), kbCols === id); b.onclick = () => { kbCols = id; lset("kbcols2", id); kbColsPaint(); }; g.append(b); }
   box.append(g);
 }
 kbColsPaint();
 $("kbq").oninput = () => kbRender();
-$("kb-bound").classList.toggle("on", kbBound);
-$("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound2", kbBound); $("kb-bound").classList.toggle("on", kbBound); kbRender(); };
+onOff($("kb-bound"), kbBound);
+$("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound2", kbBound); onOff($("kb-bound"), kbBound); kbRender(); };
 async function kbLoad() {
   if (curTab !== "opts" || osSub !== "keys") { clearTimeout(kbTimer); kbTimer = null; return; }
   try { const r = await fetch("/api/keybinds"); if (r.ok) { kbData = await r.json(); kbRender(); } } catch (e) {}
@@ -4781,7 +4798,7 @@ function kbRender() {
     const arrow = el("span", "arr", shut ? "▸" : "▾");
     h.append(arrow, document.createTextNode(c.name), el("small", "", n + (n === 1 ? " action" : " actions")), el("span", "why", c.note));
     sec.id = "kbc-" + c.id;
-    h.onclick = () => { const s = sec.classList.toggle("shut"); arrow.textContent = s ? "▸" : "▾"; kbShut[c.id] = s; lset("kbshut", kbShut); };
+    asButton(h).setAttribute("aria-expanded", !sec.classList.contains("shut")); h.onclick = () => { const s = sec.classList.toggle("shut"); h.setAttribute("aria-expanded", !s); arrow.textContent = s ? "▸" : "▾"; kbShut[c.id] = s; lset("kbshut", kbShut); };
     const b = el("button", "hbtn", c.name); b.append(el("small", "", String(n)));
     b.onclick = () => { sec.classList.remove("shut"); arrow.textContent = "▾"; kbShut[c.id] = false; lset("kbshut", kbShut); sec.scrollIntoView({ block: "start", behavior: "smooth" }); };
     jump.append(b); sec.append(h);
@@ -4821,12 +4838,14 @@ function autoTab() {                      // boarding or leaving a ship moves Fl
 }
 function syncLock() { document.body.classList.toggle("locked", locked); $("lockbtn").classList.toggle("on", locked); $("lockbtn").firstChild.textContent = locked ? "Locked - hold" : "Lock"; }
 let holdT = null;
-$("lockbtn").addEventListener("pointerdown", e => {
+const lockDown = e => {
   e.preventDefault();
   if (!locked) { locked = true; lset("lock", true); syncLock(); return; }
   $("lockbtn").classList.add("holding"); holdT = setTimeout(() => { locked = false; lset("lock", false); $("lockbtn").classList.remove("holding"); syncLock(); }, 900);
-});
-for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
+};
+$("lockbtn").addEventListener("pointerdown", lockDown);
+$("lockbtn").addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; if (e.repeat) e.preventDefault(); else lockDown(e); });      // the same tap and hold from the keyboard
+for (const ev of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
 syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
 
 // ---------- setup guide (first run, then Help or Settings): a card over the page that checks each step live and lets every step be skipped.
@@ -4924,6 +4943,7 @@ function onbNotice() {                               // what the person has trie
   if (soundOn && onb.tried.soundTap) onb.tried.sound = true;
   if (locked) onb.tried.locked = true; else if (onb.tried.locked) onb.tried.lock = true;
 }
+const onbHold = on => { for (const n of document.body.children) if (n.tagName !== "DIALOG" && !["onb", "onbshade", "say", "silence"].includes(n.id)) n.inert = on; };      // shaded: the keyboard stays in the guide
 function onbPaint(force) {
   if (!onb.open) return;
   const L = onbList(); onb.i = Math.max(0, Math.min(onb.i, L.length - 1));
@@ -4942,7 +4962,7 @@ function onbPaint(force) {
   onb.sig = sig;
   const was = box.dataset.step === s.t ? box.querySelector("input") : null, typed = was && was.value, focused = was && document.activeElement === was;
   box.dataset.step = s.t;
-  const dock = !!(s.tour || s.spot); $("onbshade").hidden = dock; box.hidden = false; box.classList.toggle("dock", dock);
+  const dock = !!(s.tour || s.spot); const had = box.contains(document.activeElement); $("onbshade").hidden = dock; onbHold(!dock); box.hidden = false; box.classList.toggle("dock", dock);
   box.classList.toggle("high", dock && spots.some(n => n.getBoundingClientRect().top > innerHeight / 2));
   box.textContent = "";
   const dots = el("div", "dots");
@@ -4956,6 +4976,7 @@ function onbPaint(force) {
   box.append(foot);
   const inp = typed && box.querySelector("input");                 // a redraw of the same step keeps what was typed
   if (inp) { inp.value = typed; if (focused) inp.focus(); }
+  if (had && !focused || !dock && !box.contains(document.activeElement)) box.focus({ preventScroll: true });
 }
 function onbGo(i) {
   const L = onbList(); onb.i = Math.max(0, Math.min(i, L.length - 1)); onb.seek = "";
@@ -4974,7 +4995,7 @@ function onbOpen(i) {
   onbAsk().then(() => onbGo(i || 0));
 }
 function onbClose() {
-  onb.open = false; clearInterval(onb.timer); clearInterval(onb.poll);
+  onb.open = false; onbHold(false); clearInterval(onb.timer); clearInterval(onb.poll);
   $("onb").hidden = $("onbshade").hidden = true;
   for (const n of document.querySelectorAll(".onb-spot")) n.classList.remove("onb-spot");
   if (locked) { locked = false; lset("lock", false); syncLock(); }
@@ -4989,6 +5010,11 @@ function onbStart() {                                // once on each device; nev
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (onb.open && b && onbList()[onb.i].tour && b === onbTourTab()) { onb.tour++; onbPaint(true); } });
 $("soundbtn").addEventListener("click", () => { if (onb.open) { onb.tried.soundTap = true; onbPaint(); } });
 $("hintbtn").addEventListener("click", () => { if (onb.open) { onb.tried.hints = true; onbPaint(); } });
+window.addEventListener("keydown", e => {             // Escape closes what lies over the page: the menu, a drawer, then the guide
+  if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+  const m = $("tmenu"), c = document.body.classList;
+  if (m && !m.hidden) $("tmenubtn").click(); else if (c.contains("tdraw-r") || c.contains("tdraw-c")) tDraw(null); else if (onb.open) onbClose();
+});
 $("helpsetup").onclick = () => onbOpen(0); $("setsetup").onclick = () => onbOpen(0);
 
 fetch("/labels.json").then(r => r.json()).catch(() => ({})).then(s => { schema = s; renderTiles(); connect(); });

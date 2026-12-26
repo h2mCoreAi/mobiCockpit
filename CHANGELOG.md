@@ -31,6 +31,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** a setting changed while the connection is down is kept and sent again, and Activity says so.
 - **Fixed:** the message about a failed change on the Options tab stays until your next action.
 - **Fixed:** closing the HUD or throttle window while it waits for a hotkey no longer leaves your hotkeys off.
+- **Changed:** small gray text, off lamps and empty fields are lighter and easier to read. An amber lamp has a thick bottom edge and a red one is filled in, so you can tell them apart without the color.
+- **New:** better use without a mouse or without seeing the screen: the first alert is announced to screen readers, buttons and fields have names and say what is on or open, Lock works with Enter and Space, and Escape closes the menu, a drawer or the setup guide.
+- **Changed:** with Windows' or the tablet's "reduce motion" setting on, nothing on the dashboard flashes or pulses.
+- **Fixed:** the switches on the Options tab and a few other small buttons are easier to hit on a touch screen.
 
 ## [0.7.6] - 2026-12-26
 

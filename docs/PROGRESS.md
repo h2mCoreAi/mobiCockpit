@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch F of the audit (5b-01 to 5b-05). Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** batches F and G of the audit. Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** the page keeps and retries settings it could not save, dims readings that are no longer live, keeps the Options message, and ends a hotkey recording when its window closes.
-- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, each change in the built-in browser on the mock. Not verified: a real tablet that loses Wi-Fi, a recording in the real HUD window, and from batch E: the tablet camera, the packaged exe, the tray items, a copy that runs as administrator, the live game.
-- **Next up:** batch G. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** F: settings are kept and retried, old readings are dimmed, a hotkey recording ends with its window. G: contrast, lamp marks, names and states for screen readers, keyboard use of Lock and the setup guide, reduced motion, touch sizes.
+- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, each change in the built-in browser on the mock. Not verified: a real screen reader, a real tablet (Wi-Fi loss, new touch sizes), a recording in the real HUD window; from batch E: the tablet camera, the packaged exe, the tray items, a copy that runs as administrator, the live game.
+- **Next up:** batch H. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 

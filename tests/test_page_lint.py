@@ -46,6 +46,27 @@ def test_it_would_catch_one():
     assert "'missingName' is not defined" in said and "document" not in said, said
 
 
+def test_text_colors_and_names_stay_readable():
+    """Dim text keeps the usual minimum contrast (4.5 to 1), off states 3 to 1, and every fixed field and dialog has a name for a screen reader."""
+    page = PAGE.read_text(encoding="utf-8")
+    color = lambda name: re.search(r"--%s:(#[0-9a-f]{6});" % name, page).group(1)                      # noqa: E731
+
+    def light(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]
+        return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] + .05
+    for name, least in (("dim", 4.5), ("off", 3)):
+        for back in ("bg", "panel", "panel2"):
+            assert light(color(name)) / light(color(back)) >= least, (name, back)
+    markup = page[page.index("<body"):page.index("<script>")]
+    labels = set(re.findall(r'<label[^>]*for="([^"]+)"', markup))
+    for tag in re.findall(r"<(?:input|select|textarea)[^>]*>", re.sub(r"(?s)<label.*?</label>", "", markup)):
+        ident = re.search(r'id="([^"]+)"', tag)
+        assert "aria-label=" in tag or 'aria-hidden="true"' in tag or 'tabindex="-1"' in tag or (ident and ident.group(1) in labels), tag
+    for d in re.findall(r"(?s)<dialog.*?</dialog>", markup):
+        assert "<h3" in d, d[:80]                       # the script names a dialog by its heading
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

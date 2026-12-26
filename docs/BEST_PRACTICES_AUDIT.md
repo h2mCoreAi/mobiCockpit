@@ -125,29 +125,29 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 
 | Id | Severity | Finding | Where (page) | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 5a-01 | Medium | Alerts are never announced to a screen reader (no live region) | 1233, 1349, 1351, 3877 | One hidden live region, changed only when the alert changes | S | open |
-| 5a-02 | Medium | The open tab and most toggles show their state by CSS class only | 3911-3916, 1618, 1739 | Set `aria-current`, `aria-pressed`, `aria-expanded` beside the class | S | open |
-| 5a-03 | Medium | The cockpit lock works by pointer only | 4738-4744 | Same action for Enter and Space | S | open |
-| 5a-04 | Medium | Five clickable elements are not buttons | 1462, 3699, 4597, 4621, 4698 | Make them buttons | S | open |
-| 5a-05 | Medium | Many inputs and sliders have no accessible name | 1239-1331, 1765, 1775, 4501-4537 | Name them in the three builders | S | open |
-| 5a-06 | Medium | 9 of 10 dialogs have no name; the setup guide shades the page but does not hold focus | 1181-1235, 4879 | `aria-labelledby`, `inert`, Escape | M | open |
-| 5a-07 | Medium | Dim text is 3.9 to 4.47 to 1 (4.5 is the usual minimum for small text); "off" lamps about 2 to 1 | 8, 319, 372, 531, 582 | Lighter `--dim` and off colors; the owner decides the look | S | open |
-| 5a-08 | Medium | Lamp state is color only | 1428, 3294 | Add a mark or word per level | S | open |
-| 5a-09 | Low | The reduced-motion setting covers only part of the flashing | 387, 811 | List the other animations | S | open |
+| 5a-01 | Medium | Alerts are never announced to a screen reader (no live region) | 1233, 1349, 1351, 3877 | One hidden live region, changed only when the alert changes | S | fixed 2026-12-26 (batch G) |
+| 5a-02 | Medium | The open tab and most toggles show their state by CSS class only | 3911-3916, 1618, 1739 | Set `aria-current`, `aria-pressed`, `aria-expanded` beside the class | S | fixed 2026-12-26 (batch G) |
+| 5a-03 | Medium | The cockpit lock works by pointer only | 4738-4744 | Same action for Enter and Space | S | fixed 2026-12-26 (batch G) |
+| 5a-04 | Medium | Five clickable elements are not buttons | 1462, 3699, 4597, 4621, 4698 | Make them buttons | S | fixed 2026-12-26 (batch G) |
+| 5a-05 | Medium | Many inputs and sliders have no accessible name | 1239-1331, 1765, 1775, 4501-4537 | Name them in the three builders | S | fixed 2026-12-26 (batch G) |
+| 5a-06 | Medium | 9 of 10 dialogs have no name; the setup guide shades the page but does not hold focus | 1181-1235, 4879 | `aria-labelledby`, `inert`, Escape | M | fixed 2026-12-26 (batch G) |
+| 5a-07 | Medium | Dim text is 3.9 to 4.47 to 1 (4.5 is the usual minimum for small text); "off" lamps about 2 to 1 | 8, 319, 372, 531, 582 | Lighter `--dim` and off colors; the owner decides the look | S | fixed 2026-12-26 (batch G) |
+| 5a-08 | Medium | Lamp state is color only | 1428, 3294 | Add a mark or word per level | S | fixed 2026-12-26 (batch G) |
+| 5a-09 | Low | The reduced-motion setting covers only part of the flashing | 387, 811 | List the other animations | S | fixed 2026-12-26 (batch G) |
 | 5a-10 | Medium | Window scaling probably cancels browser zoom (unconfirmed); 85 font sizes under 12 px | 4190-4212 | Offer the Size setting in the PC layout too | M | open (deliberate in part) |
-| 5a-11 | Low | Some touch targets are under the 44 px of `docs/UI_STANDARD.md` | 94, 141, 142, 152, 236 | Add them to the touch rules | S | open |
+| 5a-11 | Low | Some touch targets are under the 44 px of `docs/UI_STANDARD.md` | 94, 141, 142, 152, 236 | Add them to the touch rules | S | fixed 2026-12-26 (batch G) |
 | 5a-12 | Low | Style sheet: 42 repeated selectors, 321 literal colors, `--body` used but never defined | 7-1157 | Define `--body`; tidy when a section is touched | L | open |
-| 5a-13 | Low | No headings for cards, a button inside a button role, uneven focus rings | 2352, 4063, 150 | Headings; one focus style | S | open |
+| 5a-13 | Low | No headings for cards, a button inside a button role, uneven focus rings | 2352, 4063, 150 | Headings; one focus style | S | fixed 2026-12-26 (batch G), except the button inside a button role |
 
 ### 5b Page: JavaScript
 
 | Id | Severity | Finding | Where (page) | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
 | 5b-01 | Medium | The Options tab refresh replaces a value being typed | 4475-4480, 4536 | Skip the refresh while an editor is open | S | not reproducible 2026-12-26: the text editor with this fault can no longer be opened (every listed option has its own control, and those were already protected); a guard is in place anyway |
-| 5b-02 | Medium | The message of a failed option save is erased about 300 ms later | 4486-4491, 4634 | Keep it until the next action | S | open |
-| 5b-03 | Medium | After the game link drops, the last readings stay as if live; only the small pill changes | 2288-2310, `state.py:123` | Dim the readouts while stale | M | open |
-| 5b-04 | Medium | Settings saves are not checked or retried; a failed first load switches to browser storage for the session | 1371-1390 | Check, keep and retry | S | open |
-| 5b-05 | Medium | HUD settings: polling timers add up; a hotkey recording survives closing the window | 1807-1831, 2004 | One timer; cancel on close | S | open |
+| 5b-02 | Medium | The message of a failed option save is erased about 300 ms later | 4486-4491, 4634 | Keep it until the next action | S | fixed 2026-12-26 `3da84f9` |
+| 5b-03 | Medium | After the game link drops, the last readings stay as if live; only the small pill changes | 2288-2310, `state.py:123` | Dim the readouts while stale | M | fixed 2026-12-26 `3da84f9` |
+| 5b-04 | Medium | Settings saves are not checked or retried; a failed first load switches to browser storage for the session | 1371-1390 | Check, keep and retry | S | fixed 2026-12-26 `3da84f9` |
+| 5b-05 | Medium | HUD settings: polling timers add up; a hotkey recording survives closing the window | 1807-1831, 2004 | One timer; cancel on close | S | fixed 2026-12-26 `3da84f9` |
 | 5b-06 | Low | 55 fetch calls handled in different ways, about 48 empty catches | throughout | One helper with status check and timeout | M | open |
 | 5b-07 | Low | One error in a renderer stops the rest of every frame, unseen | 2289-2309 | Guard each updater and report | S | open |
 | 5b-08 | Low | Keybinds and Options lists are rebuilt every 10 s unchanged (cost not measured) | 4478, 4666 | Rebuild on change only | M | open |
