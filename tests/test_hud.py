@@ -353,6 +353,7 @@ def test_drop_line_and_drawer_height():
 
 def test_overlay_window_wrapper():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     from PIL import Image
     from cockpit import hudwin
@@ -449,6 +450,7 @@ def test_throttle_bar_and_readouts():
 
 def test_throttle_bar_window_follows_the_settings():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     from cockpit import hudwin, joy
 
@@ -601,6 +603,7 @@ def test_hotkey_parsing_and_config():
 
 def test_hotkey_registration_on_a_real_window():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     import ctypes
     from cockpit import hudwin
@@ -691,6 +694,7 @@ def test_key_state_poller_for_games_that_hide_hotkeys():
 
 def test_press_diagnostics_and_admin_flag():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     from cockpit import hudwin
     assert isinstance(hudwin.is_admin(), bool)
@@ -704,6 +708,7 @@ def test_press_diagnostics_and_admin_flag():
 
 def test_hotkey_follows_the_hud_state():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     from cockpit import hudwin
     h = hudwin.Hud(lambda: {}, lambda: CFG, lambda d: None)
@@ -748,6 +753,7 @@ def _req(url, body=None, headers=None):
 
 def test_throttle_hotkeys_follow_the_feature_and_act():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     from cockpit import hudwin
     c = hud.merge_config(CFG, {"throttle": {"hotkey_toggle": "ctrl+alt+shift+f6", "hotkey_spot": "F7 ", "enabled": True}, "hotkey_mode": "system"})
@@ -860,6 +866,7 @@ def test_hud_endpoint():
 
 def test_overlays_scale_with_the_screen():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     import tempfile
     from cockpit import hudwin

@@ -28,6 +28,7 @@ def _make_window():
 
 def test_opacity_and_click_through_on_a_real_window():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     u, h = _make_window()
     try:
@@ -55,6 +56,7 @@ def test_effects_are_quiet_without_a_window():
 
 def test_tray_thread_dpi_awareness():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     import threading
     got = {}

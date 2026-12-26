@@ -72,6 +72,10 @@ def allowed_host(header):
     return allowed_client(host)                       # an address, and not a public one
 
 
+MAX_BODY = 1024 * 1024                    # bytes: the largest POST that is read
+DRAIN_SECONDS = 2.0                       # how long an answer waits for a body that is thrown away
+
+
 class _Server(ThreadingHTTPServer):
     # On Windows SO_REUSEADDR lets a second program bind a port that is already in use, so two copies of the app
     # would silently share it. Without it the second bind fails, which is what we want.
@@ -118,7 +122,28 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
         def log_message(self, *a):
             pass
 
+        _unread = 0                                   # bytes of a POST body that are still on the way
+
+        def _drain(self):
+            """Throw away a body nobody reads (at most MAX_BODY and DRAIN_SECONDS). Windows drops the connection when we close
+            with unread data, and the client then sees a network error in place of our answer."""
+            left, self._unread = min(self._unread, MAX_BODY), 0
+            end, before = time.monotonic() + DRAIN_SECONDS, self.connection.gettimeout()
+            try:
+                while left > 0 and (wait := end - time.monotonic()) > 0:
+                    self.connection.settimeout(wait)
+                    got = len(self.rfile.read1(min(left, 65536)))
+                    if not got:
+                        break
+                    left -= got
+            except OSError:                           # too slow, or gone: answer anyway
+                pass
+            finally:
+                self.connection.settimeout(before)
+
         def _send(self, code, ctype, body):
+            if self._unread:
+                self._drain()
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -144,6 +169,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             return o is None or urlparse(o).netloc == self.headers.get("Host")
 
         def do_POST(self):
+            size = self.headers.get("Content-Length") or "0"
+            self._unread = int(size) if size.isascii() and size.isdigit() and len(size) < 16 else 0
             if self._refuse_public():
                 return
             if self.path == "/api/settings" and settings is not None:
@@ -199,8 +226,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 return self._send(200, "application/json", b'{"ok": true}')
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                if not 0 < n <= 1024 * 1024:
+                if not 0 < n <= MAX_BODY:
                     raise ValueError("bad length")
+                self._unread = 0
                 changes = json.loads(self.rfile.read(n))
                 if self.path == "/api/fps":                         # a tablet may too; it only changes what we keep: the injury list and the standard loadout
                     if changes not in ({"clear": "injuries"}, {"clear": "loadout"}, {"save": "loadout"}):

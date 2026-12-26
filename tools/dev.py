@@ -1,6 +1,7 @@
 """One helper for the chores every session and subagent repeats (stdlib only; never touches port 8750, the game or dist).
 
-    .venv/Scripts/python tools/dev.py test                 all test files, side by side; prints only failures and one summary line
+    .venv/Scripts/python tools/dev.py test                 all test files, side by side; prints only failures, skipped tests and one summary line
+                                                           (with CI set, as on GitHub: one at a time, and a skipped test fails the run)
     .venv/Scripts/python tools/dev.py test hangar docs     only tests/test_hangar.py and tests/test_docs.py
                                                            a full run also reviews the app's check log (read only)
     .venv/Scripts/python tools/dev.py log                  that review alone
@@ -121,13 +122,15 @@ def run_tests(names):
         print("no such test: %s" % ", ".join(unknown))
         return 2
     waiting = sorted(((f, resources(f)) for f in files), key=lambda x: -len(x[1]))    # the ones that need most go first
-    running, failed, t0 = [], [], time.monotonic()
+    running, failed, skipped, t0 = [], [], [], time.monotonic()
+    ci = bool(os.environ.get("CI"))
+    workers = 1 if ci else WORKERS            # a small shared runner: tests that time things get it to themselves
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     try:
         while waiting or running:
             for item in list(waiting):
                 busy = set().union(*(r[1] for r in running)) if running else set()
-                if len(running) < WORKERS and not (item[1] & busy):
+                if len(running) < workers and not (item[1] & busy):
                     out = tempfile.TemporaryFile()
                     p = subprocess.Popen([sys.executable, str(item[0])], cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT)
                     running.append((item[0], item[1], p, out, time.monotonic()))
@@ -147,13 +150,17 @@ def run_tests(names):
                 if late or p.returncode:
                     failed.append(f.name)
                     print("FAIL %s%s\n%s\n" % (f.name, " (timed out after %d s)" % TIMEOUT if late else "", "\n".join(text.splitlines()[-25:])))
+                skipped += ["%s: %s" % (f.name, x.strip()) for x in text.splitlines() if x.strip().startswith("skipped:")]
             time.sleep(0.03)
     finally:
         for r in running:
             r[2].kill()
-    print("%d of %d test files pass (%.0f s)%s" % (len(files) - len(failed), len(files), time.monotonic() - t0,
-                                                 ". FAILED: " + ", ".join(sorted(failed)) if failed else ""))
-    return 1 if failed else 0
+    for s in skipped:
+        print("SKIP " + s)
+    print("%d of %d test files pass (%.0f s)%s%s" % (len(files) - len(failed), len(files), time.monotonic() - t0,
+                                                 ". FAILED: " + ", ".join(sorted(failed)) if failed else "",
+                                                   ". %d skipped%s" % (len(skipped), ", which fails a CI run" if ci else "") if skipped else ""))
+    return 1 if failed or (ci and skipped) else 0
 
 
 # ---------- mock

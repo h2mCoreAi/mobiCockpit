@@ -307,7 +307,8 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 ```powershell
 # once per clone (Python 3.14, Windows)
 python -m venv .venv
-.venv\Scripts\pip install -r requirements-window.txt  # requirements.txt alone is enough for browser mode
+.venv\Scripts\python -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt   # requirements.txt alone is enough for browser mode
+.venv\Scripts\python tools\lock.py              # only after changing a dependency and testing with it: writes the lock again (versions and hashes)
 git config core.hooksPath .githooks              # the docs pre-commit hook
 
 .venv\Scripts\python -m cockpit                 # browser-only, real game, UI on :8750
@@ -509,13 +510,15 @@ functions. The page has one view:
   role, not the seat.
 - The tray's three addresses (WSL/Hyper-V virtual adapters) were confusing: only the router-facing
   address is shown now.
+- **A test that cannot run here prints a line that starts with `skipped:`** and returns. `tools/dev.py test` lists it, and with `CI` set it fails the run: a plain `return` would look like a pass.
+- Answer a POST only through `_send` in `cockpit/web.py`: it first throws away a body nobody read (bounded). Closing with unread data makes Windows drop the connection, and the client sees no answer.
 - Release CI runs `tests/test_docs.py` on a clean checkout: a backticked path-like name in this file, the root AGENTS.md or docs/ARCHITECTURE.md that exists only in your working folder (build output such as releases.win.json) fails it there but not locally. Write such names without backticks. v0.5.0 needed a re-tag because of this.
 - After moving a tag, `tools/verify_release.py` can read the old failed run for a minute and say NOT DELIVERED: run it again. Re-tagging an unpublished release needs `git tag -f` and a forced tag push (ask the owner first: it is a force push).
 - **The menu bar must stay on one row and one size on every tab** (on a mouse device; on touch it wraps since 2026-12-23; owner, 2026-12-14, after it wrapped Settings twice). Two causes bit us: the page zoom differs per tab (fixed by the header's opposite zoom in `fit()`) and a late CSS rule that allowed the header to wrap (now `nowrap` above 899 px, `fit()` shrinks the bar to fit). Adding a header button widens it: nothing to do, `fit()` copes, but check the bar at 910 and 1000 px wide. `tests/test_docs.py` guards the rule and the loop.
 - Tests that watch a background thread must not count calls to shared helpers (`snapshot()` also calls `running()`): `test_textapply.py` once failed on CI that way. Key on thread name or state instead.
 - If `tools\build.ps1` says `dist\mobiCockpit` is in use and no mobiCockpit process shows, something has that folder as its current folder. Known holders: the RSI Launcher started by an older build's Launch Game (the owner closes it; fixed in the code 2026-12-19) and a shell of this session that did `cd dist\mobiCockpit` (never do that: launch with the full path and the project root as working folder). Run `powershell -ExecutionPolicy Bypass -File tools\build.ps1` (scripts are blocked otherwise). For tests only, build to a scratch folder with `-OutDir C:/temp/b2` and delete it afterwards; the owner's gate for a release is still a rebuilt `dist\`.
 - **Flight page gotchas (2026-12-19):** a panel class must not be a word an old rule already styles (the Defenses panel was called `def`, which inherited the old `.def` grid and came out huge; it is `dfn` now); on touch screens `fit()` normally never scales below 100%, except on Flight (the cockpit must fit the screen).
-- Tests start servers on ports 8761 to 8794. `tools/dev.py` never runs two files at once that name the same port, so write port numbers literally in the test file; a test that opens a window or times drawing goes in its `SCREEN` set.
+- Tests start servers on ports 8761 to 8795. `tools/dev.py` never runs two files at once that name the same port, so write port numbers literally in the test file; a test that opens a window or times drawing goes in its `SCREEN` set.
 - **3D models:** the page's mesh reader takes a size limit (`m3Parse(buf, far)`: armor 10 m, ships 2000 m), and ship files need
   far larger caps than armor (a Polaris `.cga` is 78 MB with 2.5 million points). Bump `armormesh.VERSION` whenever the index or the
   mesh bytes change, or players keep the old cache. A ship's pods, thrusters and tools are separate loadout items, not its hull.

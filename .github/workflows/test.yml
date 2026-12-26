@@ -1,0 +1,39 @@
+# Runs every test file on each push to main and each pull request, so a failure shows before release time (audit finding 6-05).
+# Reads the repository only: no secrets, no write access, nothing is built or published. Actions are pinned to a full commit SHA.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install the locked packages (exact versions and file hashes)
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+
+      - name: Run every test file (a skipped test fails here)
+        shell: pwsh
+        run: .\.venv\Scripts\python.exe tools\dev.py test

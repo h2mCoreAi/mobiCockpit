@@ -227,8 +227,56 @@ def test_second_copy_is_detected_and_can_ask_the_first_to_show():
         srv.server_close()
 
 
+def test_a_refused_post_is_read_before_it_is_answered():
+    """Answering and closing while the body is still on its way makes Windows drop the connection, and the client sees no answer."""
+    import socket
+    import time
+    from cockpit import web
+    srv = make_server("127.0.0.1", 8795, State())
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def open_post(path, size, *extra):
+        s = socket.create_connection(("127.0.0.1", 8795), timeout=10)
+        s.sendall("\r\n".join(["POST %s HTTP/1.1" % path, "Host: 127.0.0.1:8795", "Content-Length: %s" % size, *extra, "", ""]).encode())
+        return s
+
+    def answer(s):
+        out = b""
+        while part := s.recv(4096):
+            out += part
+        return out.split(b" ", 2)[1]
+    keep = web.DRAIN_SECONDS
+    try:
+        for path, extra, want in (("/api/launch", (), b"404"), ("/api/silence", ("Origin: http://evil.example",), b"403"),
+                                  ("/api/silence", (), b"200")):
+            with open_post(path, 20, *extra) as s:
+                s.settimeout(0.3)
+                try:
+                    early = s.recv(1)
+                except TimeoutError:
+                    early = None
+                assert early is None, "%s was answered before its body arrived" % path
+                s.settimeout(10)
+                s.sendall(b"x" * 20)
+                got = answer(s)
+                assert got == want, (path, got)
+        web.DRAIN_SECONDS = 0.3
+        t0 = time.monotonic()
+        with open_post("/api/launch", 20) as s:                  # a client that never sends its body is answered all the same
+            assert answer(s) == b"404"
+        for size in ("-5", "x", "1e3", "9" * 5000):       # no usable length: nothing to wait for
+            with open_post("/api/launch", size) as s:
+                assert answer(s) == b"404", size
+        assert time.monotonic() - t0 < 5
+    finally:
+        web.DRAIN_SECONDS = keep
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_port_is_never_shared_with_another_program():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     other = ThreadingHTTPServer(("127.0.0.1", 8771), BaseHTTPRequestHandler)      # binds loosely, as most tools do

@@ -4,6 +4,7 @@ import io
 import os
 import pathlib
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.path.join(str(ROOT), "tools"))
@@ -23,6 +24,33 @@ def test_files_that_share_a_port_or_the_screen_never_overlap():
     assert need["test_settings.py"] >= {"8778", "8779"}, "the ports a file names are what makes tests take turns"
     assert need["test_hud.py"] & need["test_winfx.py"] == {"screen"}
     assert not need["test_dcb.py"]
+
+
+def test_a_skipped_test_is_shown_and_fails_a_ci_run():
+    keep = dev.ROOT, os.environ.get("CI")
+    with tempfile.TemporaryDirectory() as tmp:
+        (pathlib.Path(tmp) / "tests").mkdir()
+        (pathlib.Path(tmp) / "tests" / "test_one.py").write_text("print('skipped: no Node on this PC')\nprint('ok')\n", encoding="utf-8")
+        (pathlib.Path(tmp) / "tests" / "test_two.py").write_text("print('a skipped: b')\n", encoding="utf-8")
+
+        def run(*names):
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                return dev.run_tests(names), said.getvalue()
+        try:
+            dev.ROOT = pathlib.Path(tmp)
+            os.environ.pop("CI", None)
+            code, said = run()
+            assert code == 0 and "SKIP test_one.py: skipped: no Node on this PC" in said and "2 of 2 test files pass" in said and "1 skipped" in said, said
+            os.environ["CI"] = "true"
+            code, said = run()
+            assert code == 1 and "1 skipped, which fails a CI run" in said, said
+            code, said = run("two")
+            assert code == 0 and "skipped" not in said, said
+        finally:
+            dev.ROOT = keep[0]
+            os.environ.pop("CI", None)
+            if keep[1] is not None:
+                os.environ["CI"] = keep[1]
 
 
 def test_the_mock_can_only_use_its_own_port_and_folders():

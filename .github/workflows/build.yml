@@ -31,12 +31,12 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Create the build environment (exact versions from requirements-lock.txt)
+      - name: Create the build environment (exact versions and file hashes from requirements-lock.txt)
         shell: pwsh
         run: |
           python -m venv .venv
-          .\.venv\Scripts\python.exe -m pip install --upgrade pip
-          .\.venv\Scripts\python.exe -m pip install -r requirements-window.txt -c requirements-lock.txt
+          .\.venv\Scripts\python.exe -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
           dotnet tool install -g vpk --version 1.2.161
           "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 

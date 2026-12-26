@@ -33,10 +33,8 @@ if (-not $Vpk -or -not (Test-Path $Vpk)) { throw "vpk not found. Install it: dot
 
 # ---- 1 tests
 if (-not $SkipTests) {
-    foreach ($t in Get-ChildItem (Join-Path $root "tests") -Filter "test_*.py") {
-        $ErrorActionPreference = "Continue"; & $py $t.FullName *> $null; $ErrorActionPreference = "Stop"
-        if ($LASTEXITCODE -ne 0) { throw "[release] stage 1 tests: $($t.Name) failed (run it directly to see why)" }
-    }
+    & $py (Join-Path $PSScriptRoot "dev.py") test                       # prints the last lines of every failing file
+    if ($LASTEXITCODE -ne 0) { throw "[release] stage 1 tests: failed (see the output above)" }
     Write-Host "[release] stage 1 tests: all passed"
 }
 

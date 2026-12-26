@@ -697,3 +697,7 @@ The start hooks ran `git pull` in every state of the tree and brought in changed
 ## 2026-12-26: Signed build records and a pre-push check
 
 The release job signs a build record for every published file (`actions/attest`, pinned), so a player can check that a file was built by GitHub from this repository; the exe itself stays unsigned. `.githooks/pre-push` repeats the private-name check on what a push would publish. Rejected: a release environment with a manual approval (the owner wants releases to publish by themselves).
+
+## 2026-12-26: Tests on every push and pull request, a hashed lock
+
+Audit batch B. `.github/workflows/test.yml` runs every test on a push to `main` and on pull requests, read-only and without secrets. On GitHub the tests run one at a time (as the release always did: some measure time, and the runner is small) and a skipped test fails the run. `requirements-lock.txt` now holds file hashes and every install on GitHub uses `--require-hashes`, also for what pip needs to build the one package without a wheel. Written by a small script of our own, `tools/lock.py`; rejected: `pip-tools` or `uv` (one more tool to install and trust). The unpinned upgrade of pip in the release job is gone: it uses the pip that comes with Python.

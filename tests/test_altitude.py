@@ -191,6 +191,7 @@ class MemorySettings:
 
 def test_one_window_per_alert_and_when_it_shows():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     box = {"snap": snap(300), "states": {"altitude": state(overlay=False), "fuel": state(show=False, title="Fuel")}}
     h, made, _, frame = rig(box)
@@ -211,6 +212,7 @@ def test_one_window_per_alert_and_when_it_shows():
 
 def test_the_lease_for_one_and_for_all():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     box = {"snap": snap(300), "states": {"altitude": state(show=False), "fuel": state(show=False, title="Fuel"),
                                          "money": state(show=False, overlay=False, title="aUEC")}}
@@ -246,6 +248,7 @@ def test_the_lease_for_one_and_for_all():
 
 def test_drag_resize_and_reset_are_saved():
     if sys.platform != "win32":
+        print("skipped: needs Windows")
         return
     for aid in ("altitude", "fuel"):
         box = {"snap": snap(300), "states": {aid: state()}}
@@ -351,14 +354,14 @@ def test_the_page_script_parses():
     import tempfile
     node = shutil.which("node")
     if not node:
-        print("   (node not found: page script not checked)")
+        print("skipped: no Node on this PC, page script not checked")
         return
     page = (pathlib.Path(__file__).resolve().parent.parent / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
     scripts = re.findall(r"<script[^>]*>(.*?)</script>", page, re.S)
     assert scripts
     for js in scripts:
         f = pathlib.Path(tempfile.mkdtemp()) / "page.js"
-        f.write_text(js, encoding="utf-8")
+        f.write_text('"use strict";' + js, encoding="utf-8")            # the stricter grammar finds more slips; same line numbers
         r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-800:]
 

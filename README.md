@@ -146,7 +146,7 @@ Options, Comms, FOIP, VR & Head Tracking, Game Telemetry Passphrase.
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt            # browser-only mode
-.venv\Scripts\pip install -r requirements-window.txt     # adds the window, tray and the build tool
+.venv\Scripts\python -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt   # or: window, tray and build tool too, tested versions
 .venv\Scripts\python -m cockpit --mock                   # fake data, no game needed
 .venv\Scripts\python -m cockpit                          # real game, browser only
 .venv\Scripts\python -m cockpit.app                      # window + tray

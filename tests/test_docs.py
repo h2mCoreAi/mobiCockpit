@@ -21,7 +21,7 @@ NAMED = "\n".join((AGENTS, GUIDE, ARCH))
 OPTIONAL = {
     "Class/Size/Grade", "global.ini.mobicockpit-pack.json",
     "cockpit/static/labels.json", "schema_dump.json", "labels.json", "labels.meta.json", "settings.json", "shards.json", "deaths.json", "refinery.json", "hangar.json", "gamesettings_defaults.json", "shipnames.json", "contractinfo.json", "telemetry.json", "window.json",
-    "local/audit.json", "logs/telemetry.log", "logs/missions.log", "logs/unknown_events.log", "dist/mobiCockpit", "docs/DECISIONS.md",
+    "local/audit.json", "local/private_names.txt", "logs/telemetry.log", "logs/missions.log", "logs/unknown_events.log", "dist/mobiCockpit", "docs/DECISIONS.md",
     "Game.log", "missions.log", "unknown_events.log", "telemetry.log", "tray.log", "updater.log", "StarCitizen.exe", "build_manifest.id", "Data/Game2.dcb",   # game files / generated logs
 }
 
@@ -79,12 +79,13 @@ def test_the_root_agents_md_stays_one_page_with_the_hard_rules():
     assert re.findall(r"(?:^|, )(\d+[a-z]?) ", listed) == re.findall(r"^## (\d+[a-z]?)\. ", GUIDE, re.M), "the section list in AGENTS.md differs from the handbook"
 
 
-def test_new_hooks_are_executable_in_git():
-    """Git on Linux and macOS skips a hook without the bit, and Windows does not show it. `pre-commit` is audit finding 6-15."""
+def test_hooks_are_executable_in_git():
+    """Git on Linux and macOS skips a hook without the bit, and Windows does not show it."""
     if not (ROOT / ".git").exists() or not shutil.which("git"):
+        print("skipped: no git here")
         return
-    out = subprocess.run(["git", "ls-files", "-s", ".githooks/pre-push", ".githooks/commit-msg"], cwd=ROOT, capture_output=True, text=True).stdout
-    assert out.count("100755") == 2, out
+    out = subprocess.run(["git", "ls-files", "-s", ".githooks"], cwd=ROOT, capture_output=True, text=True).stdout
+    assert out.count("100755 ") == len(out.splitlines()) == 3, out
 
 
 def test_no_control_characters_in_text_files():
