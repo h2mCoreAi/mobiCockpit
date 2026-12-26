@@ -8,17 +8,22 @@ The result is cached as `keybind_defaults.json` next to `settings.json` (our own
 Nothing is ever written to the game folder.
 """
 import json
+import logging
 import os
 import pathlib
 import threading
+import time
 
 from . import cryxml, p4k
+
+log = logging.getLogger(__name__)
 
 PROFILE = "Data/Libs/Config/defaultProfile.xml"
 GLOBAL_INI = "Data/Localization/english/global.ini"
 KINDS = ("keyboard", "joystick", "gamepad", "mouse")
 CACHE_NAME = "keybind_defaults.json"
 VERSION = 2                                         # bump when the cached shape changes (also when gamesettings.py changes how it labels or groups, its cache uses this too)
+RETRY_SECS = 60                                     # a failed read is tried again after this long (a file locked during a game patch is not permanent)
 
 
 def p4k_path(game_dir):
@@ -107,6 +112,7 @@ class Defaults:
         self.cache = pathlib.Path(data_dir) / cache_name if data_dir else None
         self._lock = threading.Lock()
         self._data, self._fp, self._state, self._msg, self._thread = None, None, "idle", "", None
+        self._err_t = 0.0
 
     def _load_cache(self, fp):
         if self.cache is None:
@@ -114,7 +120,7 @@ class Defaults:
         try:
             d = json.loads(self.cache.read_text(encoding="utf-8"))
             return d["data"] if d.get("fp") == fp else None
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return None
 
     def _save_cache(self, fp, data):
@@ -133,9 +139,14 @@ class Defaults:
             self._save_cache(fp, data)
             with self._lock:
                 self._data, self._fp, self._state, self._msg = data, fp, "ready", ""
-        except (OSError, ValueError, p4k.P4kError, cryxml.CryXmlError, KeyError) as e:
+        except Exception as e:                                       # a damaged archive can raise zlib.error or struct.error: never leave the state on "building"
+            log.exception("the game's default keybinds or options could not be read")
             with self._lock:
-                self._data, self._fp, self._state, self._msg = None, fp, "error", str(e) or e.__class__.__name__
+                self._failed(fp, e)
+
+    def _failed(self, fp, e):
+        """The caller holds the lock."""
+        self._data, self._fp, self._state, self._msg, self._err_t = None, fp, "error", str(e) or e.__class__.__name__, time.monotonic()
 
     def get(self):
         """(data or None, {"state": missing|building|ready|error, "message": str}); starts the build the first time it is needed."""
@@ -148,7 +159,7 @@ class Defaults:
         except OSError:
             return None, {"state": "missing", "message": "Data.p4k could not be read."}
         with self._lock:
-            if self._fp == fp and self._state in ("ready", "error"):
+            if self._fp == fp and (self._state == "ready" or (self._state == "error" and time.monotonic() - self._err_t < RETRY_SECS)):
                 return self._data, {"state": self._state, "message": self._msg}
             if self._state == "building" and self._fp == fp:
                 return None, {"state": "building", "message": "Reading the game's default %s (a few seconds, once per game update)." % self.what}
@@ -158,5 +169,10 @@ class Defaults:
                 return cached, {"state": "ready", "message": ""}
             self._fp, self._state, self._msg = fp, "building", ""
             self._thread = threading.Thread(target=self._run, args=(game_dir, archive, fp), daemon=True)
-            self._thread.start()
+            try:
+                self._thread.start()
+            except RuntimeError as e:                                 # Windows gave us no thread
+                log.exception("the game's default keybinds or options could not be read")
+                self._failed(fp, e)
+                return None, {"state": "error", "message": self._msg}
         return None, {"state": "building", "message": "Reading the game's default %s (a few seconds, once per game update)." % self.what}

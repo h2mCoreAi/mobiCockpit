@@ -15,6 +15,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** the last minute of flight time and records in the Hangar is saved when you quit.
 - **Fixed:** if the app or the PC stopped while the text pack was being written, the pack could later be taken for your own original text. It is now recognized, and the backup of your file is always complete.
 - **Fixed:** the text pack says so when `global.ini` is read-only, and a try that fails leaves no extra copies.
+- **Fixed:** the Options tab offers its backups also when your options file is missing.
+- **Fixed:** when an option cannot be saved, the message says what really happened, names the backup, and tells a read-only file from a locked one or a full disk. A failed try no longer leaves an extra backup.
+- **Fixed:** the Keybindings and Options tabs no longer stay on "reading" or an error until you restart the app; they try again after a minute.
 - **Changed:** Settings now shows a problem with the alert overlays or the throttle controller.
 - **Changed:** the Feedback form and the privacy policy now say that an approved report is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed.
 

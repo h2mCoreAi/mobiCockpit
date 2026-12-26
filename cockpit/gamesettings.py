@@ -159,11 +159,14 @@ def build(game_dir, archive=None):
 
 
 # ------------------------------------------------------------------ the player's files
+def attributes_file(game_dir):
+    """Where the player's attributes.xml belongs, there or not (its backups are beside it)."""
+    return pathlib.Path(game_dir).joinpath(*REL) if game_dir else None
+
+
 def attributes_path(game_dir):
-    if not game_dir:
-        return None
-    p = pathlib.Path(game_dir).joinpath(*REL)
-    return p if p.is_file() else None
+    p = attributes_file(game_dir)
+    return p if p and p.is_file() else None
 
 
 def parse_attributes(text):

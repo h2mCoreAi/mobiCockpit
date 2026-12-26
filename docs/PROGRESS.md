@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch D part 2 of the audit (the text pack), after part 1 (the shared store, `6e9129c`), local only, not pushed (2026-12-26). Batches A, B and C are pushed; the `test` run on GitHub for `1cc22ed` is green. `v0.7.6` is still the latest tag.
+- **Last commit:** batch D of the audit in three parts: the shared store (`6e9129c`), the text pack (`0596f2a`), Options and keybinds, then a note. Local only, not pushed (2026-12-26). Batches A, B and C are pushed; the `test` run on GitHub for `1cc22ed` is green. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch D parts 1 and 2 of `docs/BEST_PRACTICES_AUDIT.md`: 3-01 (`textapply.write_pack`), 2-04 and 2-05 (`cockpit/store.py`), 4-01 (`settings.WindowSettings`), 2-06 (hangar saved at quit). Players notice it: `CHANGELOG.md` under Unreleased. Before that batch C (error log, threads that outlive an error).
+- **Just completed:** batch D of `docs/BEST_PRACTICES_AUDIT.md`: 2-04 and 2-05 (`cockpit/store.py`), 4-01 (`settings.WindowSettings`), 2-06 (hangar saved at quit), 3-01 (`textapply.write_pack`), 3-02 to 3-04 (`optionedit.py`), 3-05 (`keydefaults.py`). New findings, not fixed: 2-14 and 3-13. Players notice it: `CHANGELOG.md` under Unreleased.
 - **Verified / Not verified:** verified: all 45 test files; the window self-test from source on 8751 with every check true, with a made-up window.json that kept its values; real Windows file locks and a killed process on made-up files. Not verified: a real power cut, the packaged exe, the live game, a real controller fault, whether the game ever sends hydrogen without a value. The error log shows one known entry at every start (4-11, not fixed).
-- **Next up:** batch D part 3 (3-02 to 3-05). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Next up:** the owner pushes when they want; then batch E (network hardening). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -40,14 +40,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": go on with batch D of `docs/BEST_PRACTICES_AUDIT.md` where `Current Handoff` says (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer batch E of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 97 findings in ten suggested batches; A, B and C are done.
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 99 findings in ten suggested batches; A to D are done.
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

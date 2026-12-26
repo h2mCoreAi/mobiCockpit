@@ -247,6 +247,36 @@ def test_defaults_build_from_the_archive_and_are_cached_per_build():
     assert got3 is None and st3["state"] == "error" and "not in this build" in st3["message"]
 
 
+def test_the_loader_recovers_from_any_error_without_a_restart():
+    import struct
+    import zlib
+    root, _ = game_with(None, {"Data/other.txt": b"x"})
+    fails = [zlib.error("damaged"), struct.error("short"), MemoryError(), RuntimeError("odd"), PermissionError("locked")]
+
+    def builder(g, a):
+        if fails:
+            raise fails.pop(0)
+        return {"maps": []}
+    cache = pathlib.Path(tempfile.mkdtemp())
+    (cache / keydefaults.CACHE_NAME).write_text("[1]", encoding="utf-8")                  # a damaged cache is no reason to stop either
+    d = keydefaults.Defaults(lambda: root, cache, builder=builder)
+
+    def settled():
+        for _ in range(200):
+            got, st = d.get()
+            if st["state"] != "building":
+                return got, st
+            time.sleep(0.01)
+        raise AssertionError("still building")
+    for left in range(4, -1, -1):
+        got, st = settled()
+        assert got is None and st["state"] == "error" and st["message"] and len(fails) == left
+        d.get()
+        assert len(fails) == left                                                         # not again at once
+        d._err_t -= keydefaults.RETRY_SECS + 1
+    assert settled()[1]["state"] == "ready"
+
+
 def test_snapshot_found_missing_cached_damaged_and_never_writes():
     fake = type("D", (), {"get": lambda self: (None, {"state": "missing", "message": "no archive"})})()
     kb = keybinds.Keybinds(lambda: None, defaults=fake)

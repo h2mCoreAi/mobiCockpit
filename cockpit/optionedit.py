@@ -6,20 +6,24 @@ restore; the file read back and checked to differ from the old one in that entry
 values, never a secret). A name that looks like a secret is refused. Nothing but the two files is written (and our own `.bak` copies next to them).
 Nothing here opens the game process (H1): the process list is only read.
 """
+import logging
 import math
 import os
 import pathlib
 import re
-import shutil
+import stat
 import threading
 import time
 from xml.sax.saxutils import quoteattr
 
-from . import gamefiles, gamesettings as gs, optionlist
+from . import gamefiles, gamesettings as gs, optionlist, store
+
+log = logging.getLogger(__name__)
 
 KEEP = 30                                          # backups kept per file; older ones of OURS are removed
 MAX_VALUE = 200
-FILES = {"attributes": lambda gd: gs.attributes_path(gd), "cfg": lambda gd: (pathlib.Path(gd) / "user.cfg") if gd else None}
+TMP = ".mobicockpit.tmp"
+FILES = {"attributes": lambda gd: gs.attributes_file(gd), "cfg": lambda gd: (pathlib.Path(gd) / "user.cfg") if gd else None}
 _CVAR = re.compile(r"^[A-Za-z0-9_.]{1,100}$")
 _NAME = re.compile(r"^[A-Za-z0-9_ ./-]{1,100}$")
 _BAK = re.compile(r"^(attributes\.xml|user\.cfg)\.mobicockpit-(\d{8}-\d{6})(?:-\d+)?\.bak$")
@@ -27,12 +31,6 @@ _BAK = re.compile(r"^(attributes\.xml|user\.cfg)\.mobicockpit-(\d{8}-\d{6})(?:-\
 
 class EditError(Exception):
     pass
-
-
-class _SwapFailed(OSError):
-    def __init__(self, bak):
-        super().__init__("the file could not be replaced")
-        self.bak = bak
 
 
 def read_text(path):
@@ -152,33 +150,74 @@ class OptionEditor:
         while dest.exists():
             n += 1
             dest = path.with_name("%s.mobicockpit-%s-%d.bak" % (path.name, stamp, n))
-        shutil.copy2(path, dest)
-        mine = sorted([f for f in path.parent.iterdir() if f.name.startswith(path.name + ".mobicockpit-") and _BAK.match(f.name)], key=lambda f: f.name)
+        store.copy_file(path, dest)
+        return dest
+
+    def _prune(self, path):
+        """Keep the newest KEEP backups of one file. Only after a write that worked: tries that failed must not push out the real ones."""
+        try:
+            mine = sorted([f for f in path.parent.iterdir() if f.name.startswith(path.name + ".mobicockpit-") and _BAK.match(f.name)], key=lambda f: f.name)
+        except OSError:
+            return
         for old in mine[:-KEEP]:
             try:
+                os.chmod(old, stat.S_IREAD | stat.S_IWRITE)                      # versions up to 0.7.6 copied a read-only mark along
                 old.unlink()
             except OSError:
                 pass
-        return dest
 
-    def _swap(self, path, text, bom=False):
-        """Returns (backup or None, swapped). The temp file is always removed; nothing is rolled back here."""
-        tmp = path.with_name(path.name + ".mobicockpit.tmp")
-        try:
-            tmp.write_bytes((b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"))
+    def _write(self, path, text, bom=False):
+        """Backup, swap, and read back. Returns the backup (None when there was no file). Raises EditError that says what really happened; a write that
+        did not happen leaves the file, and the backups, as they were."""
+        if store.read_only(path):
+            raise EditError("%s is marked read-only, so nothing was changed. Clear that mark in the file's Properties if the app may change it." % path.name)
+        data, bak = (b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"), None
+
+        def ready():                                                             # the new content is safely on the disk beside the old file
+            nonlocal bak
             if self.running():                                                   # checked again right before the swap
                 raise EditError("Star Citizen started while this was being saved. Nothing was changed.")
-            bak = self._backup(path)                                             # the backup is made only when the swap is certain to go ahead
-            try:
-                os.replace(tmp, path)
-            except OSError:
-                raise _SwapFailed(bak)
-            return bak
-        finally:
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+            bak = self._backup(path)
+        try:
+            store.write_file(path, data, TMP, before=ready)
+        except BaseException as e:
+            if bak is not None:                                                  # a copy of a file that did not change
+                try:
+                    bak.unlink()
+                except OSError:
+                    log.exception("a backup that is not needed could not be removed")
+            if not isinstance(e, OSError):
+                raise
+            log.exception("a game options file could not be saved")
+            raise EditError("Could not save: %s. Nothing was changed." % store.why(e))
+        try:
+            same = store.patiently(path.read_bytes) == data
+        except OSError:
+            log.exception("a saved game options file could not be read back")
+            same = False
+        if not same:
+            raise EditError(self._undo(path, bak))
+        self._prune(path)
+        return bak
+
+    def _undo(self, path, bak):
+        """The swap happened, but the file does not hold what was written: put THIS write's backup back. Returns what to tell the player."""
+        said = "Could not save: %s did not read back as it was written. " % path.name
+        kept = "Your file from before is kept as %s." % bak.name if bak else "There was no such file before; delete it if the game has trouble with it."
+        if self.running():                                                       # never while the game runs, not even to undo
+            return said + "Star Citizen has started, so it was left as it is now. " + kept
+        try:
+            if bak is None:
+                path.unlink(missing_ok=True)
+                return said + "There was no such file before, so it was removed again."
+            old = bak.read_bytes()
+            store.write_file(path, old, TMP)
+            if store.patiently(path.read_bytes) != old:
+                raise OSError("the old file did not read back either")
+            return said + "The old file was put back. " + kept
+        except OSError:
+            log.exception("a game options file could not be put back")
+            return said + "The old file could NOT be put back. " + kept + (" Restore it here before you start the game." if bak else "")
 
     def change(self, tag, name, value):
         if tag not in FILES or not isinstance(name, str) or _bad_value(value):
@@ -206,8 +245,8 @@ class OptionEditor:
                 if not value.strip():
                     raise EditError("That value cannot be empty.")
             path = FILES[tag](gd)
-            if tag == "attributes" and not path:
-                raise EditError("Your options file does not exist yet. Start the game once so it writes it.")
+            if tag == "attributes" and not path.is_file():
+                raise EditError("Your options file does not exist. Start the game once so it writes it%s." % (", or restore a backup" if any(b["file"] == tag for b in self.backups(gd)) else ""))
             try:
                 text, bom = read_text(path) if path.exists() else ("", False)
             except OSError as e:
@@ -231,25 +270,7 @@ class OptionEditor:
                     raise EditError("The edit would change more than the one setting, so it was not saved.")
             if old == value:
                 return dict(self.view(), ok=True, changed=False, note="That is already the value.")
-            bak = None
-            try:
-                bak = self._swap(path, new, bom)
-            except _SwapFailed:                                                   # the old file is still in place: nothing to undo
-                raise EditError("Could not save: the file is locked or the disk is full. The old file was kept.")
-            except OSError as e:
-                raise EditError("Could not save: %s. The old file was kept." % (e.strerror or e))
-            try:                                                                  # the swap happened: read it back; if it is not what we wrote, put THIS call's backup back
-                again = read_text(path)[0]
-                (gs.parse_attributes if tag == "attributes" else gs.parse_cfg)(again)
-                if again != new:
-                    raise ValueError("the saved file differs from what was written")
-            except (OSError, ValueError, EditError) as e:
-                if bak:
-                    try:
-                        shutil.copy2(bak, path)
-                    except OSError:
-                        pass
-                raise EditError("Could not save (%s). The old file was put back." % e)
+            bak = self._write(path, new, bom)
             self._log("%s %s: %s -> %s (backup %s)" % (tag, name, old if old is not None else "(unset)", value, bak.name if bak else "none"))
         return dict(self.view(), ok=True, changed=True, note="Saved. The game reads it the next time it starts.")
 
@@ -269,14 +290,9 @@ class OptionEditor:
                 (gs.parse_attributes if tag == "attributes" else gs.parse_cfg)(text)
             except (OSError, ValueError, EditError) as e:
                 raise EditError("That backup cannot be read: %s" % e)
-            try:
-                cur = self._swap(path, text, bom)                                      # restoring is itself undoable: the file it replaces is backed up first
-            except _SwapFailed:
-                raise EditError("Could not restore: the file is locked or the disk is full. Nothing was changed.")
-            except OSError as e:
-                raise EditError("Could not restore: %s" % (e.strerror or e))
+            cur = self._write(path, text, bom)                                         # restoring is itself undoable: the file it replaces is backed up first
             self._log("%s restored from %s (the file before was kept as %s)" % (tag, pick["name"], cur.name if cur else "none"))
-        return dict(self.view(), ok=True, changed=True, note="Restored. The file as it was just before is kept as a backup too.")
+        return dict(self.view(), ok=True, changed=True, note="Restored. The file as it was just before is kept as a backup too." if cur else "Restored.")
 
     def act(self, want):
         """The /api/optionedit hook. GET (None): the view. POST: {"set": {"options_edit": bool}} | {"change": {file, name, value}} | {"restore": {file, backup?}}."""

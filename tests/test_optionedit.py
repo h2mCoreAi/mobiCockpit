@@ -4,6 +4,7 @@ Everything happens in temp folders; no real game file is touched."""
 import json
 import os
 import pathlib
+import stat
 import sys
 import tempfile
 import threading
@@ -13,9 +14,11 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import test_gamesettings as tg  # noqa: E402
-from cockpit import gamefiles, gamesettings as gs, optionedit as oe  # noqa: E402
+from cockpit import applog, gamefiles, gamesettings as gs, optionedit as oe, store  # noqa: E402
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
+
+assert applog.log                 # importing it keeps the logged failures off the console
 
 
 class Rig:
@@ -150,6 +153,128 @@ def test_encoding_bom_missing_file_and_failures_keep_every_other_byte():
     finally:
         oe.os.replace = real
     assert r2.attr.read_bytes() == after1 and not list(r2.root.rglob("*.tmp"))             # the earlier edit was NOT rolled back, no temp file left
+
+
+def broken(rig, writes=(), reads=(), kind=None):
+    """Make the n-th swaps onto the options files fail (writes), or the n-th reads of them return something else (reads). Returns the undo."""
+    real, count = (os.replace, pathlib.Path.read_bytes), {"w": 0, "r": 0}
+    targets = {rig.attr.name, "user.cfg"}
+
+    def replace(a, b):
+        if pathlib.Path(b).name in targets:
+            count["w"] += 1
+            if count["w"] in writes:
+                raise kind or OSError(5, "refused")
+        real[0](a, b)
+
+    def read(self):
+        got = real[1](self)
+        if self.name in targets and count["w"]:                                            # only after the first swap: the read-back
+            count["r"] += 1
+            if count["r"] in reads:
+                return got + b"x"
+        return got
+
+    def undo():
+        os.replace, pathlib.Path.read_bytes = real
+    os.replace, pathlib.Path.read_bytes = replace, read
+    return undo
+
+
+def test_backups_are_offered_and_restored_when_the_options_file_is_missing():
+    r = Rig()
+    orig = r.attr.read_bytes()
+    r.ed.change("attributes", "AudioMasterVolume", "0.9")
+    r.attr.unlink()
+    view = r.ed.view()
+    assert [b["file"] for b in view["backups"]] == ["attributes"]
+    assert "restore a backup" in refused(r.ed.change, "attributes", "AudioMasterVolume", "0.8")
+    r.run[0] = True
+    assert "running" in refused(r.ed.restore, "attributes") and not r.attr.exists()
+    r.run[0] = False
+    res = r.ed.restore("attributes")
+    assert res["ok"] and r.attr.read_bytes() == orig and res["note"] == "Restored." and len(r.ed.backups()) == 1
+    assert Rig().ed.view()["backups"] == []
+
+
+def test_a_file_that_reads_back_wrong_is_put_back_and_the_message_is_true():
+    r = Rig()
+    orig = r.attr.read_bytes()
+    undo = broken(r, reads=(1,))
+    try:
+        said = refused(r.ed.change, "attributes", "AudioMasterVolume", "0.9")
+    finally:
+        undo()
+    bak = r.ed.backups()[0]["name"]
+    assert "was put back" in said and bak in said and r.attr.read_bytes() == orig and not r.log.exists()
+
+    r = Rig()
+    undo = broken(r, reads=(1,), writes=(2,))                                              # putting it back fails too
+    try:
+        said = refused(r.ed.change, "attributes", "AudioMasterVolume", "0.9")
+    finally:
+        undo()
+    bak = r.ed.backups()[0]["name"]
+    assert "NOT be put back" in said and "was put back" not in said and bak in said and r.attr.with_name(bak).read_bytes() == orig
+
+    r = Rig()
+    cfg = r.root / "user.cfg"
+    cfg.unlink()                                                                           # there was no file: nothing to put back
+    undo = broken(r, reads=(1,))
+    try:
+        said = refused(r.ed.change, "cfg", "g_gsafe", "1")
+    finally:
+        undo()
+    assert "removed again" in said and "put back" not in said and not cfg.exists()
+
+    r = Rig()
+    state = iter([False, False, True])                                                     # the game starts right after the swap: hands off
+    r.ed.running = lambda: next(state, True)
+    undo = broken(r, reads=(1,))
+    try:
+        said = refused(r.ed.change, "attributes", "AudioMasterVolume", "0.9")
+    finally:
+        undo()
+    assert "left as it is" in said and r.ed.backups()[0]["name"] in said and b'"AudioMasterVolume" value="0.9"' in r.attr.read_bytes()
+
+
+def test_a_read_only_or_locked_file_says_so_and_failed_tries_leave_no_backup():
+    r = Rig()
+    before = r.files()
+    os.chmod(r.attr, stat.S_IREAD)
+    try:
+        for _ in range(3):
+            assert "read-only" in refused(r.ed.change, "attributes", "AudioMasterVolume", "0.9")
+    finally:
+        os.chmod(r.attr, stat.S_IREAD | stat.S_IWRITE)
+    assert r.files() == before
+    for kind, word in ((PermissionError(13, "x"), "locked"), (OSError(28, "x"), "disk is full")):
+        for _ in range(2):
+            undo = broken(r, writes=range(1, 20), kind=kind)
+            wait, store.patiently.__kwdefaults__["wait"] = store.patiently.__kwdefaults__["wait"], 0
+            try:
+                said = refused(r.ed.change, "attributes", "AudioMasterVolume", "0.9")
+            finally:
+                undo()
+                store.patiently.__kwdefaults__["wait"] = wait
+            assert word in said and "Nothing was changed" in said and r.files() == before
+
+
+def test_old_backups_are_pruned_only_after_a_write_that_worked():
+    r = Rig()
+    for i in range(oe.KEEP + 2):
+        p = r.attr.with_name("attributes.xml.mobicockpit-20200101-0000%02d.bak" % i)
+        p.write_bytes(b"<Attributes/>")
+        os.chmod(p, stat.S_IREAD)                                                          # as versions up to 0.7.6 left them
+    undo = broken(r, writes=(1,))
+    try:
+        refused(r.ed.change, "attributes", "AudioMasterVolume", "0.9")
+    finally:
+        undo()
+    assert len(r.ed.backups()) == oe.KEEP + 2
+    r.ed.change("attributes", "AudioMasterVolume", "0.9")
+    left = r.ed.backups()
+    assert len(left) == oe.KEEP and not left[0]["name"].startswith("attributes.xml.mobicockpit-2020")
 
 
 def test_a_failed_process_list_counts_as_running():

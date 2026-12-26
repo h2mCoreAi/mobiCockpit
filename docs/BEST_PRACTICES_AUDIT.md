@@ -13,14 +13,14 @@ A pass over the whole repository against common industry practice, at commit `27
 | Area | High | Medium | Low |
 |---|---|---|---|
 | 1 Security and network | 0 | 6 | 3 |
-| 2 Backend core | 0 | 7 | 6 |
-| 3 Game-file readers and writers | 0 | 7 | 5 |
+| 2 Backend core | 0 | 7 | 7 |
+| 3 Game-file readers and writers | 0 | 7 | 6 |
 | 4 Window, HUD, Win32 | 0 | 5 | 6 |
 | 5a Page: markup, CSS, accessibility | 0 | 9 | 4 |
 | 5b Page: JavaScript | 0 | 5 | 8 |
 | 6 Tests, CI, dependencies, release | 2 | 7 | 6 |
 | 7 Docs, licensing, privacy, repo | 2 | 5 | 4 |
-| **Total (97)** | **4** | **51** | **42** |
+| **Total (99)** | **4** | **51** | **44** |
 
 **Already at or above common practice:** atomic saves; strict, narrow game-file writers with backups; request origin and host checks; no unsafe HTML building found in the page; actions pinned to commit SHAs with read-only default permissions; a release delivery check; a precise privacy document; 39 of 39 test files passing.
 
@@ -83,16 +83,17 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 2-11 | Low | Snapshots share live objects; alert settings are cleaned again on every evaluation | `gamelog.py` `snapshot`, `state.py:133`, `alerts.py:651` | Copy when publishing; cache the cleaned settings | S | open |
 | 2-12 | Low | The telemetry log has local time without an offset, so a rebuild can count a sitting twice around a clock change | `logger.py` `_ts`, `hangar.py` `_read` | Write the offset | S | open |
 | 2-13 | Low | The second telemetry port is not tried after a gRPC error on the first; a silent open stream is never reopened | `client.py:61-114` | Move on after any failed attempt; allow a cancel | S | open |
+| 2-14 | Low | If `injuries_cleared.txt` cannot be read at the start, injuries the player had cleared show again until they are cleared once more (nothing is lost). Seen on 2026-12-26, while fixing batch D | `gamelog.py` `run` | Read it again and drop the older injuries | S | open |
 
 ### 3 Game-file readers and writers
 
 | Id | Severity | Finding | Where | Suggested fix | Effort | Status |
 |---|---|---|---|---|---|---|
-| 3-01 | Medium | Text pack: a crash between the file swap and the note makes our own pack look like the player's original; the backup is not written atomically. "Use the game's own text" always recovers | `textapply.py:83-99` | Write the note first; copy the backup to a temporary name, then rename | S | fixed 2026-12-26 |
-| 3-02 | Medium | Options restore offers no backup when `attributes.xml` itself is missing | `optionedit.py:106,256`, `gamesettings.py:162` | Look for backups by path, not by the file's existence | S | open |
-| 3-03 | Medium | "The old file was put back" is shown even when putting it back failed | `optionedit.py:241-252` | Report what happened and name the backup | S | open |
-| 3-04 | Medium | A read-only or locked file gives the wrong message, and each try leaves another backup | `optionedit.py:147-175,236` | Check first; drop the backup of a write that did not happen | S | open |
-| 3-05 | Medium | The default keybinds and options loader can stay on "building" or "error" until a restart; `shipnames.py` already has the fix | `keydefaults.py:130-154` | Catch everything and retry, as `ShipNames` does | S | open |
+| 3-01 | Medium | Text pack: a crash between the file swap and the note makes our own pack look like the player's original; the backup is not written atomically. "Use the game's own text" always recovers | `textapply.py:83-99` | Write the note first; copy the backup to a temporary name, then rename | S | fixed 2026-12-26 `0596f2a` |
+| 3-02 | Medium | Options restore offers no backup when `attributes.xml` itself is missing | `optionedit.py:106,256`, `gamesettings.py:162` | Look for backups by path, not by the file's existence | S | fixed 2026-12-26 |
+| 3-03 | Medium | "The old file was put back" is shown even when putting it back failed | `optionedit.py:241-252` | Report what happened and name the backup | S | fixed 2026-12-26 |
+| 3-04 | Medium | A read-only or locked file gives the wrong message, and each try leaves another backup | `optionedit.py:147-175,236` | Check first; drop the backup of a write that did not happen | S | fixed 2026-12-26 (the text pack part in `0596f2a`) |
+| 3-05 | Medium | The default keybinds and options loader can stay on "building" or "error" until a restart; `shipnames.py` already has the fix | `keydefaults.py:130-154` | Catch everything and retry, as `ShipNames` does | S | fixed 2026-12-26 (`TextPack.start` in `0596f2a`) |
 | 3-06 | Medium | Four hand-written cached loaders, six readers of the same text file | `keydefaults.py`, `shipnames.py`, `contractinfo.py`, `armormesh.py` and users | One loader, one reader; move one user at a time | M | open |
 | 3-07 | Medium | Six builders each unpack the large game database, with no shared lock (effect on memory and the HUD unconfirmed) | `armormesh.py:198`, `contractinfo.py:79`, `fpsitems.py:142`, `mining.py:222`, `shipnames.py:117`, `textpack.py:649` | One build at a time; measure first | M | open |
 | 3-08 | Low | The `user.cfg` language line is added without a backup or log | `gamefiles.py:58-69` | Use the options writer's path | S | open (deliberate in part) |
@@ -100,6 +101,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 3-10 | Low | The archive and binary XML readers trust some sizes and links in the file | `p4k.py:105-134`, `cryxml.py:64-68` | Cap the unpacked size; refuse a node with two parents | S | open |
 | 3-11 | Low | The options API still says editing is not built; a few dead names | `gamesettings.py:293`, `keybinds.py:21` | Delete | S | open |
 | 3-12 | Low | Dense functions and unexplained constants in the riskiest code | `optionedit.py:183`, `textpack.py:376,533`, `shipmesh.py:15,112,301` | Split into check, build, commit; name the constants | M | open |
+| 3-13 | Low | The Options tab gets the ten newest backups of both files together, sorted by name, so ten of `user.cfg` hide every backup of `attributes.xml`. Seen on 2026-12-26, while fixing batch D | `optionedit.py` `view` | Sort by time and always include the newest of each file | S | open |
 
 ### 4 Window, HUD, Win32
 
