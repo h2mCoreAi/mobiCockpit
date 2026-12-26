@@ -3,7 +3,7 @@
 ## Current Handoff
 
 - **Last commit:** docs sweep and a rule that keeps documentation current. Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean on `main`, matching `origin/main`.
+- **Working tree:** clean on `main`. One local commit is not pushed.
 - **Just completed:** stale overnight and handoff notes cleaned. New always-on rule: after every change, rewrite the handoff and fix any other tracked doc that still describes the old state.
 - **Verified / Not verified:** 38/38 tests, including the docs checks. Not verified: live game, real tablet, rebuilt `dist\`.
 - **Next up:** live radar check waits for the game. The copy on port 8750 still has the earlier build until the owner quits it.
