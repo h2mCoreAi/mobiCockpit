@@ -16,6 +16,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** if the app or the PC stopped while the text pack was being written, the pack could later be taken for your own original text. It is now recognized, and the backup of your file is always complete.
 - **Fixed:** the text pack says so when `global.ini` is read-only, and a try that fails leaves no extra copies.
 - **Fixed:** the Options tab offers its backups also when your options file is missing.
+- **Fixed:** a damaged or wrongly edited setting can no longer keep the dashboard from loading. A value of the wrong kind is ignored, and refused when something sends it.
 - **Fixed:** the Options tab always offers the newest backup of both files; many backups of `user.cfg` no longer hide those of your options file.
 - **Fixed:** injuries you cleared no longer come back when their file is locked by another program while the app starts.
 - **Fixed:** when an option cannot be saved, the message says what really happened, names the backup, and tells a read-only file from a locked one or a full disk. A failed try no longer leaves an extra backup.

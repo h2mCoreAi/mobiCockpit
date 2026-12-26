@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch E of the audit, part 1: the two leftovers from batch D (2-14, 3-13). Local only, not pushed (2026-12-26). Batches A to D are pushed; the `test` run on GitHub for `24fed1c` is green. `v0.7.6` is still the latest tag.
+- **Last commit:** batch E of the audit, part 2: the checks on settings (1-02). Part 1 was the leftovers from batch D (2-14, 3-13, `9a86b59`). Local only, not pushed (2026-12-26). Batches A to D are pushed; the `test` run on GitHub for `24fed1c` is green. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
 - **Just completed:** 2-14 (`gamelog.run`, `sync_cleared`: the time the injuries were cleared is read again and saved later when its file was locked) and 3-13 (`optionedit.py`: backups sorted by time, the newest of each file always shown).
 - **Verified / Not verified:** verified: all test files, with real Windows file locks on made-up files. Not verified: the live game.
-- **Next up:** batch E goes on with 1-02, then 1-01, 1-04 and 1-09, then the owner decides on 1-03, 1-06 and 1-07. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Next up:** batch E goes on with 1-01, 1-04 and 1-09, then the owner decides on 1-03, 1-06 and 1-07. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 

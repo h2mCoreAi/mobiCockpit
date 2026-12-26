@@ -10,7 +10,6 @@ one's place. A crash or a power cut leaves the old file or the new one, never ha
 
 Not thread safe by itself: whoever owns a JsonFile calls it under their own lock.
 """
-import errno
 import json
 import logging
 import os
@@ -18,13 +17,15 @@ import pathlib
 import stat
 import time
 
+from .errors import OwnWords, why  # noqa: F401  (why: the file writers use it as store.why)
+
 log = logging.getLogger(__name__)
 
 READ_TRIES, WAIT = 10, 0.1         # a virus scanner or a backup holds a file for a moment: at the start, wait up to about a second
 RETRY_SECS = 2.0                   # an unreadable file is tried again this often
 
 
-class Unreadable(OSError):
+class Unreadable(OwnWords, OSError):
     """The file on disk could not be read, so it must not be replaced."""
 
     def __init__(self):
@@ -39,15 +40,6 @@ def patiently(do, *args, tries=10, wait=WAIT):
         except PermissionError:
             time.sleep(wait)
     return do(*args)
-
-
-def why(e):
-    """Why Windows refused a file (an OSError), in words for the player."""
-    if isinstance(e, PermissionError):
-        return "the file is locked by another program, or Windows does not let the app change it"
-    if e.errno == errno.ENOSPC:
-        return "the disk is full"
-    return e.strerror or type(e).__name__
 
 
 def read_only(path):

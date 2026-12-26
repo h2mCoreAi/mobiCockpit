@@ -1,17 +1,19 @@
 """User settings (pins, labels, sound) kept in one JSON file, served at /api/settings.
 
 Replaces browser localStorage so they follow the user into the native window. Only a fixed set of
-keys is accepted. `WindowSettings` does the same job for window.json (windows, pop-outs, HUD). Both read and write through `store.JsonFile`:
+keys is accepted, each with its own kind of value (`KINDS`): anything else is refused when it is sent and ignored when it is read. `WindowSettings` does the same job for window.json (windows, pop-outs, HUD). Both read and write through `store.JsonFile`:
 an unreadable file is never written over, a damaged one is kept.
 """
 import json
 import logging
+import math
 import os
 import pathlib
 import re
 import threading
 
 from . import store
+from .errors import Refused
 
 log = logging.getLogger(__name__)
 
@@ -19,6 +21,65 @@ ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|
 # what the web page may write; game_dir, lan and the actions switches are only set by the app itself (setup form, tray menu)
 BROWSER = re.compile(r"^(pins|labels|sound|ui|_imported|altitude|alerts|setup)$")
 MAX_BYTES = 1024 * 1024
+MAX_PINS, MAX_LABELS = 1000, 5000          # far above what the page makes; a list without end would stop it from loading
+
+
+def _flag(v):
+    return isinstance(v, bool)
+
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _text(v):
+    return isinstance(v, str)
+
+
+def _all_finite(v):
+    """No NaN or infinity anywhere inside: Python writes them, but no browser can read such an answer."""
+    try:
+        json.dumps(v, allow_nan=False)
+        return True
+    except (ValueError, TypeError, RecursionError):
+        return False
+
+
+def _dict(v):
+    return isinstance(v, dict) and _all_finite(v)
+
+
+# what each setting has to be: (the whole value, the most entries it may have, one entry of it)
+KINDS = {"pins": (lambda v: isinstance(v, list), MAX_PINS, _text), "labels": (lambda v: isinstance(v, dict), MAX_LABELS, _text),
+         "alerts": (lambda v: isinstance(v, dict), None, _dict), "overlay_spots": (lambda v: isinstance(v, dict), None, _dict),
+         "altitude": (_dict, None, None), "altitude_spot": (_dict, None, None), "altitude_size": (_num, None, None), "ui": (_num, None, None),
+         "setup": (lambda v: _flag(v) or _num(v), None, None), "game_dir": (lambda v: isinstance(v, str), None, None),
+         **{k: (_flag, None, None) for k in ("sound", "_imported", "lan", "actions_on", "actions_lan", "options_edit")}}
+
+
+def usable(key, value):
+    """True when `value` is what the setting `key` has to be."""
+    whole, most, one = KINDS[key]
+    if not whole(value) or (most is not None and len(value) > most):
+        return False
+    return one is None or all(map(one, value.values() if isinstance(value, dict) else value))
+
+
+def readable(saved):
+    """What can be used of a saved file. A list or table with an odd entry (edited by hand) loses that entry only, anything else of the wrong kind is
+    left out, so that its default counts."""
+    out = {}
+    for k, v in saved.items():
+        if k not in KINDS:
+            continue
+        whole, most, one = KINDS[k]
+        if one is not None and whole(v):
+            v = {a: b for a, b in list(v.items())[:most] if one(b)} if isinstance(v, dict) else [x for x in v if one(x)][:most]
+        if usable(k, v):
+            out[k] = v
+        else:
+            log.warning("a saved setting of the wrong kind is ignored")
+    return out
 
 
 def default_dir():
@@ -42,7 +103,7 @@ class Settings:
 
     def _take(self, got):
         if got is not None:
-            self.data = {k: v for k, v in got.items() if ALLOWED.match(k)}
+            self.data = readable(got)
 
     def ready(self):
         """False while the saved file cannot be read: what get() returns is then not what the player saved. Tries again first."""
@@ -60,10 +121,13 @@ class Settings:
     def update(self, changes, trusted=False):
         """changes: {key: value}; value None deletes the key. Returns the number of keys applied."""
         if not isinstance(changes, dict):
-            raise ValueError("body must be a JSON object")
+            raise Refused("body must be a JSON object")
         bad = [k for k in changes if not (ALLOWED if trusted else BROWSER).match(str(k))]
         if bad:
-            raise ValueError("key not allowed: %s" % bad[0])
+            raise Refused("key not allowed")
+        for k, v in changes.items():
+            if v is not None and not usable(k, v):
+                raise Refused("wrong kind of value for %s" % k)
         with self.lock:
             if self.file.blocked:               # these changes were made without the saved settings in view: refuse them, even if the file can be read by now
                 self.file.load()
@@ -76,7 +140,7 @@ class Settings:
                     new[k] = v
             blob = json.dumps(new, indent=1)
             if len(blob) > MAX_BYTES:
-                raise ValueError("settings too large")
+                raise Refused("settings too large")
             self.file.save(new)
             self.data = new
         return len(changes)

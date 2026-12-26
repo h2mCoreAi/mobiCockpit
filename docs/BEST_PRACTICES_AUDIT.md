@@ -63,6 +63,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 1-08 | Low | S | open (deliberate in part) |
 | 1-09 | Low | S | open |
 | 1-10 | Low | S | open |
+| 1-12 | Low | S | open (found 2026-12-26, while fixing batch E) |
 
 1-05 is merged into 7-01. 1-11 was wrong and is dropped (the Worker's tests do run, through `tests/test_feedback.py`).
 
@@ -83,7 +84,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 2-11 | Low | Snapshots share live objects; alert settings are cleaned again on every evaluation | `gamelog.py` `snapshot`, `state.py:133`, `alerts.py:651` | Copy when publishing; cache the cleaned settings | S | open |
 | 2-12 | Low | The telemetry log has local time without an offset, so a rebuild can count a sitting twice around a clock change | `logger.py` `_ts`, `hangar.py` `_read` | Write the offset | S | open |
 | 2-13 | Low | The second telemetry port is not tried after a gRPC error on the first; a silent open stream is never reopened | `client.py:61-114` | Move on after any failed attempt; allow a cancel | S | open |
-| 2-14 | Low | If `injuries_cleared.txt` cannot be read at the start, injuries the player had cleared show again until they are cleared once more (nothing is lost). Seen on 2026-12-26, while fixing batch D | `gamelog.py` `run` | Read it again and drop the older injuries | S | open |
+| 2-14 | Low | If `injuries_cleared.txt` cannot be read at the start, injuries the player had cleared show again until they are cleared once more (nothing is lost). Seen on 2026-12-26, while fixing batch D | `gamelog.py` `run` | Read it again and drop the older injuries | S | fixed 2026-12-26 `9a86b59` |
 
 ### 3 Game-file readers and writers
 
@@ -101,7 +102,8 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 3-10 | Low | The archive and binary XML readers trust some sizes and links in the file | `p4k.py:105-134`, `cryxml.py:64-68` | Cap the unpacked size; refuse a node with two parents | S | open |
 | 3-11 | Low | The options API still says editing is not built; a few dead names | `gamesettings.py:293`, `keybinds.py:21` | Delete | S | open |
 | 3-12 | Low | Dense functions and unexplained constants in the riskiest code | `optionedit.py:183`, `textpack.py:376,533`, `shipmesh.py:15,112,301` | Split into check, build, commit; name the constants | M | open |
-| 3-13 | Low | The Options tab gets the ten newest backups of both files together, sorted by name, so ten of `user.cfg` hide every backup of `attributes.xml`. Seen on 2026-12-26, while fixing batch D | `optionedit.py` `view` | Sort by time and always include the newest of each file | S | open |
+| 3-13 | Low | The Options tab gets the ten newest backups of both files together, sorted by name, so ten of `user.cfg` hide every backup of `attributes.xml`. Seen on 2026-12-26, while fixing batch D | `optionedit.py` `view` | Sort by time and always include the newest of each file | S | fixed 2026-12-26 `9a86b59` |
+| 3-14 | Low | `options.log` has no size limit (it grows only when an option is changed). Seen on 2026-12-26, while fixing batch E | `optionedit.py` `_log` | One log helper with a limit (see 2-09) | S | open |
 
 ### 4 Window, HUD, Win32
 

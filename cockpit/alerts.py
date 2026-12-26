@@ -5,11 +5,14 @@ The page and the overlay windows only show its states. No Win32 and no drawing h
 threads: the same frame twice changes nothing. A missing telemetry field means 0 where the game sends it as part of a live block
 (proto3 leaves zeros out); where the game may not send a value at all (hull, balance outside a live frame) it means no value.
 """
+import logging
+import math
 import re
 import threading
 import time
 
 from . import altitude, deaths, gamelog, place
+from .errors import Refused
 from .state import follow
 
 SOUNDS = ("none", "soft", "chirp", "triple", "low", "high")
@@ -174,6 +177,20 @@ def settings_for(all_settings, ident, ship_class=""):
     return out
 
 
+def _check_kinds(ident, cfg, stored):
+    """Refuse a posted alert with a value of the wrong kind (None means the default). The page posts all it holds, so an odd value that was already in
+    the file is no reason to refuse a change to something else. Numbers out of range are not wrong, `clean` puts them right."""
+    def number(v):
+        return _number(v) and math.isfinite(v)
+    d = DEFS[ident]
+    kinds = dict({k: lambda v: isinstance(v, bool) for k in ("on", "hud", "overlay")}, opacity=number, sound=lambda v: isinstance(v, str),
+                 ships=lambda v: isinstance(v, dict) and all(isinstance(one, dict) and all(x is None or number(x) for x in one.values()) for one in v.values()))
+    kinds.update({p["key"]: number for p in d["params"]})
+    for k, ok in kinds.items():
+        if cfg.get(k) is not None and not ok(cfg[k]) and not (k in stored and stored[k] == cfg[k]):
+            raise Refused("wrong kind of value in the settings of an alert")
+
+
 def apply_post(stored, changes, local):
     """What POST /api/settings should write for the "alerts" and "altitude" keys. A posted alert is merged over the stored one (its "ships"
     is replaced as a whole when posted). A device on the network (local False) deletes nothing (it may set hud, overlay and opacity: owner, 2026-12-23)."""
@@ -199,16 +216,20 @@ def apply_post(stored, changes, local):
                 del out[key]
             continue
         if not isinstance(v, dict):
-            raise ValueError("%s must be an object" % key)
+            raise Refused("%s must be an object" % key)
     if isinstance(out.get("altitude"), dict):
+        _check_kinds("altitude", out["altitude"], _stored(stored, "altitude"))
         out["altitude"] = altitude_entry(out["altitude"])
     posted = out.get("alerts")
     if isinstance(posted, dict):
         have = stored.get("alerts")
         new = dict(have) if isinstance(have, dict) else {}
         for ident, cfg in posted.items():
-            if ident not in DEFS or not (cfg is None or isinstance(cfg, dict)):
+            if not (cfg is None or isinstance(cfg, dict)):
+                raise Refused("the settings of an alert must be an object")
+            if ident not in DEFS:
                 continue
+            _check_kinds(ident, cfg or {}, _stored(stored, ident))
             if ident == "altitude":
                 if cfg is not None:
                     out["altitude"] = altitude_entry(cfg)

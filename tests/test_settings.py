@@ -17,8 +17,8 @@ def test_store_roundtrip_and_delete():
     with tempfile.TemporaryDirectory() as d:
         s = Settings(d)
         assert s.get() == {}
-        s.update({"pins": ["a"], "labels": {"6.1.7": {"x": 1, "o": .5}}})
-        assert Settings(d).get()["labels"]["6.1.7"]["o"] == .5          # survives a restart
+        s.update({"pins": ["a"], "labels": {"6.1.7": "HR"}})
+        assert Settings(d).get()["labels"]["6.1.7"] == "HR"          # survives a restart
         s.update({"pins": None})
         assert "pins" not in Settings(d).get() and "labels" in Settings(d).get()
         assert not list(pathlib.Path(d).glob("*.tmp"))
@@ -39,6 +39,54 @@ def test_rejects_bad_keys_and_shapes():
             raise AssertionError("size cap")
         except ValueError:
             pass
+
+
+V076 = {"_imported": True, "ui": 2, "pins": ["6.1.7", "3.2.13.1[0]"], "labels": {"6.1.7": "HR"}, "sound": False, "setup": 1, "lan": False, "game_dir": "D:/Games/LIVE",
+        "actions_on": True, "actions_lan": False, "options_edit": True, "altitude": {"on": True, "warn": 300}, "altitude_spot": {"x": 5, "y": -6, "scr": [0, 0, 10, 10]},
+        "altitude_size": 1.5, "alerts": {"fuel": {"on": True, "warn": 20}, "from_a_newer_version": {"on": False}}, "overlay_spots": {"fuel": {"x": 1, "y": 2, "s": 1.0}}}
+WRONG = {"pins": (5, "x", {}, [1], [None], [["a"]], ["a"] * 1001), "labels": (5, [], "x", {"a": 1}, {"a": {}}), "sound": (0, 1, "yes", []), "ui": ("2", True, [], float("nan")),
+         "setup": ("1", [], float("inf")), "_imported": (1, "x"), "altitude": (5, [], "x", {"warn": float("nan")}), "alerts": (5, [], {"fuel": 5}, {"fuel": {"warn": float("inf")}}),
+         "lan": (1, "true"), "actions_on": (1,), "actions_lan": ("x",), "options_edit": (1,), "game_dir": (5, []), "altitude_spot": (5, []), "altitude_size": ("2", True), "overlay_spots": ([], {"a": 5})}
+
+
+def test_every_setting_has_its_kind():
+    from cockpit import settings as st
+    assert set(WRONG) == set(st.KINDS) == set(V076)
+    with tempfile.TemporaryDirectory() as d:
+        s = Settings(d)
+        s.update(V076, trusted=True)
+        assert s.get() == Settings(d).get() == V076                         # a file of v0.7.6 loads as it is
+        raw = s.path.read_bytes()
+        for k, values in WRONG.items():
+            for v in values:
+                try:
+                    s.update({"sound": True, k: v}, trusted=True)
+                    raise AssertionError("accepted %s %r" % (k, v))
+                except ValueError as e:
+                    assert k in str(e) and s.get() == V076, k               # and nothing else of that change either
+        assert s.path.read_bytes() == raw
+
+
+def test_a_wrong_value_in_the_file_is_ignored_and_the_rest_stays():
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d) / "settings.json"
+        for k, values in WRONG.items():
+            for v in values:
+                p.write_text(json.dumps(dict(V076, **{k: v})), encoding="utf-8")
+                got = Settings(d).get()
+                assert {a: b for a, b in got.items() if a != k} == {a: b for a, b in V076.items() if a != k}, (k, v)
+                assert k not in got or (got[k] != v and type(got[k]) is type(V076[k])), (k, v)
+                json.dumps(got, allow_nan=False)
+        p.write_text(json.dumps({"pins": ["a", 5, "b"], "alerts": {"fuel": 5, "oxygen": {"on": True}}}), encoding="utf-8")
+        assert Settings(d).get() == {"pins": ["a", "b"], "alerts": {"oxygen": {"on": True}}}      # only the odd entry goes
+
+
+def test_an_odd_value_in_the_file_does_not_block_other_alert_changes():
+    from cockpit import alerts
+    stored = {"alerts": {"fuel": {"on": "yes", "warn": 30}}, "altitude": {"warn": "x"}}
+    got = alerts.apply_post(stored, {"alerts": {"fuel": {"on": "yes", "warn": 30}, "oxygen": {"on": False}}, "altitude": {"warn": "x", "on": False}}, True)     # the page posts all it holds
+    assert got["alerts"]["oxygen"]["on"] is False and got["altitude"]["on"] is False
+    assert isinstance(got["alerts"]["fuel"]["on"], bool) and got["alerts"]["fuel"]["warn"] == 30 and not isinstance(got["altitude"]["warn"], str)      # and the odd one is put right
 
 
 def test_app_only_keys_cannot_be_set_by_the_page():
@@ -65,8 +113,8 @@ def test_corrupt_file_ignored():
     with tempfile.TemporaryDirectory() as d:
         (pathlib.Path(d) / "settings.json").write_text("{not json", encoding="utf-8")
         assert Settings(d).get() == {}
-        (pathlib.Path(d) / "settings.json").write_text(json.dumps({"pins": [1], "junk": 2}), encoding="utf-8")
-        assert Settings(d).get() == {"pins": [1]}
+        (pathlib.Path(d) / "settings.json").write_text(json.dumps({"pins": ["1"], "junk": 2}), encoding="utf-8")
+        assert Settings(d).get() == {"pins": ["1"]}
 
 
 def _req(url, body=None, headers=None):
@@ -90,6 +138,9 @@ def test_http_api():
             assert got == {"sound": False, "labels": {"6.1.7": "HR"}}, got
             assert _req(u, {"nope": 1})[0] == 400
             assert _req(u, ["x"])[0] == 400
+            for bad in ({"pins": 5}, {"labels": []}, {"sound": "x"}, {"alerts": 5}, {"alerts": {"fuel": 5}}, {"alerts": {"fuel": {"on": 1}}}, {"alerts": {"fuel": {"warn": "20"}}},
+                        {"alerts": {"fuel": {"ships": {"A": 1}}}}, {"altitude": {"warn": []}}, {"altitude": {"sound": 1}}):
+                assert _req(u, bad)[0] == 400 and json.loads(_req(u)[1]) == got, bad
             assert _req(u, {"pins": []}, {"Origin": "http://evil.example"})[0] == 403         # another website
             assert _req(u, {"pins": []}, {"Origin": "http://127.0.0.1:8763"})[0] == 200        # the page itself
             assert _req("http://127.0.0.1:8763/api/other", {"a": 1})[0] == 404
