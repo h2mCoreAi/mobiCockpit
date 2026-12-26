@@ -661,3 +661,11 @@ The owner asked for a rule that keeps documentation updated after stale overnigh
 The owner asked to drop "by TheRealKestryl" from the branding. The LICENSE copyright line, the installer's publisher name and older entries in the changelog and these notes stay: they are not branding.
 
 The owner asked for one-click feedback without a login, filed in the private repository h2mCoreAi/mobiCockpit-feedback. Chosen: the page posts straight to a Cloudflare Worker (free plan) which alone holds the GitHub token; the app only serves the address and version (no new write route on the app, and a tablet works the same way). Spam limits: honeypot, 3 a minute per address and 20 a minute in all, local http origins only, size limits. Sender text is put in code fences so it renders no links or mentions; a fingerprint comment lets a triage bot combine duplicates. Per-request logs are off. Not chosen: a token in the app; a proxy route in the app; a CAPTCHA (no page from us to show it on).
+
+## 2026-12-26: CIG approval for reading game models (owner)
+
+The owner reports that CIG approved. This answers the open point under the 2026-12-23 3D armor entry (CIG had not been asked). The wording, date and scope of the approval are not recorded here.
+
+## 2026-12-26: Overnight notes removed (owner)
+
+`BLOCKERS.md`, `MORNING_REPORT.md` and `AUDIT.md` were deleted. The one open check they held, the radar altitude in the live game, is in `docs/PROGRESS.md`.

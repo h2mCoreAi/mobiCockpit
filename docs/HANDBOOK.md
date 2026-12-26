@@ -542,9 +542,6 @@ functions. The page has one view:
 | Need | File |
 |---|---|
 | Status, open items, verified vs not | `docs/PROGRESS.md` (older history: `docs/PROGRESS_ARCHIVE.md`, search it) |
-| Overnight ranked audit (2026-12-25) | `AUDIT.md` at the repo root |
-| Overnight blockers and live-game checks | `BLOCKERS.md` at the repo root |
-| Overnight morning report | `MORNING_REPORT.md` at the repo root |
 | UI rules (touch first), for any new or changed UI | `docs/UI_STANDARD.md` |
 | Feature contracts (history: what was agreed when built; the code wins) | `docs/ALERTS_CONTRACT.md`, `docs/FPS_CONTRACT.md`, `docs/FPS2_CONTRACT.md`, `docs/SHIPCOMBAT_CONTRACT.md`, `docs/INDUSTRY_CONTRACT.md` |
 | Audits (ideas lists at a date) and the check of our schema against CIG's SDK | `docs/UI_AUDIT.md`, `docs/FPS_AUDIT.md`, `docs/SDK_AUDIT.md` |

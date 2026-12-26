@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add the in-app Feedback button and drop the byline". Pushed to `origin/main` on 2026-12-26 (no release).
+- **Last commit:** "Remove the overnight notes and record CIG approval". **Not pushed.**
 - **Working tree:** clean on `main`.
-- **Just completed:** Feedback button, Worker at `feedback.h2mcore.ai` (workers.dev off), byline removed, README screenshots retaken.
-- **Verified / Not verified:** verified: 39/39 tests; a real send from the app on 8751 became issue 1 in h2mCoreAi/mobiCockpit-feedback with the right labels. Not verified: real tablet, rebuilt `dist\`.
-- **Next up:** release when the owner says (the test issue is closed). The owner wants their real name published nowhere; older public history still holds personal folder paths, a rewrite is their call.
+- **Just completed:** deleted `BLOCKERS.md`, `MORNING_REPORT.md`, `AUDIT.md`; recorded CIG approval (owner). Current tracked files do not hold the owner's real name.
+- **Verified / Not verified:** verified: tests, name search of tracked files. Not verified: real tablet, rebuilt `dist\`, inside release binaries.
+- **Next up:** history cleanup waits for the owner's yes: old commits and tags from v0.2.0 on hold personal folder paths; a fork and open pull request 4 also hold that history. Then release when the owner says.
 
 ## Status
 
@@ -71,7 +71,6 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## For the owner to decide
 
-- CIG has not been asked about reading game models (`docs/DECISIONS.md`); the app is now being shared.
 - SDK licence sections 4 and 5 (`docs/TELEMETRY.md`): accepting the terms; whether writing `global.ini` stays; `Game.log` is not one of CIG's designated interfaces.
 - Ship buttons: drop `v_target_hail` (it contacts an NPC)? Ask before risky single taps (All power, IFCS core, door and port locks)?
 - Guesses in the Options list: HeadtrackingSource values 1 and 2; Highlighting Mode "Always" = 1.
