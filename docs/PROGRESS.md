@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Record the history rewrite". Pushed to `origin/main` on 2026-12-26 (no release).
+- **Last commit:** "Note the test build". Not pushed (the history rewrite before it is).
 - **Working tree:** clean on `main`.
-- **Just completed:** personal folder paths removed from all history; `main` and 35 release tags force-pushed (old clones must re-clone). Releases and the update feed unchanged.
-- **Verified / Not verified:** verified: name search of branches and tags on GitHub, release list, `verify_release.py v0.7.5`, tests. Not verified: inside release binaries, real tablet, rebuilt `dist\`.
-- **Next up:** the owner handles GitHub: pull request 4 and the `sKeepers` fork still hold the old history; then ask GitHub Support to purge cached copies. Never push a local backup branch or bundle. Then release when the owner says.
+- **Just completed:** history rewrite pushed (old clones must re-clone); a test build of `main` is in `local\testbuild\` (`dist\` is the older build the owner was running).
+- **Verified / Not verified:** verified: the test build passed the build checks and `--selftest` on 8751 (`thr_window_shown` false, not looked into). Not verified: the owner's test, real tablet, inside old release binaries.
+- **Next up:** the owner tests `local\testbuild`, then says release. On GitHub they handle pull request 4 and the `sKeepers` fork (old history), then GitHub Support. Never push a local backup branch or bundle.
 
 ## Status
 
