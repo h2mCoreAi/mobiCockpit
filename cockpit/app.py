@@ -963,4 +963,5 @@ def main():
     tray.thread.join(3)                      # let it take its icon away
 
 
-main()
+if __name__ == "__main__":            # the packaged app calls main() from mobicockpit_window.py
+    main()

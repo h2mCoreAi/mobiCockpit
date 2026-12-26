@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Fix audit batch B, except 6-01" and a small note after it, local like batch A, not pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** "Start the finished package before publishing it" (6-01) and a small note after it; with batches A and B all local, not pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch B of `docs/BEST_PRACTICES_AUDIT.md` without 6-01 (Status column). A refused POST is read before it is answered; the release script prints why a test failed; `.github/workflows/test.yml` runs the tests on pushes to `main` and pull requests; skipped tests are listed, and fail on GitHub; `requirements-lock.txt` has hashes (`tools/lock.py`); `pre-commit` is executable. Also fixed: `tests/test_docs.py` failed on every clean checkout, so the next release would have stopped.
-- **Verified / Not verified:** verified: all 41 test files, here and in a clean clone with a new venv from the lock; a wrong hash is refused; the release script's test stage passing and failing. Not verified: anything on GitHub (`test.yml`, the locked install in `build.yml`), which needs a push.
-- **Next up:** 6-01 (check run of the packed exe before publishing): the owner approves the plan first. Also theirs: Dependabot, and a lint for the page script. Their own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** batch B of `docs/BEST_PRACTICES_AUDIT.md`, 6-01 last: `tools/release.ps1` runs the exe inside the finished update package with `--check` (`cockpit/selfcheck.py`), and a failure stops the release. Before that: 6-03, 6-04, 6-05, 6-12, 6-15, and 6-08 and 5b-12 in part (Status column); `tests/test_docs.py` no longer fails on a clean checkout.
+- **Verified / Not verified:** verified: all 42 test files; a full scratch build and package passes the check; one without a WebView2 file stops the release script, one without the grpc library fails the check; the good build still starts normally (`--selftest`, every check true). Not verified: anything on GitHub (`test.yml`, the locked install and the new check in `build.yml`), which needs a push; the three-minute limit was not provoked.
+- **Next up:** batch C (one log file). The owner still decides on Dependabot and a lint for the page script; their own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -40,14 +40,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": offer 6-01, then batch C of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer batch C of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 96 findings in ten suggested batches; A is done, B except 6-01.
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 96 findings in ten suggested batches; A and B are done (6-08 and 5b-12 in part).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

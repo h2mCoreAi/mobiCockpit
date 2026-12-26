@@ -5,4 +5,12 @@ try:
     velopack.App().run()
 except ImportError:
     pass
-import cockpit.app  # noqa: F401  (runs the window host)
+import sys
+
+if "--check" in sys.argv[1:]:              # the release's check of the finished package: no window (cockpit/selfcheck.py)
+    import os
+    from cockpit import selfcheck
+    os._exit(selfcheck.main(sys.argv[1:]))    # at once: no library thread may keep a finished check alive
+import cockpit.app
+
+cockpit.app.main()

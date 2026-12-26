@@ -1,7 +1,8 @@
 <#
  Builds the release files for the installer and the in-app updater (docs/UPDATER_PLAN.md, phase 1). Nothing is published or pushed here.
  Usage (project folder):  powershell -File tools\release.ps1
- Steps: (1) run every test file, (2) tools\build.ps1, (3) vpk pack, (4) check the result, (5) make the plain zip.
+ Steps: (1) run every test file, (2) tools\build.ps1, (3) vpk pack, (4) check the result, (5) start the exe
+ inside the finished package with --check (no window, cockpit/selfcheck.py), (6) make the plain zip.
  Output (default <project>\releases, git-ignored): mobiCockpit-win-Setup.exe, mobiCockpit-<ver>-full.nupkg, a delta nupkg when an older
  full package is already in the folder, releases.win.json (the update feed), mobiCockpit-<ver>-win64.zip (the plain zip).
  Needs: requirements-window.txt in the venv (it includes velopack) and the vpk tool (dotnet tool install -g vpk --version 1.2.161,
@@ -76,7 +77,25 @@ if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullN
 if (-not $has) { throw "[release] stage 4 check: mobiCockpit.exe is missing from $full" }
 $delta = Get-ChildItem $out -Filter "mobiCockpit-$version-delta.nupkg" -ErrorAction SilentlyContinue
 
-# ---- 5 plain zip (for people who do not want the installer)
+# ---- 5 start the finished package: unpack what an update installs and let its exe check itself (no window; cockpit/selfcheck.py)
+$try = Join-Path ([IO.Path]::GetTempPath()) ("mobicockpit-check-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory $try | Out-Null
+try {
+    [IO.Compression.ZipFile]::ExtractToDirectory($full, $try)
+    $report = Join-Path $try "report.json"
+    $p = Start-Process (Join-Path $try "lib\app\mobiCockpit.exe") -ArgumentList "--check", "--report", "`"$report`"" -WorkingDirectory $try -PassThru
+    $null = $p.Handle                                                      # without this Windows PowerShell loses the exit code
+    if (-not $p.WaitForExit(180000)) { $p.Kill(); $p.WaitForExit(); throw "[release] stage 5 check: the packaged app did not finish in 3 minutes (an error message box at start does that)" }
+    if (Test-Path $report) { $said = Get-Content $report -Raw -Encoding UTF8 } else { $said = "" }
+    if ($p.ExitCode -ne 0 -or -not $said) { Write-Host "$said".Replace("\n", "`n"); throw "[release] stage 5 check: the packaged app fails its own check (exit $($p.ExitCode))" }
+    $got = $said | ConvertFrom-Json
+    if ($got.version -ne $appVer) { throw "[release] stage 5 check: the packaged app says version $($got.version), expected $appVer" }
+    $lost = Get-ChildItem (Join-Path $root "cockpit") -Filter "*.py" | Where-Object { $_.BaseName -notlike "__*" -and $got.modules -notcontains $_.BaseName }
+    if ($lost) { throw "[release] stage 5 check: modules missing from the package: $($lost.BaseName -join ', ')" }
+    Write-Host "[release] stage 5 check: the packaged app starts, loads $(@($got.modules).Count) modules and serves the page"
+} finally { Remove-Item $try -Recurse -Force -ErrorAction SilentlyContinue }
+
+# ---- 6 plain zip (for people who do not want the installer)
 $zip = Join-Path $out "mobiCockpit-$version-win64.zip"
 Remove-Item $zip -Force -ErrorAction SilentlyContinue
 Compress-Archive -Path $pack -DestinationPath $zip

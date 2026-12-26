@@ -701,3 +701,7 @@ The release job signs a build record for every published file (`actions/attest`,
 ## 2026-12-26: Tests on every push and pull request, a hashed lock
 
 Audit batch B. `.github/workflows/test.yml` runs every test on a push to `main` and on pull requests, read-only and without secrets. On GitHub the tests run one at a time (as the release always did: some measure time, and the runner is small) and a skipped test fails the run. `requirements-lock.txt` now holds file hashes and every install on GitHub uses `--require-hashes`, also for what pip needs to build the one package without a wheel. Written by a small script of our own, `tools/lock.py`; rejected: `pip-tools` or `uv` (one more tool to install and trust). The unpinned upgrade of pip in the release job is gone: it uses the pip that comes with Python.
+
+## 2026-12-26: The finished package is started before it is published (owner)
+
+Audit finding 6-01. `tools/release.ps1` unpacks the full update package and runs its exe with `--check` (`cockpit/selfcheck.py`): no window, fake data, this PC only, three minutes at most. A failure stops the release; when it passes, releases still publish by themselves. It does not prove that the window draws: the owner's test covers that. Rejected: a draft that waits for the owner, and a real window test on GitHub.

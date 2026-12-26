@@ -220,7 +220,7 @@ this file or the root `AGENTS.md` does not exist, a numbered guideline is missin
    zip name in `README.md` ("Download").
 2. All test files pass (`tools\dev.py test`); run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
-4. CI builds, scans and publishes from the tag (`.github/workflows/build.yml`: the installer, update packages, feed and plain zip, each with a signed build record since 2026-12-26; its notes are generated:
+4. CI builds, starts the finished package once with `--check` (a failure publishes nothing), scans and publishes from the tag (`.github/workflows/build.yml`: the installer, update packages, feed and plain zip, each with a signed build record since 2026-12-26; its notes are generated:
    download advice, SHA-256 sums and the VirusTotal result, not the CHANGELOG section); nothing is uploaded by hand. Run `tools\verify_release.py vX.Y.Z` until it prints DELIVERED. The package must contain no CIG data (the build check enforces it).
 5. Rewrite the Next action in `docs/PROGRESS.md`.
 
@@ -329,7 +329,7 @@ powershell -File tools\release.ps1              # installer + update packages + 
 
 Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`,
 `--mock`, `--mock-scene demo|foot|flight|alerts|ground|fight|bare`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
-`--browser`, `--no-open`, `--selftest SECS`, `--report FILE`, and `--after-restart` (used by Restart as administrator: wait for the old copy to exit). Env `MOBICOCKPIT_TEST_NO_WEBVIEW2=1`
+`--browser`, `--no-open`, `--selftest SECS`, `--report FILE`, `--check` (alone, with `--report`: no window, checks that this copy works; the release runs it), and `--after-restart` (used by Restart as administrator: wait for the old copy to exit). Env `MOBICOCKPIT_TEST_NO_WEBVIEW2=1`
 simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is `grpcio` only
 (window host adds pywebview, pystray, Pillow, pythonnet; build adds PyInstaller).
 
@@ -485,6 +485,7 @@ functions. The page has one view:
   an elevated game (UIPI), which we cannot check (rule 2).
   Settings still shows press counts and the title of the front window at each press, and offers "Restart as administrator"
   (UAC approval every time; nothing is auto-elevated).
+- A new `cockpit` module must be reachable by an import PyInstaller can see: `tools/release.ps1` stops when one is missing from the package. A new library goes in `LIBRARIES` in `cockpit/selfcheck.py`.
 - **PyInstaller does not fail on a broken module, it warns, and a stale analysis cache hides a fix:** a syntax error in `cockpit/app.py` once produced an exe
   that died at start with "No module named 'cockpit.app'" (a crash dialog for the owner). `build.ps1` now compiles first, uses `--clean`, reads the warn file and
   checks the archive. The only exe to run is `dist\mobiCockpit\mobiCockpit.exe`; scratch builds (`-OutDir`) are for tests only. Never chain a build after a
