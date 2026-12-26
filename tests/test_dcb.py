@@ -6,6 +6,7 @@ import pathlib
 import struct
 import sys
 import tempfile
+import threading
 import time
 import zipfile
 
@@ -144,6 +145,26 @@ def test_hostile_values_are_refused_not_followed():
         raise AssertionError("a huge array was read")
     except dcb.DcbError:
         pass
+
+
+def test_only_one_build_reads_the_database_at_a_time():
+    now, most, inner = [], [], dcb.one_at_a_time(lambda: "in")
+
+    @dcb.one_at_a_time
+    def build():
+        now.append(1)
+        most.append(len(now))
+        time.sleep(.02)
+        now.pop()
+        return inner()                                       # a build inside a build does not wait for itself
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(build())) for _ in range(5)]
+    [t.start() for t in ts]
+    [t.join(10) for t in ts]
+    assert out == ["in"] * 5 and max(most) == 1
+    from cockpit import armormesh, contractinfo, fpsitems, mining, textpack
+    for f in (armormesh.build_index, contractinfo.build, fpsitems.build, mining.build, shipnames.build, textpack.build):
+        assert hasattr(f, "__wrapped__"), f
 
 
 def test_a_failed_database_read_is_retried_but_an_unknown_one_is_cached():

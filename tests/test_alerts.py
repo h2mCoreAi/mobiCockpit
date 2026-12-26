@@ -1,5 +1,6 @@
 r"""Alert engine tests (cockpit/alerts.py): every rule, the settings, per-ship values, transient events and what a device on the network
 may save. Plain asserts. Run: .venv\Scripts\python tests\test_alerts.py"""
+import subprocess
 import json
 import pathlib
 import sys
@@ -874,6 +875,11 @@ def test_every_alert_has_a_hud_manager_category():
     cats = page[page.index("const HM_CATS = "):page.index("const hmCat = ")]
     listed = [x for block in re.findall(r'\["[a-z]+", "[^"]+", \[([^\]]*)\]\]', cats) for x in re.findall(r'"([a-z]+)"', block)]
     assert sorted(listed) == sorted(d["id"] for d in alerts.REGISTRY), set(listed) ^ {d["id"] for d in alerts.REGISTRY}
+
+
+def test_the_engine_works_without_the_drawing_code():
+    code = "import sys; import cockpit.alerts, cockpit.altitude; sys.exit('cockpit.hud' in sys.modules or 'PIL' in sys.modules)"
+    assert subprocess.run([sys.executable, "-c", code], cwd=pathlib.Path(__file__).resolve().parents[1]).returncode == 0
 
 
 if __name__ == "__main__":

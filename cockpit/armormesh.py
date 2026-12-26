@@ -191,6 +191,7 @@ def model_index(core):
     return out
 
 
+@dcb.one_at_a_time
 def build_index(archive):
     entries = p4k.find_entries(archive, [shipnames.DCB_ENTRY])
     if shipnames.DCB_ENTRY not in entries:

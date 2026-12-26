@@ -70,6 +70,7 @@ def summarise(group, ini):
             "bp": sum(1 for c in group if c["pools"]), "rank": sorted(ranks), "factions": sorted(factions)[:4]}
 
 
+@dcb.one_at_a_time
 def build(game_dir, archive=None):
     """{"exact": {title: summary}, "patterns": [[regex, summary], ...]} for every contract title of the game."""
     archive = archive or keydefaults.p4k_path(game_dir)

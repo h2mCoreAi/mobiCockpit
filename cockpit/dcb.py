@@ -15,6 +15,7 @@ struct 0, then struct 1, and so on. A struct's size is the sum of its properties
 """
 import functools
 import struct
+import threading
 import uuid
 
 from .errors import OwnWords
@@ -37,6 +38,19 @@ CLASS = 0x10
 
 class DcbError(OwnWords):
     pass
+
+
+_ONE = threading.RLock()
+
+
+def one_at_a_time(build):
+    """For every function that unpacks the whole database (about 360 MB) and reads it: after a game update several want to at once, and
+    together they would fill the memory of a PC that is running the game. They wait for each other; a build inside a build does not."""
+    @functools.wraps(build)
+    def waits(*a, **k):
+        with _ONE:
+            return build(*a, **k)
+    return waits
 
 
 def _guid(b):

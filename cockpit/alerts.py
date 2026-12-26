@@ -11,7 +11,7 @@ import re
 import threading
 import time
 
-from . import altitude, deaths, gamelog, place
+from . import altitude, deaths, facts, gamelog, place
 from .errors import Refused
 from .state import follow
 
@@ -420,7 +420,7 @@ class Engine:
         kept = getattr(self, "events", {}).get("refinery")          # a refinery timer runs out whether or not the game is connected
         self.events = {"refinery": kept} if kept else {}            # id -> (start time, state fields)
         self.muted = set()                        # ids whose alarm the player silenced; shared, so the PC and a tablet fall quiet together
-        self.rrr = None                           # hud.RrrReminder, made on the first frame
+        self.rrr = None                           # facts.RrrReminder, made on the first frame
         self.gear_arm = altitude.Arming()
         self.alt_steady = altitude.Steady()
         self.peak, self.peak_ship = 0.0, None
@@ -660,7 +660,6 @@ class Engine:
         self.trace = []
 
     def _evaluate(self, snap, all_settings, labels, now):
-        from . import hud                         # here: hud may import this module
         if self.started is None:
             self.started = now
         f = snap.get("fields") or {}
@@ -668,12 +667,12 @@ class Engine:
         if not connected:
             self._reset()
             f = {}
-        ship = hud.in_ship(f)
+        ship = facts.in_ship(f)
         cls = ship_class(f) if ship else ""
         cfg = {d["id"]: settings_for(all_settings, d["id"], cls) for d in REGISTRY}
         live = "6.1.1.1" in f                     # a frame with a living actor: a missing actor value is 0
         flight = ship and any(k.startswith("3.2.8.3.") for k in f)
-        enum = lambda p: hud.enum_name(labels, p, f.get(p, 0))              # noqa: E731
+        enum = lambda p: facts.enum_name(labels, p, f.get(p, 0))              # noqa: E731
         fresh = set()                             # transient ids whose seq _event() raised in this call
         st = {d["id"]: _state() for d in REGISTRY}
 
@@ -780,7 +779,7 @@ class Engine:
                                                   enum(altitude.QUANTUM) if altitude.QUANTUM in f else "", have.get("decoys"), event, now)
 
         # ---- suit gauges
-        for name, cur, mx in hud.VITALS:
+        for name, cur, mx in facts.VITALS:
             ident = name.lower()
             top = _num(f, mx)
             if not top or top <= 0 or (name == "HEALTH" and cur not in f):    # at death the game leaves health out: no reading, not 0
@@ -890,7 +889,7 @@ class Engine:
             played = "%d:%02d" % divmod(int(elapsed // 60), 60)
             if count > self.reminded:
                 self.reminded = count
-                long = hud.fmt_dur(elapsed)
+                long = facts.fmt_dur(elapsed)
                 event("playtime", text="PLAYING FOR " + long.upper(), word="BREAK?", value=played, sub="Connected " + long)
             st["playtime"] = _state(value=played, sub="Connected this session", show=True)
 
@@ -1115,7 +1114,7 @@ class Engine:
 
         # ---- repair, rearm, refuel: once per landing, after an armistice zone
         if self.rrr is None:
-            self.rrr = hud.RrrReminder()
+            self.rrr = facts.RrrReminder()
         note = self.rrr.update(dict(snap, fields=f), now)
         if note:
             more = ["%s %s" % (name, _pc(_clamp01(x))) for name, x in (("hull", _num(f, "3.2.11")), ("fuel", _num(f, "3.2.8.3.2")))
@@ -1148,6 +1147,5 @@ def run(state, settings, labels, stop, check=None):
         every = settings.get()
         states = ENGINE.evaluate(snap, every, labels)
         if check is not None:                             # cockpit/checklog.py: what was shown, for checking after a session
-            from . import hud
-            check.feed(snap, states, hud.clean_config(every.get("hud")))
+            check.look(snap, states, every.get("hud"))
     follow(state, stop, feed, "alerts", timeout=1, always=True)

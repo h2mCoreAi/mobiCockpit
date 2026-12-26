@@ -68,6 +68,7 @@ def _ini_text(game_dir, archive):
     return None
 
 
+@dcb.one_at_a_time
 def build(game_dir, archive=None):
     """{"names": {class-like key (lowercase, `vehicle_name` removed): English text}} for every ship text line in the game's global.ini."""
     archive = archive or keydefaults.p4k_path(game_dir)

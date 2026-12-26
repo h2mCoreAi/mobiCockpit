@@ -121,6 +121,7 @@ def item_facts(core):
     return out
 
 
+@dcb.one_at_a_time
 def build(game_dir, archive=None):
     """{"v", "names": {}, "items": item_facts with English names}. A database this reader does not know gives no items (cached: it
     will not change until the next game update)."""

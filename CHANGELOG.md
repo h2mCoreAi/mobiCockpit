@@ -37,6 +37,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** the switches on the Options tab and a few other small buttons are easier to hit on a touch screen.
 - **New:** the app's folder now holds its license and the licenses of everything it is built with (`licenses`).
 - **Changed:** the privacy policy lists everything a paired tablet can change, including ship buttons when you allow them there.
+- **Changed:** after a game update the app reads the game's database for one purpose at a time, which should need much less memory.
 
 ## [0.7.6] - 2026-12-26
 

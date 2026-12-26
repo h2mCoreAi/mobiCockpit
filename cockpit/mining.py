@@ -200,6 +200,7 @@ def extract(core, texts):
             "refining": _refining(db, texts, found["RefiningProcess"])}
 
 
+@dcb.one_at_a_time
 def build(game_dir, archive=None):
     """The cached shape: extract() plus "v" and the loader's "names". A database this reader does not know gives empty lists (cached: it
     will not change until the next game update)."""

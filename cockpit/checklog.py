@@ -5,7 +5,7 @@ No player names, ids, balances or contract text are written."""
 import pathlib
 import time
 
-from . import __version__
+from . import __version__, hud
 
 ALERTS = ("damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs", "altitude", "rrr", "target", "shipcheck", "debrief", "haul", "refinery")
 UNSAID = ("haul", "refinery")                              # their text holds places and cargo: the level only
@@ -36,8 +36,11 @@ class CheckLog:
             self.was[what] = value
             self.write(what, value, now)
 
+    def look(self, snap, states, raw):
+        """The same with the HUD settings as they are saved."""
+        self.feed(snap, states, hud.clean_config(raw))
+
     def feed(self, snap, states, cfg, now=None):
-        from . import hud
         f = snap.get("fields") or {}
         fp = (snap.get("game") or {}).get("fps") or {}
         self._change("link", "connected" if snap.get("connected") else "disconnected", now)

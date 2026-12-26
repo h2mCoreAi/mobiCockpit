@@ -442,7 +442,7 @@ functions. The page has one view:
 - Layout first with `tools\dev.py look` (headless, own mock). To operate the page use the built-in browser pane: `resize_window` to 1920x1080 / 1024x768 / 820x1180 /
   390x844, test with `--mock`, and against the live game for real data; reset the viewport to `desktop`
   afterwards. Prefer `javascript_tool` / `get_page_text` over screenshots for facts.
-- `cockpit.app --selftest N --report FILE` opens the real window briefly (the splash, the window, a pop-out, four MFD windows and the HUD
+- `cockpit.app --selftest N --report FILE` (always with `--mock --no-gamelog` and a made-up `--game-dir`, `--settings-dir`, `--log-dir`, else it finds and reads the real game folder; not while the tests run, they share the mock's port) opens the real window briefly (the splash, the window, a pop-out, four MFD windows and the HUD
   appear on the owner's screen) and checks close/hide/show, pop-outs, opacity/click-through, the HUD (drawer, layers, hotkey)
   and the LAN toggle (binding `127.0.0.2`, no firewall prompt). A second
   launch on the same port reports `already_running`; a port held by another program reports `port_error`.

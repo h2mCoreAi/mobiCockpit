@@ -5,6 +5,7 @@ Level 0 is quiet, 1 is below the warning altitude, 2 is below the emergency alti
 once the ship has climbed to the warning altitude since it last stood on the ground (or is about to hit the ground before it got there). It also stays quiet when the alerts are off, not
 connected, not in a ship, landed, with the gear down or coming down, in quantum travel, or without a radar altitude above 0.
 """
+from .facts import in_ship
 
 DEFAULTS = {"on": True,            # the alerts only; the overlay still shows the altitude while off
             "hud": False,          # the warning in the HUD's alert strip
@@ -105,7 +106,6 @@ class Steady:
 
 def over(snap, cfg, gear_name, qt_name=""):
     """Whether there is nothing to warn about, whatever the radar reads."""
-    from .hud import in_ship
     f = (snap or {}).get("fields") or {}
     return bool(not clean(cfg)["on"] or not (snap and snap.get("connected")) or not in_ship(f) or f.get(LANDED)
                 or gear_name in GEAR_DOWN or qt_name in IN_QUANTUM)
@@ -113,8 +113,7 @@ def over(snap, cfg, gear_name, qt_name=""):
 
 def level(snap, cfg, gear_name, qt_name=""):
     """(0, 1 or 2, radar altitude in metres or None). The reading is returned whenever there is one, also while the level is 0.
-    `gear_name` and `qt_name` are the short enum names (hud.enum_name) of the landing gear and the quantum drive."""
-    from .hud import in_ship                            # here: hud imports this module
+    `gear_name` and `qt_name` are the short enum names (facts.enum_name) of the landing gear and the quantum drive."""
     f = (snap or {}).get("fields") or {}
     radar = radar_metres(f.get(RADAR))
     c = clean(cfg)

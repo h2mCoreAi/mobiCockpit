@@ -634,6 +634,7 @@ def generate(text, items, contracts, options, illegal=(), signatures=None):
     return ini.text(), report
 
 
+@dcb.one_at_a_time
 def build(archive, options, ini_member="Data/Localization/english/global.ini", dcb_member="Data/Game2.dcb"):
     """(new text, report) from a game folder's Data.p4k: the vanilla English text and the database are both read from the archive, never from disk."""
     from . import p4k
