@@ -13,7 +13,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import alerts, __version__, armormesh, contractinfo, elevated, errors, feedback, gamesettings, keybinds, makers, qr, shipnames, store
+from . import alerts, __version__, armormesh, contractinfo, elevated, errors, feedback, gamesettings, keybinds, makers, pairing, qr, shipnames, store
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +53,31 @@ def hud_for_lan(out):
     return {k: v for k, v in out.items() if k != "hotkey_last"}
 
 
-LAN_SEEN = [0.0]      # when a tablet or other PC last talked to us (monotonic); the setup guide ticks on it
+def settings_for_lan(saved):
+    """Not the game folder: a path can hold the user's name."""
+    return {k: v for k, v in saved.items() if k != "game_dir"}
+
+
+def state_for_lan(snap):
+    """The same for what the page is sent all the time: the game folder and the place of Game.log."""
+    out = dict(snap)
+    for part, key in (("setup", "game_dir"), ("game", "path")):
+        if isinstance(out.get(part), dict) and key in out[part]:
+            out[part] = dict(out[part], **{key: None})
+    return out
+
+
+def cookie_of(headers, name):
+    """The value of one cookie, or ""."""
+    for line in headers.get_all("Cookie") or ():
+        for part in line.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == name:
+                return v
+    return ""
+
+
+LAN_SEEN = [0.0]      # when a paired tablet or other PC last talked to us (monotonic); the setup guide ticks on it
 
 
 def is_loopback(ip):
@@ -202,7 +226,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
         hooks.setdefault("shipnames", shipnames.ShipNames(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # ship names from the game's own text file, read-only
         hooks.setdefault("contractinfo", contractinfo.ContractInfo(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # what a title's contracts can pay, read-only
         hooks.setdefault("mesh", armormesh.ArmorMesh(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).lookup)   # the worn armor's shape from the player's own Data.p4k, read-only
-    cache = [(None, None, b"")]                       # one JSON encoding per state change, shared by every client
+    pairs = hooks.setdefault("pairing", pairing.Pairing())                 # without one that is given, nothing on the network gets in
+    cache = {}                                        # one JSON encoding per state change, shared by every client: one for this PC, one for the network
     saving = threading.Lock()                         # alert settings are read, merged and written as one step
     bundled = {}                                      # labels when there is no setup (the enum names the alerts need)
     if setup is None:
@@ -214,12 +239,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
     def labels():
         return setup.labels if setup is not None else bundled
 
-    def blob(snap):
-        seq, said, body = cache[0]
+    def blob(snap, lan=False):
+        seq, said, body = cache.get(lan, (None, None, b""))
         now = alerts.ENGINE.evaluate(snap, settings.get() if settings is not None else {}, labels())
         if seq != snap["seq"] or said != now:          # alerts also change with time and settings, without a new frame
-            body = json.dumps(dict(snap, version=__version__, app="mobiCockpit", alerts=now)).encode()
-            cache[0] = (snap["seq"], now, body)
+            body = json.dumps(dict(state_for_lan(snap) if lan else snap, version=__version__, app="mobiCockpit", alerts=now)).encode()
+            cache[lan] = (snap["seq"], now, body)
         return body
 
     class H(BaseHTTPRequestHandler):
@@ -256,7 +281,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             except OSError:                           # too slow, or gone: answer anyway
                 pass
 
-        def _send(self, code, ctype, body):
+        def _send(self, code, ctype, body, extra=()):
             if self._unread:
                 self._drain()
             self._answered = True
@@ -264,6 +289,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            for name, value in extra:
+                self.send_header(name, value)
             try:
                 self.end_headers()
                 for i in range(0, len(body), CHUNK):
@@ -300,8 +327,43 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             except (ValueError, RecursionError):
                 raise errors.Refused("the request is not valid JSON") from None
 
+        def _cookie_name(self):                      # with the port: a browser sends a cookie to every port of an address
+            return "mobicockpit_%d" % self.server.server_address[1]
+
+        def _token(self):
+            return cookie_of(self.headers, self._cookie_name())
+
+        def _keep(self, token):
+            """The header that gives a device its key, or makes it last longer. Lax: a link from elsewhere may open the page, nothing else is sent along."""
+            return (("Set-Cookie", "%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax" % (self._cookie_name(), token, pairing.COOKIE_SECONDS)),)
+
+        def _pair_state(self):
+            """What the PC shows: the code while tablet access is on, and the paired devices."""
+            out = {"on": bool(hooks.get("lan_on", lambda: False)()), "code": None, "left": 0, "url": None, "qr": None, "devices": pairs.listed()}
+            urls = list(hooks.get("lan_urls", list)()) if out["on"] else []
+            if urls:
+                out["code"], out["left"] = pairs.show()
+                out["url"], out["qr"] = urls[0], qr.matrix("%s/#pair=%s" % (urls[0].rstrip("/"), out["code"]))
+            return json.dumps(out).encode()
+
+        def _post_pair(self):
+            """A device on the network sends the code; the PC forgets devices."""
+            here = is_loopback(self.client_address[0])
+            if not 0 < self._unread <= 1024:
+                raise errors.Refused("bad length")
+            want = self._body(self._unread)
+            key = "forget" if here else "code"
+            if not (isinstance(want, dict) and set(want) == {key} and isinstance(want[key], str) and len(want[key]) <= 32):
+                raise errors.Refused("expected {\"%s\": text}" % key)
+            if here:
+                pairs.forget(want[key])
+                return self._send(200, "application/json", self._pair_state())
+            token = pairs.pair(want[key], self.client_address[0], self.headers.get("User-Agent"))
+            self._send(200, "application/json", b'{"ok": true}', self._keep(token))
+
         def _events(self):
             ip = self.client_address[0]
+            lan, token = not is_loopback(ip), self._token()
             if not self.server.streams.take(ip):
                 return self._send(503, "text/plain", b"Too many open dashboards. Close one and this page connects by itself.")
             try:
@@ -314,9 +376,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 while True:                                    # state.wait comes back at least every 15 s, so a client that left is noticed
                     snap = state.wait(seq)
                     seq = snap["seq"]
-                    self.wfile.write(b"data: " + blob(snap) + b"\n\n")
+                    if lan and not pairs.knows(token):         # forgotten on the PC meanwhile
+                        break
+                    self.wfile.write(b"data: " + blob(snap, lan) + b"\n\n")
                     self.wfile.flush()
-                    if not is_loopback(ip):
+                    if lan:
                         LAN_SEEN[0] = time.monotonic()         # a tablet that stays open keeps counting
             except OSError:                                    # gone, or it did not take one update within SEND_SECONDS
                 pass
@@ -330,7 +394,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             self._serve(self._post)
 
         def _refuse_public(self):
-            """LAN mode has no login, so never answer a client that comes from the public internet."""
+            """Who gets an answer: never a client from the public internet, and from the network only a paired device (others get the pairing page)."""
             if not (local_only or allowed_client(self.client_address[0])):
                 self._send(403, "text/plain", b"only local and private-network clients are served")
                 return True
@@ -338,6 +402,16 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(403, "text/plain", b"open the dashboard by this PC's address, not through another site's name")
                 return True
             if not is_loopback(self.client_address[0]):
+                if not pairs.knows(self._token()):
+                    if self.command == "POST" and self.path == "/api/pair":
+                        return False
+                    if self.command == "GET" and self.path.split("?", 1)[0] in ("/", "/index.html"):
+                        html = (STATIC / "pair.html").read_bytes()
+                        self._csp = page_csp(html)
+                        self._send(200, "text/html; charset=utf-8", html)
+                    else:
+                        self._send(403, "text/plain", b"This device is not paired with mobiCockpit.")
+                    return True
                 LAN_SEEN[0] = time.monotonic()
             return False
 
@@ -352,6 +426,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if self._refuse_public():
                 return
             if self.path == "/api/settings" and settings is not None:
+                pass
+            elif self.path == "/api/pair":
                 pass
             elif self.path == "/api/setup" and setup is not None:
                 pass
@@ -389,6 +465,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 return self._send(404, "text/plain", b"not found")
             if not self._same_origin():
                 return self._send(403, "text/plain", b"cross-origin write refused")
+            if self.path == "/api/pair":
+                return self._post_pair()
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap only when the player turned that on
             if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry", "/api/hud") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
@@ -534,7 +612,9 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if self.path == "/api/settings" and settings is not None:
                 if not settings.ready():                                 # the page must not take "cannot be read" for "nothing saved" and write that back
                     return self._send(503, "text/plain", b"The saved settings cannot be read right now.")
-                self._send(200, "application/json", json.dumps(settings.get()).encode())
+                self._send(200, "application/json", json.dumps(settings.get() if is_loopback(self.client_address[0]) else settings_for_lan(settings.get())).encode())
+            elif self.path == "/api/pair" and is_loopback(self.client_address[0]):      # the code and the paired devices: only for the person at the PC
+                self._send(200, "application/json", self._pair_state())
             elif self.path == "/api/alerts" and settings is not None:      # the alert definitions and settings; any allowed client may read
                 saved = settings.get()
                 self._send(200, "application/json", json.dumps({"defs": alerts.REGISTRY, "ship": alerts.ship_class(state.snapshot()["fields"]),
@@ -584,14 +664,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                         "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
                         "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks, "optionedit": local and "optionedit" in hooks,
                         "admin": local and elevated.is_admin(),
-                        "lan": None, "lan_urls": [], "lan_qr": None, "tablet_seen": False}
+                        "lan": None, "lan_urls": [], "tablet_seen": False}
                 try:
                     if "lan_on" in hooks:
                         info["lan"] = bool(hooks["lan_on"]())
                     if info["lan"] and "lan_urls" in hooks:
                         info["lan_urls"] = list(hooks["lan_urls"]())
-                    if local and info["lan_urls"]:
-                        info["lan_qr"] = qr.matrix(info["lan_urls"][0])
                     if local:
                         info["tablet_seen"] = bool(LAN_SEEN[0]) and time.monotonic() - LAN_SEEN[0] < 20
                 except Exception:
@@ -600,7 +678,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             elif self.path in ("/", "/index.html"):
                 html = (STATIC / "index.html").read_bytes()
                 self._csp = page_csp(html)
-                self._send(200, "text/html; charset=utf-8", html)
+                lan = not is_loopback(self.client_address[0])
+                if lan:
+                    pairs.seen(self._token())
+                self._send(200, "text/html; charset=utf-8", html, self._keep(self._token()) if lan else ())
             elif self.path == "/fonts/Orbitron-Bold.ttf":                  # bundled wordmark font (SIL OFL)
                 self._send(200, "font/ttf", (pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf").read_bytes())
             elif self.path == "/labels.json":
@@ -613,7 +694,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             elif self.path == "/api/makers":                    # the shared manufacturer colour table (cockpit/makers.py), which the HUD reads too
                 self._send(200, "application/json", json.dumps(makers.as_json()).encode())
             elif self.path == "/api/state":
-                self._send(200, "application/json", blob(state.snapshot()))
+                self._send(200, "application/json", blob(state.snapshot(), not is_loopback(self.client_address[0])))
             elif self.path == "/events":
                 self._events()
             else:

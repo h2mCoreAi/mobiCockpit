@@ -10,6 +10,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cockpit import hud, mock  # noqa: E402
+import paired  # noqa: E402  (tests/paired.py)
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
 from cockpit.wire import flatten  # noqa: E402
@@ -826,7 +827,7 @@ def test_hud_endpoint():
         if want:
             cur["v"] = hud.merge_config(cur["v"], {k: v for k, v in want.items() if k != "drawer_open"})
         return dict(cur["v"], running=True, monitors=2)
-    srv = make_server("127.0.0.1", 8776, State(), hooks={"hud": hook})
+    srv = make_server("127.0.0.1", 8776, State(), hooks={"hud": hook, "pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:8776"
     try:

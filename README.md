@@ -162,9 +162,10 @@ already uses the port, the app says so; start it with `--port N`.
 
 ## On a tablet
 
-Tray menu, **Tablet access (LAN, no login)**, then open the address it shows (like
-`http://192.168.1.40:8750/`) on a tablet on the same Wi-Fi. There is no password, so use it only on a
-network you trust; it only answers devices on private networks. Windows may ask to allow the app on
+Tray menu, **Tablet access (LAN)**. Settings then shows a QR code: scan it with a tablet on the same Wi-Fi, or open
+the address (like `http://192.168.1.40:8750/`) and type the code. You do this once per tablet; Settings lists the paired
+devices and can forget them. An unpaired device sees nothing. Traffic is not encrypted, so use it only on a
+network you trust; it only answers devices on private networks. If the PC gets another address, pair again. Windows may ask to allow the app on
 private networks the first time. `/?tab=flight` shows one tab, and `&bare=1` hides the header and
 tab bar. A touch screen of tablet size, held either way, gets the touch layout: bigger buttons, plain status lines, Hints, Help,
 Settings and Display in the menu button, and Loadout and All contracts as buttons. A short, wide screen such as a
@@ -177,7 +178,7 @@ the buttons sit on. Your tab choice, view and lock are remembered per device. Fr
 - `%APPDATA%\mobiCockpit\`: `settings.json` (pins, labels, sound, alerts), `hangar.json`, `loadout.json`, `refinery.json`, caches
   built from your game files, `labels.json` and
   `labels.meta.json` (the field names generated from your own game files), `window.json` (window, pop-out and HUD
-  settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `telemetry.json` (the telemetry passphrase, only if you typed it into the app),
+  settings, including the hotkey), `shards.json` (the server connection history), `deaths.json` (the death log), `telemetry.json` (the telemetry passphrase, only if you typed it into the app), `paired.json` (your paired tablets),
   `updater.log` and `tray.log` (where the tray menu opened). A file that turns out to be damaged is kept with `.bad` added to its name.
 - `meshes\` in the same folder: the 3D shapes of your ship and armor, made from your own game files. Delete it any time; it is rebuilt.
 - Logs: `telemetry.log`, `missions.log`, `unknown_events.log` (see below), `checks.log`, `errors.log` and the button and option logs in `%APPDATA%\mobiCockpit\logs`
@@ -194,7 +195,7 @@ the buttons sit on. Your tab choice, view and lock are remembered per device. Fr
   from a schema the app extracts from your own exe (read-only, never the running process).
 - **Read-only unless you say otherwise.** The telemetry client only listens, and `Game.log` is only ever read. The optional ship and
   on-foot buttons call the actions the game itself offers, one per tap; they are off until you turn them on.
-- **Local by default.** Tablet/LAN access is opt-in and unauthenticated.
+- **Local by default.** Tablet/LAN access is opt-in, and each device is paired once with a code from the PC.
 - Nothing from the game's files is shipped: no ship models, no `labels.json`, no logs.
 
 ## Logs

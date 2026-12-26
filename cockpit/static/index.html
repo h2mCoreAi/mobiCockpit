@@ -31,6 +31,8 @@
   dialog .note { font-size:12px; color:var(--dim); } dialog .note.err { color:var(--red); } dialog .note.ok { color:var(--green); }
   dialog code { user-select:all; color:var(--text); background:#050b12; padding:2px 6px; border-radius:4px; }
   dialog::backdrop { background:#000a; }
+  .addr { display:flex; gap:14px; align-items:center; flex-wrap:wrap; } .addr canvas { flex:none; border-radius:4px; }
+  .pcode { display:inline-block; margin:4px 0; font:600 26px var(--num); letter-spacing:.12em; color:var(--text); }
   /* setup guide: a card over the page. Steps that need a tap on the page itself dock it and light the target instead of shading. */
   #onbshade { position:fixed; inset:0; background:#000c; z-index:900; }
   #onb { position:fixed; z-index:901; left:50%; top:50%; transform:translate(-50%,-50%); width:min(580px,94vw); max-height:calc(92vh / var(--z,1)); overflow-y:auto; box-sizing:border-box;
@@ -50,7 +52,6 @@
   #onb .foot { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; } #onb .foot .sp { flex:1; }
   #onb .opt { display:flex; gap:12px; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding:8px 0; } #onb .opt .hbtn { flex:none; }
   #onb .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
-  #onb .addr { display:flex; gap:14px; align-items:center; flex-wrap:wrap; } #onb canvas { flex:none; border-radius:4px; }
   .onb-spot { outline:3px solid var(--cyan) !important; outline-offset:2px; filter:drop-shadow(0 0 9px var(--cyan)); animation:onbglow 1.1s ease-in-out infinite; scroll-margin-top:48px; }
   @keyframes onbglow { 50% { outline-color:#58b0e066; } }
   #tabs .onb-spot { outline-offset:-3px; background:#58b0e055 !important; color:#fff !important; }   /* the tab bar clips anything drawn outside a tab */
@@ -1188,7 +1189,7 @@
     <div id="setdirbox" hidden><label for="setdir" class="note help">The LIVE folder, the one that contains Bin64</label>
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></div></section>
-  <section><div id="setlan" class="note"></div></section>
+  <section><div id="setlan" class="note"></div><div id="setpair"></div></section>
   <section><div class="row"><button id="setdsp" class="hbtn" title="Layout and size of this screen">Display&hellip;</button></div></section>
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
@@ -2237,8 +2238,9 @@ $("setbtn").onclick = async () => {
   $("setver").textContent = onState.v || appInfo.version || ""; note("setnote", "");
   $("setdir").value = ($("setdir").value || (window.lastSetup && lastSetup.game_dir) || "");
   $("setdir").disabled = $("setdirgo").disabled = !appInfo.local;
-  if (!appInfo.local) note("setnote", "Can only be changed on the PC that runs mobiCockpit.");
-  const found = !!$("setdir").value; $("setdirstate").textContent = found ? "Game folder found" : "Game folder not found"; $("setdirshow").hidden = !found; $("setdirbox").hidden = found;
+  const found = appInfo.local ? !!$("setdir").value : onbFolder() !== "bad";              // a tablet is not told the folder, only whether it was found
+  $("setdirstate").textContent = (found ? "Game folder found" : "Game folder not found") + (appInfo.local ? "" : ". It is set on the PC.");
+  $("setdirshow").hidden = !found || !appInfo.local; $("setdirbox").hidden = found || !appInfo.local;
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
   if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   $("setactsec").hidden = !appInfo.local; if (!$("setactsec").hidden) buildActions();
@@ -2247,11 +2249,52 @@ $("setbtn").onclick = async () => {
   const lan = $("setlan"); lan.textContent = "";
   if (appInfo.admin) lan.append("mobiCockpit is running as administrator, so tablet access, Launch Game and installing updates are off. Quit it and start it normally to use them.");
   else if (appInfo.lan === true) {
-    lan.append("Tablet access on: ");
-    if (appInfo.lan_urls.length) for (const u of appInfo.lan_urls) lan.append(el("code", "", u), " "); else lan.append("(no private network address found)");
+    const shown = appInfo.local && appInfo.lan_urls.length === 1;                      // the pairing card below has the only address
+    lan.append(shown ? "Tablet access on." : "Tablet access on: ");
+    if (shown) { /* nothing to add */ } else if (appInfo.lan_urls.length) for (const u of appInfo.lan_urls) lan.append(el("code", "", u), " "); else lan.append("(no private network address found)");
   } else lan.append(appInfo.lan === false ? "Tablet access off (turn it on from the tray icon)." : "Tablet access is switched from the tray icon.");
-  $("setdlg").showModal();
+  await loadPair(); paintPair();
+  if (!$("setdlg").open) $("setdlg").showModal();
 };
+// ---- pairing (this PC only): the code a tablet needs once, and the devices that have one
+let pairInfo = null;
+async function loadPair(change) {
+  if (!appInfo.local) return;
+  try {
+    const r = await fetch("/api/pair", change && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+    if (r.ok) pairInfo = await r.json(); else return await r.text();
+  } catch (e) { return "The dashboard is not answering. Is mobiCockpit still running?"; }
+}
+const pairCode = p => p.code.slice(0, 4) + " " + p.code.slice(4);
+function pairCard(p) {                              // the QR code holds the address and the code
+  const row = el("div", "addr"), t = el("div"); if (p.qr) row.append(onbQr(p.qr));
+  t.append(el("div", "", "Scan with the tablet, or open"), el("code", "", p.url), el("div", "", "and type this code:"), el("span", "pcode", pairCode(p)), el("div", "note", "It works once, for 10 minutes. Then a new one shows here."));
+  row.append(t); return row;
+}
+function paintPair(err) {
+  const box = $("setpair"), p = pairInfo; box.textContent = ""; if (!appInfo.local || !p) return;
+  if (p.code) box.append(pairCard(p));
+  for (const d of p.devices) {
+    const row = el("div", "row"), b = el("button", "hbtn", "Forget"); b.setAttribute("aria-label", "Forget " + d.name + ", paired " + d.added);
+    b.onclick = async () => { b.disabled = true; paintPair(await loadPair({ forget: d.id })); };
+    row.append(el("span", "note", d.name + ", paired " + d.added + ", last used " + d.seen), b); box.append(row);
+  }
+  if (err) { const n = el("div", "note err", err); n.setAttribute("role", "alert"); box.append(n); }
+}
+setInterval(async () => {                           // a new code, a device that was just paired, or tablet access switched in the tray
+  if (!$("setdlg").open || !appInfo.local || !pairInfo) return;
+  const now = () => JSON.stringify([pairInfo.code, pairInfo.devices]), was = now(), on = pairInfo.on;
+  await loadPair();
+  if (!$("setdlg").open) return;
+  if (on !== pairInfo.on) $("setbtn").click(); else if (was !== now()) paintPair();
+}, 3000);
+function pairAsked() {                              // the tray's "Pair a tablet" opens this page with #pair; a scanned address can still hold its code
+  if (!location.hash.startsWith("#pair")) return;
+  const ask = location.hash === "#pair"; history.replaceState(null, "", location.pathname + location.search);
+  if (!ask || WIN !== "main" || !appInfo.local) return;
+  if (onb.open) onbAsk().then(() => onbGo(onbList().findIndex(s => s.t === ONB_TABLET))); else $("setbtn").click();
+}
+window.addEventListener("hashchange", pairAsked);
 $("setdirshow").onclick = () => { $("setdirbox").hidden = !$("setdirbox").hidden; };
 $("settpopen").onclick = () => { $("setdlg").close(); buildTextPack(); $("tpdlg").showModal(); };
 $("setclose").onclick = () => $("setdlg").close();
@@ -2319,7 +2362,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && la
 function connect() {
   const es = new EventSource("/events");
   es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } alAt = Date.now(); onState(s); };
-  es.onerror = () => { pageUp = false; $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; es.close(); setTimeout(connect, 2000); };
+  es.onerror = () => { pageUp = false; $("conn").className = "pill bad"; $("connt").textContent = "dashboard lost"; es.close(); setTimeout(connect, 2000);
+    if (!appInfo.local) fetch("/api/app").then(r => { if (r.status === 403) location.reload(); }).catch(() => {}); };      // no longer paired: the pairing page
 }
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
@@ -3500,7 +3544,7 @@ actCall(); setInterval(() => { if ((curTab === "flight" || curTab === "foot") &&
 // Settings: the two switches (this PC only)
 async function buildActions() {
   const box = $("setact"); box.textContent = ""; const v = await actCall();
-  for (const [key, label] of [["actions_on", "Tap ship and on-foot buttons"], ["actions_lan", "Also from the tablet (no login, not encrypted)"]]) {
+  for (const [key, label] of [["actions_on", "Tap ship and on-foot buttons"], ["actions_lan", "Also from paired tablets (not encrypted)"]]) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
     c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
   }
@@ -3971,7 +4015,7 @@ const HELP_SECTIONS = [
   ["Windows and tablet", [
     ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Industry holds Haul, Mining, Refinery and Earnings. Ops holds Activity, Hangar, Server, Options and Debug."],
     ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
-    ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. There is no password: use it only on a network you trust. A touch screen at least tablet size, held either way, gets the touch layout: Hints, Help, Settings and Display are in the menu button, the alert, link and aUEC have their own lines, and Loadout and All contracts are buttons. A short, wide screen such as a Xeneon Edge gets it too, with the tabs down the left side; Sound, Auto and Lock are then in the menu as well."]]],
+    ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. It asks once for the code that Settings shows on the PC. Not encrypted: use it only on a network you trust. A touch screen at least tablet size, held either way, gets the touch layout: Hints, Help, Settings and Display are in the menu button, the alert, link and aUEC have their own lines, and Loadout and All contracts are buttons. A short, wide screen such as a Xeneon Edge gets it too, with the tabs down the left side; Sound, Auto and Lock are then in the menu as well."]]],
   ["If something is wrong", [
     ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
     ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, In-game HUD, Drawer hotkey, choose Compatibility."],
@@ -4035,7 +4079,7 @@ for (const [gid, label, subs] of TGROUPS) {
   b.onclick = () => { const last = lget("sub-" + gid, null); setTab(subs ? (subs.some(x => x[0] === last) ? last : subs[0][0]) : gid, true); }; $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, subs ? subs[0][0] : gid));                     // right-click: pop out or HUD
 }
-loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll).then(onbStart);
+loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll).then(onbStart).then(pairAsked);
 // ---- touch layout: a mode decided by the space and the input, not by the device. body.touch gets its own look (the last CSS block); the few things CSS cannot
 // place are moved here and put back when the mode ends, so a PC page is exactly the PC page. A change of shape (wide, upright, strip) ends one mode and starts
 // the next the same way. Display (Settings or the menu) overrides Auto and Size, per browser.
@@ -4766,6 +4810,7 @@ const onbLocal = () => appInfo.local !== false;
 const onbConnected = () => !!(lastState && lastState.connected);
 const onbFolder = () => { const st = lastState && lastState.setup && lastState.setup.state; return !st || st === "ok" ? "ok" : st === "missing" || st === "error" ? "bad" : "busy"; };
 const onbAuth = () => (!onbConnected() && lastState && lastState.auth && lastState.auth.state) || "";
+const ONB_TABLET = "Use a tablet";
 const onbTablet = () => !onbLocal() || !!appInfo.tablet_seen;
 const onbTourTab = () => $("tabs").querySelector('[data-g="' + (ONB_TOUR[onb.tour] || [""])[0] + '"]');
 function onbCheck(cls, title, text) { const d = el("div", "ck " + cls), t = el("div"); d.append(el("i", "", cls === "ok" ? "\u2713" : cls === "bad" ? "!" : "\u2026"), t); t.append(el("b", "", title)); if (text) t.append(el("div", "", text)); return d; }
@@ -4810,16 +4855,16 @@ const ONB_STEPS = [
       b.append(onbSteps(["In the game open Options, Comms, FOIP, VR & Head Tracking", "Copy the Game Telemetry Passphrase", "Paste it here"]));
       if (!onbLocal()) b.append(el("div", "note", "Enter it on the PC that runs mobiCockpit. This ticks by itself."));
       else if (a.source !== "user.cfg") onbForm(b, "password", "Telemetry passphrase", "Use this passphrase", "/api/passphrase", "passphrase"); } },
-  { t: "Use a tablet", done: onbTablet, body: b => {
-      if (!onbLocal()) { b.append(onbCheck("ok", "This tablet is connected", "Nothing else to do on the PC."), el("div", "note", "Tip: your browser's menu can add this page to the home screen, so it opens like an app.")); return; }
+  { t: ONB_TABLET, done: onbTablet, body: b => {
+      if (!onbLocal()) { b.append(onbCheck("ok", "This tablet is connected", "Nothing else to do on the PC."), el("div", "note", "Tip: your browser's menu can add this page to the home screen, so it opens like an app. It may ask for a code once more there.")); return; }
       const urls = appInfo.lan_urls || [];
       if (appInfo.admin) { b.append(onbCheck("", "Tablet access is off", "mobiCockpit is running as administrator. Quit it and start it normally to use a tablet.")); return; }
-      if (appInfo.lan !== true) { b.append(onbCheck("", "Tablet access is off", appInfo.window ? "Optional. Right-click the mobiCockpit icon by the clock and tick Tablet access (LAN, no login). This ticks by itself." : "Optional. Use the mobiCockpit app's tray icon, or start the server with \u2011\u2011lan."),
-        el("div", "note", "No password and not encrypted: use it only on a home network you trust.")); return; }
+      if (appInfo.lan !== true) { b.append(onbCheck("", "Tablet access is off", appInfo.window ? "Optional. Right-click the mobiCockpit icon by the clock and tick Tablet access (LAN). This ticks by itself." : "Optional. Use the mobiCockpit app's tray icon, or start the server with \u2011\u2011lan."),
+        el("div", "note", "Each tablet is paired once with a code. Not encrypted: use it only on a home network you trust.")); return; }
       if (!urls.length) { b.append(onbCheck("bad", "No home network address found", "Connect this PC to your router or Wi-Fi.")); return; }
-      const row = el("div", "addr"), t = el("div"); if (appInfo.lan_qr) row.append(onbQr(appInfo.lan_qr));
-      t.append(el("div", "", "Scan with the tablet, or type"), el("code", "", urls[0]), el("div", "note", "Same Wi-Fi. If Windows asks, allow private networks.")); row.append(t); b.append(row);
-      b.append(appInfo.tablet_seen ? onbCheck("ok", "A tablet is connected", "Carry on there or here.") : onbCheck("wait", "Waiting for the tablet", "Open the address. This ticks by itself.")); } },
+      if (pairInfo && pairInfo.code) b.append(pairCard(pairInfo));
+      b.append(el("div", "note", "Same Wi-Fi. If Windows asks, allow private networks."));
+      b.append(appInfo.tablet_seen ? onbCheck("ok", "A tablet is connected", "Carry on there or here.") : onbCheck("wait", "Waiting for the tablet", "This ticks by itself.")); } },
   { t: "Find your way", tour: true, done: () => onb.tour >= ONB_TOUR.length, body: b => {
       const s = ONB_TOUR[onb.tour];
       if (!s) { b.append(onbCheck("ok", "That is every tab", "Hold a finger on anything to read what it does.")); return; }
@@ -4862,7 +4907,7 @@ function onbPaint(force) {
     if (r.top < 0 || r.bottom > innerHeight * .45 || r.left < 0 || r.right > innerWidth) spots[0].scrollIntoView({ block: s.tab ? "start" : "nearest", inline: "center" });
     force = true;                                    // dock on the other side of where it now is
   }
-  const sig = JSON.stringify([s.t, onb.tour, onb.tried, onbFolder(), lastState && lastState.setup && lastState.setup.message, onbConnected(), onbAuth(), appInfo.lan, appInfo.lan_urls, appInfo.tablet_seen, soundOn, $("launchbtn").hidden]);
+  const sig = JSON.stringify([s.t, onb.tour, onb.tried, onbFolder(), lastState && lastState.setup && lastState.setup.message, onbConnected(), onbAuth(), appInfo.lan, appInfo.lan_urls, pairInfo && pairInfo.code, appInfo.tablet_seen, soundOn, $("launchbtn").hidden]);
   if (!force && sig === onb.sig) return;            // only redraw on a change, so typing is never wiped
   onb.sig = sig;
   const was = box.dataset.step === s.t ? box.querySelector("input") : null, typed = was && was.value, focused = was && document.activeElement === was;
@@ -4889,13 +4934,14 @@ function onbGo(i) {
   onbPaint(true);
   if (s.spot) setTimeout(() => { onb.seek = ""; onbPaint(); }, 600);      // once more when the tab has settled
 }
+async function onbAsk() { await loadAppInfo(); if (appInfo.lan === true && onbList()[onb.i || 0].t === ONB_TABLET) await loadPair(); }
 function onbOpen(i) {
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   if (locked) { locked = false; lset("lock", false); syncLock(); }
   Object.assign(onb, { open: true, tour: 0, tried: {}, sig: "", seek: "" });
   clearInterval(onb.timer); onb.timer = setInterval(onbPaint, 300);
-  clearInterval(onb.poll); onb.poll = setInterval(() => loadAppInfo(), 2000);             // tablet access and tablets come and go
-  loadAppInfo().then(() => onbGo(i || 0));
+  clearInterval(onb.poll); onb.poll = setInterval(onbAsk, 2000);             // tablet access and tablets come and go
+  onbAsk().then(() => onbGo(i || 0));
 }
 function onbClose() {
   onb.open = false; clearInterval(onb.timer); clearInterval(onb.poll);

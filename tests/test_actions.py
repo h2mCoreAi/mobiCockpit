@@ -10,6 +10,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from cockpit import actions  # noqa: E402
+import paired  # noqa: E402  (tests/paired.py)
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
 
@@ -153,7 +154,7 @@ def test_a_tablet_s_tap_ticks_on_the_pc_and_the_pc_s_own_does_not():
     from cockpit import web
     a, game, clock, cfg = make()
     heard, real = [], web.is_loopback
-    srv = make_server("127.0.0.1", 8788, State(), hooks={"action": a.act, "action_lan": a.lan_ok, "tap_sound": heard.append})
+    srv = make_server("127.0.0.1", 8788, State(), hooks={"action": a.act, "action_lan": a.lan_ok, "tap_sound": heard.append, "pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     def tap(name):
         r = urllib.request.Request("http://127.0.0.1:8788/api/action", data=json.dumps({"press": name}).encode(), headers={"Content-Type": "application/json"})
@@ -173,7 +174,7 @@ def test_a_tablet_s_tap_ticks_on_the_pc_and_the_pc_s_own_does_not():
 def test_a_tablet_may_silence_the_alarms_and_another_website_may_not():
     from cockpit import web
     real = web.is_loopback
-    srv = make_server("127.0.0.1", 8788, State(), hooks={})
+    srv = make_server("127.0.0.1", 8788, State(), hooks={"pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     def post(origin=None):
         r = urllib.request.Request("http://127.0.0.1:8788/api/silence", data=b"", method="POST", headers={"Origin": origin} if origin else {})

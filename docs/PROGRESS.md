@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch E of the audit, part 3: the web server and error replies (1-01, 1-04, 1-09). Before it: the leftovers from batch D (2-14, 3-13, `9a86b59`) and the checks on settings (1-02, `e4fc9b9`). Local only, not pushed (2026-12-26). Batches A to D are pushed; the `test` run on GitHub for `24fed1c` is green. `v0.7.6` is still the latest tag.
+- **Last commit:** batch E of the audit is done (2-14, 3-13, 1-02, 1-01, 1-04, 1-09, then 1-06, 1-07, 1-03 as the owner decided). Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** `cockpit/web.py` (headers, limits, one place that answers when something fails), `cockpit/errors.py` (what an error may say on the page), `settings.KINDS`. Players notice it: `CHANGELOG.md` under Unreleased. New findings, not fixed: 1-12 and 3-14.
-- **Verified / Not verified:** verified: all 46 test files, `tools/dev.py look`, the window self-test from source on 8751 with every check true, and in the built-in browser every tab without a blocked script. Not verified: a real tablet, the packaged exe, the live game, a real Feedback report.
-- **Next up:** the owner approved 1-03 (pairing code for tablets), 1-06 (done: the packaged app ignores the update test address) and 1-07 (done: limits while running as administrator); one commit each. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** tablets are paired once with a code (`cockpit/pairing.py`, `cockpit/static/pair.html`), limits while running as administrator (`cockpit/elevated.py`), the packaged app ignores the update test address. Choices in `docs/DECISIONS.md`. New findings, not fixed: 1-12 and 3-14.
+- **Verified / Not verified:** verified: all 47 test files, `tools/dev.py look`, the window self-test from source on 8751, and pairing in the built-in browser with a simulated tablet (wrong code, QR address, forget). Not verified: a real tablet and its camera, the packaged exe (`pair.html` is new in it), the tray items, a copy that really runs as administrator, the live game.
+- **Next up:** batch F (5b-01 to 5b-05). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -40,14 +40,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": offer batch E of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer batch F of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 99 findings in ten suggested batches; A to D are done.
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 99 findings in ten suggested batches; A to E are done.
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
@@ -67,7 +67,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 - Portability: never run on a second PC (clean install, other scaling, weak graphics card).
 - **Nothing** for FPS, ship combat, Industry, altitude steadying has been verified on the real game (tests, mock and, for some, real logs only). On a tablet the owner has seen only the touch layout (2026-12-25).
 - Unconfirmed: how your own ship's loss is logged; whether NAV mode reports weapons power off (the ship check would nag); hauling fail, abandon and relog; commodity buy/sell log lines (last seen September); ground-vehicle detection by class list.
-- LAN access has no passcode and is not encrypted.
+- LAN access is not encrypted (devices are paired since 2026-12-26). Pairing was not tried on a real tablet.
 - Proposed to the owner, **not built:** a Debug mode (one opt-in structured debug.log plus a Mark button).
 
 ## For the owner to decide

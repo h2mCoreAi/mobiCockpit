@@ -721,3 +721,7 @@ Audit finding 1-06. `MOBICOCKPIT_TEST_UPDATE_FEED` is read only when the app run
 ## 2026-12-26: Running as administrator is for the hotkey only (owner)
 
 Audit finding 1-07. While the app runs as administrator, tablet access, Launch Game and installing updates are off (`cockpit/elevated.py`), with a line saying why; the saved choices stay and return at the next normal start. "Restart as administrator" stays, for a game that itself runs as administrator. On a PC where Windows' user account control is switched off, every program runs as administrator, so these three stay off there. Rejected: a separate helper process for the hotkey (much more code for the same gain).
+
+## 2026-12-26: Tablets are paired once with a code (owner)
+
+Audit finding 1-03. Replaces "no login on the home network". With tablet access on, a device gets only a page that asks for the code until it is paired. The PC shows the code (Settings, setup guide, inside the QR code): 8 digits, works once, 10 minutes, few wrong tries. The device then holds a random key in a cookie; `paired.json` keeps its hash. Settings lists the devices and forgets them. This PC (loopback) needs nothing. What a paired tablet may change is as before; the game folder is no longer sent to it. The cookie belongs to the PC's address: another address means pairing again. Rejected: a password to invent and type (weaker, and typed again and again); HTTPS with our own certificate (every tablet would show a warning), so traffic stays unencrypted and the texts say so.

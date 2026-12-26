@@ -6,6 +6,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cockpit import altitude, hud, hudwin  # noqa: E402
+import paired  # noqa: E402  (tests/paired.py)
 from cockpit.settings import Settings  # noqa: E402
 
 LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": "G_DEPLOYING", "3": "G_DEPLOYED", "4": "G_RETRACTING"}},
@@ -323,7 +324,7 @@ def test_a_tablet_may_change_what_shows_over_the_game():
     from cockpit.state import State
     store = Settings(tempfile.mkdtemp())
     store.update({"altitude": altitude.clean({"overlay": True})})
-    srv = web.make_server("127.0.0.1", 0, State(), store)
+    srv = web.make_server("127.0.0.1", 0, State(), store, hooks={"pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     real = web.is_loopback
 

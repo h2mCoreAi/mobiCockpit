@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, elevated, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, passphrase, place, shards, winfx
+from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, elevated, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, pairing, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -36,7 +36,7 @@ def make_parser(prog="mobicockpit"):
                     help="what the fake telemetry shows: demo (on foot, then flying), foot, flight, alerts, ground, fight")
     ap.add_argument("--port", type=int, default=8750)
     ap.add_argument("--lan", action="store_true",
-                    help="serve on all interfaces so phones/tablets can connect (no auth!)")
+                    help="serve on all interfaces so phones/tablets can connect (each is paired once with a code that Settings shows on this PC)")
     ap.add_argument("--log-dir", default=str(default_log_dir()),
                     help="where logs are written (default: %%APPDATA%%/mobiCockpit/logs when packaged, else ./logs)")
     ap.add_argument("--no-log", action="store_true", help="do not write the telemetry log file")
@@ -246,6 +246,7 @@ def start(a, hooks=None):
     ships = hangar.Hangar((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "hangar.json", lambda: state.set_hangar(ships.view()))
     state.set_hangar(ships.view())
     hooks = hooks if hooks is not None else {}
+    hooks["pairing"] = pairing.Pairing((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "paired.json")      # the tablets that may connect
     pw = passphrase.Passphrase(pathlib.Path(a.settings_dir) / "telemetry.json" if a.settings_dir else default_dir() / "telemetry.json", lambda: setup.game_dir)
     hooks["passphrase"] = pw.act                                       # POST /api/passphrase (loopback only): the player types the game's telemetry passphrase
     hooks["hangar"] = ships.act                                       # POST /api/hangar (loopback only): remove a ship from the list
@@ -341,7 +342,7 @@ def start(a, hooks=None):
         t.start()
     print("Dashboard: http://127.0.0.1:%d  (telemetry: %s%s)" % (a.port, target, ", MOCK" if a.mock else ""))
     if lan:
-        print("LAN access ON (no login; private networks only): " + (", ".join(lan_urls(a.port)) or "no private address found"))
+        print("LAN access ON (pair a device with the code in Settings; private networks only): " + (", ".join(lan_urls(a.port)) or "no private address found"))
     elif wanted:
         print("LAN access is off: " + elevated.why_off("tablet access is off"))
     print("Log file: %s" % (log_path or "off (--no-log)"))

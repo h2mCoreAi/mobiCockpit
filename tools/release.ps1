@@ -70,7 +70,7 @@ foreach ($f in @("mobiCockpit-win-Setup.exe", "mobiCockpit-$version-full.nupkg",
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $z = [IO.Compression.ZipFile]::OpenRead($full)
 try {
-    $bad = $z.Entries | Where-Object { $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "Game.log") -or $_.Name -like "*.log" -or $_.Name -like "p4kx-*" -or $_.Name -like "*catalog*.json*" -or $_.Name -like "*.markers.json" -or $_.Name -like "*.p4k" -or $_.Name -like "*.dcb" -or $_.Name -like "*.zst" -or $_.Length -gt 150MB }
+    $bad = $z.Entries | Where-Object { $_.Name -in @("labels.json", "labels.meta.json", "schema_dump.json", "settings.json", "window.json", "paired.json", "Game.log") -or $_.Name -like "*.log" -or $_.Name -like "p4kx-*" -or $_.Name -like "*catalog*.json*" -or $_.Name -like "*.markers.json" -or $_.Name -like "*.p4k" -or $_.Name -like "*.dcb" -or $_.Name -like "*.zst" -or $_.Length -gt 150MB }
     $has = ($z.Entries | Where-Object { $_.FullName -like "lib/app/mobiCockpit.exe" }).Count
 } finally { $z.Dispose() }
 if ($bad) { $bad | ForEach-Object { Write-Host "FORBIDDEN in package: $($_.FullName)" }; throw "[release] stage 4 check: the package contains files that must not ship" }

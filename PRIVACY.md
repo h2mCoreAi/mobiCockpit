@@ -22,15 +22,16 @@ what you typed is sent when you press Send, and an approved report is listed in 
     passphrase, folder or line of `Game.log`. Capped at about 1 MB and never sent.
   - `%APPDATA%\mobiCockpit\hangar.json` (ships you piloted, your notes) and `shards.json` (your recent server connections, no address).
   - `%APPDATA%\mobiCockpit\telemetry.json`, only if you type the game's telemetry passphrase into the app. It is never shown again or logged.
+  - `%APPDATA%\mobiCockpit\paired.json`, only once you pair a tablet: the kind of device, the day it was paired and last used, and a fingerprint of its key (not the key). The device keeps the key in one cookie, used for nothing else.
   - If one of these files is damaged, the app keeps it beside the new one with `.bad` added to its name. Typing a new passphrase deletes such a copy of `telemetry.json`.
   - Caches built from your own game files (ship and item names, weapon and armor facts, mining data, and the 3D shapes of your ship and armor in `meshes\`), rebuilt after a game update.
   - Updater messages in `updater.log` next to your settings.
 - Your aUEC changes and hauling list (Industry tab) and ship kill tally are held in memory only and end when the app closes.
 - There are no accounts, no analytics, no usage statistics and no automatic crash reports.
 - The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
-  other devices on your own network can open the dashboard without a login until you switch it off. They see what the dashboard shows (including your aUEC and, after you lose a ship, the name of the player who
+  a device on your own network can open the dashboard after you pair it once with a code that only the PC shows. Other devices see a page that asks for the code. Paired devices see what the dashboard shows (including your aUEC and, after you lose a ship, the name of the player who
   destroyed it) and can change alerts, the in-game HUD and overlay windows, the saved kit, injuries, refinery orders and the earnings list.
-  Traffic on your network is not encrypted.
+  They are not told your game folder. Forget a device in Settings and it is out at once. Traffic on your network is not encrypted.
 
 ## What the app sends over the internet
 

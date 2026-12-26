@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobiCockpit</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#04070b; color:#cfe3ee; font:16px/1.5 "Segoe UI",system-ui,sans-serif; }
+  main { box-sizing:border-box; width:min(420px,94vw); padding:22px 24px; background:#0a1420; border:1px solid #1d3549; border-radius:16px; }
+  h1 { margin:0 0 10px; font-size:22px; color:#6ec8ff; } h1 span { color:#e4e9f5; }
+  p { margin:8px 0; }
+  label { display:block; margin-top:14px; font-size:14px; color:#8fa9ba; }
+  input { box-sizing:border-box; width:100%; min-height:56px; margin:6px 0 12px; padding:6px 10px; background:#050b12; color:#e4e9f5; border:1px solid #3d6079; border-radius:8px; font:600 26px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.16em; text-align:center; }
+  button { width:100%; min-height:52px; background:#6ec8ff; color:#04070b; border:0; border-radius:8px; font:600 17px "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  button:disabled { opacity:.5; } input:focus-visible, button:focus-visible { outline:3px solid #ffb54a; outline-offset:2px; }
+  #say { min-height:1.5em; color:#ff8f8f; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>mobi</span>Cockpit</h1>
+  <p>Pair this device once. On the PC, open Settings in mobiCockpit: it shows a code.</p>
+  <form id="f">
+    <label for="code">Code from the PC</label>
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="11" spellcheck="false" required>
+    <button id="go">Pair</button>
+  </form>
+  <p id="say" role="status"></p>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+async function pair() {
+  $("go").disabled = true; $("say").textContent = "";
+  try {
+    const r = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: $("code").value }) });
+    if (r.ok) {
+      const c = await fetch("/api/app");                        // the cookie has to come back, or this page would open again and again
+      if (c.ok) { location.reload(); return; }
+      $("say").textContent = "This browser does not keep cookies. Allow them for this address, then pair again.";
+    } else $("say").textContent = await r.text();
+  } catch (e) { $("say").textContent = "The PC does not answer. Is mobiCockpit still running?"; }
+  $("go").disabled = false;
+}
+$("f").onsubmit = e => { e.preventDefault(); pair(); };
+const scanned = /^#pair=(\d+)$/.exec(location.hash);              // from the QR code
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+if (scanned) { $("code").value = scanned[1]; pair(); }
+</script>
+</body>
+</html>

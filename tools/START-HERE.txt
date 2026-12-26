@@ -56,9 +56,9 @@ The HUD never touches the game or sends input; it is unofficial and at your own 
 
 Tablet
 ------
-Tray icon, "Tablet access (LAN, no login)", then open the address it shows (like
-http://192.168.1.40:8750/) on a tablet on the same Wi-Fi. There is no password: use it only on a
-network you trust. It answers private-network devices only. Windows may ask to allow the app on
+Tray icon, "Tablet access (LAN)". Settings then shows a QR code: scan it with a tablet on the same Wi-Fi,
+or open the address (like http://192.168.1.40:8750/) and type the code. Once per tablet; Settings can forget
+a device. Traffic is not encrypted: use it only on a network you trust. It answers private-network devices only. Windows may ask to allow the app on
 private networks the first time. Controls are finger sized; hold a finger on anything to read what it does.
 A tablet, held either way, and a short wide screen (such as a Xeneon Edge) get a touch layout. "Display" (in
 the menu button, or in Settings) sets the layout (Auto, Touch, PC), the size, and on a wide screen the side

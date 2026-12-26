@@ -10,6 +10,7 @@ import urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cockpit import deaths  # noqa: E402
 from cockpit import web  # noqa: E402
+import paired  # noqa: E402  (tests/paired.py)
 from cockpit.state import State  # noqa: E402
 
 
@@ -162,7 +163,7 @@ def test_a_clear_that_cannot_be_saved_forgets_nothing():
 
 def test_the_route_clears_only_for_this_pc():
     log, published = deaths.DeathLog(), []
-    srv = web.make_server("127.0.0.1", 8792, State(), hooks={"deaths": lambda changes: log.act(published.append)})
+    srv = web.make_server("127.0.0.1", 8792, State(), hooks={"deaths": lambda changes: log.act(published.append), "pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     def post(body, origin=None):

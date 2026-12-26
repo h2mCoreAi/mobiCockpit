@@ -9,6 +9,7 @@ import urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from cockpit import qr, web
+import paired  # tests/paired.py
 from cockpit.settings import Settings
 from cockpit.state import State
 
@@ -60,22 +61,23 @@ with tempfile.TemporaryDirectory() as tmp:
     check("setup flag is saved", Settings(tmp).get().get("setup") == 1)
 
     real = web.is_loopback
-    srv = web.make_server("127.0.0.1", 0, State(), s, None, {"lan_on": lambda: True, "lan_urls": lambda: ["http://192.168.1.40:8750"]})
+    srv = web.make_server("127.0.0.1", 0, State(), s, None, {"lan_on": lambda: True, "lan_urls": lambda: ["http://192.168.1.40:8750"], "pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:%d" % srv.server_address[1]
 
-    def app():
-        with urllib.request.urlopen(base + "/api/app", timeout=5) as r:
+    def app(path="/api/app"):
+        with urllib.request.urlopen(base + path, timeout=5) as r:
             return json.load(r)
 
     try:
         web.LAN_SEEN[0] = 0.0
         first = app()
-        check("the PC gets the QR code of the tablet address", decode(first["lan_qr"]) == "http://192.168.1.40:8750")
+        shown = app("/api/pair")
+        check("the PC gets the QR code of the tablet address with the pairing code", decode(shown["qr"]) == "http://192.168.1.40:8750/#pair=" + shown["code"])
         check("no tablet seen yet", first["tablet_seen"] is False)
         web.is_loopback = lambda ip: False                  # the same request, as if it came from a tablet
         remote = app()
-        check("a tablet is told neither", remote["lan_qr"] is None and remote["tablet_seen"] is False)
+        check("a tablet is not told about tablets", remote["tablet_seen"] is False)
         web.is_loopback = real
         check("the PC now sees the tablet", app()["tablet_seen"] is True)
     finally:

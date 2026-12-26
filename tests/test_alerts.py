@@ -9,6 +9,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from cockpit import alerts, altitude, mock, web, wire  # noqa: E402,F401
+import paired  # noqa: E402  (tests/paired.py)
 from cockpit.settings import Settings  # noqa: E402
 from cockpit.state import State  # noqa: E402
 
@@ -250,7 +251,7 @@ def test_a_device_on_the_network_is_restricted():
     state.update({"3.2.2": "AEGS_Gladius_1234567890", "3.2.8.3.2": 0.05})
     state.set_status(True, "connected")
     alerts.ENGINE = alerts.Engine()
-    srv = web.make_server("127.0.0.1", 0, state, store)
+    srv = web.make_server("127.0.0.1", 0, state, store, hooks={"pairing": paired.everyone()})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:%d" % srv.server_address[1]
     real = web.is_loopback

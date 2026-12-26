@@ -172,7 +172,7 @@ def main():
     quit_evt = threading.Event()
     win = None
 
-    # ---- tablet / LAN access (opt-in, no login, private-network clients only)
+    # ---- tablet / LAN access (opt-in, paired devices on a private network only)
     def bind_host(on):
         if a.selftest:                    # test hook: a different loopback address proves the socket was swapped
             return "127.0.0.2" if on else "127.0.0.1"
@@ -210,6 +210,16 @@ def main():
             pass
         if icon:
             icon.update_menu()
+        if new and not a.selftest and not hooks["pairing"].listed():
+            show_pair()                                    # nothing can connect before it is paired
+
+    def show_pair(icon=None, item=None):
+        """Bring up Settings with the pairing code (the page listens for #pair)."""
+        if win is None:
+            webbrowser.open(url + "#pair")
+            return
+        show()
+        threading.Thread(target=lambda: win.run_js("location.hash = 'pair'"), daemon=True).start()
 
     def lan_text(item):
         urls = runner.lan_urls(a.port)
@@ -632,8 +642,9 @@ def main():
         items += [pystray.MenuItem("Show / hide", toggle, default=True),
                   pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")))]
     items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
-              pystray.MenuItem("Tablet access (LAN, no login)", toggle_lan, checked=lambda item: lan["on"], enabled=not no_lan),
+              pystray.MenuItem("Tablet access (LAN)", toggle_lan, checked=lambda item: lan["on"], enabled=not no_lan),
               pystray.MenuItem("Off while running as administrator", None, enabled=False, visible=no_lan),
+              pystray.MenuItem("Pair a tablet...", show_pair, visible=lambda item: lan["on"]),
               pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan["on"])]
     pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:

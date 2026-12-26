@@ -108,8 +108,8 @@ the specification of what was approved, to be followed unless the owner says oth
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
    `dist\` while it runs (see Gotchas).
 4. **Never leave a test instance running** next to the game. Stop it when done.
-5. **LAN access is opt-in.** `--lan` or the tray's "Tablet access" binds all interfaces with **no
-   login**; default is `127.0.0.1` only. LAN mode refuses public-internet clients and any `Host` that is not
+5. **LAN access is opt-in.** `--lan` or the tray's "Tablet access" binds all interfaces; a device is
+   **paired once** with a code the PC shows (`cockpit/pairing.py`, 2026-12-26), and an unpaired one gets only `cockpit/static/pair.html`; default is `127.0.0.1` only. LAN mode refuses public-internet clients and any `Host` that is not
    this PC. The web page cannot change `lan`; `game_dir` (`POST /api/setup`) and `/api/show` only answer
    loopback clients. Never turn LAN on by default. What a tablet may change (alerts, HUD and overlay settings, 2026-12-23) and what stays on the PC:
    section 8, Settings dialog.
@@ -236,7 +236,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Launch game | Done: header button, app window only, shown only while Star Citizen is not running; starts the RSI Launcher (rule 15, `cockpit/launcher.py`) in the launcher's own folder (2026-12-19: before, it inherited the app's folder and locked `dist\mobiCockpit`; that fix is built but not yet confirmed by starting the launcher from the new build) |
 | Flight visor + ship buttons | Ship buttons and the cockpit were released in 0.6.7 (2026-12-19). The cockpit card grid was replaced on 2026-12-20 by a pilot-visor layout (released in 0.6.8; mock `docs/mockups/flight-visor.html`): link readout (ping, loss, server fps), tapes, one word that matters, weapons and countermeasures, 54 tap-only flight actions in a pinned set plus seven tabbed groups (rule 1 exception). Never pressed against the real game yet; see `docs/PROGRESS.md` "Flight visor" |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
-| Tablet / LAN | Done, opt-in (tray toggle), no passcode. Tray shows the router-facing address only. Host check; setup, pop-outs, updates, Launch Game and the hotkeys stay on the PC; a tablet may change alerts, HUD and overlay settings (2026-12-23). Touch sizing and hold-for-tooltip not tried on the real tablet |
+| Tablet / LAN | Done, opt-in (tray toggle), each device paired once with a code (Settings, setup guide, QR; not tried on a real tablet); off while the app runs as administrator. Tray shows the router-facing address only. Host check; setup, pop-outs, updates, Launch Game and the hotkeys stay on the PC; a tablet may change alerts, HUD and overlay settings (2026-12-23). Touch sizing and hold-for-tooltip not tried on the real tablet |
 | 3D ship and armor (v0.7.1 to v0.7.2) | `/api/mesh?c=<class>`, `cockpit/armormesh.py` + `shipmesh.py`, cache `%APPDATA%\mobiCockpit\meshes\`; contract `docs/ARMOR3D_CONTRACT.md`. Seen with real game files in test copies; not reported from a tablet or in game. CIG has not been asked (`docs/DECISIONS.md`) |
 | Other PCs (v0.7.3) | `tests/test_portability.py` (other Windows languages and user names, text-encoding guard scans). Not tried on a second PC |
 | Added in v0.7.0 | One page frame on every tab (drawer, centre, drawer; `docs/UI_STANDARD.md`), a rewritten README with new screenshots. Mock only; `CHANGELOG.md` `[0.7.0]` |
@@ -395,7 +395,7 @@ functions. The page has one view:
 - HUD controls: header `#hudbtn` (hidden unless `/api/app` says `hud`), tab right-click menu `#ctxmenu` (Pop out / Start HUD / HUD settings), and the HUD Manager's In-game HUD dialog (`#huddlg`) built by `buildHudSettings()` from `/api/hud`. The page only edits settings; the HUD is drawn by the app (`hud.py`/`hudwin.py`), never by this page.
 - Drawer hotkey: `hudHotkeyRow()` records a combination from `keydown` (capture phase), validates like `hud.parse_hotkey`, and posts it; the app registers it. While recording the page posts `hotkey_pause` so the old combination is released.
 - Settings dialog (`#setdlg`, header Settings button): one short page, no tabs (0.6.10): ship buttons, This window (opacity, Pin),
-  Updates (rule 14), game folder (`/api/setup`), tablet address, Text pack (`#tpdlg`), version and the branding line; explanations behind `?`.
+  Updates (rule 14), game folder (`/api/setup`), tablet address with the pairing code and the paired devices (`paintPair`, `/api/pair`), Text pack (`#tpdlg`), version and the branding line; explanations behind `?`.
   Alerts, the HUD (`#huddlg`) and the throttle bar (`#thrsetdlg`, guide `#thrdlg`) are on the HUD Manager tab. A LAN client may use `/api/hud`
   (owner, 2026-12-23) except `web.HUD_PC_ONLY` and `web.THROTTLE_PC_ONLY` (elevation and hotkeys), and never receives `hotkey_last` (a window
   title). Setup, window, pop-out, text pack, update, Launch Game, Hangar, Deaths, passphrase and option editing stay loopback only. `appInfo` /

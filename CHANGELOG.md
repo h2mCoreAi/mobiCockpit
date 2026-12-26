@@ -18,6 +18,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** the Options tab offers its backups also when your options file is missing.
 - **Fixed:** a damaged or wrongly edited setting can no longer keep the dashboard from loading. A value of the wrong kind is ignored, and refused when something sends it.
 - **Changed:** the dashboard's own web server is stricter: other websites cannot show it inside their pages, and a device that hangs or opens far too many connections cannot slow the app down.
+- **Changed:** a tablet is now paired once. Settings and the setup guide on the PC show a QR code and an 8-digit code; scan or type it, and the tablet stays paired. Devices that are not paired see nothing, and Settings can forget a device. **After this update, reload the page on your tablet and pair it.** Tablets are also no longer told your game folder.
 - **Changed:** while mobiCockpit runs as administrator, tablet access, Launch Game and installing updates are off, and Settings says why. The drawer hotkey works as before. Your choices return when you start it normally.
 - **Changed:** error messages in the app are plain words; the details go to `errors.log`. `actions.log` now has a size limit (one older file is kept).
 - **Fixed:** the Options tab always offers the newest backup of both files; many backups of `user.cfg` no longer hide those of your options file.
