@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add Dependabot and a lint for the page script" and a small note after it; batches A and B are pushed (2026-12-26). `v0.7.6` is still the latest tag.
+- **Last commit:** the merged Dependabot updates (pull requests 6 and 7) and handoff notes; batches A and B are pushed (2026-12-26), only the newest note is local. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
 - **Just completed:** batch B of `docs/BEST_PRACTICES_AUDIT.md`, 6-01 last: `tools/release.ps1` runs the exe inside the finished update package with `--check` (`cockpit/selfcheck.py`), and a failure stops the release. Before that: 6-03, 6-04, 6-05, 6-12, 6-15, 6-08 and 5b-12 (`.github/dependabot.yml`, ESLint in `tools/lint/`); `tests/test_docs.py` no longer fails on a clean checkout.
-- **Verified / Not verified:** verified: all 43 test files; a full scratch build and package passes the check; one without a WebView2 file stops the release script, one without the grpc library fails the check; the good build still starts normally (`--selftest`, every check true). The `test` workflow passed on GitHub (43 of 43 files, 91 s) and Dependabot opened its first two pull requests (6 and 7, not reviewed). Not verified: the locked installs and the package check in `build.yml` (they first run at the next build); the three-minute limit was not provoked.
+- **Verified / Not verified:** verified: all 43 test files; a full scratch build and package passes the check; one without a WebView2 file stops the release script, one without the grpc library fails the check; the good build still starts normally (`--selftest`, every check true). The `test` workflow passed on GitHub (43 of 43 files, 91 s) and Dependabot's first two pull requests are reviewed and merged (grpcio 1.86.1, not tried with the live game). A manual build of `7607fd1` was started (Actions run 51981821879, publishes nothing): its result proves or disproves the locked installs, the package check and the VirusTotal update in `build.yml`. Not verified: the three-minute limit was not provoked.
 - **Next up:** batch C (one log file). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
