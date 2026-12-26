@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** audit batch J (`7375fd2`), then its marks in the audit. Pushed up to `ee80af7` on 2026-12-26, and the GitHub "test" run passed. The owner tried a test build of this code and said it works; not released yet. `v0.7.6` is still the latest tag.
+- **Last commit:** audit batch J (`7375fd2`), then its marks in the audit. Pushed up to `ee80af7` on 2026-12-26, and the GitHub "test" run passed. The owner tried a test build of this code and said it works; not released yet. Since then: Display, Size is greyed out on Flight, On foot and MFD (local, not in the test build). `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
 - **Just completed:** J: one log writer (`store.append`), `cockpit/layered.py` (window code shared by the start picture and the HUD), a sign-out of Windows closes and saves, the HUD thread rests when all is off, `user.cfg` is backed up before the language line, bounded archive readers, one `api()` in the page, Display Size on a PC, ruff in the tests, tag check first in the release build, handbook rules 1, 2 and 8 rewritten, "A bad release" in 3b.
 - **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, the window self-test from source, the new page parts in the built-in browser on the mock, a simulated sign-out sent to a test copy (with a pop-out open). Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.

@@ -38,7 +38,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **New:** the app's folder now holds its license and the licenses of everything it is built with (`licenses`).
 - **Changed:** the privacy policy lists everything a paired tablet can change, including ship buttons when you allow them there.
 - **Changed:** after a game update the app reads the game's database for one purpose at a time, which should need much less memory.
-- **New:** Display has a Size for the PC layout too: 100 to 150 % for the tabs with lists. The cockpits and the MFD still fill the window.
+- **New:** Display has a Size for the PC layout too: 100 to 150 % for the tabs with lists. Flight, On foot and the MFD always fill the window, so Size is greyed out there and says why.
 - **Changed:** ping, packet loss and server fps turn red at the limits you set for the Connection alert.
 - **Changed:** the text pack makes a dated copy of `user.cfg` before it adds its one language line, and looks again right before every write whether the game has started.
 - **Changed:** the telemetry passphrase is sent only to an address on this PC (matters only with `--target`).

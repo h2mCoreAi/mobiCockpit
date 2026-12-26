@@ -4015,7 +4015,7 @@ function subtabsPaint(grp, t) {
   for (const [id, label] of grp[2]) { const b = onOff(el("button", "", label), id === t, "aria-current"); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
 }
 function setTab(t, fromUser) {
-  curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if (!qp.get("tab")) lset("tab", t);
+  curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if ($("dspdlg").open) dspPaint(); if (!qp.get("tab")) lset("tab", t);
   const grp = grpOf(t); document.body.dataset.grp = grp[0]; if (grp[2]) lset("sub-" + grp[0], t);
   for (const b of $("tabs").children) onOff(b, b.dataset.g === grp[0], "aria-current");
   subtabsPaint(grp, t);
@@ -4257,11 +4257,12 @@ function dspPaint() {                                   // the Display window: e
   };
   row("Layout", [["auto", "Auto"], ["touch", "Touch"], ["pc", "PC"]], layoutPref(), v => lset("layout", v), "Auto: touch screens and short, wide strips get the touch layout. Phones and small windows keep the normal page.");
   if (touchOn) row("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], sizePref(), v => lset("tsize", v), "Text and buttons of the touch layout. Auto fits this screen.");
-  else row("Size", PC_SIZES.map(n => [n, n + "%"]), pcSize(), v => lset("pcsize", v), "Text and buttons on the tabs with lists, such as Missions, Options and Debug. The cockpits and the MFD always fill the window.");
+  else row("Size", PC_SIZES.map(n => [n, n + "%"]), pcSize(), v => lset("pcsize", v), pcFills() ? "Off on this tab: it always fills the window." + (curTab === "mfd" ? " The MFD has its own Size." : "") + " Open a tab with a list, such as Missions, to change it." : "Text and buttons on the tabs with lists, such as Missions, Options and Debug. Flight, On foot and the MFD always fill the window.", pcFills());
   const strip = tMode === "strip";
   row("Buttons side", [["right", "Right"], ["left", "Left"]], stripLeft() ? "left" : "right", v => lset("bside", v), strip ? "Which side the ship and on-foot buttons sit on." : "Only on a wide strip, such as a Xeneon Edge.", !strip);
 }
 const PC_SIZES = ["100", "115", "130", "150"], pcSize = () => { const v = String(lget("pcsize", "100")); return PC_SIZES.includes(v) ? v : "100"; };
+const pcFills = () => qp.get("bare") === "1" || ["flight", "foot", "mfd"].includes(curTab);          // tabs and pop-outs that fit one screen: Size does nothing there, so its buttons are off
 const dspApply = () => { fit(); dspPaint(); };
 function openDisplay() { if ($("setdlg").open) $("setdlg").close(); dspPaint(); if (!$("dspdlg").open) $("dspdlg").showModal(); }
 $("dspreset").onclick = () => { lset("layout", "auto"); lset("tsize", "auto"); lset("pcsize", "100"); lset("bside", "right"); dspApply(); };
@@ -4304,7 +4305,7 @@ function fit() {
       fitScale = null;                                      // the zoom was set by hand above: let the normal path write the final value
     }
   }
-  const own = bare || ["flight", "foot", "mfd"].includes(curTab) ? 1 : pcSize() / 100;          // Display, Size: on top of the window's own scale, but not where a cockpit has to fit on one screen
+  const own = pcFills() ? 1 : pcSize() / 100;          // Display, Size: on top of the window's own scale, but not where a cockpit has to fit on one screen
   s = Math.round(Math.max(!coarse || curTab === "flight" ? 0.7 : curTab === "foot" ? 0.85 : 1, Math.min(2.5, s)) * own * 100) / 100;          // a touch screen never shrinks the page (tap size) except on Flight (down to 0.7) and On foot (down to 0.85): the whole cockpit and the whole visor have to fit the screen
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
   // The menu bar never changes size or row with the tab: the page zoom differs per tab (Flight, MFD sizes...), so the header gets the opposite zoom

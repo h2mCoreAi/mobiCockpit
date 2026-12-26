@@ -189,6 +189,14 @@ def test_the_menu_bar_never_wraps_and_keeps_one_size_on_every_tab():
     assert "hb / s" in fit and "hd.scrollWidth > hd.clientWidth" in fit, "fit() must cancel the tab's zoom on the header and shrink it until it fits on one row"
 
 
+def test_display_size_is_off_where_it_does_nothing():
+    """Flight, On foot and the MFD always fill the window: a Size that can be pressed there feels like a bug (owner, 2026-12-26)."""
+    html = (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "const own = pcFills() ? 1" in html, "fit() and the Display window must use the same rule"
+    size = html[html.index('row("Size", PC_SIZES'):]
+    assert size[:size.index("\n")].endswith("pcFills());"), "Size must be off on the tabs it cannot change"
+
+
 def test_every_tab_keeps_the_one_page_frame():
     """Owner, 2026-12-23: every tab is drawer, centre, drawer (docs/UI_STANDARD.md, "Page framework"). Guard the two ways a new tab would leave it:
     a body outside #center, and a per-tab rule that hides a column (only detached "bare" windows may)."""

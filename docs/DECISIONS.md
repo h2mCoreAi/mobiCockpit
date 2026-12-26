@@ -732,7 +732,7 @@ Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, re
 
 ## 2026-12-26: Audit batch J, the choices left to the agent (owner: "proceed as you see fit based on the context of the app")
 
-- PC text size (5a-10): a Size in Display, 100 % by default, only for the tabs with lists; the one-screen cockpits overlapped at 150 %.
+- PC text size (5a-10): a Size in Display, 100 % by default, only for the tabs with lists; the one-screen cockpits overlapped at 150 %. On those tabs its buttons are greyed out with the reason (owner, 2026-12-26: a control that does nothing feels like a bug).
 - HUD scaling per monitor (4-05): not changed. It could resize a second-monitor HUD someone has set up, and could not be tried on mixed monitors. Do it when someone reports a wrong size.
 - VirusTotal (6-07): still never blocks a release; only the wording was wrong.
 - Feedback Worker (1-08): changed in the code; it counts once the owner deploys it.
