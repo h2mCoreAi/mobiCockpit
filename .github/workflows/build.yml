@@ -40,6 +40,12 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
+      - name: Install the lint for the page script (exact versions from its lock file, no install scripts)
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts --prefix tools/lint
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+
       - name: Fetch the previous release so delta packages can be made
         if: startsWith(github.ref, 'refs/tags/')      # a manual test run rebuilds the current version, which vpk refuses next to its own published release
         shell: pwsh

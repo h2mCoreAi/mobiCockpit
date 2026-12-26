@@ -1,0 +1,21 @@
+# Once a month GitHub opens pull requests for newer versions; test.yml runs on each, and the owner decides (audit finding 6-08).
+# A version must be a week old first. The feedback Worker has no packages.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups: { python: { patterns: ["*"] } }
+    ignore:
+      - dependency-name: velopack      # must match the vpk tool in build.yml: change both by hand
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /tools/lint
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups: { lint: { patterns: ["*"] } }

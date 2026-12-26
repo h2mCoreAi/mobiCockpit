@@ -1,0 +1,10 @@
+{
+  "name": "mobicockpit-lint",
+  "description": "Development only: ESLint for the script in cockpit/static/index.html (tests/test_page_lint.py). Nothing here goes into the app.",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

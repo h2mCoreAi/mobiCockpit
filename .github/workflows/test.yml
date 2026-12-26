@@ -34,6 +34,12 @@ jobs:
           .\.venv\Scripts\python.exe -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt
           if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
+      - name: Install the lint for the page script (exact versions from its lock file, no install scripts)
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts --prefix tools/lint
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+
       - name: Run every test file (a skipped test fails here)
         shell: pwsh
         run: .\.venv\Scripts\python.exe tools\dev.py test

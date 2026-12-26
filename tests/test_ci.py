@@ -19,6 +19,16 @@ def test_every_action_is_pinned_and_every_install_is_locked():
         assert re.search(r"^permissions:\n  contents: read$", text, re.M), name
         for line in re.findall(r"^.*pip install.*$", text, re.M):
             assert INSTALL in line or "throw" in line, (name, line)
+        for line in re.findall(r"^.*\bnpm .*$", text, re.M):
+            assert line.strip() == "npm ci --ignore-scripts --prefix tools/lint" or "throw" in line, (name, line)
+        assert "npm ci" in text, "%s runs the tests: without the lint one is skipped, which fails" % name
+
+
+def test_dependabot_watches_what_is_locked():
+    text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    assert re.findall(r"package-ecosystem: (\S+)", text) == ["pip", "github-actions", "npm"] and "directory: /tools/lint" in text
+    vpk = re.search(r"tool install -g vpk --version (\S+)", FLOWS["build.yml"]).group(1)
+    assert "dependency-name: velopack" in text and "velopack==%s \\\n" % vpk in lock.LOCK.read_text(encoding="utf-8"), "velopack and vpk go together"
 
 
 def test_a_push_and_a_pull_request_run_the_tests_without_any_rights():

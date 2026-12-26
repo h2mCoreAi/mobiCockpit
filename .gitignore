@@ -20,3 +20,5 @@ p4kx-*
 # Wrangler's local state and any local secrets for the feedback Worker
 .wrangler/
 .dev.vars
+# ESLint for the page script (tools/lint, development only)
+node_modules/

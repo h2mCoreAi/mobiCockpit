@@ -309,6 +309,7 @@ The table of every source, test and tool file (what each does) is in `docs/ARCHI
 python -m venv .venv
 .venv\Scripts\python -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt   # requirements.txt alone is enough for browser mode
 .venv\Scripts\python tools\lock.py              # only after changing a dependency and testing with it: writes the lock again (versions and hashes)
+npm ci --ignore-scripts --prefix tools/lint      # ESLint for the page script (needs Node; without it that test is skipped)
 git config core.hooksPath .githooks              # the docs pre-commit hook
 
 .venv\Scripts\python -m cockpit                 # browser-only, real game, UI on :8750

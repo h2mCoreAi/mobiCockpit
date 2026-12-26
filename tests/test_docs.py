@@ -50,7 +50,7 @@ def test_paths_named_in_the_guides_exist():
             continue
         if s.endswith("/") or s.count("/") == 0 and "." not in s:
             continue
-        if "/" not in s and s not in {p.name for p in ROOT.rglob("*") if ".venv" not in p.parts and ".git" not in p.parts and "dist" not in p.parts and "build" not in p.parts}:
+        if "/" not in s and s not in {p.name for p in ROOT.rglob("*") if ".venv" not in p.parts and "node_modules" not in p.parts and ".git" not in p.parts and "dist" not in p.parts and "build" not in p.parts}:
             bad.append(s)
         elif "/" in s and not (ROOT / s).exists() and not (ROOT / s.rstrip("/")).exists():
             bad.append(s)
@@ -91,7 +91,7 @@ def test_hooks_are_executable_in_git():
 def test_no_control_characters_in_text_files():
     """Scripted edits once turned backslash-letter sequences into control characters; catch that."""
     bad = []
-    skip = {".venv", ".git", "dist", "build", "__pycache__", "logs", "fixtures"}
+    skip = {".venv", "node_modules", ".git", "dist", "build", "__pycache__", "logs", "fixtures"}
     for p in ROOT.rglob("*"):
         if not p.is_file() or skip & set(p.parts) or p.suffix.lower() not in {".py", ".md", ".html", ".ps1", ".txt", ".cmd", ""}:
             continue

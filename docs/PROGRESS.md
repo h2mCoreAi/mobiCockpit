@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Start the finished package before publishing it" (6-01) and a small note after it; with batches A and B all local, not pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** "Add Dependabot and a lint for the page script" and a small note after it; with batches A and B all local, not pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch B of `docs/BEST_PRACTICES_AUDIT.md`, 6-01 last: `tools/release.ps1` runs the exe inside the finished update package with `--check` (`cockpit/selfcheck.py`), and a failure stops the release. Before that: 6-03, 6-04, 6-05, 6-12, 6-15, and 6-08 and 5b-12 in part (Status column); `tests/test_docs.py` no longer fails on a clean checkout.
-- **Verified / Not verified:** verified: all 42 test files; a full scratch build and package passes the check; one without a WebView2 file stops the release script, one without the grpc library fails the check; the good build still starts normally (`--selftest`, every check true). Not verified: anything on GitHub (`test.yml`, the locked install and the new check in `build.yml`), which needs a push; the three-minute limit was not provoked.
-- **Next up:** batch C (one log file). The owner still decides on Dependabot and a lint for the page script; their own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** batch B of `docs/BEST_PRACTICES_AUDIT.md`, 6-01 last: `tools/release.ps1` runs the exe inside the finished update package with `--check` (`cockpit/selfcheck.py`), and a failure stops the release. Before that: 6-03, 6-04, 6-05, 6-12, 6-15, 6-08 and 5b-12 (`.github/dependabot.yml`, ESLint in `tools/lint/`); `tests/test_docs.py` no longer fails on a clean checkout.
+- **Verified / Not verified:** verified: all 43 test files; a full scratch build and package passes the check; one without a WebView2 file stops the release script, one without the grpc library fails the check; the good build still starts normally (`--selftest`, every check true). Not verified: anything on GitHub (`test.yml`, `dependabot.yml`, the locked installs and the new check in `build.yml`), which needs a push; the three-minute limit was not provoked.
+- **Next up:** batch C (one log file). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 
@@ -47,7 +47,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 96 findings in ten suggested batches; A and B are done (6-08 and 5b-12 in part).
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 96 findings in ten suggested batches; A and B are done.
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

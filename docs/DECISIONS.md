@@ -705,3 +705,7 @@ Audit batch B. `.github/workflows/test.yml` runs every test on a push to `main` 
 ## 2026-12-26: The finished package is started before it is published (owner)
 
 Audit finding 6-01. `tools/release.ps1` unpacks the full update package and runs its exe with `--check` (`cockpit/selfcheck.py`): no window, fake data, this PC only, three minutes at most. A failure stops the release; when it passes, releases still publish by themselves. It does not prove that the window draws: the owner's test covers that. Rejected: a draft that waits for the owner, and a real window test on GitHub.
+
+## 2026-12-26: Dependabot and ESLint (owner)
+
+Dependabot opens monthly, grouped update pull requests, a week after a version appears at the earliest; nothing merges by itself. velopack is left out because it must match the `vpk` tool. ESLint checks the page script with rules for slips that break something, no style rules (unused names are not reported). It lives in `tools/lint/`, is used only by `tests/test_page_lint.py`, and never goes into the app.
