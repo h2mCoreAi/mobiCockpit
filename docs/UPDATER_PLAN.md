@@ -119,6 +119,9 @@ Do: install 0.0.1 from the local feed, run it, click the banner, watch it go to 
 bad package, with the feed offline and with the app started from a read-only folder.
 Gate: every failure leaves the old version running and says which stage failed.
 
+**Since 2026-12-26 the packaged app ignores this test address** (`docs/DECISIONS.md`): only a run from source reads it. Testing an update with a
+packaged build before a release needs a throwaway build made for that test, never one that is published.
+
 **Phase 5 result (2026-12-06): PASSED, one case not tested.** Real Velopack 1.2.161 manager, a scratch install (`Setup.exe --silent
 --installto`), a local HTTP feed, the app on port 8751. Test hook: env var `MOBICOCKPIT_TEST_UPDATE_FEED` (only a `127.0.0.1`/`localhost`/`[::1]`
 http URL is accepted; anything else is ignored, so it cannot redirect a real install). Found and fixed: the relaunch lost the app's arguments

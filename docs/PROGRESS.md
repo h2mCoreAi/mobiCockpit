@@ -6,7 +6,7 @@
 - **Working tree:** clean on `main`.
 - **Just completed:** `cockpit/web.py` (headers, limits, one place that answers when something fails), `cockpit/errors.py` (what an error may say on the page), `settings.KINDS`. Players notice it: `CHANGELOG.md` under Unreleased. New findings, not fixed: 1-12 and 3-14.
 - **Verified / Not verified:** verified: all 46 test files, `tools/dev.py look`, the window self-test from source on 8751 with every check true, and in the built-in browser every tab without a blocked script. Not verified: a real tablet, the packaged exe, the live game, a real Feedback report.
-- **Next up:** the owner decides on 1-03, 1-06 and 1-07; build only what they approve. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Next up:** the owner approved 1-03 (pairing code for tablets), 1-06 (done: the packaged app ignores the update test address) and 1-07 (limits while running as administrator); one commit each. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 

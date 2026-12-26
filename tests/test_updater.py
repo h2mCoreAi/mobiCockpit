@@ -326,6 +326,21 @@ def test_the_test_feed_switch_only_accepts_this_pc():
         assert not updater._LOCAL_FEED.match(bad), bad
 
 
+def test_the_packaged_app_never_reads_the_test_feed():
+    env = {updater.TEST_FEED_ENV: "http://127.0.0.1:8752/"}
+    assert updater.feed_url(env) == env[updater.TEST_FEED_ENV]                     # from source: allowed
+    assert updater.feed_url({updater.TEST_FEED_ENV: "https://example.com/"}) == "" and updater.feed_url({}) == ""
+    had = getattr(sys, "frozen", None)
+    sys.frozen = True
+    try:
+        assert updater.feed_url(env) == ""
+    finally:
+        if had is None:
+            del sys.frozen
+        else:
+            sys.frozen = had
+
+
 def test_a_folder_that_cannot_be_read_does_not_hide_the_real_download_error():
     real = os.listdir
 

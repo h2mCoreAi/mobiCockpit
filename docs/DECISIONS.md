@@ -713,3 +713,7 @@ Dependabot opens monthly, grouped update pull requests, a week after a version a
 ## 2026-12-26: The error log leaves out what an error says
 
 Audit batch C. `errors.log` (`cockpit/applog.py`, Python's own `logging`) holds the type of an error and the code places, never its message, because messages quote the data being read: a handle, an item id, a line of `Game.log`, a folder with the user's name. The words in the code are fixed, and a test checks every call. The same error at the same place is written at most every 10 minutes with a count. Libraries' own logs are not collected, for the same reason. Rejected: full tracebacks with a filter for private data (a filter misses things); sending errors anywhere.
+
+## 2026-12-26: The packaged app has no update test address (owner)
+
+Audit finding 1-06. `MOBICOCKPIT_TEST_UPDATE_FEED` is read only when the app runs from source (`updater.feed_url`); the packaged app always asks this repository's releases. Cost: trying an update with a packaged build before a release needs a throwaway build made for that test. Not chosen: a release environment with a manual approval (already rejected the same day), so nothing on GitHub changed.

@@ -33,7 +33,7 @@ LOG_MAX = 64 * 1024
 FAILED = {"check_failed": "Could not check for updates. Are you online?", "download_failed": "The download did not finish.",
           "verify_failed": "The download was damaged, so it was thrown away.", "apply_failed": "The update could not be installed."}      # the page's words; updater.log has the details
 BUSY = ("checking", "downloading", "applying")
-TEST_FEED_ENV = "MOBICOCKPIT_TEST_UPDATE_FEED"          # tests only: a feed on THIS PC (http://127.0.0.1:port/ or localhost); any other value is ignored
+TEST_FEED_ENV = "MOBICOCKPIT_TEST_UPDATE_FEED"          # tests from source only: a feed on THIS PC (http://127.0.0.1:port/ or localhost); any other value is ignored, and the packaged app never reads it
 _LOCAL_FEED = re.compile(r"^http://(127\.0\.0\.1|localhost)(:\d{1,5})?/")
 
 
@@ -72,14 +72,22 @@ def installed_root():
     return root if os.path.isfile(os.path.join(root, "Update.exe")) else None
 
 
+def feed_url(environ=None):
+    """The local test feed, or "" for the real one. The packaged app always uses the real one, whatever the environment says."""
+    if getattr(sys, "frozen", False):
+        return ""
+    feed = (os.environ if environ is None else environ).get(TEST_FEED_ENV, "")
+    return feed if _LOCAL_FEED.match(feed) else ""
+
+
 def real_manager():
     """A Velopack UpdateManager reading this repository's GitHub releases. Raises NotInstalled for a copy the installer did not make."""
     try:
         import velopack
     except ImportError as e:
         raise NotInstalled("the updater module is not available in this copy") from e
-    feed = os.environ.get(TEST_FEED_ENV, "")
-    source = velopack.HttpSource(feed) if _LOCAL_FEED.match(feed) else velopack.GithubSource(REPO_URL)     # never any other host
+    feed = feed_url()
+    source = velopack.HttpSource(feed) if feed else velopack.GithubSource(REPO_URL)     # never any other host
     try:
         return velopack.UpdateManager(source)
     except RuntimeError as e:
