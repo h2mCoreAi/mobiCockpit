@@ -149,7 +149,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 5b-09 | Low | Some limits are kept in the page as well as in Python, so colors and alerts can disagree | 1400, 3292 | Serve them from one place | M | open |
 | 5b-10 | Low | One global scope, long functions, no strict mode | whole script | Add `"use strict"`; later plain modules, no build needed | L | open (single file is deliberate) |
 | 5b-11 | Low | Five unused functions | 2334-2360, 2740, 3596 | Delete | S | open |
-| 5b-12 | Low | The only automatic check of the script is a parse, skipped without Node | `tests/test_altitude.py:348` | Fail in CI without Node; add a lint | M | partly 2026-12-26 `d229ccc` (fails in CI without Node, strict-mode parse); the lint waits for the owner |
+| 5b-12 | Low | The only automatic check of the script is a parse, skipped without Node | `tests/test_altitude.py:348` | Fail in CI without Node; add a lint | M | fixed 2026-12-26 `d229ccc` (fails in CI without Node) and `984c565` (ESLint); unit tests for the page's helpers were not part of it |
 | 5b-13 | Low | One unguarded browser-storage read can stop the script | 1850 | Use the guarded helper | S | open |
 
 ### 6 Tests, CI, dependencies, release
@@ -163,7 +163,7 @@ Effort: S under an hour or so of focused work, M a session, L several. *Delibera
 | 6-05 | Medium | Nothing checks a push or a pull request; failures appear at release time | `.github/workflows/build.yml:9-12` | A small test workflow | S | fixed 2026-12-26 `d229ccc` (`test.yml`; first runs at the next push; requiring it on `main` is a setting for the owner) |
 | 6-06 | Medium | No written way to withdraw a bad release, and the one note about it is wrong | `docs/UPDATER_PLAN.md:78,200` | A short step in handbook section 3b | S | open |
 | 6-07 | Medium | The VirusTotal step cannot stop or delay a release; two texts still speak of a draft | `tools/vt_report.py` | Draft above a threshold, or say it only informs | S | open (deliberate) |
-| 6-08 | Medium | No dependency alerts, no hashes in the lock file, loose lower bounds | `requirements*.txt` | Dependabot, a hashed lock | S | partly 2026-12-26 `d229ccc` (hashed lock, locked installs); open: alerts and update pull requests (owner), the unpinned `npx wrangler` |
+| 6-08 | Medium | No dependency alerts, no hashes in the lock file, loose lower bounds | `requirements*.txt` | Dependabot, a hashed lock | S | fixed 2026-12-26 `d229ccc` (hashed lock) and `984c565` (Dependabot file); alerts are a setting for the owner; the Worker's `npx wrangler` stays unpinned |
 | 6-09 | Medium | No linter or type check; no tests for the window host | `app.py`, `tools/build.ps1:24` | A minimal lint rule set in the hook and CI | M | open |
 | 6-10 | Low | About 30 fixed test ports and timing-based checks | `tests/` | Port 0; wait for a condition | S | open |
 | 6-11 | Low | `tests/test_docs.py` accepts untracked local files, so it can fail only on a clean checkout | `tests/test_docs.py:51` | Compare with `git ls-files` | S | open; one case fixed 2026-12-26 `d229ccc` (the handbook names an untracked file, so the test failed on every clean checkout) |
