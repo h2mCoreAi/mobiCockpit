@@ -677,3 +677,7 @@ The owner asked for their real name to be removed everywhere and chose a rewrite
 ## 2026-12-26: Pulling `docs/ISSUES.md` does not run the tests (owner)
 
 Approved in-app feedback is triaged in Discord and merged into `docs/ISSUES.md` on `main` twice daily. Sessions pull `main` when the tree is clean and check that file. The owner said that pull and check must not run the full test suite. Tests stay for a real code or doc change. Rejected: treating the pull as a finished task that needs `tools/dev.py test`.
+
+## 2026-12-26: Guard against publishing the owner's name (owner)
+
+The name came back in `docs/ISSUES.md` within hours of the history rewrite, written by another agent. `main` was rewritten from that commit and force-pushed (no tag moved). Added: a rule on the root `AGENTS.md`, and a check in the commit hooks that reads an untracked list, so the list is never published. Rejected: a tracked test, which would have to hold the name. Pull request 5 on GitHub still holds the old text.

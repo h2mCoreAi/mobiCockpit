@@ -196,7 +196,7 @@ Before you commit (the commit may not be made until these are true):
 Enforcement: `.githooks/pre-commit` blocks a commit that changes `cockpit/`, `tools/`, `tests/` or
 packaging files without `docs/PROGRESS.md` staged, reminds (does not block) when staged `docs/PROGRESS.md` has no `## Current Handoff`, and blocks one that **adds** a source/test/tool file
 without `docs/ARCHITECTURE.md` staged. Doc-only commits are not blocked. One-time setup per clone: `git config core.hooksPath .githooks`.
-Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit ...` (say so in the
+Both hooks also block the owner's real name (staged lines, file names, commit message), from the untracked list `local/private_names.txt`; `SKIP_DOCS_CHECK` does not bypass that. A clone or cloud agent without the list has no check, only the rule in `AGENTS.md`. Emergency bypass for a genuinely doc-free commit: `SKIP_DOCS_CHECK=1 git commit ...` (say so in the
 commit message). `tests/test_docs.py` fails if a file is missing from the table in `docs/ARCHITECTURE.md`, a path named in
 this file or the root `AGENTS.md` does not exist, a numbered guideline is missing from section 2, or the root page grows too long or loses a hard rule.
 

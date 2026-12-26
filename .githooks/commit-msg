@@ -1,0 +1,12 @@
+#!/bin/sh
+# Blocks a commit message holding a private name. The names are listed one per line in local/private_names.txt
+# (untracked, so the list itself is never published). No list, no check.
+list="$(git rev-parse --show-toplevel)/local/private_names.txt"
+[ -f "$list" ] || exit 0
+names=$(tr -d '\r' < "$list" | grep -v '^[[:space:]]*$')
+[ -n "$names" ] || exit 0
+if grep -v '^#' "$1" | grep -q -i -F -e "$names"; then
+  echo "BLOCKED: the commit message holds a name listed in local/private_names.txt. Use h2mCore or \"the owner\"."
+  exit 1
+fi
+exit 0

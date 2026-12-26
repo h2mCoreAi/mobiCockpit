@@ -16,6 +16,20 @@ if [ -n "$badfiles$big" ]; then
   exit 1
 fi
 
+# the owner's real name is never published (also not bypassed). The names live in local/private_names.txt, untracked.
+list="$(git rev-parse --show-toplevel)/local/private_names.txt"
+if [ -f "$list" ]; then
+  names=$(tr -d '\r' < "$list" | grep -v '^[[:space:]]*$')
+  if [ -n "$names" ]; then
+    hits=$({ git diff --cached --name-only; git diff --cached -U0 --no-color | grep '^+' ; } | grep -c -i -F -e "$names")
+    if [ "$hits" != 0 ]; then
+      echo "BLOCKED: $hits staged line(s) or file name(s) hold a name listed in local/private_names.txt."
+      echo "  Use h2mCore or \"the owner\", and relative paths. See them with: git diff --cached | grep -i -n -f local/private_names.txt"
+      exit 1
+    fi
+  fi
+fi
+
 [ -n "$SKIP_DOCS_CHECK" ] && exit 0
 
 # Reminder only: a missing Current Handoff does not block, including doc-only commits.

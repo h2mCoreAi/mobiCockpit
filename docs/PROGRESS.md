@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Remove a name from the issues page and note 0.7.6 as delivered", pushed on 2026-12-26. `v0.7.6` is still the latest tag.
+- **Last commit:** "Guard against publishing the owner's name", pushed on 2026-12-26. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** approved-feedback check at session start (`docs/ISSUES.md`, auto-pull hooks). No open approved items. Owner: that pull does not run the full test suite.
-- **Verified / Not verified:** verified: `verify_release.py v0.7.6` DELIVERED (the first CI attempt failed in `tests/test_launcher.py`, the rerun passed, cause unknown); docs tests. The name is out of the current files but still in history from commit `e21da66`.
+- **Just completed:** `main` rewritten from the `docs/ISSUES.md` commit and force-pushed (a clone made since then needs `git fetch` then `git reset --hard origin/main`); name rule and commit check added.
+- **Verified / Not verified:** verified: `verify_release.py v0.7.6` DELIVERED (the first CI attempt failed in `tests/test_launcher.py`, the rerun passed, cause unknown); branches and tags hold no name; the hook blocks a test line. Not verified: the hook under cloud agents, which do not have the list.
 - **Next up:** nothing required. On GitHub the owner handles pull request 4 and the `sKeepers` fork (old history), then GitHub Support. Never push a local backup branch or bundle.
 
 ## Status
