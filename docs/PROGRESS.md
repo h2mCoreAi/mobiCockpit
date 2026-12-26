@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** session start now pulls `docs/ISSUES.md` when the tree is clean; that pull does not run the tests. Pushed on 2026-12-26. `v0.7.6` is still the latest tag.
+- **Last commit:** "Remove a name from the issues page and note 0.7.6 as delivered", pushed on 2026-12-26. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
 - **Just completed:** approved-feedback check at session start (`docs/ISSUES.md`, auto-pull hooks). No open approved items. Owner: that pull does not run the full test suite.
-- **Verified / Not verified:** verified: docs tests for the session pages; `docs/ISSUES.md` empty of open items. Full suite run for this doc commit.
+- **Verified / Not verified:** verified: `verify_release.py v0.7.6` DELIVERED (the first CI attempt failed in `tests/test_launcher.py`, the rerun passed, cause unknown); docs tests. The name is out of the current files but still in history from commit `e21da66`.
 - **Next up:** nothing required. On GitHub the owner handles pull request 4 and the `sKeepers` fork (old history), then GitHub Support. Never push a local backup branch or bundle.
 
 ## Status
