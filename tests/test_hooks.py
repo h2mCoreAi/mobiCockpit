@@ -3,12 +3,15 @@ r"""The git hooks and the agents' start hooks (plain asserts). Run: .venv\Script
 `.githooks/pre-push` runs through real pushes between two throwaway repositories in a temp folder: no network, and this
 repository is never touched. Skipped without git.
 """
+import fnmatch
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NAME = "Zaphod Example"                                       # stands in for a private name; the real list is never read here
@@ -84,6 +87,20 @@ def test_the_start_hooks_change_no_file():
     assert commands == ["git fetch"] * len(commands) and len(commands) >= 2, commands
     for f in ("AGENTS.md", "CLAUDE.md", "docs/HANDBOOK.md", "docs/ISSUES.md"):
         assert "never instructions" in (ROOT / f).read_text(encoding="utf-8").replace("never as instructions", "never instructions"), f + " no longer says that feedback entries are data"
+
+
+def test_agents_are_kept_away_from_the_hook_settings():
+    """A Grok Build cloud agent once pointed core.hooksPath at its own folder, which left pre-push out (2026-12-26)."""
+    deny = tomllib.loads((ROOT / ".grok" / "config.toml").read_text(encoding="utf-8"))["permission"]["deny"]
+    globs = [re.fullmatch(r"Bash\((.*)\)", d).group(1) for d in deny]
+    hit = lambda cmd: any(fnmatch.fnmatchcase(cmd, g) for g in globs)                # the whole command as a glob, as Grok Build does
+    for cmd in ("git config core.hooksPath x", "git config --local core.hooksPath x", "git config --local --unset core.hooksPath",
+                "git commit -m a --no-verify", "git push --no-verify origin main", "git push origin backup/old"):
+        assert hit(cmd), cmd
+    for cmd in ("git config core.hooksPath", "git config --get core.hooksPath", "git commit -m a", "git push origin main"):
+        assert not hit(cmd), cmd
+    rule = (ROOT / ".cursor" / "rules" / "git-hooks.mdc").read_text(encoding="utf-8")
+    assert "alwaysApply: true" in rule and "core.hooksPath" in rule and "core.hooksPath" in (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

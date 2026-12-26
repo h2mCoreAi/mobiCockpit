@@ -117,5 +117,6 @@ Moved out of the guide (now `docs/HANDBOOK.md`) on 2026-12-13 to keep it shorter
 | `tests/test_docs.py` | Docs stay in step with the code: every file listed here, every named path exists, the root `AGENTS.md` stays one page with the hard rules, no control characters, a real "Next action" exists |
 | `tests/test_hooks.py` | `.githooks/pre-push` through real pushes between two temp repositories (backup branches and a private name refused, the name never printed), and the agents' start hooks only fetch. No network |
 | `.githooks/pre-commit` | Doc-update enforcement (see Handover protocol) |
+| `.grok/config.toml` | Grok Build permission rules for this project: it may not change `core.hooksPath`, skip the hooks or push backup branches |
 | `.githooks/pre-push` | Repeats the private-name check on what a push would publish; refuses local backup branches |
 | `requirements.txt`, `requirements-window.txt`, `requirements-lock.txt` (exact versions for the CI release build, from `pip freeze`) | `grpcio`; window host adds pywebview, pystray, Pillow (splash, HUD, icon), PyInstaller, velopack (installer/updater client; `mobicockpit_window.py` calls `velopack.App().run()` first) |

@@ -11,7 +11,7 @@ A Star Citizen companion dashboard, read-only by default (Python in `cockpit/`, 
 - **H3** Never kill or force-stop Star Citizen, its launcher or its anti-cheat. Stop only a mobiCockpit you started, by port.
 - **H4** Release, tag and push only when the owner says so, patch version numbers only; the procedure is section 3b.
 
-**Never publish the owner's real name**, or a personal folder path: in files, commit messages, pull requests or issues, write "the owner" or h2mCore, and relative paths.
+**Never publish the owner's real name**, or a personal folder path: in files, commit messages, pull requests or issues, write "the owner" or h2mCore, and relative paths. The git hooks check this: never change `core.hooksPath` (it stays `.githooks`), add hooks or use `--no-verify`.
 
 Everything else (rules 1 to 15, section 2) is a default the owner can change. Often needed: port 8750 is the owner's app, tests use 8751; never paste or commit `Game.log` content, player handles, ids or balances; never build into `dist\` while the app runs from it.
 

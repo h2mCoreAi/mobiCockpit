@@ -1,0 +1,11 @@
+# Grok Build, this project only. A deny rule wins over every allow rule and also holds in always-approve mode.
+# Reading the setting (git config core.hooksPath) stays allowed. The reasons: .cursor/rules/git-hooks.mdc
+[permission]
+deny = [
+  "Bash(git config *core.hooksPath *)",
+  "Bash(git config *--unset* core.hooksPath)",
+  "Bash(git -c core.hooksPath*)",
+  "Bash(git commit *--no-verify*)",
+  "Bash(git push *--no-verify*)",
+  "Bash(git push *backup/*)",
+]

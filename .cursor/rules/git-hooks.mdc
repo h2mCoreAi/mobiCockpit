@@ -1,0 +1,14 @@
+---
+description: Leave the project's git hooks and their settings alone
+alwaysApply: true
+---
+
+# The git hooks belong to the project
+
+`.githooks` holds the checks that keep private text out of this public repository. They only run while git points there.
+
+- Never change, unset or override `core.hooksPath`. It stays `.githooks`. Never set `cursor.agentHooks` to anything but `false`.
+- Never install hooks of your own here, and never edit, delete or skip a file in `.githooks` unless the owner asked for that change.
+- Never use `--no-verify`. When a hook blocks a commit or a push, stop and tell the owner what it said; do not work around it.
+- Never push a branch whose name starts with `backup/`.
+- Before you finish, run `git config core.hooksPath`. If it does not print `.githooks`, tell the owner to run `git config core.hooksPath .githooks`.
