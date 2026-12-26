@@ -1,7 +1,9 @@
-r"""Small shared facts about the game folder (rule 2: files only). Read-only, except `ensure_language_line`, the one `user.cfg` line rule 13a allows."""
+r"""Small shared facts about the game folder (rule 2: files only). Read-only."""
 import pathlib
 import subprocess
 import sys
+import threading
+import time
 
 LANG_LINE = "g_language = english"
 BACKUP_SUFFIX = ".mobicockpit-backup"
@@ -31,6 +33,21 @@ def game_running_strict():
         return True
 
 
+SHOWN_SECS = 3.0
+_shown_lock, _shown = threading.Lock(), [float("-inf"), True]
+
+
+def running_shown(running):
+    """What a page may show for `running`. The real look starts a program each time, so its answer is kept for SHOWN_SECS. Never for a decision before a write."""
+    if running is not game_running_strict:
+        return bool(running())
+    with _shown_lock:
+        if time.monotonic() - _shown[0] > SHOWN_SECS:
+            _shown[1] = game_running_strict()
+            _shown[0] = time.monotonic()
+        return _shown[1]
+
+
 def channel_roots(game_dir):
     """[(name, folder)] of the installed channels: LIVE and PTU next to each other, or just the chosen folder."""
     if not game_dir:
@@ -53,17 +70,3 @@ def language_of(root):
         if sep and key.strip().lstrip("\ufeff").lower() == "g_language":
             return value.strip().lower()
     return None
-
-
-def ensure_language_line(root):
-    """Append `g_language = english` to user.cfg when no g_language line exists. Returns True if it added the line. Never edits anything else."""
-    cfg = pathlib.Path(root) / "user.cfg"
-    try:
-        text = cfg.read_text(encoding="utf-8", errors="replace") if cfg.exists() else ""
-    except OSError:
-        return False
-    if language_of(root) is not None:
-        return False
-    with open(cfg, "a", encoding="utf-8", newline="") as f:
-        f.write(("\r\n" if text and not text.endswith(("\n", "\r")) else "") + LANG_LINE + "\r\n")
-    return True

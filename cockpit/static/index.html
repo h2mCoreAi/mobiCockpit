@@ -1393,8 +1393,13 @@ try {
 function cfgAgain() {                          // no settings at the first try: load the page again once the app answers with them, at most five times
   let n = 5; try { n = +sessionStorage.getItem("dash-cfgtry") || 0; } catch (e) {}
   if (n >= 5) return;
-  const t = setInterval(async () => { try { if (!(await fetch("/api/settings")).ok) return; clearInterval(t); sessionStorage.setItem("dash-cfgtry", n + 1); location.reload(); } catch (e) {} }, 3000);
+  const t = setInterval(async () => { try { if (!(await api("/api/settings")).ok) return; clearInterval(t); sessionStorage.setItem("dash-cfgtry", n + 1); location.reload(); } catch (e) {} }, 3000);
 }
+// Every question to the app goes through here: JSON out, and never a wait without an end (a poll that hangs would stop asking).
+const API_WAIT = 30000;
+const api = (url, body, more) => fetch(url, Object.assign({ signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(API_WAIT) : undefined },
+  body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, more));
+const NO_ANSWER = "The dashboard is not answering. Is mobiCockpit still running?";
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsKeys = () => { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEYRE.test(k)) o.push(k); } } catch (e) {} return o; };
 let pend = {}, pendT = null, sent = null, sendFails = 0;      // sent: what is on its way to the app; it goes back into pend when that fails
@@ -1436,7 +1441,10 @@ const nice = p => (schema[strip(p)] || {}).name || p;
 const pretty = p => nice(p).split(".").slice(-2).join(" ").replace(/_/g, " ");
 // good / bad levels for the game's debug figures, shared by the Flight, On foot and Server tabs
 const over = (v, warn, crit) => v > crit ? "crit" : v > warn ? "warn" : "ok", under = (v, warn, crit) => v < crit ? "crit" : v < warn ? "warn" : "ok";
-const pingCls = v => over(v, 120, 250), lossCls = v => over(v, 1, 5), sfpsCls = v => under(v, 20, 10);
+// they turn red where the Connection alert warns (Settings, Alerts), and yellow on the way there
+const linkAt = (k, d) => { const c = ((alStates.link || {}).cfg || {})[k]; return typeof c === "number" ? c : d; };
+const pingCls = v => { const c = linkAt("ping", 250); return over(v, c * .48, c); }, lossCls = v => { const c = linkAt("loss", 5); return over(v, c * .2, c); };
+const sfpsCls = v => { const c = linkAt("fps", 10); return under(v, c * 2, c); };
 // Server tab only, our own guesses (not from the game): your fps, a frame time in ms, the share of video memory in use
 const cfpsCls = v => under(v, 30, 20), ftCls = v => over(v, 1000 / 30, 1000 / 20), vramCls = v => over(v, 0.9, 0.97);
 const num = (v, d) => typeof v === "number" ? (Number.isInteger(v) && d === undefined ? String(v) : v.toFixed(d ?? 2)) : String(v);
@@ -1535,7 +1543,7 @@ $("q").oninput = renderRows; $("dbg").ontoggle = renderRows;
 // (the game's own manufacturer field is often empty). Colors are approximate brand hues.
 const DEF = "#58b0e0", DEF2 = "#98c8e8";   // mobiGlass default (picked from a screenshot): primary and secondary, used on foot and where a ship's maker is unknown
 let MFR = {};            // code -> [name, primary, secondary]: the one shared table (cockpit/makers.py), fetched once; the HUD reads the same one
-fetch("/api/makers").then(r => r.ok ? r.json() : {}).then(j => { MFR = j; if (typeof applyManufacturer === "function") applyManufacturer(); }).catch(() => {});
+api("/api/makers").then(r => r.ok ? r.json() : {}).then(j => { MFR = j; if (typeof applyManufacturer === "function") applyManufacturer(); }).catch(() => {});
 // a ground vehicle (Cyclone, Ursa) sends no vehicle block, so its seat name (6.2.3) is the only place its class shows: 'TMBL_Cyclone_SCItem_Seat_Driver_9832' -> TMBL_Cyclone.
 // Used only for the maker colours; "in a ship" (tabs, layout, alerts) is unchanged. Same rule as gamelog.seat_vehicle.
 const seatVehicle = () => { const s = fields["6.2.3"], m = typeof s === "string" ? s.match(/^([A-Za-z0-9]+_.+?)_SCItem_Seat/) : null; return m ? m[1] : ""; };
@@ -1628,7 +1636,7 @@ function loLoadNames(lo) {
   const need = [...new Set(lo.map(r => r.cls))].filter(c => !(c in loAsked)); if (!need.length) return;
   need.forEach(c => { loAsked[c] = loWait[c] = 1; });
   const undo = () => setTimeout(() => need.forEach(c => { delete loAsked[c]; }), 2400);      // ask again later, not on the next frame
-  fetch("/api/shipnames?k=item&c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  api("/api/shipnames?k=item&c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
     if (d.state === "building") { undo(); clearTimeout(loTimer); loTimer = setTimeout(() => { railLoadKey = ""; }, 2500); return; }      // still reading the game's text (once per game update)
     need.forEach(c => { delete loWait[c]; }); Object.assign(loNames, d.names || {}); railLoadKey = "";
   }).catch(() => { need.forEach(c => { delete loWait[c]; }); undo(); });
@@ -1748,7 +1756,7 @@ function updateSetup(su) {
 }
 // what this server lets this device do (/api/app): pop-outs and the game folder only on the PC itself
 let appInfo = { local: true, popout: false, window: false, hud: false, lan: null, lan_urls: [] };
-const loadAppInfo = () => fetch("/api/app").then(r => r.ok ? r.json() : null).then(j => { if (j) appInfo = j; }).catch(() => {});
+const loadAppInfo = () => api("/api/app").then(r => r.ok ? r.json() : null).then(j => { if (j) appInfo = j; }).catch(() => {});
 // ---- window controls: opacity and always-on-top of the window that shows this page (native window only)
 const WIN = (q => q.get("pop") === "1" && ["flight", "foot", "missions"].includes(q.get("tab")) ? q.get("tab") : "main")(new URLSearchParams(location.search));
 let winState = null, winPend = null, winT = null;
@@ -1756,7 +1764,7 @@ function winPost(change) {
   Object.assign(winState || (winState = {}), change); Object.assign(winPend || (winPend = {}), change);
   if (!winT) winT = setTimeout(() => {
     const body = Object.assign({ win: WIN }, winPend); winPend = null; winT = null;
-    fetch("/api/window", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    api("/api/window", body)
       .then(r => r.ok ? r.json() : null).then(j => { if (j && j.opacity !== undefined) { winState = j; paintWin(); } }).catch(() => {});
   }, 120);
   paintWin();
@@ -1771,7 +1779,7 @@ function paintWin() {
 }
 async function initWin() {
   if (!appInfo.window) return;
-  try { const r = await fetch("/api/window?win=" + WIN); if (r.ok) winState = await r.json(); } catch (e) {}
+  try { const r = await api("/api/window?win=" + WIN); if (r.ok) winState = await r.json(); } catch (e) {}
   if (!winState) return;
   if (WIN !== "main") { document.body.classList.add("pop"); $("popbar").hidden = false; $("pb-title").textContent = ({ flight: "Flight", foot: "On foot", missions: "Missions" })[WIN]; }
   paintWin();
@@ -1790,7 +1798,7 @@ function hudPost(change) {
     change.throttle ? { throttle: Object.assign({}, (hudPend && hudPend.throttle) || {}, change.throttle) } : {});
   if (!hudT) hudT = setTimeout(() => {
     const body = hudPend; hudPend = null; hudT = null;
-    fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    api("/api/hud", body)
       .then(r => r.ok ? r.json() : null).then(j => { if (j) { if (hudPend) { j.throttle = Object.assign({}, j.throttle, hudPend.throttle || {}); } hudState = j; paintHudBtn(); } }).catch(() => {});
   }, 120);
   paintHudBtn();
@@ -1798,7 +1806,7 @@ function hudPost(change) {
 function paintHudBtn() { if (!hudState) return; $("hudbtn").classList.toggle("on", !!hudState.enabled); $("hudbtn").textContent = hudState.enabled ? "HUD on" : "HUD"; }
 async function initHud() {
   if (!appInfo.hud) return;
-  try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {}
+  try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {}
   if (!hudState) return;
   $("hudbtn").hidden = false; paintHudBtn();
 }
@@ -1847,11 +1855,11 @@ function hudHotkeyRow(box) {
   box.append(help);
   if (h.admin === false) {
     const rb = el("button", "hbtn", "Restart as administrator"), rn = el("span", "note", ""); const rr = el("div", "row"); rr.append(rb, rn); box.append(rr);
-    rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ restart_admin: true }) });
+    rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await api("/api/hud", { restart_admin: true }, { signal: undefined });
       const j = r.ok ? await r.json() : null; rn.textContent = j && j.restart_admin ? "Restarting..." : "Not restarted (the prompt was declined)."; } catch (e) { rn.textContent = "Restarting..."; } };
   }
   clearInterval(hudTick); hudTick = setInterval(async () => { if (!$("huddlg").open) return clearInterval(hudTick);
-    try { const j = await (await fetch("/api/hud")).json(); st.textContent = pressText(j); } catch (e) {} }, 1500);
+    try { const j = await (await api("/api/hud")).json(); st.textContent = pressText(j); } catch (e) {} }, 1500);
   clr.onclick = () => { hudPost({ hotkey: "" }); setTimeout(buildHudSettings, 300); };
   rec.onclick = () => {
     recStop(); rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
@@ -1888,13 +1896,13 @@ for (const d of document.querySelectorAll("dialog:not([aria-labelledby])")) { co
 for (const b of document.querySelectorAll("dialog.setlike .dlgx")) b.onclick = () => b.closest("dialog").close();
 async function openHudDlg(id) {                    // the HUD's and the throttle bar's own windows, opened from the HUD Manager
   await loadAppInfo();
-  if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   if (!(appInfo.hud && hudState)) return;
   if (!$(id).open) $(id).showModal();
   if (id === "huddlg") buildHudSettings(); else buildThrottleSettings();
   paintHudBtn();
 }
-if (localStorage.getItem("sethelp")) paintSetHelp(true);
+if (lsGet("sethelp")) paintSetHelp(true);
 function buildHudSettings() {
   const box = $("sethud"); box.textContent = ""; if (!hudState) return;
   const h = hudState, top = el("div", "row");
@@ -1943,7 +1951,7 @@ function thrPin() {                                      // turning it on with n
   if (!thrCfg().device && d) thrPost({ device: d.key, device_name: d.name, axis: d.axes.includes(thrCfg().axis) ? thrCfg().axis : d.axes[0] });
 }
 async function thrAsk(kind) {
-  try { const r = await fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_ask: kind }) });
+  try { const r = await api("/api/hud", { throttle_ask: kind });
     if (r.ok) { const j = await r.json(); if (hudState) { hudState.throttle_status = j.throttle_status; hudState.thr_hotkeys = j.thr_hotkeys; } } } catch (e) {}
 }
 function thrSlider(box, label, get, set, lo, hi, step, fmt) {
@@ -2023,7 +2031,7 @@ function thrDetents(box, live) {
   box.append(el("div", "hudhint help", "Move the throttle to the position you want marked (an afterburner gate, say), then press the button. The mark shows on the bar."));
 }
 function thrSounds(box) {
-  const test = (kind, label) => { const b = el("button", "hbtn", label); b.onclick = () => fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_test: kind }) }).catch(() => {}); return b; };
+  const test = (kind, label) => { const b = el("button", "hbtn", label); b.onclick = () => api("/api/hud", { throttle_test: kind }).catch(() => {}); return b; };
   thrCheck(box, "Tick when the throttle comes home (zero)", "chirp_home");
   thrSlider(box, "Ticks", () => thrCfg().chirp_count, v => thrPost({ chirp_count: v }), 1, 10, 1, v => v + "x");
   thrSlider(box, "Not again for", () => thrCfg().chirp_cooldown, v => thrPost({ chirp_cooldown: v }), 0.5, 30, 0.5, v => v + " s");
@@ -2076,8 +2084,8 @@ function thrSpots(box, live) {
   for (const n of [1, 2]) {
     const rr = el("div", "row"), sv = el("button", "hbtn", "Save here as spot " + n), go = el("button", "hbtn", "Go to spot " + n);
     const have = () => !!thrCfg()["pos" + n]; go.disabled = !have();
-    sv.onclick = () => { fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_save: n }) }).then(() => { go.disabled = false; }).catch(() => {}); };
-    go.onclick = () => fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ throttle_goto: n }) }).catch(() => {});
+    sv.onclick = () => { api("/api/hud", { throttle_save: n }).then(() => { go.disabled = false; }).catch(() => {}); };
+    go.onclick = () => api("/api/hud", { throttle_goto: n }).catch(() => {});
     rr.append(sv, go); box.append(rr);
   }
   box.append(el("div", "hudhint help", "Two saved places for the bar, for example one for flying and one for navigating. Press Move the bar, drag it, then save it."));
@@ -2142,7 +2150,7 @@ let tpState = null;
 const TP_RULES = [["items", "Component names: class / size / grade (Civ/2/D RPEL)"], ["missiles", "Missiles: signature and size ([IR3]), no roman numeral"], ["multitool", "Multitool attachments: one-word names"], ["illegal", "Illegal goods: [!] before the name"], ["raw", "Raw commodities: Silicon (Raw) instead of Raw Silicon"],
   ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_mode", "Contract titles: [Flight] or [Land] tag (a guess from the contract's type)"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints, ace pilot chance, scan signatures"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
 async function tpCall(body) {
-  try { const r = await fetch("/api/textpack", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  try { const r = await api("/api/textpack", body);
     if (r.ok) tpState = await r.json(); } catch (e) {}
   return tpState;
 }
@@ -2180,7 +2188,7 @@ setInterval(async () => {
 // ---- updates (rule 14): a banner when a newer version exists. Only the player's click installs it; the app does the work (/api/update, this PC only).
 let upState = null, upDismissed = "", upErrSeen = null;
 async function upCall(body) {
-  try { const r = await fetch("/api/update", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  try { const r = await api("/api/update", body);
     if (r.ok) upState = await r.json(); } catch (e) {}
   return upState;
 }
@@ -2267,7 +2275,7 @@ function showTabMenu(e, id) {
 for (const ev of ["pointerdown", "keydown", "resize", "blur"]) window.addEventListener(ev, e => { if (!$("ctxmenu").hidden && !e.target.closest?.("#ctxmenu")) $("ctxmenu").hidden = true; });
 function popout(tab, extra) {
   if (!appInfo.popout) return false;
-  fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ tab }, extra || {})) }).catch(() => {});
+  api("/api/popout", Object.assign({ tab }, extra || {})).catch(() => {});
   return true;
 }
 function note(id, text, cls) { const n = $(id); n.textContent = text; n.className = "note" + (cls ? " " + cls : ""); }
@@ -2280,7 +2288,7 @@ $("setbtn").onclick = async () => {
   $("setdirstate").textContent = (found ? "Game folder found" : "Game folder not found") + (appInfo.local ? "" : ". It is set on the PC.");
   $("setdirshow").hidden = !found || !appInfo.local; $("setdirbox").hidden = found || !appInfo.local;
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
-  if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   $("setactsec").hidden = !appInfo.local; if (!$("setactsec").hidden) buildActions();
   $("settpbtnsec").hidden = !(appInfo.textpack && appInfo.local);
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
@@ -2299,7 +2307,7 @@ let pairInfo = null;
 async function loadPair(change) {
   if (!appInfo.local) return;
   try {
-    const r = await fetch("/api/pair", change && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+    const r = await api("/api/pair", change);
     if (r.ok) pairInfo = await r.json(); else return await r.text();
   } catch (e) { return "The dashboard is not answering. Is mobiCockpit still running?"; }
 }
@@ -2340,20 +2348,24 @@ $("setdirgo").onclick = async () => {
   if (!$("setdir").value.trim()) return note("setnote", "Enter the folder first.", "err");
   note("setnote", "Checking...");
   try {
-    const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setdir").value }) });
+    const r = await api("/api/setup", { game_dir: $("setdir").value });
     if (r.ok) note("setnote", "Found the game. Reading its field names (a few seconds)...", "ok"); else note("setnote", await r.text(), "err");
-  } catch (e) { note("setnote", "The dashboard is not answering. Is mobiCockpit still running?", "err"); }
+  } catch (e) { note("setnote", NO_ANSWER, "err"); }
 };
 $("authgo").onclick = async () => {
   $("authnote").textContent = "";
-  const r = await fetch("/api/passphrase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passphrase: $("authpw").value }) });
-  if (r.ok) $("authpw").value = ""; else $("authnote").textContent = await r.text();
+  try {
+    const r = await api("/api/passphrase", { passphrase: $("authpw").value });
+    if (r.ok) $("authpw").value = ""; else $("authnote").textContent = await r.text();
+  } catch (e) { $("authnote").textContent = NO_ANSWER; }
 };
 $("authpw").onkeydown = e => { if (e.key === "Enter") $("authgo").click(); };
 $("setupgo").onclick = async () => {
   $("setupnote").textContent = "";
-  const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game_dir: $("setupdir").value }) });
-  if (!r.ok) $("setupnote").textContent = await r.text();
+  try {
+    const r = await api("/api/setup", { game_dir: $("setupdir").value });
+    if (!r.ok) $("setupnote").textContent = await r.text();
+  } catch (e) { $("setupnote").textContent = NO_ANSWER; }
 };
 // telemetry connection text lives at the top of the Debug tab (it used to sit in the header)
 function paintTelemetry(s) {
@@ -2369,30 +2381,41 @@ function paintLaunch() {
   b.disabled = launchBusy || !!(launchInfo && launchInfo.launching); b.textContent = b.disabled ? "Starting..." : "Launch game";
 }
 async function launchPoll() {
-  if (appInfo.launch && !document.hidden) { try { const r = await fetch("/api/launch"); if (r.ok) launchInfo = await r.json(); } catch (e) {} }
+  if (appInfo.launch && !document.hidden) { try { const r = await api("/api/launch"); if (r.ok) launchInfo = await r.json(); } catch (e) {} }
   paintLaunch(); setTimeout(launchPoll, 5000);
 }
 $("launchbtn").onclick = async () => {
   launchBusy = true; paintLaunch();
-  try { const r = await fetch("/api/launch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "launch" }) });
+  try { const r = await api("/api/launch", { action: "launch" });
     if (r.ok) { launchInfo = await r.json(); if (launchInfo.error) logAdd(launchInfo.error, "l1"); else logAdd("Started the RSI Launcher", "ev"); } } catch (e) {}
   launchBusy = false; paintLaunch();
 };
 let lastState = null, lastSeq = null, pageUp = false;      // pageUp: false while the dashboard itself is not answering
+// One part of the page that cannot read a value must not stop the others. Said once per part, in the Debug tab's log and the browser console.
+const failed = new Set();
+function part(name, fn) {
+  try { fn(); } catch (e) { if (!failed.has(name)) { failed.add(name); console.error(name, e); logAdd("A part of the page could not be drawn: " + name, "warn"); } }
+}
 function onState(s) {
   const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s;      // the server repeats a frame as a keep-alive
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
-  window.lastSetup = s.setup; updateSetup(s.setup); updateAuth(s.auth, s.connected);
+  window.lastSetup = s.setup; part("setup", () => { updateSetup(s.setup); updateAuth(s.auth, s.connected); });
   fields = s.fields; listMemo = {}; alStates = s.alerts || {};
   const vis = !document.hidden;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
-  paintTelemetry(s); paintStale();
+  part("connection", () => { paintTelemetry(s); paintStale(); });
   if (fresh) for (const p of pins.concat(["6.1.7"])) if (typeof fields[p] === "number") { const a = hist[p] = hist[p] || []; a.push(fields[p]); if (a.length > 120) a.shift(); }
   if (walBase === null && has(fields["6.2.4"])) walBase = fields["6.2.4"];
-  updateShip(); applyManufacturer(); if (fresh) { cmTrack(); hitTrack(s); drugTrack(s); }
-  if (vis) updateTiles();
-  trackChanges(prevFields, fields); prevFields = fields; trackEvents(s.events || []); updateMissions(s.game); alertTick(); autoTab();
-  if (vis) { renderLog(); updateDash(s); updateBottom(s); if (curTab === "log") updateDeaths(s.deaths); if (curTab === "hangar") updateHangar(s.hangar); }
+  part("ship", () => { updateShip(); applyManufacturer(); });
+  if (fresh) part("history", () => { cmTrack(); hitTrack(s); drugTrack(s); });
+  if (vis) part("pinned values", updateTiles);
+  part("changes", () => trackChanges(prevFields, fields)); prevFields = fields;
+  part("events", () => trackEvents(s.events || [])); part("missions", () => updateMissions(s.game)); part("alerts", alertTick); part("tab", autoTab);
+  if (vis) {
+    part("log", renderLog); part("dashboard", () => updateDash(s)); part("status strip", () => updateBottom(s));
+    if (curTab === "log") part("deaths", () => updateDeaths(s.deaths));
+    if (curTab === "hangar") part("hangar", () => updateHangar(s.hangar));
+  }
   const now = Date.now();
   if (vis && now - rowsTimer > 700) { rowsTimer = now; if (document.activeElement !== $("q")) renderRows(); }
 }
@@ -2406,7 +2429,7 @@ function connect() {
   if (es) return; es = new EventSource("/events");
   es.onmessage = e => { let s; try { s = JSON.parse(e.data); } catch (err) { return; } alAt = Date.now(); pageUp = true; onState(s); };
   es.onerror = () => { pageLost();
-    if (!appInfo.local) fetch("/api/app").then(r => { if (r.status === 403) location.reload(); }).catch(() => {}); };      // no longer paired: the pairing page
+    if (!appInfo.local) api("/api/app").then(r => { if (r.status === 403) location.reload(); }).catch(() => {}); };      // no longer paired: the pairing page
 }
 const inShipNow = () => document.body.classList.contains("in-ship");
 // ---------- cockpit view: left rail, tile grids per tab, contracts rail, status strip.
@@ -2430,24 +2453,6 @@ if (qp.get("bare") === "1") document.body.classList.add("bare");
 document.body.classList.toggle("c-closed", cClosed);
 
 // ---- building blocks
-function mkTile(box, id, label, cls) {
-  const t = el("div", "tl " + (cls || "")), v = el("div", "tl-v"), b = el("b", "", "--"), u = el("small"), s = el("div", "tl-s"), bar = el("div", "tl-bar"), i = el("i");
-  t.id = "t-" + id; v.append(b, u); bar.append(i); t.append(el("div", "tl-l", label), v, s, bar); box.append(t);
-  return { t, b, u, s, bar, i, base: "tl " + (cls || "") };
-}
-function setTile(T, value, o = {}) {
-  // runs for every tile on every frame: touch the page only where something changed
-  const unit = value === "--" ? "" : (o.unit || ""), sub = o.sub || "", disp = o.frac === undefined ? "none" : "";
-  if (T.b.textContent !== value) T.b.textContent = value;
-  if (T.u.textContent !== unit) T.u.textContent = unit;
-  if (T.s.textContent !== sub) T.s.textContent = sub;
-  if (T.bar.style.display !== disp) T.bar.style.display = disp;
-  if (o.frac !== undefined) { const w = Math.max(0, Math.min(1, o.frac || 0)) * 100 + "%"; if (T.w !== w) T.i.style.width = T.w = w; }
-  if ((o.color || "") !== (T.col || "")) { T.col = o.color || ""; if (o.color) T.t.style.setProperty("--accent", o.color); else T.t.style.removeProperty("--accent"); }
-  const keep = ["flashing", "silenced"].filter(c => T.t.classList.contains(c)).join(" ");
-  const cls = T.base + (o.level ? " " + o.level : "") + (keep ? " " + keep : "");
-  if (T.t.className !== cls) T.t.className = cls;
-}
 function mkCard(box, id, label, cls) {
   const c = el("div", "card " + (cls || "")), h = el("div", "card-h"), r = el("span", "card-r"), body = el("div", "card-b");
   const name = el("span", "", label); name.setAttribute("role", "heading"); name.setAttribute("aria-level", "2"); c.id = "c-" + id; h.append(name, r); c.append(h, body); box.append(c);
@@ -2456,7 +2461,6 @@ function mkCard(box, id, label, cls) {
 function mkKV(box, label) { const r = el("div", "kv"), v = el("b", "", "--"); r.append(el("span", "", label), v); box.append(r); return v; }
 const lvlClass = { crit: "crit", low: "warn", mid: "mid", good: "ok" };
 const frac = (c, m) => { const cur = fields[c], max = fields[m]; return has(cur) && has(max) && max > 0 ? Math.max(0, Math.min(1, cur / max)) : null; };
-const zf = p => has(fields[p]) ? fields[p] : (has(fields["6.1.1.1"]) ? 0 : undefined);   // proto3 omits zero: missing = 0 on a live frame
 const fx = (v, d) => has(v) ? Number(v).toFixed(d) : "--";
 const card8 = h => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((h % 360) + 360) % 360 / 45) % 8];
 function chipSet(box, list) {          // list of [text, cls]; rebuilt only when it changes
@@ -2719,7 +2723,7 @@ const vInjA = vz(vInj, "button", "hbtn vz-clr", "Injury alerts"); vInjA.type = "
 vInjC.title = "Forget the listed injuries (they also clear on a med bed heal or a respawn)";
 vInjC.onclick = async () => {
   let ok = false; vInjC.disabled = true;
-  try { ok = (await fetch("/api/fps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: "injuries" }) })).ok; } catch (e) {}
+  try { ok = (await api("/api/fps", { clear: "injuries" })).ok; } catch (e) {}
   if (!ok) { tapFail(); vInjC.textContent = "Not cleared"; }
   setTimeout(() => { vInjC.textContent = "Clear injuries"; vInjC.disabled = false; }, 1300);
 };
@@ -2785,7 +2789,7 @@ $("clrno").onclick = () => $("clrdlg").close();
 $("clrgo").onclick = async () => {
   $("clrgo").disabled = true;
   try {
-    const r = await fetch("/api/deaths", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: true }) });
+    const r = await api("/api/deaths", { clear: true });
     if (r.status === 403) throw "Clearing only works on the PC that runs mobiCockpit.";
     if (!r.ok) throw "Clearing failed. Try again.";
     if (!(await r.json()).ok) throw "Nothing was cleared: the list could not be saved on the PC. Try again.";
@@ -2836,7 +2840,6 @@ const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart
 const pct1 = x => (x < 0.095 ? (x * 100).toFixed(1) : String(Math.round(x * 100))) + "%";
 const agoMs = ms => { const s = Math.max(0, ms / 1000); return s < 90 ? Math.round(s) + " s ago" : hm(s) + " ago"; };
 const KIT_ARM = [["Armor_Helmet", "HLM", "Helmet"], ["Armor_Torso", "TRS", "Torso"], ["Armor_Arms", "ARM", "Arms"], ["Armor_Legs", "LEG", "Legs"], ["Armor_Undersuit", "SUT", "Undersuit"], ["backpack", "BAG", "Backpack"]];
-const gearName = c => cleanId(String(c)).replace(/_/g, " ");
 const vzS = {};                                   // what the visor last drew (so the page is only touched where something changed)
 function renderFeed(now) {                        // the last few things the activity log noted, fading out after a minute
   const items = logItems.slice(0, 5).filter(it => now - it.d.getTime() < 180000), age = it => { const a = now - it.d.getTime(); return a < 30000 ? 0 : a < 90000 ? 1 : 2; };
@@ -3033,7 +3036,7 @@ function IFs(n) { return !!fields["3.2.8.2." + n]; }
 let actView = null, actTap = new Set(); const ctlBtn = {};
 async function actCall(body) {
   try {
-    const r = await fetch("/api/action", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+    const r = await api("/api/action", body);
     if (!r.ok) return { ok: false, say: r.status === 403 ? "Not allowed from this device" : "Error " + r.status };
     const j = await r.json(); if (!body || body.set) { actView = j; actTap = j.on && (appInfo.local || j.lan) ? new Set(j.buttons.map(b => b.name)) : new Set(); } return j;
   } catch (e) { return { ok: false, say: "No connection" }; }
@@ -3153,10 +3156,10 @@ const alKey = id => id === "altitude" ? "altitude" : "alerts";
 const alOwn = id => (id === "altitude" ? load("altitude", {}) : (load("alerts", {}) || {})[id]) || {};       // what is stored for one alert
 async function alRefresh(key) {           // another window or device may have changed it: read before writing
   if (!cfgOnline || unsaved(key)) return;
-  try { const r = await fetch("/api/settings"); if (r.ok) { const j = await r.json(); if (!unsaved(key)) cfg[key] = j[key]; } } catch (e) {}
+  try { const r = await api("/api/settings"); if (r.ok) { const j = await r.json(); if (!unsaved(key)) cfg[key] = j[key]; } } catch (e) {}
 }
 async function alFetch() {
-  try { const r = await fetch("/api/alerts"); if (!r.ok) return false; const j = await r.json(); alDefs = j.defs || []; alSet = j.settings || {}; alShip = j.ship || ""; return true; } catch (e) { return false; }
+  try { const r = await api("/api/alerts"); if (!r.ok) return false; const j = await r.json(); alDefs = j.defs || []; alSet = j.settings || {}; alShip = j.ship || ""; return true; } catch (e) { return false; }
 }
 async function alWrite(id, change) {      // applied and saved at once, no Save button
   const key = alKey(id); await alRefresh(key);
@@ -3165,7 +3168,7 @@ async function alWrite(id, change) {      // applied and saved at once, no Save 
 }
 const alVal = (def, k) => alOwn(def.id)[k] ?? (alSet[def.id] || {})[k] ?? (def.defaults || {})[k];
 const alParam = (def, p) => ((alOwn(def.id).ships || {})[alShip] || {})[p.key] ?? alOwn(def.id)[p.key] ?? (alSet[def.id] || {})[p.key] ?? p.default;
-const alSend = body => { if (appInfo.hud) fetch("/api/hud", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); };
+const alSend = body => { if (appInfo.hud) api("/api/hud", body, { keepalive: true }).catch(() => {}); };
 const alPlace = v => alSend({ overlay_move: v });      // the app locks the overlays again by itself if the asking stops
 function alPaint() {
   const def = alDefs.find(d => d.id === alId), box = $("al-body"); box.textContent = "";
@@ -3228,7 +3231,7 @@ function alPaint() {
 }
 async function alHudState() {
   await loadAppInfo();
-  if (appInfo.hud) { try { const r = await fetch("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   alHud = !!(hudState && hudState.enabled);
 }
 async function openAlert(id) {
@@ -3255,7 +3258,7 @@ function loadoutBox(box) {
     const b = el("button", "hbtn", text); b.type = "button"; b.id = id; row.append(b);
     b.onclick = async () => {
       let ok = false; b.disabled = true;
-      try { ok = (await fetch("/api/fps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).ok; } catch (e) {}
+      try { ok = (await api("/api/fps", body)).ok; } catch (e) {}
       if (!ok) { tapFail(); b.textContent = "Not done"; setTimeout(() => { b.textContent = text; }, 1300); }
       b.disabled = false; paintLoadout();
     };
@@ -3562,7 +3565,7 @@ let cmAck = false, cmKeys = null, cmKeysAt = 0;
 async function loadCmKeys() {
   cmKeysAt = Date.now();
   try {
-    const r = await fetch("/api/keybinds"); if (!r.ok) return; const d = await r.json(), out = {};
+    const r = await api("/api/keybinds"); if (!r.ok) return; const d = await r.json(), out = {};
     for (const [k, act] of [["decoy", "v_weapon_countermeasure_decoy_launch"], ["noise", "v_weapon_countermeasure_noise_launch"]]) {
       const a = (d.actions || []).find(x => x.action === act), bs = a ? a.binds || [] : [], b = bs.find(x => x.kind === "keyboard") || bs[0];
       if (b) out[k] = b.kind === "keyboard" || !b.device ? b.input : b.device + " " + b.input;
@@ -3593,8 +3596,8 @@ async function buildActions() {
   }
   if (appInfo.optionedit) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox";
-    fetch("/api/optionedit").then(r => r.json()).then(j => { c.checked = !!j.on; }).catch(() => {});
-    c.onchange = async () => { try { await fetch("/api/optionedit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ set: { options_edit: c.checked } }) }); } catch (e) {} };
+    api("/api/optionedit").then(r => r.json()).then(j => { c.checked = !!j.on; }).catch(() => {});
+    c.onchange = async () => { try { await api("/api/optionedit", { set: { options_edit: c.checked } }); } catch (e) {} };
     l.append(c, "Change game options (game closed only; backed up first)"); row.append(l); box.append(row);
     box.append(el("div", "hudhint help", "Off by default. When on, the Options tab can change one option at a time in your attributes.xml or user.cfg, keeps a dated backup next to the file before every change, offers to restore it, and logs each change (options.log). Never while the game runs, never secrets, never from a tablet."));
   }
@@ -3676,12 +3679,12 @@ function mfdBarPaint() {
     for (const [id, label] of MFD_PANELS) { const b = onOff(el("button", "hbtn", label), MFD[id]);
       b.onclick = () => { const next = MFD[id] ? have.filter(x => x !== id) : MFD_PANELS.map(m => m[0]).filter(x => x === id || have.includes(x));
         if (!next.length) return;
-        fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: "mfd", inst: mfdInst, panels: next }) })
+        api("/api/popout", { tab: "mfd", inst: mfdInst, panels: next })
           .then(() => { const u = new URL(location.href); u.searchParams.set("panel", next.join(",")); location.href = u.toString(); }).catch(() => {}); };
       g.append(b); }
     bar.append(g);
     const tb = el("button", "hbtn", "Tile all"); tb.title = "Arrange every open MFD window on this monitor";
-    tb.onclick = () => fetch("/api/popout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab: "mfd", action: "tile" }) }).catch(() => {});
+    tb.onclick = () => api("/api/popout", { tab: "mfd", action: "tile" }).catch(() => {});
     bar.append(tb);
   } else if (appInfo.popout && qp.get("bare") !== "1") {
     const nb = el("button", "hbtn", "New MFD window"); nb.title = "Open the panels shown here in a window of their own (or right-click one panel)";
@@ -3692,7 +3695,6 @@ function mfdBarPaint() {
 // ---- drag a panel by its title to move it. Panels sit in an auto-flow grid (its columns come from Size, Columns and the window), so a panel snaps into
 // the slot of another panel: the dashed box shows the slot it will take, the others shift along. The order is kept per window in this browser (dash-mfd-order-<window>).
 const mfdOrderKey = "mfd-order-" + mfdInst;
-function mfdOrder() { return [...VMFD.children].filter(c => c.classList.contains("card")).map(c => c.id.slice(4)); }          // card ids are c-m-<panel>
 function mfdApplyOrder() {
   const saved = lget(mfdOrderKey, []), ids = MFD_PANELS.map(m => m[0]).filter(id => MFD[id]);
   const order = (Array.isArray(saved) ? saved.filter(id => MFD[id]) : []); for (const id of ids) if (!order.includes(id)) order.push(id);
@@ -3890,7 +3892,7 @@ function ctWant(titles) {
   ctTimer = setTimeout(async () => {
     ctTimer = 0;
     try {
-      const r = await fetch("/api/contractinfo?" + want.map(t => "t=" + encodeURIComponent(t)).join("&")); if (!r.ok) return;
+      const r = await api("/api/contractinfo?" + want.map(t => "t=" + encodeURIComponent(t)).join("&")); if (!r.ok) return;
       const d = await r.json();
       if (d.state !== "ready") { ctTimer = setTimeout(() => { ctTimer = 0; ctWant(want); }, d.state === "building" ? 5000 : 60000); return; }   // reading after a game update, or a read that failed: ask again later
       for (const t of want) { ctAsked.add(t); ctInfo.set(t, (d.info || {})[t] || null); }
@@ -4093,7 +4095,7 @@ function fbPaintEnv() { const e = fbEnv(); $("fbenvtxt").textContent = e ? "Adds
 async function fbOpen() {
   $("fbform").hidden = false; $("fbdone").hidden = true; if (!fbBusy) fbSay("");
   if (!$("fbdlg").open) $("fbdlg").showModal();
-  try { const r = await fetch("/api/feedback"); if (r.ok) fbInfo = await r.json(); } catch (e) {}
+  try { const r = await api("/api/feedback"); if (r.ok) fbInfo = await r.json(); } catch (e) {}
   fbPaintEnv();
 }
 async function fbSend(e) {
@@ -4254,13 +4256,15 @@ function dspPaint() {                                   // the Display window: e
     box.append(g, el("div", "note", note));
   };
   row("Layout", [["auto", "Auto"], ["touch", "Touch"], ["pc", "PC"]], layoutPref(), v => lset("layout", v), "Auto: touch screens and short, wide strips get the touch layout. Phones and small windows keep the normal page.");
-  row("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], sizePref(), v => lset("tsize", v), "Text and buttons of the touch layout. Auto fits this screen.");
+  if (touchOn) row("Size", [["auto", "Auto"], ["s", "S"], ["m", "M"], ["l", "L"]], sizePref(), v => lset("tsize", v), "Text and buttons of the touch layout. Auto fits this screen.");
+  else row("Size", PC_SIZES.map(n => [n, n + "%"]), pcSize(), v => lset("pcsize", v), "Text and buttons on the tabs with lists, such as Missions, Options and Debug. The cockpits and the MFD always fill the window.");
   const strip = tMode === "strip";
   row("Buttons side", [["right", "Right"], ["left", "Left"]], stripLeft() ? "left" : "right", v => lset("bside", v), strip ? "Which side the ship and on-foot buttons sit on." : "Only on a wide strip, such as a Xeneon Edge.", !strip);
 }
+const PC_SIZES = ["100", "115", "130", "150"], pcSize = () => { const v = String(lget("pcsize", "100")); return PC_SIZES.includes(v) ? v : "100"; };
 const dspApply = () => { fit(); dspPaint(); };
 function openDisplay() { if ($("setdlg").open) $("setdlg").close(); dspPaint(); if (!$("dspdlg").open) $("dspdlg").showModal(); }
-$("dspreset").onclick = () => { lset("layout", "auto"); lset("tsize", "auto"); lset("bside", "right"); dspApply(); };
+$("dspreset").onclick = () => { lset("layout", "auto"); lset("tsize", "auto"); lset("pcsize", "100"); lset("bside", "right"); dspApply(); };
 $("setdsp").onclick = openDisplay; $("dspclose").onclick = () => $("dspdlg").close();
 
 // ---- scale everything with the window: text, cards and tiles grow and shrink together while the window is dragged.
@@ -4300,7 +4304,8 @@ function fit() {
       fitScale = null;                                      // the zoom was set by hand above: let the normal path write the final value
     }
   }
-  s = Math.round(Math.max(!coarse || curTab === "flight" ? 0.7 : curTab === "foot" ? 0.85 : 1, Math.min(2.5, s)) * 100) / 100;          // a touch screen never shrinks the page (tap size) except on Flight (down to 0.7) and On foot (down to 0.85): the whole cockpit and the whole visor have to fit the screen
+  const own = bare || ["flight", "foot", "mfd"].includes(curTab) ? 1 : pcSize() / 100;          // Display, Size: on top of the window's own scale, but not where a cockpit has to fit on one screen
+  s = Math.round(Math.max(!coarse || curTab === "flight" ? 0.7 : curTab === "foot" ? 0.85 : 1, Math.min(2.5, s)) * own * 100) / 100;          // a touch screen never shrinks the page (tap size) except on Flight (down to 0.7) and On foot (down to 0.85): the whole cockpit and the whole visor have to fit the screen
   if (s !== fitScale) { fitScale = s; document.documentElement.style.zoom = s === 1 ? "" : s; document.documentElement.style.setProperty("--z", s); }
   // The menu bar never changes size or row with the tab: the page zoom differs per tab (Flight, MFD sizes...), so the header gets the opposite zoom
   // and ends up at one fixed size, worked out from the window alone.
@@ -4346,7 +4351,7 @@ function hgBarPaint() {                                                         
   group("Columns", [["auto", "Auto"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], hgCols, id => { hgCols = id; lset("hgcols", id); });
 }
 function hgPost(body) {
-  fetch("/api/hangar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  api("/api/hangar", body)
     .then(r => r.ok ? r.json() : Promise.reject()).then(d => { $("hg-list").dataset.k = ""; updateHangar(d); })
     .catch(() => { $("hg-count").textContent = "Changes only work on the PC that runs mobiCockpit"; });
 }
@@ -4358,7 +4363,7 @@ function hgLoadNames(classes) {
   if (!need.length) return;
   need.forEach(c => { hgAsked[c] = 1; });
   const undo = () => need.forEach(c => { delete hgAsked[c]; });
-  fetch("/api/shipnames?c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  api("/api/shipnames?c=" + encodeURIComponent(need.join(","))).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
     if (d.state === "building") { undo(); clearTimeout(hgNamesTimer); hgNamesTimer = setTimeout(() => updateHangar(lastState && lastState.hangar), 2500); return; }     // the server is still reading the file (once per game update)
     Object.assign(hgNames, d.names || {}); $("hg-list").dataset.k = ""; updateHangar(lastState && lastState.hangar);
   }).catch(undo);
@@ -4438,7 +4443,7 @@ function indLoadMining() {
   const state = indMine && indMine.state, age = Date.now() - indMineAt;
   if (indMineBusy || age < (state === "ready" ? 60000 : 3000)) return;
   indMineBusy = true;
-  fetch("/api/mining").then(r => r.ok ? r.json() : Promise.reject()).then(d => { indMine = d; }).catch(() => { if (!indMine || indMine.state !== "ready") indMine = { state: "offline" }; })
+  api("/api/mining").then(r => r.ok ? r.json() : Promise.reject()).then(d => { indMine = d; }).catch(() => { if (!indMine || indMine.state !== "ready") indMine = { state: "offline" }; })
     .finally(() => { indMineBusy = false; indMineAt = Date.now(); if (curTab === "prospect") indProspect(lastState && lastState.game); });
 }
 const indPct = c => c > 0 && c < .01 ? "<1%" : Math.round(c * 100) + "%";
@@ -4502,10 +4507,10 @@ function indCount(n) {                                                     // on
 }
 async function indPost(body) {                                             // then read the state once, so the change shows without waiting for the next frame
   try {
-    const r = await fetch("/api/industry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await api("/api/industry", body);
     if (!r.ok) return false;
   } catch (e) { return false; }
-  try { const s = await (await fetch("/api/state")).json(); if (lastState) lastState.game = s.game; updateIndustry(s.game); } catch (e) {}
+  try { const s = await (await api("/api/state")).json(); if (lastState) lastState.game = s.game; updateIndustry(s.game); } catch (e) {}
   return true;
 }
 function indRefinery(game) {
@@ -4569,7 +4574,7 @@ setInterval(() => {
   if (curTab === "prospect" && (!indMine || indMine.state !== "ready")) indLoadMining();
 }, 1000);
 // ---- Options tab (read-only; /api/gamesettings = the game's options and defaults from Data.p4k, your attributes.xml and user.cfg, see cockpit/gamesettings.py)
-let osData = null, osEdit = null, osGroup = "", osOrder = lget("osorder", "game"), osKind = "all", osTimer = null, osShut = lget("osshut", {}), osBusy = false;
+let osData = null, osText = "", osEdit = null, osGroup = "", osOrder = lget("osorder", "game"), osKind = "all", osTimer = null, osShut = lget("osshut", {}), osBusy = false;
 const OS_CHIPS = [["all", "All"], ["changed", "Changed by you"], ["default", "Still default"], ["cfg", "user.cfg"]];
 $("os-order").value = osOrder; $("os-order").onchange = () => { osOrder = $("os-order").value; lset("osorder", osOrder); osRender(); };
 $("os-grp").onchange = () => { osGroup = $("os-grp").value; osRender(); };
@@ -4577,20 +4582,20 @@ for (const [id, label] of OS_CHIPS) { const b = onOff(el("button", "hbtn", label
 $("osq").oninput = () => osRender();
 async function osLoad() {
   if (curTab !== "opts") { clearTimeout(osTimer); osTimer = null; return; }
-  try { const e = await fetch("/api/optionedit"); osEdit = e.ok ? await e.json() : null; } catch (e) { osEdit = null; }
-  try { const r = await fetch("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !$("os-list").querySelector(".os-in") && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel") || ae.classList.contains("os-rv")))) { osData = await r.json(); osRender(); } } catch (e) {}
+  try { const e = await api("/api/optionedit"); osEdit = e.ok ? await e.json() : null; } catch (e) { osEdit = null; }
+  try { const r = await api("/api/gamesettings"); const ae = document.activeElement; if (r.ok && !osBusy && !$("os-list").querySelector(".os-in") && !(ae && (ae.classList.contains("os-rng") || ae.classList.contains("os-sel") || ae.classList.contains("os-rv")))) { const t = await r.text(), k = t + JSON.stringify(osEdit); if (k !== osText) { osData = JSON.parse(t); osText = k; osRender(); } } } catch (e) {}
   clearTimeout(osTimer); osTimer = setTimeout(osLoad, osData && osData.defaults && osData.defaults.state === "building" ? 2000 : 10000);
 }
 const osSay = (text, bad) => { $("os-msg").className = bad ? "bad" : ""; $("os-msg").textContent = text; };      // the result of the last change; it stays until the next one or another sub-tab
 async function osPost(body) {
   osBusy = true; osSay("");
   try {
-    const x = await fetch("/api/optionedit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const x = await api("/api/optionedit", body);
     const j = x.ok ? await x.json() : { ok: false, error: "Not allowed from this device" };
     osSay(j.ok === false ? j.error : (j.note || "Done."), j.ok === false);
     osEdit = x.ok ? j : osEdit; return j;
   } catch (e) { osSay("No connection", true); return { ok: false }; }
-  finally { osBusy = false; setTimeout(osLoad, 300); }
+  finally { osBusy = false; osText = ""; setTimeout(osLoad, 300); }
 }
 const osFmt = v => String(+Number(v).toFixed(6));
 function osMyCell(vv, r, canEdit) {                                              // one of the owner's options: a switch, a drop-down or a slider, by what the game's menu offers
@@ -4740,7 +4745,7 @@ function osRender() {
   }
 }
 // ---- Keybinds tab (read-only; /api/keybinds = the game's defaults from Data.p4k merged with the player's own actionmaps.xml, see cockpit/keybinds.py)
-let kbData = null, kbKind = "all", kbTimer = null, kbShut = lget("kbshut", {}), kbBound = lget("kbbound2", false);
+let kbData = null, kbText = "", kbKind = "all", kbTimer = null, kbShut = lget("kbshut", {}), kbBound = lget("kbbound2", false);
 // Categories for the game's action maps (first match wins; the order here is the order on the page).
 const KB_CATS = [
   { id: "fly", name: "Flying", note: "Movement, docking, quantum, radar, lights", re: /^(Flight - (Movement|Docking|Quantum|Radar)|IFCS|Lights)/ },
@@ -4769,7 +4774,7 @@ onOff($("kb-bound"), kbBound);
 $("kb-bound").onclick = () => { kbBound = !kbBound; lset("kbbound2", kbBound); onOff($("kb-bound"), kbBound); kbRender(); };
 async function kbLoad() {
   if (curTab !== "opts" || osSub !== "keys") { clearTimeout(kbTimer); kbTimer = null; return; }
-  try { const r = await fetch("/api/keybinds"); if (r.ok) { kbData = await r.json(); kbRender(); } } catch (e) {}
+  try { const r = await api("/api/keybinds"); if (r.ok) { const t = await r.text(); if (t !== kbText) { kbData = JSON.parse(t); kbText = t; kbRender(); } } } catch (e) {}
   clearTimeout(kbTimer); kbTimer = setTimeout(kbLoad, kbData && kbData.defaults && kbData.defaults.state === "building" ? 2000 : 10000);     // the server rereads the file only when it changed
 }
 function kbRender() {
@@ -4868,7 +4873,7 @@ function onbBtn(label, fn, on) { const b = el("button", "hbtn" + (on ? " on" : "
 function onbSteps(list) { const o = el("ol"); for (const t of list) o.append(el("li", "", t)); return o; }
 async function onbSend(url, body) {                 // the game folder and the passphrase, the same requests as the banners
   const n = $("onbnote"); n.className = "note"; n.textContent = "Checking...";
-  try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  try { const r = await api(url, body);
     n.textContent = r.ok ? "Sent. This updates by itself." : await r.text(); if (!r.ok) n.className = "note err"; }
   catch (e) { n.className = "note err"; n.textContent = "The dashboard is not answering. Is mobiCockpit still running?"; }
 }

@@ -321,7 +321,6 @@ def test_drawer_layout_fits_its_cap_and_counts_what_it_hides():
 
 
 def test_server_lines_in_the_drawer():
-    import time as tm
     sv = {"connected": True, "shard": "pub_euw1b_1_440", "region_code": "euw1", "zone": "b", "region_name": "Europe West", "number": 440, "joined_at": 1000.0}
     snap = {"game": {"missions": MISSIONS["missions"], "server": sv}}
     assert hud.server_lines(snap, 1000.0 + 2400) == ("Europe West (EUW1B)  -  shard 440", "connected 40 min")

@@ -21,7 +21,6 @@ MAX_BYTES = 8 * 1024 * 1024          # the real file is about 30 KB; anything fa
 REL = ("user", "client", "0", "Profiles", "default", "actionmaps.xml")
 
 KINDS = {"kb": "keyboard", "js": "joystick", "gp": "gamepad", "mo": "mouse"}
-PREFIX = {v: k for k, v in KINDS.items()}
 ORDER = ("keyboard", "mouse", "joystick", "gamepad")
 KEY_WORDS = {
     "lctrl": "Left Ctrl", "rctrl": "Right Ctrl", "lshift": "Left Shift", "rshift": "Right Shift", "lalt": "Left Alt", "ralt": "Right Alt",

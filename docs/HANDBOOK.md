@@ -77,32 +77,27 @@ the specification of what was approved, to be followed unless the owner says oth
 
 **Guidelines (defaults; the owner can change any of them):**
 
-1. **Default: read-only. EXCEPTION BUILT 2026-12-19 (owner): ship buttons through the game's own action calls, `cockpit/actions.py`, `/api/action`; extended on 2026-12-19 to the five on-foot actions the game lists (`toggleEquipHelmet`, `toggle_flashlight`, `visor_wipe`, `mobiglas`, `v_starmap`: plain taps with no state, same safeguards).** The owner confirmed CIG's 5.0 SDK lets dashboards trigger actions; the game's own list (`ListTriggerableActions`, 191 actions on 5.0.205, probed read-only 2026-12-19) holds NO combat actions (no countermeasures, no weapon fire), so there are no decoy or fire buttons. Built under the specification below: OFF by default (Settings, General, Ship buttons; setting `actions_on`), one tap = one action (no `hold_ms`, no macros, no repeat, nothing automatic: a telemetry change never presses anything, the SDK licence forbids it), only names in `actions.BUTTONS` that the game also lists, every press logged (name and result) in actions.log, the page only (never the HUD), the README says so, the player must also switch Game Telemetry Actions on in the game; a tablet may tap only when `actions_lan` is also ticked (no login, not encrypted: the owner's choice). Still never: `SendInput`, simulated keys, memory access. The client otherwise calls only `TelemetryStream`. Prefer not to add code for
-   keystrokes or input injection (`SendInput`, key events, macros); the owner decides if and when (memory reads and process injection stay hard, H1). The owner approved one future
-   feature on 2026-12-03 (`docs/DECISIONS.md`): **Keybind buttons through the game's OWN official mechanism.** The owner reports that CIG
-   plans, in the next big Star Citizen release, to let dashboards built on the telemetry trigger actions (today the schema has
-   `ListTriggerableActions` / `TriggerGameAction`, which this project does not call). Until that is officially supported on LIVE, the
-   rule is absolute: never call them. When it is (check CIG's patch notes and the LIVE schema, and confirm with the owner), the feature
-   may call exactly those official calls, under this specification, all required: opt-in and off by default; one deliberate tap, one
-   action (no macros, sequences, timing, repeat or automation); the buttons live in the dashboard page only (never in the HUD or any
-   click-through window); every press is logged; only actions the game itself lists as triggerable; nothing that is not an official
-   game call (no `SendInput`, no simulated keys, no memory access); the README states what it does. Simulating key presses is NOT
-   approved, and is only reconsidered if the owner asks for it again in writing. **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): simulated key presses ARE now approved, as a separate opt-in, NOT BUILT YET, for actions the game's official calls do not offer (countermeasures, weapon fire).** Specification, all required: off by default (own tick, `keys_on`; a tablet needs `keys_lan` too); one tap = one key chord, no hold, repeat, macro, sequence or timing; the key is the player's own binding from `actionmaps.xml` (read-only); sent only while the Star Citizen window is the foreground window (refused otherwise, no focus stealing); the page only, never the HUD; a telemetry change never presses anything; every press logged in actions.log; the README says so. A keyboard HOOK stays banned (H2). Where the official call exists, use it, not a key. (A reviewed third-party dashboard presses keys and
-   edits keybind files; we do not.)
-2. **Never open or scan the running game process (hard, H1).** Guideline: the only game files we read, read-only and in
-   chunks: `StarCitizen.exe` (schema, `cockpit/schema.py`), `build_manifest.id` (version), and
-   `Game.log` / `logbackups` (shared access, never written, never uploaded or pasted: it holds the
-   player handle and item ids). Options tab BUILT 2026-12-21 (owner; `cockpit/gamesettings.py`, read-only): the player's `attributes.xml` and `user.cfg` plus the default options entry in `Data.p4k`, labels from the game text; secrets (telemetry passphrase, tokens, account ids) are never sent to the page; EDITING BUILT 2026-12-21 (`cockpit/optionedit.py`, `/api/optionedit`, loopback only, switch `options_edit` off by default, never while `StarCitizen.exe` runs, one entry per write, dated `.bak` next to the file, restore, options.log). Read-only listing BUILT 2026-12-09 (`cockpit/keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`, Keybinds tab; the defaults are read from `Data.p4k` on disk, never the process); the rest planned, not built (owner, 2026-12-03): the player's keybind file
-   (`USER\Client\0\Profiles\default\actionmaps.xml`), to list keybinds, to warn when a key chosen in the dashboard is already used, and,
-   as the ONE game file this project may ever write, to save a keybind the player sets in the dashboard. Writing it needs all of: opt-in
-   and off by default; only the one binding the player just chose, never any other line; refused while Star Citizen is running (detected
-   without opening or scanning the process, for example the file's own lock or the process name list); a conflict check first, with a
-   popup naming what already uses the key, and the player's explicit OK to overwrite; a timestamped backup next to it before every
-   write plus a one-click restore; the XML validated before and after; an atomic write; every change logged; the file never uploaded or
-   pasted. No other game file is ever written, except the text pack's `global.ini` under rule 13a. See `docs/DECISIONS.md`.
-   **UPDATE 2026-12-21 (owner: "Do 1, 2 and 3"): one general rule for the player's own config files. BUILT for `attributes.xml` and `user.cfg` (Options tab); `actionmaps.xml` editing NOT BUILT YET.** The app may edit `attributes.xml` (the Options menu values), `user.cfg` and `actionmaps.xml` (this replaces the "one binding only" limit above), all in the player's USER / game folder, under the one specification: opt-in and off by default; refused while `StarCitizen.exe` is in the process list (a read-only look, re-checked right before the write); only the entries the player just changed in the dashboard, never any other line; a timestamped backup before every write plus a one-click restore; the file validated before and after; an atomic write; every change logged; secrets (telemetry passphrase, tokens, account ids) never shown, never edited, never uploaded; a keybind change keeps the conflict check. Still no other game file (the game's `Data.p4k` and exe are never written). Code: `cockpit/optionedit.py` (switch `options_edit`).
-   **Also read from `Data.p4k` on disk, never written:** the game database `Data/Game2.dcb` (ship, item, mining and contract facts) and, since 2026-12-23 (owner,
-   `docs/DECISIONS.md`), the 3D models of the ship and armor in use (`docs/ARMOR3D_CONTRACT.md`); what is made from them stays on the player's PC.
+1. **Read-only by default.** The client calls only `TelemetryStream`. Two exceptions, each its own opt-in; how they came about is in `docs/DECISIONS.md` (2026-12-03, 2026-12-19, 2026-12-21).
+   - **Built: buttons through the game's own action calls** (`cockpit/actions.py`, `/api/action`, `ListTriggerableActions` / `TriggerGameAction`; owner, 2026-12-19): the ship buttons and five on-foot
+     actions (`toggleEquipHelmet`, `toggle_flashlight`, `visor_wipe`, `mobiglas`, `v_starmap`: plain taps with no state). All required: off by default (Settings, General, Ship buttons; `actions_on`), and the
+     player must also switch Game Telemetry Actions on in the game; one tap = one action (no `hold_ms`, macros, sequences, timing or repeat); a telemetry change never presses anything (the SDK licence forbids
+     it); only names in `actions.BUTTONS` that the game also lists; every press logged (name and result) in actions.log; the page only, never the HUD or a click-through window; a tablet only when `actions_lan`
+     is ticked too; the README says so. The game lists no combat actions (191 on 5.0.205: no countermeasures, no weapon fire), so there are no such buttons.
+   - **Approved, NOT BUILT: simulated key presses** (`SendInput`; owner, 2026-12-21), only for what the official calls do not offer (countermeasures, weapon fire); where an official call exists, use it. All
+     required: off by default (its own tick `keys_on`; a tablet needs `keys_lan` too); one tap = one key chord, no hold, repeat, macro, sequence or timing; the key is the player's own binding from
+     `actionmaps.xml` (read-only); sent only while the Star Citizen window is in front (refused otherwise, no focus stealing); the page only, never the HUD; a telemetry change never presses anything; every
+     press logged in actions.log; the README says so.
+   - Never: a keyboard hook (H2), memory access or injection (H1), any other input to the game.
+2. **Never open or scan the running game process (hard, H1).** Guideline, files on disk only:
+   - **Read, never written:** `StarCitizen.exe` in chunks (schema, `cockpit/schema.py`), `build_manifest.id` (version), `Game.log` / `logbackups` (shared access; never uploaded or pasted: they hold the player
+     handle and item ids), and from `Data.p4k` the default keybinds and options, the English text, the game database `Data/Game2.dcb` (ship, item, mining and contract facts) and the 3D models of the ship and
+     armor in use (`docs/ARMOR3D_CONTRACT.md`). What is made from them stays on the player's PC. Keybinds tab: `keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`.
+   - **The player's own config files may be edited** (owner, 2026-12-21): `attributes.xml` and `user.cfg`, built (Options tab: `cockpit/gamesettings.py` reads, `cockpit/optionedit.py` is the one writer,
+     `/api/optionedit`); `actionmaps.xml`, approved, NOT BUILT. All required: opt-in and off by default (`options_edit`), loopback only; refused while `StarCitizen.exe` is in the process list (a read-only
+     look, again right before the write); only the entry the player just changed, never any other line; a dated backup before every write and a one-click restore; the file checked before and after; an atomic
+     swap; every change logged (options.log); secrets (telemetry passphrase, tokens, account ids) never shown, edited, sent to the page or uploaded. A keybind change also needs a conflict check first, with a
+     popup naming what already uses the key and the player's explicit OK.
+   - No other game file is ever written, except the text pack's under rule 13a.
 3. **Never force-kill Star Citizen or its launcher/anti-cheat (hard, H3).** Guideline: only stop mobiCockpit processes
    *you* started, by **port** (8751 for tests). Never kill by command-line pattern (it once hit the
    wrong process). The owner's instance on port **8750** is theirs: do not stop it, and do not rebuild
@@ -120,7 +115,8 @@ the specification of what was approved, to be followed unless the owner says oth
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**. Screen grabs taken to verify the UI can show the owner's live game
    (it has happened): look at them, then delete them; never send or keep them.
-8. **Suggestion: push, tag or publish a release only with the owner's OK, except the releases rule 16 / H4 orders (the owner pre-authorised those once their test passed)** (the repo is public and a tag publishes through CI, so ask when unsure). **Commit when a task is finished and verified (owner, 2026-12-21: tests pass, docs current, nothing private staged; the owner can still say "Commit" or "don't commit yet"); push, tag and release stay on the owner's word (H4).** The repo is **public**: nothing private may ever be committed (rule 7).
+8. **Commit when a task is finished and verified** (owner, 2026-12-21: tests pass, docs current, nothing private staged; the owner can still say "Commit" or "don't commit yet"). **Push, tag and release only on
+   the owner's word: that is hard rule H4**, section 3b. The repo is **public** and a tag publishes through CI: nothing private may ever be committed (rule 7).
 9. **Third-party code and designs are not copied.** Another Star Citizen dashboard (the owner has a local copy; it is
    not named in this public repo) was studied for layout *principles* and feature ideas only; its license forbids presenting
    its code or design as one's own, and its files must not be shared. Never run it, never load its pages, never name or quote it
@@ -224,6 +220,11 @@ this file or the root `AGENTS.md` does not exist, a numbered guideline is missin
    download advice, SHA-256 sums and the VirusTotal result, not the CHANGELOG section); nothing is uploaded by hand. Run `tools\verify_release.py vX.Y.Z` until it prints DELIVERED. The package must contain no CIG data (the build check enforces it).
 5. Rewrite the Next action in `docs/PROGRESS.md`.
 
+**A bad release** (it does not start, loses data, or a virus scanner is right about it): tell the owner at once; all of this is on their word.
+1. Nothing goes back by itself: no older version is kept on the players' PCs, and the updater only goes up. The way out is a **higher patch number** with the fault undone (`git revert`, then the full release above).
+2. Until it is out, stop the spread: on GitHub, edit the bad release and tick "Set as a pre-release" (the updater asks for normal releases only; this way out was never tried), then check that the Releases page shows the last good one as Latest. Do not delete a tag or replace its files.
+3. A copy that does not start cannot update itself. Those players run the new `mobiCockpit-win-Setup.exe` over it (or the last good one from the Releases page); their settings are in `%APPDATA%\mobiCockpit` and stay. Say so in the notes of the new release and under "Fixed" in `CHANGELOG.md`.
+
 ## 4. Current state (summary; details in `docs/PROGRESS.md`)
 
 Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later work is listed below. Working on the owner's live game.
@@ -310,6 +311,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install --require-hashes --build-constraint requirements-lock.txt -r requirements-lock.txt   # requirements.txt alone is enough for browser mode
 .venv\Scripts\python tools\lock.py              # only after changing a dependency and testing with it: writes the lock again (versions and hashes)
 npm ci --ignore-scripts --prefix tools/lint      # ESLint for the page script (needs Node; without it that test is skipped)
+.venv\Scripts\python -m pip install --require-hashes -r tools/lint/requirements.txt   # ruff for the Python files (rules: ruff.toml; without it that test is skipped)
 git config core.hooksPath .githooks              # the docs pre-commit hook
 
 .venv\Scripts\python -m cockpit                 # browser-only, real game, UI on :8750

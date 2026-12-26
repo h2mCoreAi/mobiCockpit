@@ -140,6 +140,12 @@ class State:
                     "fields": dict(self.frame), "events": list(self.events), "game": self.game, "setup": self.setup,
                     "throttle": self.throttle, "deaths": self.deaths, "hangar": self.hangar, "auth": dict(self.auth), "contract": dict(self.contract)}
 
+    def nudge(self):
+        """Wake everyone who waits for a change, though nothing changed."""
+        with self.cond:
+            self.seq += 1
+            self.cond.notify_all()
+
     def wait(self, last_seq, timeout=15):
         with self.cond:
             if self.seq == last_seq:

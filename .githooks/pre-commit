@@ -40,7 +40,7 @@ if printf '%s\n' "$staged" | grep -qx 'docs/PROGRESS.md'; then
   fi
 fi
 
-code=$(printf '%s\n' "$staged" | grep -E '^(cockpit/|tools/|tests/|mobicockpit_window\.py|requirements)')
+code=$(printf '%s\n' "$staged" | grep -E '^(cockpit/|tools/|tests/|feedback-worker/|\.githooks/|\.github/workflows/|mobicockpit_window\.py|requirements)')
 [ -z "$code" ] && exit 0
 
 fail=0

@@ -236,6 +236,19 @@ def test_no_code_while_tablet_access_is_off():
         assert got == {"on": False, "code": None, "left": 0, "url": None, "qr": None, "devices": []} and net.pairs.code is None
 
 
+def test_an_open_stream_ends_when_tablet_access_is_switched_off():
+    with tempfile.TemporaryDirectory() as tmp, Net(tmp) as net:
+        cookie = net.pair()
+        with net.open("/events", cookie=cookie) as r:
+            r.readline()
+            r.readline()
+            net.srv.shutdown()
+            net.srv.server_close()
+            net.state.nudge()
+            t0 = time.monotonic()
+            assert r.read() == b"" and time.monotonic() - t0 < 4
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

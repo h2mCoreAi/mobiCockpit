@@ -189,7 +189,12 @@ class _Server(ThreadingHTTPServer):
 
     def __init__(self, *a):
         self.links, self.streams = _Places(MAX_LINKS), _Places(MAX_STREAMS, MAX_STREAMS_HERE)
+        self.closed = False
         super().__init__(*a)
+
+    def server_close(self):
+        self.closed = True                            # event streams that are open belong to threads of their own: they look at this
+        super().server_close()
 
     def server_bind(self):
         if sys.platform == "win32":                   # fail if anyone has the port, and let nobody share ours
@@ -376,7 +381,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 while True:                                    # state.wait comes back at least every 15 s, so a client that left is noticed
                     snap = state.wait(seq)
                     seq = snap["seq"]
-                    if lan and not pairs.knows(token):         # forgotten on the PC meanwhile
+                    if lan and (self.server.closed or not pairs.knows(token)):         # tablet access switched off, or forgotten on the PC, meanwhile
                         break
                     self.wfile.write(b"data: " + blob(snap, lan) + b"\n\n")
                     self.wfile.flush()

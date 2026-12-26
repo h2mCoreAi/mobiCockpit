@@ -13,6 +13,8 @@ NODE_CHUNK = 0x70697FDA
 BONE_CHUNK = 0xC2011111                       # the skeleton of a `.chr`
 INDEX, SHORT, FLOATS = 0xEECDC168, 0xB3A70D5E, 0x91329AE9
 STREAMS = {INDEX, SHORT, FLOATS, 0x9CF3F615, 0x38A581FE, 0xB95E9A1B, 0xEE057252, 0x677C7B23, 0x6ECA3708, 0xD9EED421}
+# Every stream id seen in the game's own meshes; only the three named ones are used, the others are stepped over. An id that a patch adds ends the walk
+# there: if a named stream comes after it, _mesh says "a stream is missing" and the id has to be added here.
 INSIDE = ("interior", "rack", "cage", "button", "piston", "pinventory", "jumpdrive", "shieldgen", "cooler", "ladder")      # part names never seen from outside
 MAX_VERTS, MAX_TRIS, MAX_NODES, MAX_SUBS = 3_000_000, 3_000_000, 4096, 8192
 TARGET = 30000                                # points sent at most
@@ -61,7 +63,7 @@ def nodes(data):
         o = at + 32 + 208 * i
         m = struct.unpack_from("<12f", data, o + 80)
         name = names[i].split(b"\n")[0].decode("utf-8", "replace").lower() if i < len(names) else ""
-        out.append((name, struct.unpack_from("<H", data, o + 148)[0], m if any(m) else (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)))
+        out.append((name, struct.unpack_from("<H", data, o + 148)[0], m if any(m) else ONE))
     return out
 
 

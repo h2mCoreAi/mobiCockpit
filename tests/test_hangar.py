@@ -1,6 +1,7 @@
 """Hangar: ships the player piloted (pilot seat only), from the telemetry; dedupe, remove, persistence, rebuild from the telemetry log, the API."""
 import json
 import os
+import pathlib
 import sys
 import tempfile
 import threading
@@ -251,6 +252,15 @@ def test_the_view_reaches_the_page_through_the_state_and_remove_is_loopback_only
     finally:
         srv2.shutdown()
         srv2.server_close()
+
+
+def test_the_hour_that_comes_twice_is_read_by_its_offset():
+    p = os.path.join(tempfile.mkdtemp(), "telemetry.log")
+    pathlib.Path(p).write_text("2026-10-25 02:30:00.000 +0200 | vehicle.state.class_name | (none) -> AEGS_Gladius\n"
+                 "2026-10-25 02:30:00.000 +0200 | actor.state.crew_role | none -> pilot\n"
+                 "2026-10-25 02:10:00.000 +0100 | actor.state.crew_role | pilot -> none\n", encoding="utf-8")
+    (start, end, _), = hangar._read(p)
+    assert end - start == 40 * 60
 
 
 if __name__ == "__main__":

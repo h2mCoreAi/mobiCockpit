@@ -5,7 +5,7 @@ The page and the overlay windows only show its states. No Win32 and no drawing h
 threads: the same frame twice changes nothing. A missing telemetry field means 0 where the game sends it as part of a live block
 (proto3 leaves zeros out); where the game may not send a value at all (hull, balance outside a live frame) it means no value.
 """
-import logging
+import copy
 import math
 import re
 import threading
@@ -408,6 +408,7 @@ class Engine:
         self.levels = {d["id"]: 0 for d in REGISTRY}
         self.last = None
         self.last_frame = None
+        self.cleaned = None                   # (ship, the raw settings, the cleaned ones): see _settings
         self.here = {}                            # hauling destination -> when you were last there; kept over a reconnect
         self.haul_dest = ""                       # the destination the hauling alert is about
         self.started = None                       # first evaluation: a refinery timer that ran out before it is old news
@@ -456,6 +457,14 @@ class Engine:
             self.muted |= now_critical
             if self.last:                               # a new dict: a caller that kept the old one must see a change
                 self.last = dict(self.last, **{i: dict(self.last[i], muted=True) for i in now_critical})
+
+    def _settings(self, all_settings, cls):
+        """The cleaned settings of every alert, made again only when they or the ship changed: this runs for every frame."""
+        s = all_settings if isinstance(all_settings, dict) else {}
+        raw = (s.get("alerts"), s.get("altitude"))
+        if self.cleaned is None or self.cleaned[0] != cls or self.cleaned[1] != raw:
+            self.cleaned = (cls, copy.deepcopy(raw), {d["id"]: settings_for(s, d["id"], cls) for d in REGISTRY})
+        return self.cleaned[2]
 
     def evaluate(self, snap, all_settings, labels=None, now=None):
         snap = snap or {}
@@ -669,7 +678,7 @@ class Engine:
             f = {}
         ship = facts.in_ship(f)
         cls = ship_class(f) if ship else ""
-        cfg = {d["id"]: settings_for(all_settings, d["id"], cls) for d in REGISTRY}
+        cfg = self._settings(all_settings, cls)
         live = "6.1.1.1" in f                     # a frame with a living actor: a missing actor value is 0
         flight = ship and any(k.startswith("3.2.8.3.") for k in f)
         enum = lambda p: facts.enum_name(labels, p, f.get(p, 0))              # noqa: E731

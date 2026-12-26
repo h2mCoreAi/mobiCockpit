@@ -9,6 +9,7 @@ One line per option: `Menu label | AttributeName | spec | optional note`, `# Gro
   note  kept for the record where the owner's list and the player's file disagreed when this list was made; it is not shown and never blocks a change.
 Nothing here touches a file: cockpit/gamesettings.py attaches these rules to the rows, cockpit/optionedit.py enforces them on every change.
 """
+import re
 
 SOURCE = """
 @ game
@@ -235,9 +236,6 @@ Local services access | LocalServicesExternal | c:Local only/External
 Game telemetry | GameTelemetryEnabled | t | mobiCockpit needs this on.
 Game telemetry debug info | GameTelemetryDebugInfo | t
 """
-
-
-import re  # noqa: E402
 
 
 def _num(text):

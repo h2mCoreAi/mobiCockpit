@@ -103,12 +103,8 @@ export async function buildIssue(f) {
   return { title, body, labels: ["triage", f.category, "source:in-app"] };
 }
 
-async function limited(env, ip) {
-  // per sender first, then one shared ceiling so many addresses cannot flood the repository
-  if (env.RL_IP && !(await env.RL_IP.limit({ key: ip })).success) return true;
-  if (env.RL_ALL && !(await env.RL_ALL.limit({ key: "all" })).success) return true;
-  return false;
-}
+// per sender before anything is read, and one shared ceiling for reports that would really be filed
+const over = async (limiter, key) => !(await limiter.limit({ key })).success;
 
 export default {
   async fetch(request, env) {
@@ -120,7 +116,8 @@ export default {
       if (request.method !== "POST") return answer(origin, 405, { ok: false, error: "method" });
       // JSON only: a plain web form cannot send it, and a browser must ask first (preflight)
       if (!/^application\/json\b/i.test(request.headers.get("Content-Type") || "")) return answer(origin, 415, { ok: false, error: "invalid" });
-      if (await limited(env, request.headers.get("CF-Connecting-IP") || "unknown")) return answer(origin, 429, { ok: false, error: "rate_limited" });
+      if (!env.RL_IP || !env.RL_ALL) return answer(origin, 503, { ok: false, error: "unavailable" });          // never without its limits
+      if (await over(env.RL_IP, request.headers.get("CF-Connecting-IP") || "unknown")) return answer(origin, 429, { ok: false, error: "rate_limited" });
       const text = await readLimited(request);
       if (text === null) return answer(origin, 413, { ok: false, error: "too_large" });
       let data;
@@ -130,6 +127,7 @@ export default {
       const form = validate(data);
       if (!form) return answer(origin, 400, { ok: false, error: "invalid" });
       if (!env.GITHUB_TOKEN) return answer(origin, 503, { ok: false, error: "unavailable" });
+      if (await over(env.RL_ALL, "all")) return answer(origin, 429, { ok: false, error: "rate_limited" });
       const res = await fetch("https://api.github.com/repos/" + REPO + "/issues", {
         method: "POST",
         headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "mobicockpit-feedback", "Content-Type": "application/json" },

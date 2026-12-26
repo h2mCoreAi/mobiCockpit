@@ -7,6 +7,9 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent import futures
+
+import grpc
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from cockpit import client, mock, passphrase  # noqa: E402
@@ -138,6 +141,21 @@ def test_the_api_sets_it_on_the_pc_and_never_returns_it():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_a_port_that_answers_with_an_error_does_not_hide_the_next_one():
+    wrong = grpc.server(futures.ThreadPoolExecutor(2))                                      # another program: it has no such service
+    a = wrong.add_insecure_port("127.0.0.1:0")
+    wrong.start()
+    server, _ = mock.serve("127.0.0.1:2964")
+    st, stop = State(), threading.Event()
+    threading.Thread(target=client.run, args=("127.0.0.1:%d,127.0.0.1:2964" % a, st, stop), daemon=True).start()
+    try:
+        assert _wait(st, lambda s: s["connected"] and s["fields"]), st.snapshot()["status"]
+    finally:
+        stop.set()
+        server.stop(0)
+        wrong.stop(0)
 
 
 if __name__ == "__main__":

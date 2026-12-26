@@ -326,7 +326,7 @@ def test_the_endpoint_is_for_this_pc_only_and_validates_its_input():
 def test_the_page_banner_only_asks_the_app_and_only_on_the_pc_itself():
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit", "static", "index.html"), encoding="utf-8").read()
     assert 'id="upd"' in html and "body.bare #upd" in html                         # a banner, never in a pop-out
-    assert html.count('fetch("/api/update"') == 1                                  # one way to talk to the app
+    assert html.count('api("/api/update"') == 1                                  # one way to talk to the app
     import re
     actions = set(re.findall(r'upCall\(\{ action: "(\w+)"', html))
     assert actions == {"check", "install", "skip"}, actions                        # the page cannot ask for anything else

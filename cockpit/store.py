@@ -82,6 +82,23 @@ def write_file(path, data, suffix=".tmp", tries=4, before=None):
         raise
 
 
+def append(path, text, limit):
+    """Add text to a log. Over `limit` bytes the file first moves to `<name>.1` (one old copy is kept). A log that cannot be written must never stop
+    the app, so errors are ignored; a file that cannot be moved right now is simply written to."""
+    path = pathlib.Path(path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if path.stat().st_size > limit:
+                os.replace(path, path.with_name(path.name + ".1"))
+        except OSError:
+            pass
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(text)
+    except OSError:
+        pass
+
+
 class JsonFile:
     """parse: makes our data from the decoded JSON and raises for a shape we do not write (the file then counts as damaged)."""
 

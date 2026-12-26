@@ -204,6 +204,19 @@ def test_every_tab_keeps_the_one_page_frame():
                 assert ".bare" in sel, "a tab must not hide a column of the page frame: " + sel.strip()
 
 
+def test_both_agent_folders_hold_the_same_roles():
+    """Claude Code and Grok Build each read their own folder. Different on purpose: Explore is called scout in .cursor (there `Explore` starts a built-in
+    agent), the front matter, and the wording. The same everywhere: the roles, how long a report may be, and the two ports."""
+    def roles(folder):
+        return {p.stem.lower().replace("explore", "scout"): p.read_text(encoding="utf-8") for p in (ROOT / folder / "agents").glob("*.md")}
+    ours, theirs = roles(".claude"), roles(".cursor")
+    assert set(ours) == set(theirs), set(ours) ^ set(theirs)
+    for role in ours:
+        for what in (r"under (\d+) words", r"\b(875\d)\b"):
+            a, b = (sorted(set(re.findall(what, t, re.I))) for t in (ours[role], theirs[role]))
+            assert a == b, (role, what, a, b)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

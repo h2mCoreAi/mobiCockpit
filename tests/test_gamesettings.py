@@ -111,7 +111,7 @@ def test_snapshot_found_missing_cached_damaged_and_never_writes():
         if snap["defaults"]["state"] == "ready":
             break
         threading.Event().wait(0.1)
-    assert snap["defaults"]["state"] == "ready" and snap["found"] and snap["read_only"] is True and snap["running"] is True
+    assert snap["defaults"]["state"] == "ready" and snap["found"] and snap["running"] is True
     assert snap["total"] >= 7 and snap["changed"] >= 3 and "SECRET" not in json.dumps(snap)
     assert (pathlib.Path(data) / gs.CACHE_NAME).is_file()                                  # per game build, in our own folder
     s2 = gs.GameSettings(lambda: root, data_dir=data, running=lambda: False)
@@ -147,7 +147,7 @@ def test_endpoint_is_get_only():
     try:
         st, body = _get("http://127.0.0.1:8786/api/gamesettings")
         d = json.loads(body)
-        assert st == 200 and d["found"] and d["read_only"] is True and "SECRET" not in body.decode()
+        assert st == 200 and d["found"] and "SECRET" not in body.decode()
         assert json.loads(_get("http://127.0.0.1:8786/api/app")[1])["gamesettings"] is True
         req = urllib.request.Request("http://127.0.0.1:8786/api/gamesettings", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
         try:

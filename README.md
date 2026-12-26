@@ -170,7 +170,7 @@ private networks the first time. `/?tab=flight` shows one tab, and `&bare=1` hid
 tab bar. A touch screen of tablet size, held either way, gets the touch layout: bigger buttons, plain status lines, Hints, Help,
 Settings and Display in the menu button, and Loadout and All contracts as buttons. A short, wide screen such as a
 Corsair Xeneon Edge gets it too (with a mouse as well), with the tabs down the left side. Phones keep the normal page.
-**Display** (in the menu button, or in Settings) sets Layout (Auto, Touch, PC), Size, and on a wide strip which side
+**Display** (in the menu button, or in Settings) sets Layout (Auto, Touch, PC), Size (on a PC: 100 to 150 % for the tabs with lists), and on a wide strip which side
 the buttons sit on. Your tab choice, view and lock are remembered per device. From the tablet you can also change the HUD and overlay windows; pop-outs, updates, Launch Game and the drawer hotkey stay on the PC.
 
 ## Where things are saved

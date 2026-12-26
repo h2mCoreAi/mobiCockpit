@@ -97,49 +97,10 @@ class Splash:
             self._error = e
 
     def _loop(self):
-        import ctypes
         import time
-        from ctypes import wintypes as w
-        u32, g32, k32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32"), ctypes.WinDLL("kernel32")   # private: argtypes stay ours
-        LRESULT = ctypes.c_ssize_t
-        WNDPROC = ctypes.WINFUNCTYPE(LRESULT, w.HWND, ctypes.c_uint, w.WPARAM, w.LPARAM)
-
-        class WNDCLASS(ctypes.Structure):
-            _fields_ = [("style", ctypes.c_uint), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
-                        ("cbWndExtra", ctypes.c_int), ("hInstance", w.HINSTANCE), ("hIcon", w.HICON),
-                        ("hCursor", w.HANDLE), ("hbrBackground", w.HBRUSH), ("lpszMenuName", w.LPCWSTR),
-                        ("lpszClassName", w.LPCWSTR)]
-
-        class BLEND(ctypes.Structure):
-            _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte), ("fmt", ctypes.c_ubyte)]
-
-        class BMIH(ctypes.Structure):
-            _fields_ = [("size", ctypes.c_uint32), ("w", ctypes.c_int32), ("h", ctypes.c_int32), ("planes", ctypes.c_uint16),
-                        ("bpp", ctypes.c_uint16), ("comp", ctypes.c_uint32), ("img", ctypes.c_uint32), ("xppm", ctypes.c_int32),
-                        ("yppm", ctypes.c_int32), ("used", ctypes.c_uint32), ("imp", ctypes.c_uint32)]
-
-        u32.DefWindowProcW.argtypes = [w.HWND, ctypes.c_uint, w.WPARAM, w.LPARAM]
-        u32.DefWindowProcW.restype = LRESULT
-        u32.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                        ctypes.c_int, w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID]
-        u32.CreateWindowExW.restype = w.HWND
-        u32.UpdateLayeredWindow.argtypes = [w.HWND, w.HDC, ctypes.POINTER(w.POINT), ctypes.POINTER(w.SIZE), w.HDC,
-                                            ctypes.POINTER(w.POINT), w.COLORREF, ctypes.POINTER(BLEND), w.DWORD]
-        u32.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
-        u32.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
-        u32.GetDpiForSystem.restype = ctypes.c_uint
-        u32.SystemParametersInfoW.argtypes = [ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
-        u32.GetDC.argtypes = [w.HWND]
-        u32.GetDC.restype = w.HDC
-        u32.ReleaseDC.argtypes = [w.HWND, w.HDC]
-        g32.CreateCompatibleDC.argtypes = [w.HDC]
-        g32.CreateCompatibleDC.restype = w.HDC
-        g32.CreateDIBSection.argtypes = [w.HDC, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p), w.HANDLE, w.DWORD]
-        g32.CreateDIBSection.restype = w.HBITMAP
-        g32.SelectObject.argtypes = [w.HDC, w.HGDIOBJ]
-        g32.SelectObject.restype = w.HGDIOBJ
-        g32.DeleteObject.argtypes = [w.HGDIOBJ]
-        g32.DeleteDC.argtypes = [w.HDC]
+        from . import layered
+        api = layered.load()
+        ctypes, w, u32 = api["ctypes"], api["w"], api["u"]
 
         try:
             u32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))      # per-monitor v2: crisp, not bitmap-stretched
@@ -156,32 +117,20 @@ class Splash:
                 return 0
             return u32.DefWindowProcW(hwnd, msg, wp, lp)
 
-        wndproc = WNDPROC(proc)                            # keep a reference for the life of the window
-        cls = WNDCLASS()
-        cls.lpfnWndProc, cls.hInstance, cls.lpszClassName = wndproc, k32.GetModuleHandleW(None), "mobiCockpitSplash"
-        u32.RegisterClassW(ctypes.byref(cls))
+        wndproc, name = api["WNDPROC"](proc), "mobiCockpitSplash"         # keep a reference for the life of the window
+        module = layered.register(name, wndproc)
         WS_POPUP, EX = 0x80000000, 0x80000 | 0x8 | 0x80 | 0x8000000      # layered, topmost, toolwindow, noactivate
         area = w.RECT()
         u32.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)          # SPI_GETWORKAREA
         x, y = (area.left + area.right - PW) // 2, (area.top + area.bottom - PH) // 2
-        hwnd = u32.CreateWindowExW(EX, cls.lpszClassName, BRAND, WS_POPUP, x, y, PW, PH, None, None,
-                                   cls.hInstance, None)
+        hwnd = u32.CreateWindowExW(EX, name, BRAND, WS_POPUP, x, y, PW, PH, None, None,
+                                   module, None)
         if not hwnd:
-            return
-        screen = u32.GetDC(None)
-        mem = g32.CreateCompatibleDC(screen)
-        bmi = BMIH(ctypes.sizeof(BMIH), PW, -PH, 1, 32, 0, 0, 0, 0, 0, 0)   # top-down BGRA
-        bits = ctypes.c_void_p()
-        bmp = g32.CreateDIBSection(screen, ctypes.byref(bmi), 0, ctypes.byref(bits), None, 0)
-        g32.SelectObject(mem, bmp)
+            raise OSError("could not create the start picture (error %d)" % ctypes.get_last_error())
+        canvas = layered.Canvas()
 
         def paint(message):
-            r, g, b, a = render(message, k).split()
-            from PIL import ImageChops
-            pre = Image.merge("RGBA", (ImageChops.multiply(b, a), ImageChops.multiply(g, a), ImageChops.multiply(r, a), a))
-            ctypes.memmove(bits, pre.tobytes(), PW * PH * 4)                  # premultiplied BGRA
-            u32.UpdateLayeredWindow(hwnd, screen, ctypes.byref(w.POINT(x, y)), ctypes.byref(w.SIZE(PW, PH)), mem,
-                                    ctypes.byref(w.POINT(0, 0)), 0, ctypes.byref(BLEND(0, 0, 255, 1)), 2)   # ULW_ALPHA
+            canvas.draw(hwnd, render(message, k), (x, y))
 
         paint("Starting up...")
         u32.ShowWindow(hwnd, 4)                            # SW_SHOWNOACTIVATE
@@ -201,7 +150,5 @@ class Splash:
                 pass
             time.sleep(0.02)
         u32.DestroyWindow(hwnd)
-        g32.DeleteObject(bmp)
-        g32.DeleteDC(mem)
-        u32.ReleaseDC(None, screen)
-        u32.UnregisterClassW(cls.lpszClassName, cls.hInstance)
+        canvas.close()
+        u32.UnregisterClassW(name, module)

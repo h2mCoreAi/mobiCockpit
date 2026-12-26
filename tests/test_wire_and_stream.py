@@ -339,6 +339,14 @@ def test_a_hydrogen_level_of_no_value_does_not_break_later_frames():
     assert state.snapshot()["fields"][fuel] == 0.0                         # the last real level was nearly empty: a missing one is still 0
 
 
+def test_the_passphrase_goes_to_this_pc_only():
+    from cockpit import client
+    for t in ("127.0.0.1:2942", "localhost:50051", "[::1]:2942", "127.0.0.2:1"):
+        assert client.is_local(t), t
+    for t in ("192.168.1.5:2942", "example.org:2942", "127.0.0.1.example.org:2942", "localhost.example.org:1", "0.0.0.0:2942", ""):
+        assert not client.is_local(t), t
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

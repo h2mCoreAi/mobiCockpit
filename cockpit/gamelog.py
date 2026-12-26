@@ -14,7 +14,7 @@ import re
 import threading
 import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime
 
 from . import store
 from .industry import Industry
@@ -891,7 +891,7 @@ class GameTracker:
     def snapshot(self, facts=None, names=None):
         def view(m):
             d = {k: v for k, v in m.items() if k != "objectives"}
-            d["objectives"] = [o for o in m["objectives"].values()]
+            d["objectives"] = [dict(o) for o in m["objectives"].values()]        # copies: this thread changes them in place later
             return d
         active = sorted((m for m in self.missions.values() if m["status"] == "active"),
                         key=lambda m: m["accepted_at"] or 0)
@@ -911,25 +911,15 @@ class GameTracker:
 
 # ------------------------------------------------------------- file logs
 class _SideLog:
-    """Append-only log with 1 MB rotation and one backup (same pattern as logger.py)."""
+    """Append-only log with 1 MB rotation and one backup (store.append)."""
 
     def __init__(self, path):
         self.path = pathlib.Path(path) if path else None
 
     def write(self, t, text):
-        if not self.path:
-            return
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            if self.path.exists() and self.path.stat().st_size > MAX_BYTES:
-                bak = self.path.with_suffix(self.path.suffix + ".1")
-                bak.unlink(missing_ok=True)
-                self.path.rename(bak)
+        if self.path:
             stamp = datetime.fromtimestamp(t or datetime.now().timestamp()).strftime("%Y-%m-%d %H:%M:%S")
-            with open(self.path, "a", encoding="utf-8") as fh:
-                fh.write("%s | %s\n" % (stamp, text.replace("\n", " ")))
-        except OSError:
-            pass
+            store.append(self.path, "%s | %s\n" % (stamp, text.replace("\n", " ")), MAX_BYTES)
 
 
 def find_game_log(explicit=None):

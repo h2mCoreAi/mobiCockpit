@@ -13,9 +13,7 @@ import sys
 import threading
 import time
 
-from PIL import Image, ImageChops
-
-from . import BRAND, altitude, errors, hud
+from . import BRAND, altitude, errors, hud, layered
 from .elevated import is_admin
 
 log = logging.getLogger(__name__)
@@ -24,6 +22,7 @@ MOVE_LEASE = altitude.MOVE_LEASE                # seconds: an overlay takes clic
 
 FPS = 15
 DRAWER_SECONDS = 0.18
+IDLE_SECONDS = 0.25                             # between two looks while nothing is switched on or on screen
 
 WS_POPUP = 0x80000000
 EX_LAYERED, EX_TRANSPARENT, EX_TOPMOST, EX_TOOLWINDOW, EX_NOACTIVATE = 0x80000, 0x20, 0x8, 0x80, 0x8000000
@@ -36,72 +35,10 @@ SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
 HWND_TOPMOST = -1
 
 _windows = {}                                  # hwnd -> Overlay (the window procedure finds its object here)
-_api = {}
 
 
 def _load():
-    """ctypes setup, once, on first use."""
-    if _api:
-        return _api
-    import ctypes
-    from ctypes import wintypes as w
-    # private DLL handles: setting argtypes on the shared ctypes.windll objects would change calls made by other code
-    # in this process (pywebview's own user32 calls broke that way)
-    u, g, k = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32"), ctypes.WinDLL("kernel32")
-    LRESULT = ctypes.c_ssize_t
-    WNDPROC = ctypes.WINFUNCTYPE(LRESULT, w.HWND, ctypes.c_uint, w.WPARAM, w.LPARAM)
-
-    class WNDCLASS(ctypes.Structure):
-        _fields_ = [("style", ctypes.c_uint), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int), ("cbWndExtra", ctypes.c_int),
-                    ("hInstance", w.HINSTANCE), ("hIcon", w.HICON), ("hCursor", w.HANDLE), ("hbrBackground", w.HBRUSH),
-                    ("lpszMenuName", w.LPCWSTR), ("lpszClassName", w.LPCWSTR)]
-
-    class BLEND(ctypes.Structure):
-        _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte), ("fmt", ctypes.c_ubyte)]
-
-    class BMIH(ctypes.Structure):
-        _fields_ = [("size", ctypes.c_uint32), ("w", ctypes.c_int32), ("h", ctypes.c_int32), ("planes", ctypes.c_uint16),
-                    ("bpp", ctypes.c_uint16), ("comp", ctypes.c_uint32), ("img", ctypes.c_uint32), ("xppm", ctypes.c_int32),
-                    ("yppm", ctypes.c_int32), ("used", ctypes.c_uint32), ("imp", ctypes.c_uint32)]
-
-    class MONITORINFO(ctypes.Structure):
-        _fields_ = [("size", w.DWORD), ("monitor", w.RECT), ("work", w.RECT), ("flags", w.DWORD)]
-
-    u.DefWindowProcW.argtypes = [w.HWND, ctypes.c_uint, w.WPARAM, w.LPARAM]
-    u.DefWindowProcW.restype = LRESULT
-    u.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                  w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID]
-    u.CreateWindowExW.restype = w.HWND
-    u.UpdateLayeredWindow.argtypes = [w.HWND, w.HDC, ctypes.POINTER(w.POINT), ctypes.POINTER(w.SIZE), w.HDC,
-                                      ctypes.POINTER(w.POINT), w.COLORREF, ctypes.POINTER(BLEND), w.DWORD]
-    u.GetDC.argtypes, u.GetDC.restype = [w.HWND], w.HDC
-    u.ReleaseDC.argtypes = [w.HWND, w.HDC]
-    u.GetWindowLongPtrW.restype, u.GetWindowLongPtrW.argtypes = ctypes.c_ssize_t, [w.HWND, ctypes.c_int]
-    u.SetWindowLongPtrW.restype, u.SetWindowLongPtrW.argtypes = ctypes.c_ssize_t, [w.HWND, ctypes.c_int, ctypes.c_ssize_t]
-    u.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
-    u.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
-    u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
-    u.SetCapture.argtypes, u.SetCapture.restype = [w.HWND], w.HWND
-    u.LoadCursorW.argtypes, u.LoadCursorW.restype = [w.HINSTANCE, ctypes.c_void_p], w.HANDLE
-    u.SetCursor.argtypes, u.SetCursor.restype = [w.HANDLE], w.HANDLE
-    u.GetAsyncKeyState.argtypes, u.GetAsyncKeyState.restype = [ctypes.c_int], ctypes.c_short
-    k.GetCurrentProcessId.restype = w.DWORD
-    u.RegisterHotKey.argtypes, u.RegisterHotKey.restype = [w.HWND, ctypes.c_int, ctypes.c_uint, ctypes.c_uint], w.BOOL
-    u.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
-    u.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
-    u.GetForegroundWindow.restype = w.HWND
-    u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
-    u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
-    u.GetDpiForSystem.restype = ctypes.c_uint
-    g.CreateCompatibleDC.argtypes, g.CreateCompatibleDC.restype = [w.HDC], w.HDC
-    g.CreateDIBSection.argtypes = [w.HDC, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p), w.HANDLE, w.DWORD]
-    g.CreateDIBSection.restype = w.HBITMAP
-    g.SelectObject.argtypes, g.SelectObject.restype = [w.HDC, w.HGDIOBJ], w.HGDIOBJ
-    g.DeleteObject.argtypes = [w.HGDIOBJ]
-    g.DeleteDC.argtypes = [w.HDC]
-    _api.update(ctypes=ctypes, w=w, u=u, g=g, k=k, WNDPROC=WNDPROC, WNDCLASS=WNDCLASS, BLEND=BLEND, BMIH=BMIH,
-                MONITORINFO=MONITORINFO, MONITORENUMPROC=ctypes.WINFUNCTYPE(ctypes.c_int, w.HANDLE, w.HDC, ctypes.POINTER(w.RECT), w.LPARAM))
-    return _api
+    return layered.load()
 
 
 def _wndproc(hwnd, msg, wp, lp):
@@ -115,7 +52,7 @@ def _wndproc(hwnd, msg, wp, lp):
             return HTCAPTION                               # edit mode: the whole window drags
         if o.on_sizing and o.drag:
             if msg == WM_SETCURSOR and (o.sizing or o.in_grip()):
-                u = _api["u"]
+                u = _load()["u"]
                 u.SetCursor(u.LoadCursorW(None, IDC_SIZENWSE))
                 return 1
             if msg == WM_LBUTTONDOWN and o.in_grip():
@@ -139,7 +76,7 @@ def _wndproc(hwnd, msg, wp, lp):
         if msg == WM_HOTKEY and o.on_extra_hotkey and wp in o.extra:
             o.on_extra_hotkey(wp)
             return 0
-    return _api["u"].DefWindowProcW(hwnd, msg, wp, lp)
+    return _load()["u"].DefWindowProcW(hwnd, msg, wp, lp)
 
 
 _proc = None
@@ -150,10 +87,9 @@ def _register():
     global _proc
     a = _load()
     if _proc is None:
-        _proc = a["WNDPROC"](_wndproc)
-        cls = a["WNDCLASS"]()
-        cls.lpfnWndProc, cls.hInstance, cls.lpszClassName = _proc, a["k"].GetModuleHandleW(None), _class
-        a["u"].RegisterClassW(a["ctypes"].byref(cls))
+        proc = a["WNDPROC"](_wndproc)
+        layered.register(_class, proc)
+        _proc = proc                                        # kept for the life of the app: Windows calls it
     return a
 
 
@@ -165,70 +101,45 @@ class Overlay:
         self.on_click, self.on_moved, self.on_hotkey, self.drag = on_click, on_moved, on_hotkey, False
         self.hotkey = None                          # the combination currently registered for this window
         self.extra, self.on_extra_hotkey = {}, None   # more registered combinations by id (the throttle bar's), and who hears them
-        self.hwnd, self.pos, self.size, self.shown = None, (0, 0), (0, 0), False
-        self._mem = self._bmp = self._bits = None
+        self.hwnd, self.pos, self.shown, self.canvas = None, (0, 0), False, None
         self._last = None                           # (size, alpha, position) and pixels of the last picture shown
+
+    @property
+    def size(self):
+        return self.canvas.size if self.canvas is not None else (0, 0)
 
     def create(self):
         a = _register()
-        c = a["ctypes"]
         ex = EX_LAYERED | EX_TOPMOST | EX_TOOLWINDOW | EX_NOACTIVATE
         self.hwnd = a["u"].CreateWindowExW(ex, _class, BRAND + " HUD", WS_POPUP, 0, 0, 10, 10, None, None,
                                            a["k"].GetModuleHandleW(None), None)
         if not self.hwnd:
-            raise OSError("could not create the HUD window")
+            raise OSError("could not create the HUD window (error %d)" % a["ctypes"].get_last_error())
         _windows[self.hwnd] = self
-        self._screen = a["u"].GetDC(None)
-        self._mem = a["g"].CreateCompatibleDC(self._screen)
+        self.canvas = layered.Canvas()
         return self
-
-    def _surface(self, w, h):
-        a = _load()
-        c = a["ctypes"]
-        if self._bmp is not None and self.size == (w, h):
-            return
-        if self._bmp is not None:
-            a["g"].SelectObject(self._mem, self._old)
-            a["g"].DeleteObject(self._bmp)
-        bmi = a["BMIH"](c.sizeof(a["BMIH"]), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
-        bits = c.c_void_p()
-        bmp = a["g"].CreateDIBSection(self._screen, c.byref(bmi), 0, c.byref(bits), None, 0)
-        if not bmp or not bits.value:                    # out of GDI memory: never copy pixels to a null pointer (it would kill the app)
-            self._bmp, self.size = None, (0, 0)
-            raise OSError("could not create a %dx%d HUD surface" % (w, h))
-        self._bmp = bmp
-        self._old = a["g"].SelectObject(self._mem, self._bmp)
-        self._bits, self.size = bits, (w, h)
 
     def present(self, img, x=None, y=None, alpha=255):
         """Show `img` (straight-alpha RGBA). x/y None keeps the window where it is (while the user drags it)."""
-        a = _load()
-        c, w = a["ctypes"], a["w"]
         iw, ih = img.size
         raw = img.tobytes()
         key = (iw, ih, alpha, int(x), int(y)) if x is not None else None    # x None: the user may be dragging it, never skip
         if key and self.shown and self._last == (key, raw):  # a calm HUD draws the same picture 15 times a second: skip the copy
             return
-        self._surface(iw, ih)
-        r, g, b, al = img.split()
-        pm = Image.merge("RGBA", (ImageChops.multiply(b, al), ImageChops.multiply(g, al), ImageChops.multiply(r, al), al))
-        c.memmove(self._bits, pm.tobytes(), iw * ih * 4)
         if x is not None:
             self.pos = (int(x), int(y))
-        dst = w.POINT(*self.pos) if x is not None else None
-        a["u"].UpdateLayeredWindow(self.hwnd, self._screen, c.byref(dst) if dst else None, c.byref(w.SIZE(iw, ih)), self._mem,
-                                   c.byref(w.POINT(0, 0)), 0, c.byref(a["BLEND"](0, 0, alpha, 1)), 2)
+        drawn = self.canvas.draw(self.hwnd, img, self.pos if x is not None else None, alpha)
         if not self.shown:
-            a["u"].ShowWindow(self.hwnd, 4)               # SW_SHOWNOACTIVATE
+            _load()["u"].ShowWindow(self.hwnd, 4)         # SW_SHOWNOACTIVATE
             self.shown = True
-        self._last = (key, raw) if key else None
+        self._last = (key, raw) if key and drawn else None  # Windows did not take it: draw it again next time
 
     def register_extra(self, hid, mods, vk):
         """Same as register_hotkey, for one more combination with its own id. Returns (ok, error text)."""
         a = _load()
         self.unregister_extra(hid)
         if not a["u"].RegisterHotKey(self.hwnd, hid, mods | MOD_NOREPEAT, vk):
-            code = a["ctypes"].GetLastError()
+            code = a["ctypes"].get_last_error()
             return False, "another program already uses that combination" if code == 1409 else "Windows refused it (error %d)" % code
         self.extra[hid] = (mods, vk)
         return True, None
@@ -245,7 +156,7 @@ class Overlay:
         a = _load()
         self.unregister_hotkey()
         if not a["u"].RegisterHotKey(self.hwnd, HOTKEY_ID, mods | MOD_NOREPEAT, vk):
-            code = a["ctypes"].GetLastError()
+            code = a["ctypes"].get_last_error()
             return False, "another program already uses that combination" if code == 1409 else "Windows refused it (error %d)" % code
         self.hotkey = (mods, vk)
         return True, None
@@ -316,23 +227,16 @@ class Overlay:
             _windows.pop(self.hwnd, None)
             a["u"].DestroyWindow(self.hwnd)
             self.hwnd = None
-        if self._bmp is not None:
-            a["g"].SelectObject(self._mem, self._old)
-            a["g"].DeleteObject(self._bmp)
-            self._bmp = None
-        if self._mem:
-            a["g"].DeleteDC(self._mem)
-            self._mem = None
-        if getattr(self, "_screen", None):
-            a["u"].ReleaseDC(None, self._screen)
-            self._screen = None
+        if self.canvas is not None:
+            self.canvas.close()
+            self.canvas = None
 
 
 def monitors(work=False):
     """[(left, top, right, bottom)] of every monitor, primary first, in physical pixels (call from a DPI-aware thread). With work=True each
     rectangle is the monitor's work area: the screen without the taskbar, in the same order."""
     a = _load()
-    c, w = a["ctypes"], a["w"]
+    c = a["ctypes"]
     out = []
 
     def cb(hmon, hdc, rect, data):
@@ -599,6 +503,7 @@ class Hud:
         self.leases = {}                                    # overlay id or "*" -> until when it takes clicks
         self._sizing, self._widths, self._replace = {}, {}, set()       # by id: size while being resized, normal width; windows to put back
         self._stop = threading.Event()
+        self._idle = False                                  # nothing is on: look less often
         self._thread = None
         self.main = self.drawer = self.thr = self.clk = self.loc = None
         self.overlays = {}                                  # alert id -> its window, made when first needed
@@ -656,6 +561,9 @@ class Hud:
                     self.info["error"] = errors.plain(e)
                     log.exception("a HUD frame failed")
                 last = now
+                if self._idle:
+                    self._stop.wait(IDLE_SECONDS)
+                    continue
                 while not self._stop.is_set() and time.monotonic() - now < 1.0 / FPS:      # between frames: watch the hotkey (60 Hz)
                     if self.poller is not None and self.poller.update():
                         self._hotkey_fired()
@@ -776,6 +684,14 @@ class Hud:
                 return True
             return bool(cfg.get("game_running")) and game_window_exists()
         return True
+
+    def _nothing_on(self, cfg, states):
+        """The HUD, the throttle bar and every overlay are off, or cannot come up because no game is connected: the thread may look less often."""
+        if cfg["enabled"] or cfg["edit"] or cfg["throttle"]["enabled"] or self._cmd or any(t > time.monotonic() for t in self.leases.values()) or self.poller or self.thr_pollers:
+            return False
+        if any(o.shown for o in self.overlays.values()):
+            return False
+        return not self.get_snapshot().get("connected") or not any((s.get("cfg") or {}).get("overlay") for s in states.values())
 
     def _visible(self, cfg):
         return bool(cfg["enabled"]) and self._front_ok(cfg)
@@ -1017,6 +933,7 @@ class Hud:
             log.exception("the alerts for the overlays failed")
         self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
         self._rrr_sound(states)                             # nor does the reminder's sound need the panel
+        self._idle = self._nothing_on(cfg, states)
         visible = self._visible(cfg)
         self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
         if not visible:

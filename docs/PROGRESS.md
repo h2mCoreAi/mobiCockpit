@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batches F, G, H and the safe pieces of I. Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
+- **Last commit:** audit batch J. Local only, not pushed (2026-12-26). Batches A to D are pushed. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** F: settings are kept and retried, old readings are dimmed. G: contrast, lamp marks, screen readers, keyboard, reduced motion, touch sizes. H: license texts in the package (`tools/licenses.py`), `SECURITY.md`, templates. I: `cockpit/facts.py` (the alert engine no longer needs the HUD module), one database build at a time (`dcb.one_at_a_time`), strict mode in the page.
-- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, each page change in the built-in browser on the mock, the window self-test from source, a package build into a scratch folder. Not verified: a real screen reader, a real tablet (Wi-Fi loss, new touch sizes), a recording in the real HUD window, a real build after a game update; from batch E: the tablet camera, the tray items, a copy that runs as administrator, the live game.
-- **Next up:** batch J, the Low items. The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Just completed:** J: one log writer (`store.append`), `cockpit/layered.py` (window code shared by the start picture and the HUD), a sign-out of Windows closes and saves, the HUD thread rests when all is off, `user.cfg` is backed up before the language line, bounded archive readers, one `api()` in the page, Display Size on a PC, ruff in the tests, tag check first in the release build, handbook rules 1, 2 and 8 rewritten, "A bad release" in 3b.
+- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, the window self-test from source, the new page parts in the built-in browser on the mock, a simulated sign-out sent to a test copy (with a pop-out open). Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
+- **Next up:** the audit has no batch left; what is open there was left on purpose (`docs/DECISIONS.md`, 2026-12-26) or is with the owner (`local/audit/OWNER_STEPS.md`, untracked). A test build for the owner would be the next useful step.
 
 ## Status
 
@@ -40,14 +40,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start" or "continue": offer the next open batch of `docs/BEST_PRACTICES_AUDIT.md` (how to work on an item is at its top; detail in `local/audit/`), or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
+2. If it is only "start" or "continue": offer a test build of what is in `[Unreleased]`, or ask what they saw on the tablet and in game (the list under "Open items and not verified in game"), then offer the open work below. Nothing is mandatory.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: 99 findings in ten suggested batches; A to E are done.
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 3-06, 4-08, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

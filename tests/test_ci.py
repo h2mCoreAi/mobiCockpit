@@ -1,6 +1,7 @@
 r"""What runs on GitHub, and the locked packages (plain asserts, reads files only). Run: .venv\Scripts\python tests\test_ci.py"""
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ def test_every_action_is_pinned_and_every_install_is_locked():
             assert re.search(r"@[0-9a-f]{40}$", used), (name, used)
         assert re.search(r"^permissions:\n  contents: read$", text, re.M), name
         for line in re.findall(r"^.*pip install.*$", text, re.M):
-            assert INSTALL in line or "throw" in line, (name, line)
+            assert INSTALL in line or line.endswith("-m pip install --require-hashes -r tools/lint/requirements.txt") or "throw" in line, (name, line)
         for line in re.findall(r"^.*\bnpm .*$", text, re.M):
             assert line.strip() == "npm ci --ignore-scripts --prefix tools/lint" or "throw" in line, (name, line)
         assert "npm ci" in text, "%s runs the tests: without the lint one is skipped, which fails" % name
@@ -37,6 +38,27 @@ def test_a_push_and_a_pull_request_run_the_tests_without_any_rights():
     assert re.search(r"^  push:\n    branches: \[main\]\n  pull_request:$", text, re.M) and r"tools\dev.py test" in text
     for word in ("secrets.", "pull_request_target", "write", "github.token", "GITHUB_TOKEN", "gh release"):
         assert word not in text.split("\non:", 1)[1], word
+
+
+def test_a_wrong_tag_stops_the_build_at_once():
+    steps = FLOWS["build.yml"].split("      - name: ")
+    assert "does not match version" in steps[1] and "pip install" not in steps[1]
+
+
+def test_no_game_data_or_big_file_is_tracked():
+    """The same rule as .githooks/pre-commit, for clones without the hook."""
+    git = ["git", "-c", "safe.directory=*", "-C", str(ROOT), "ls-files", "-z"]
+    names = [n for n in subprocess.run(git, capture_output=True, timeout=60).stdout.decode("utf-8").split("\0") if n]
+    assert len(names) > 100
+    bad = [n for n in names if re.search(r"(^|/)p4kx-|catalog.*\.json|\.markers\.json$|\.p4k$|\.dcb$|\.zst$", n, re.I)]
+    big = [n for n in names if (ROOT / n).is_file() and (ROOT / n).stat().st_size > 5_000_000]
+    assert not bad and not big, (bad, big)
+
+
+def test_the_readme_names_the_zip_of_this_version():
+    version = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "cockpit" / "__init__.py").read_text(encoding="utf-8")).group(1)
+    zips = set(re.findall(r"mobiCockpit-(\d+\.\d+\.\d+)-win64\.zip", (ROOT / "README.md").read_text(encoding="utf-8")))
+    assert zips == {version}, zips
 
 
 def test_the_release_script_shows_why_a_test_failed():

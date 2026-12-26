@@ -182,6 +182,7 @@ def main():
         old = holder["srv"]
         old.shutdown()
         old.server_close()
+        rstate.nudge()                                             # a tablet's open stream ends now, not at the next change
         new = make_server(bind_host(on), a.port, rstate, settings, rsetup, hooks)
         holder["srv"] = new
         threading.Thread(target=new.serve_forever, daemon=True).start()
@@ -227,6 +228,14 @@ def main():
 
     def open_browser(icon=None, item=None):
         webbrowser.open(url)
+
+    def windows_ends(args):
+        """A native FormClosing or FormClosed event because of a sign-out or shutdown, not because someone closed the window."""
+        return str(args.CloseReason) == "WindowsShutDown"
+
+    def save_all():
+        windows.close()                          # a move in the last half second: write it now
+        runner.finish(stop, info)
 
     def quit_all(icon=None, item=None):
         """Quit is picked on the tray icon's own thread. Closing windows waits on other threads and handles messages while it
@@ -385,15 +394,27 @@ def main():
 
         def closed():                              # its close button really closes it (unlike the main window)
             live["v"] = False
+            if live.get("ending"):                 # Windows is shutting down: it stays in the list and comes back at the next start
+                return
             with pop_lock:
                 if pops.get(tab) is w:
                     del pops[tab]
             pop_changed()
 
+        def native_closing(sender, args):
+            live["ending"] = windows_ends(args)
+
+        def watch_shutdown():
+            if w.native is not None and "ending" not in live:
+                live["ending"] = False
+                w.native.FormClosing += native_closing
+
         w.events.moved += moved
         w.events.resized += resized
         w.events.closing += closing
         w.events.closed += closed
+        w.events.shown += watch_shutdown
+        w.events.loaded += watch_shutdown
         w.events.shown += lambda: fx(w, tab)
         w.events.loaded += lambda: fx(w, tab)
         w.events.maximized += lambda: live.update(max=True)
@@ -781,6 +802,25 @@ def main():
 
             win.events.closing += closing
 
+            def native_closing(sender, args):  # after pywebview's own: `closing` keeps the app for the tray, but a sign-out or shutdown must not wait for us
+                if windows_ends(args):
+                    args.Cancel = False
+
+            def native_closed(sender, args):   # Windows may end the process as soon as this returns: save here, not after the window loop
+                if windows_ends(args):
+                    state["quitting"] = True
+                    save_all()
+
+            def watch_shutdown():
+                form = win.native
+                if form is not None and not getattr(win, "_mc_ends", False):
+                    win._mc_ends = True
+                    form.FormClosing += native_closing
+                    form.FormClosed += native_closed
+
+            win.events.shown += watch_shutdown
+            win.events.loaded += watch_shutdown
+
             def selftest():
                 while state["t_loaded"] is None and time.perf_counter() - T0 < 60:
                     time.sleep(0.1)
@@ -966,8 +1006,7 @@ def main():
             threading.Thread(target=selftest_browser, daemon=True).start()
         quit_evt.wait()
 
-    windows.close()                          # a move in the last half second: write it now
-    runner.finish(stop, info)
+    save_all()
     holder["srv"].shutdown()
     tray.thread.join(3)                      # let it take its icon away
 

@@ -43,7 +43,7 @@ NOTE_MAX = 60
 RETRY = store.RETRY_SECS        # seconds between two tries to read a hangar.json that cannot be read
 VERSION = 3                    # 3: sittings carry their length; older files are rebuilt from the telemetry log
 _CLS = re.compile(r"^[A-Za-z0-9_\-]{2,80}$")
-_LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?) \| (vehicle\.state\.class_name|actor\.state\.crew_role) \| .*? -> (.*)$")
+_LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)(?:\.\d+)?( [+-]\d{4})? \| (vehicle\.state\.class_name|actor\.state\.crew_role) \| .*? -> (.*)$")
 
 
 def _num(v):
@@ -351,11 +351,14 @@ def _read(path):
                 if not m:
                     continue
                 try:
-                    t = datetime.datetime.strptime(m.group(1)[:19], "%Y-%m-%d %H:%M:%S").timestamp()       # the log is in the PC's local time
+                    if m.group(2):
+                        t = datetime.datetime.strptime(m.group(1) + m.group(2), "%Y-%m-%d %H:%M:%S %z").timestamp()
+                    else:                                  # up to 0.7.6: the PC's local time without its offset
+                        t = datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S").timestamp()
                 except ValueError:
                     continue
-                val = m.group(3).strip()
-                if m.group(2) == "vehicle.state.class_name":
+                val = m.group(4).strip()
+                if m.group(3) == "vehicle.state.class_name":
                     cls = gamelog.ship_class(val) if val and val != "(none)" else None
                 else:
                     role = val

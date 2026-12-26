@@ -28,6 +28,21 @@ def test_wordmark_is_two_tone():
     assert any(abs(c[0] - 0x6e) < 12 and abs(c[2] - 0xff) < 12 for c in cols), "no accent text"
 
 
+def test_the_window_opens_and_goes_without_an_error():
+    if sys.platform != "win32":
+        return
+    from cockpit import layered
+    a = layered.load()
+    assert a["k"].GetModuleHandleW.restype is a["w"].HMODULE                 # else ctypes cuts the handle to 32 bits
+    for _ in range(2):                                    # twice: the window class of the first is really gone
+        s = splash.Splash()
+        s.show()
+        s.status("Testing")
+        s._q.put(("close", None))
+        s._t.join(5)
+        assert not s._t.is_alive() and s._error is None, s._error
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

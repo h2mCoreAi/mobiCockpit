@@ -1,7 +1,7 @@
 """Timestamped, human-readable change log of the telemetry stream.
 
 Runs for as long as the app runs, whether or not a browser is open. One line
-per change:  2026-11-29 23:10:05.123 | vehicle.state.power.engines | off -> on
+per change:  2026-11-29 23:10:05.123 +0100 | vehicle.state.power.engines | off -> on
 Continuous values (speed, heart rate, ...) are dead-banded so the file stays
 readable; a value that settles is still logged once it stops moving.
 """
@@ -11,6 +11,7 @@ import threading
 import time
 from datetime import datetime
 
+from . import store
 from .state import follow
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -27,16 +28,14 @@ DEAD = {
 
 
 def _ts(t=None):
-    return datetime.fromtimestamp(t or time.time()).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    """Local time with its offset from UTC: cockpit/hangar.py reads it back, and an hour that comes twice (clock change) must stay clear."""
+    d = datetime.fromtimestamp(t or time.time()).astimezone()
+    return d.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + d.strftime(" %z")
 
 
 class ChangeLogger:
     def __init__(self, path, labels=None):
         self.path = pathlib.Path(path)
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError:                 # an unwritable log folder must not stop the dashboard; _write() stays quiet too
-            pass
         self.labels = labels if labels is not None else {}
         self.last = {}          # path -> last value written to the log (None = absent)
         self.logged_at = {}     # path -> monotonic time of last line
@@ -81,17 +80,8 @@ class ChangeLogger:
 
     # ---- output
     def _write(self, lines):
-        if not lines:
-            return
-        try:
-            if self.path.exists() and self.path.stat().st_size > MAX_BYTES:
-                bak = self.path.with_suffix(self.path.suffix + ".1")
-                bak.unlink(missing_ok=True)
-                self.path.rename(bak)
-            with open(self.path, "a", encoding="utf-8") as fh:
-                fh.write("\n".join(lines) + "\n")
-        except OSError:
-            pass
+        if lines:
+            store.append(self.path, "\n".join(lines) + "\n", MAX_BYTES)
 
     def line(self, path, old, new, t=None):
         name, _ = self._meta(path)

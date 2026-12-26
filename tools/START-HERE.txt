@@ -61,8 +61,8 @@ or open the address (like http://192.168.1.40:8750/) and type the code. Once per
 a device. Traffic is not encrypted: use it only on a network you trust. It answers private-network devices only. Windows may ask to allow the app on
 private networks the first time. Controls are finger sized; hold a finger on anything to read what it does.
 A tablet, held either way, and a short wide screen (such as a Xeneon Edge) get a touch layout. "Display" (in
-the menu button, or in Settings) sets the layout (Auto, Touch, PC), the size, and on a wide screen the side
-the buttons sit on.
+the menu button, or in Settings) sets the layout (Auto, Touch, PC), the size (on a PC: of the tabs with lists),
+and on a wide screen the side the buttons sit on.
 
 Where things are saved
 ----------------------

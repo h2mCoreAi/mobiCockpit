@@ -8,6 +8,7 @@ Since game 5.0.205 (CIG's Telemetry API docs) every call must carry the player's
 """
 import logging
 import random
+import re
 import threading
 import time
 
@@ -30,6 +31,14 @@ def backoff(attempt):
     return base * (1 - JITTER + 2 * JITTER * random.random())
 
 
+_LOOPBACK = re.compile(r"^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?$", re.IGNORECASE)
+
+
+def is_local(target):
+    """True for an address on this PC. The game's passphrase is sent there only: the connection is not encrypted."""
+    return bool(_LOOPBACK.match(target))
+
+
 def _pause(stop, passphrase, secs):
     """Wait secs, but end at once when the app stops or the player has just entered a passphrase (a new one is tried immediately)."""
     end = time.monotonic() + secs
@@ -50,12 +59,14 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
     offline = False                           # the last try found no server: keep saying so while retrying instead of flashing "connecting"
     while not stop.is_set():
         target = cands[i % len(cands)]
+        local, frames = is_local(target), 0
         try:
             with grpc.insecure_channel(target) as ch:
                 if not offline:
                     state.set_status(False, "connecting to %s" % target)
                 grpc.channel_ready_future(ch).result(timeout=3)
-                pw = passphrase.get() if passphrase else ""
+                pw = passphrase.get() if passphrase and local else ""
+                src = passphrase.source() if passphrase else ""        # it reads user.cfg: once per connection, not for every frame
                 meta = (("authorization", "Bearer " + pw),) if pw else None
                 call = ch.unary_stream(METHOD, request_serializer=lambda b: b,
                                        response_deserializer=lambda b: b)(b"", metadata=meta)
@@ -63,19 +74,23 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                 state.set_status(True, "streaming")
                 global connected_target
                 connected_target = target
-                last_seq, last_new, frozen, done = None, time.monotonic(), [False], threading.Event()
+                last_seq, newest, frozen, done = None, [time.monotonic()], [False], threading.Event()
 
-                def watch():                      # an open stream whose frame numbers stop rising is frozen (a repeated number is a resent frame)
-                    while not done.wait(1.0):
-                        quiet = time.monotonic() - last_new
+                def watch(call=call, newest=newest, frozen=frozen, done=done):                      # an open stream whose frame numbers stop rising is frozen (a repeated number is a resent frame)
+                    while not done.wait(0.5):
+                        if stop.is_set():             # a silent stream would keep the loop below waiting
+                            call.cancel()
+                            return
+                        quiet = time.monotonic() - newest[0]
                         if quiet > FREEZE_SECS and not frozen[0]:
                             frozen[0] = True
                             state.set_status(False, "no new frames from the game for %d s (paused, loading or frozen)" % quiet)
                 threading.Thread(target=watch, daemon=True).start()
                 try:
                     for raw in call:
-                        state.set_auth("", passphrase.source() if passphrase else "")   # a frame arrived: the game accepted us
+                        state.set_auth("", src)            # a frame arrived: the game accepted us
                         attempt = 0
+                        frames += 1
                         if stop.is_set():
                             call.cancel()
                             return
@@ -87,7 +102,7 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                         seq = f.get(SEQ)
                         if isinstance(seq, int) and seq == last_seq:
                             continue              # the same frame again: count it once
-                        last_seq, last_new = seq if isinstance(seq, int) else last_seq, time.monotonic()
+                        last_seq, newest[0] = seq if isinstance(seq, int) else last_seq, time.monotonic()
                         if frozen[0]:
                             frozen[0] = False
                             state.set_status(True, "streaming")
@@ -105,11 +120,16 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
             state.set_status(False, "no telemetry server at %s (game not running or API off)" % ", ".join(cands))
             i += 1
         except grpc.RpcError as e:
+            if stop.is_set():
+                return
             code = getattr(e, "code", None)
             name = code().name if callable(code) else type(e).__name__
             pw = passphrase.get() if passphrase else ""
             src = passphrase.source() if passphrase else ""
-            if name == "UNAUTHENTICATED":
+            if name == "UNAUTHENTICATED" and passphrase and not local:
+                state.set_status(False, "%s asks for the telemetry passphrase, which is only sent to this PC" % target)
+                i += 1
+            elif name == "UNAUTHENTICATED":
                 state.set_auth("refused" if pw else "needed", src)
                 state.set_status(False, "the game refused the telemetry passphrase" if pw else "the game needs the telemetry passphrase")
                 _pause(stop, passphrase, 3)       # a burst of wrong ones makes the game refuse everything for a second (RESOURCE_EXHAUSTED); a newly typed one is tried at once
@@ -117,6 +137,8 @@ def run(targets, state, stop: threading.Event, types=None, passphrase=None):
                 state.set_status(False, "the game has no telemetry passphrase yet (set one in Options, Comms, FOIP, VR & Head Tracking)")
             else:
                 state.set_status(False, "stream ended: %s" % name)
+                if not frames:                    # something else answers there: the game may be on the next address
+                    i += 1
         except Exception as e:                    # this thread must outlive any surprise; try again in a moment
             log.exception("the telemetry connection failed unexpectedly")
             state.set_status(False, "telemetry error: %s" % type(e).__name__)

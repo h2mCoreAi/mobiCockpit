@@ -511,6 +511,18 @@ def test_clearing_injuries_while_their_file_is_locked_is_saved_later():
         end()
 
 
+def test_a_log_moves_aside_at_its_limit_and_is_still_written_when_it_cannot():
+    p = pathlib.Path(tempfile.mkdtemp()) / "logs" / "x.log"
+    store.append(p, "a" * 20 + "\n", 10)
+    store.append(p, "b\n", 10)
+    assert p.read_text() == "b\n" and p.with_name("x.log.1").read_text().startswith("aaa")
+    p.with_name("x.log.1").unlink()
+    p.with_name("x.log.1").mkdir()                                 # the old copy cannot be replaced
+    store.append(p, "c" * 20 + "\n", 10)
+    store.append(p, "d\n", 10)
+    assert p.read_text().endswith("d\n")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

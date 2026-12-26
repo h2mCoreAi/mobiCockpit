@@ -15,7 +15,7 @@ import re
 import time
 from functools import lru_cache
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 from . import altitude, gamelog, joy, makers
 from .alerts import DEFS, ENGINE, _countermeasures, _faces

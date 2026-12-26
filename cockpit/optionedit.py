@@ -27,7 +27,11 @@ FILES = {"attributes": lambda gd: gs.attributes_file(gd), "cfg": lambda gd: (pat
 _CVAR = re.compile(r"^[A-Za-z0-9_.]{1,100}$")
 _NAME = re.compile(r"^[A-Za-z0-9_ ./-]{1,100}$")
 _BAK = re.compile(r"^(attributes\.xml|user\.cfg)\.mobicockpit-(\d{8}-\d{6})(?:-(\d+))?\.bak$")
+LOG_BYTES = 1024 * 1024                            # then options.log moves to options.log.1
 SHOWN = 10                                         # backups the page gets
+
+
+WRITE_LOCK = threading.Lock()                      # one for the whole app: the text pack adds its line to the same user.cfg
 
 
 class EditError(errors.OwnWords):
@@ -102,7 +106,7 @@ def edit_cfg(text, name, value):
 class OptionEditor:
     def __init__(self, get_game_dir, get, put, rows, log_path=None, running=gamefiles.game_running_strict, clock=time.time):
         self.get_game_dir, self.get, self.put, self.rows, self.log_path, self.running, self.clock = get_game_dir, get, put, rows, log_path, running, clock
-        self.lock = threading.Lock()
+        self.lock = WRITE_LOCK
 
     # ---- what the page may show
     def enabled(self):
@@ -132,18 +136,13 @@ class OptionEditor:
         return [b for i, b in enumerate(every) if i < SHOWN or b in first]
 
     def view(self):
-        run = bool(self.running())
+        run = gamefiles.running_shown(self.running)
         return {"on": self.enabled(), "running": run, "can_edit": self.enabled() and not run, "backups": self._shown()}
 
     # ---- the one write path
     def _log(self, line):
-        if not self.log_path:
-            return
-        try:
-            with open(self.log_path, "a", encoding="utf-8") as f:
-                f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), line))
-        except OSError:
-            pass
+        if self.log_path:
+            store.append(self.log_path, "%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), line), LOG_BYTES)
 
     def _check_ready(self):
         if not self.enabled():
@@ -180,11 +179,14 @@ class OptionEditor:
                 pass
 
     def _write(self, path, text, bom=False):
+        return self._write_bytes(path, (b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"))
+
+    def _write_bytes(self, path, data):
         """Backup, swap, and read back. Returns the backup (None when there was no file). Raises EditError that says what really happened; a write that
         did not happen leaves the file, and the backups, as they were."""
         if store.read_only(path):
             raise EditError("%s is marked read-only, so nothing was changed. Clear that mark in the file's Properties if the app may change it." % path.name)
-        data, bak = (b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"), None
+        bak = None
 
         def ready():                                                             # the new content is safely on the disk beside the old file
             nonlocal bak
@@ -232,31 +234,59 @@ class OptionEditor:
             log.exception("a game options file could not be put back")
             return said + "The old file could NOT be put back. " + kept + (" Restore it here before you start the game." if bak else "")
 
-    def change(self, tag, name, value):
+    @staticmethod
+    def _check_request(tag, name, value):
         if tag not in FILES or not isinstance(name, str) or _bad_value(value):
             raise EditError("That value cannot be used.")
         if gs.secret_name(name) or gs.noise_name(name):
             raise EditError("Secrets are never shown or edited here.")
         if not (_CVAR if tag == "cfg" else _NAME).match(name):
             raise EditError("That name cannot be used.")
+
+    def _check_allowed(self, tag, name, value):
+        """Only what the game lists, and only a value it can use."""
+        known = {r["name"]: r for r in self.rows()}
+        if tag == "attributes":
+            row = known.get(name)
+            if not row or row.get("masked") or row["source"] == "user.cfg":
+                raise EditError("The game does not list that option.")
+            if row.get("my"):                                                       # one of the owner's list: the real rules (on/off, the choices, the slider's range)
+                why = optionlist.check(dict(row["my"]), value)
+                if why:
+                    raise EditError(why)
+            elif row.get("default") not in ("", None) and _number(row["default"]) is not None and _number(value) is None:
+                raise EditError("That option takes a number.")
+        else:
+            if name.lower() not in {r["cvar"].lower() for r in known.values() if r.get("cvar")} | {k.lower() for k in known}:
+                raise EditError("The game does not list that console variable.")
+            if not value.strip():
+                raise EditError("That value cannot be empty.")
+
+    @staticmethod
+    def _edited(tag, text, name, value):
+        """(new text, old value), read again to prove that only this one entry differs."""
+        if tag == "attributes":
+            new, old = edit_attributes(text, name, value)
+            try:
+                before, after = gs.parse_attributes(text), gs.parse_attributes(new)
+            except ValueError:
+                raise EditError("The file could not be read as an options file, so it was not saved.")
+            want = dict(before); want[name] = value
+            if after != want:
+                raise EditError("The edit would change more than the one option, so it was not saved.")
+        else:
+            new, old = edit_cfg(text, name, value)
+            before, after = gs.parse_cfg(text), gs.parse_cfg(new)
+            want = dict(before); want[name.lower()] = (before.get(name.lower(), (name,))[0], value)
+            if {k: v[1] for k, v in after.items()} != {k: v[1] for k, v in want.items()}:
+                raise EditError("The edit would change more than the one setting, so it was not saved.")
+        return new, old
+
+    def change(self, tag, name, value):
+        self._check_request(tag, name, value)
         with self.lock:
             gd = self._check_ready()
-            known = {r["name"]: r for r in self.rows()}
-            row = known.get(name)
-            if tag == "attributes":
-                if not row or row.get("masked") or row["source"] == "user.cfg":
-                    raise EditError("The game does not list that option.")
-                if row.get("my"):                                                   # one of the owner's list: the real rules (on/off, the choices, the slider's range)
-                    why = optionlist.check(dict(row["my"]), value)
-                    if why:
-                        raise EditError(why)
-                elif row.get("default") not in ("", None) and _number(row["default"]) is not None and _number(value) is None:
-                    raise EditError("That option takes a number.")
-            else:
-                if name.lower() not in {r["cvar"].lower() for r in known.values() if r.get("cvar")} | {k.lower() for k in known}:
-                    raise EditError("The game does not list that console variable.")
-                if not value.strip():
-                    raise EditError("That value cannot be empty.")
+            self._check_allowed(tag, name, value)
             path = FILES[tag](gd)
             if tag == "attributes" and not path.is_file():
                 raise EditError("Your options file does not exist. Start the game once so it writes it%s." % (", or restore a backup" if any(b["file"] == tag for b in self.backups(gd)) else ""))
@@ -267,21 +297,7 @@ class OptionEditor:
                 raise EditError("Could not read the file: %s." % store.why(e))
             if len(text) > gs.MAX_BYTES:
                 raise EditError("The file is too large.")
-            if tag == "attributes":
-                new, old = edit_attributes(text, name, value)
-                try:
-                    before, after = gs.parse_attributes(text), gs.parse_attributes(new)
-                except ValueError:
-                    raise EditError("The file could not be read as an options file, so it was not saved.")
-                want = dict(before); want[name] = value
-                if after != want:
-                    raise EditError("The edit would change more than the one option, so it was not saved.")
-            else:
-                new, old = edit_cfg(text, name, value)
-                before, after = gs.parse_cfg(text), gs.parse_cfg(new)
-                want = dict(before); want[name.lower()] = (before.get(name.lower(), (name,))[0], value)
-                if {k: v[1] for k, v in after.items()} != {k: v[1] for k, v in want.items()}:
-                    raise EditError("The edit would change more than the one setting, so it was not saved.")
+            new, old = self._edited(tag, text, name, value)
             if old == value:
                 return dict(self.view(), ok=True, changed=False, note="That is already the value.")
             bak = self._write(path, new, bom)
@@ -324,3 +340,21 @@ class OptionEditor:
             return self.restore(r.get("file"), r.get("backup"))
         except EditError as e:
             return dict(self.view(), ok=False, error=str(e))
+
+
+def ensure_language_line(root, running=gamefiles.game_running_strict):
+    """The one line the text pack needs (rule 13a): add `g_language = english` at the end of user.cfg when no line names a language, with the same backup,
+    swap and checks as every other edit. The bytes before it stay as they are. Returns True if it added the line; raises EditError or OSError when it could not."""
+    path = pathlib.Path(root) / "user.cfg"
+    with WRITE_LOCK:
+        if gamefiles.language_of(root) is not None:
+            return False
+        try:
+            raw = store.patiently(path.read_bytes)
+        except FileNotFoundError:
+            raw = b""
+        if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+            raise EditError("user.cfg is not plain text, so it is left alone.")
+        gap = b"" if not raw or raw.endswith((b"\n", b"\r")) else b"\r\n"
+        OptionEditor(lambda: root, dict().get, None, list, running=running)._write_bytes(path, raw + gap + gamefiles.LANG_LINE.encode("ascii") + b"\r\n")
+        return True

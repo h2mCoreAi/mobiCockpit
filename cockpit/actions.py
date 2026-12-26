@@ -138,7 +138,7 @@ class Actions:
         target = client.connected_target
         if not target:
             raise ConnectionError("no_game")
-        pw = self.passphrase.get() if self.passphrase else ""
+        pw = self.passphrase.get() if self.passphrase and client.is_local(target) else ""
         meta = (("authorization", "Bearer " + pw),) if pw else None
         with grpc.insecure_channel(target) as ch:
             return ch.unary_unary(SERVICE + method, request_serializer=lambda b: b, response_deserializer=lambda b: b)(payload, metadata=meta, timeout=4)

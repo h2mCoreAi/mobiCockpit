@@ -63,9 +63,13 @@ def parse(blob):
         if text:
             e.text = text
         elems.append(e)
+    placed = {0}                                                # each node has one place, and none is above the root: no loops
     for i, (tag, content, nattr, nchild, parent, fa, fc) in enumerate(nodes):
         for k in range(fc, fc + nchild):
             if k >= len(kids) or kids[k] >= len(elems):
                 raise CryXmlError("child index out of range")
+            if kids[k] in placed:
+                raise CryXmlError("a node is listed twice")
+            placed.add(kids[k])
             elems[i].append(elems[kids[k]])
     return elems[0]

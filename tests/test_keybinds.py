@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from cockpit import cryxml, keybinds, keydefaults, p4k  # noqa: E402
@@ -342,6 +343,31 @@ def test_endpoint_is_get_only_and_reports_the_binds():
     finally:
         srv2.shutdown()
         srv2.server_close()
+
+
+def test_a_looped_node_table_and_a_wrong_size_are_refused():
+    blob = bytearray(cry_blob([("a", {}, -1), ("b", {}, 0), ("c", {}, 1)]))
+    coff = 44 + 28 * 3
+    for kid in (0, 1):                                              # the child of "b" becomes the root, or "b" itself
+        struct.pack_into("<I", blob, coff + 4, kid)
+        try:
+            cryxml.parse(bytes(blob))
+            raise AssertionError("accepted a loop")
+        except cryxml.CryXmlError:
+            pass
+    from compression import zstd
+    data = b"x" * 5000
+    f = pathlib.Path(tempfile.mkdtemp()) / "Data.p4k"
+    for method, packed in ((8, zlib.compress(data)[2:-4]), (100, zstd.compress(data)), (100, zstd.compress(data[:3000]) + zstd.compress(data[3000:]))):
+        f.write_bytes(struct.pack("<IHHHHHIIIHH", 0x04034B50, 0, 0, method, 0, 0, 0, 0, 0, 0, 0) + packed)
+        e = {"flags": 0, "method": method, "offset": 0, "csize": len(packed), "usize": len(data)}
+        assert p4k.read_entry(f, e) == data
+        for bad in (dict(e, usize=100), dict(e, usize=6000), dict(e, offset=30 + len(packed))):
+            try:
+                p4k.read_entry(f, bad)
+                raise AssertionError("read what it should refuse")
+            except p4k.P4kError:
+                pass
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ Nothing else is contacted. The app does not phone home, and a copy that is not i
   `%APPDATA%\mobiCockpit` are **not** removed; delete that folder yourself if you want them gone.
 - **Own text pack** (off until you press Apply in Settings, Text pack): builds the game's English text on your PC from your own `Data.p4k` and writes it to
   `Data\Localization\english\global.ini` in the LIVE and PTU folders, next to a backup (`global.ini.mobicockpit-backup`) and a small note
-  (`global.ini.mobicockpit-pack.json`); it adds the same `g_language = english` line to `user.cfg` if missing. It never writes while the game runs, and
+  (`global.ini.mobicockpit-pack.json`); it adds the same `g_language = english` line to `user.cfg` if missing, after a dated copy of that file (`user.cfg.mobicockpit-<time>.bak`). It never writes while the game runs, and
   Restore puts the backup back; "Use the game's own text" renames the text file. Nothing is downloaded or sent: the text comes from your own game files. The app also keeps two caches in
   `%APPDATA%\mobiCockpit` (`contractinfo.json` for the Missions range line, `shipnames.json` for Hangar names), rebuilt after a game update.
   The own text pack and the opt-in option editing (above) are the only things the app writes outside its own folders.

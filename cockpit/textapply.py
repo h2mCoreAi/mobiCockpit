@@ -17,7 +17,7 @@ import pathlib
 import threading
 import time
 
-from . import errors, gamefiles, keydefaults, store, textpack
+from . import errors, gamefiles, keydefaults, optionedit, store, textpack
 from .store import patiently as _patiently
 
 log = logging.getLogger(__name__)
@@ -248,7 +248,7 @@ class TextPack:
     def snapshot(self):
         with self.lock:
             s = dict(self.status)
-        s["game_running"] = bool(self.running())
+        s["game_running"] = gamefiles.running_shown(self.running)
         s["keep"], s["language"] = self.store.get("keep") is True, self.store.get("language") is not False
         s["options"] = dict(self.store.get("options") or {})
         ch = {}
@@ -300,11 +300,18 @@ class TextPack:
         threading.Thread(target=self._run, args=(action, roots), daemon=True, name="textpack").start()
         return None
 
+    def _still_closed(self):
+        """Looked at again right before each write: the game may have started since the button was pressed."""
+        if self.running():
+            raise TextPackError("Star Citizen started; nothing was changed")
+
     def _one(self, action, root, opts):
         """One channel. Returns what to show for it, or None when the folder holds no game."""
         if action == "restore":
+            self._still_closed()
             return restore(root)
         if action == "remove":
+            self._still_closed()
             return set_aside(root)
         arch = keydefaults.p4k_path(root)
         if arch is None:
@@ -312,13 +319,12 @@ class TextPack:
         stamp = archive_stamp(arch)                            # before the build: a game update during it leaves the pack marked old
         text, report = self.builder(arch, opts)
         if action == "apply":
-            if self.running():                                 # the game started while we were building: stop before touching a file
-                raise TextPackError("Star Citizen started; nothing was changed")
+            self._still_closed()                               # the build takes a while
             write_pack(root, text, opts, report, stamp, running=self.running)
             if self.store.get("language", True):
                 try:
-                    gamefiles.ensure_language_line(root)
-                except OSError:                                # the pack is in; the message says that the line is missing
+                    optionedit.ensure_language_line(root, self.running)
+                except (OSError, optionedit.EditError):                                # the pack is in; the message says that the line is missing
                     log.exception("the language line could not be added to user.cfg")
         return report
 

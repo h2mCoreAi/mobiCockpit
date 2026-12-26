@@ -57,7 +57,6 @@ def test_axis_stats_hint_and_deadzone():
 def test_device_identity_survives_a_new_plug_order():
     a, b = joy.device_key(0x231D, 0x0201, 0), joy.device_key(0x231D, 0x0201, 1)
     assert a == "231d:0201#0" and b == "231d:0201#1" and a != b
-    old = [{"id": 0, "key": a, "name": "Stick"}, {"id": 1, "key": b, "name": "Stick"}]
     new = [{"id": 5, "key": b, "name": "Stick"}, {"id": 6, "key": a, "name": "Stick"}]                # ids changed, keys did not
     assert joy.find_device(new, key=b)["id"] == 5 and joy.find_device(new, key=a)["id"] == 6
     assert joy.find_device(new, key="dead:beef#0", name="Stick")["id"] == 5                          # an unknown key falls back to the name

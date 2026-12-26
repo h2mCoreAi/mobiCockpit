@@ -1,0 +1,11 @@
+# Development only: real slips, no style (audit 6-09). Run by tests/test_python_lint.py.
+target-version = "py314"
+exclude = ["local", "dist", "build", "releases", ".venv", "tools/lint/node_modules"]
+
+[lint]
+# E9 broken syntax; F pyflakes: undefined, unused and doubled names; B006 a list or dict as a default value; B023 a loop variable caught by a function; PLE plain errors
+select = ["E9", "F", "B006", "B023", "PLE"]
+
+[lint.per-file-ignores]
+"tests/*" = ["B023"]              # their functions are called inside the same round of the loop
+"tools/*" = ["B023"]

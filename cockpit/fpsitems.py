@@ -4,7 +4,6 @@ Read from the player's own `Data.p4k` (the database through `dcb.py`, the names 
 process (AGENTS.md rule 2 / H1). Same caching as `shipnames.py`, whose loader this reuses: built once per game build on a background thread,
 kept as `fpsitems.json` next to settings.json, never in the repo, never uploaded. `facts()` never blocks: it answers {} until ready.
 """
-import json
 import pathlib
 
 from . import dcb, keydefaults, p4k, shipnames

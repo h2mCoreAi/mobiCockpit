@@ -297,5 +297,4 @@ class GameSettings:
                 self._merged = (sig, merge(dflt, mine, cfg))
             rows = self._merged[1]
             return {"found": mine is not None, "error": err1 or err2, "defaults": dstate, "rows": rows, "total": len(rows), "changed": sum(1 for r in rows if r["changed"]),
-                    "running": running, "read_only": True,
-                    "note": "Read only. Changing options is not built yet; when it is, it will only work while Star Citizen is closed."}
+                    "running": running}

@@ -22,3 +22,4 @@ p4kx-*
 .dev.vars
 # ESLint for the page script (tools/lint, development only)
 node_modules/
+.ruff_cache/

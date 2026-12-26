@@ -11,7 +11,8 @@ let github = 201;
 globalThis.fetch = async (url, init) => { sent.push({ url, init }); return new Response('{"message":"secret upstream detail"}', { status: github }); };
 
 const good = { category: "bug", summary: "Radar is wrong", details: "It shows 57474 km while landed.", contact: "", env: { app: "0.7.5", os: "Windows 11", extra: "dropped" } };
-const call = async (body, { env = { GITHUB_TOKEN: "t0ken" }, method = "POST", type = "application/json", origin = "http://127.0.0.1:8750", path = "/feedback" } = {}) => {
+const yes = { limit: async () => ({ success: true }) }, no = { limit: async () => ({ success: false }) }, ENV = { GITHUB_TOKEN: "t0ken", RL_IP: yes, RL_ALL: yes };
+const call = async (body, { env = ENV, method = "POST", type = "application/json", origin = "http://127.0.0.1:8750", path = "/feedback" } = {}) => {
   const h = { "Content-Type": type };
   if (origin !== null) h.Origin = origin;
   const res = await worker.fetch(new Request("https://w.example" + path, { method, headers: h, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined }), env);
@@ -51,8 +52,13 @@ assert.equal((await call(good, { method: "GET" })).status, 405);
 assert.equal((await call(good, { path: "/" })).status, 404);
 assert.equal((await call(good, { method: "OPTIONS" })).status, 204);
 assert.equal((await call(good, { env: {} })).status, 503);
-assert.equal((await call(good, { env: { GITHUB_TOKEN: "t0ken", RL_IP: { limit: async () => ({ success: false }) } } })).status, 429);
-assert.equal((await call(good, { env: { GITHUB_TOKEN: "t0ken", RL_ALL: { limit: async () => ({ success: false }) } } })).status, 429);
+assert.equal((await call(good, { env: { ...ENV, RL_IP: no } })).status, 429);
+assert.equal((await call(good, { env: { ...ENV, RL_ALL: no } })).status, 429);
+for (const lost of ["RL_IP", "RL_ALL"]) assert.equal((await call(good, { env: { ...ENV, [lost]: undefined } })).status, 503, "it must not run without " + lost);
+let counted = 0;
+const count = { ...ENV, RL_ALL: { limit: async () => { counted += 1; return { success: true }; } } };
+await call({ ...good, category: "nope" }, { env: count }); await call("{not json", { env: count }); await call({ ...good, website: "spam" }, { env: count });
+assert.equal(counted, 0, "junk must not use up everybody's limit");
 assert.equal(sent.length, before, "a refused request reached GitHub");
 
 github = 401;

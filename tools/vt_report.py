@@ -4,7 +4,7 @@ Usage: python tools/vt_report.py [--notes FILE] [--wait MINUTES] FILE [FILE ...]
 The files must already have been uploaded (the workflow's upload step does that). For each file this looks the SHA-256 up at
 www.virustotal.com until the analysis exists, prints the engine counts and a link, appends a Markdown table to --notes and to the
 Actions job summary, and raises a warning annotation when any engine says malicious or suspicious. It never fails the build because of
-a verdict (unsigned installers get false positives: the owner decides on the draft release) nor because VirusTotal is slow.
+a verdict (unsigned installers get false positives: it only informs; the release is published either way, owner, 2026-12-06) nor because VirusTotal is slow.
 Only the one fixed host is ever contacted; the key is sent only as the x-apikey header.
 """
 import hashlib
@@ -98,7 +98,7 @@ def main(argv, env=os.environ, out=print, **kw):
         if stats is None:
             out("::warning::VirusTotal had no finished analysis for %s yet; open the report link later" % name)
         elif int(stats.get("malicious", 0)) + int(stats.get("suspicious", 0)):
-            out("::warning::VirusTotal engines flagged %s: check the report before publishing (unsigned installers get false positives)" % name)
+            out("::warning::VirusTotal engines flagged %s: look at the report now, the release goes out anyway (unsigned installers get false positives; withdrawing one: docs/HANDBOOK.md 3b)" % name)
     text = "\n".join(lines) + "\n"
     if notes:
         with open(notes, "a", encoding="utf-8") as fh:

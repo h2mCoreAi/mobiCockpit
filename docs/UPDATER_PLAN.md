@@ -1,6 +1,6 @@
-# In-app updater plan (proposal, 2026-12-06; nothing built, not yet approved as a rule)
+# In-app updater plan (2026-12-06; built)
 
-> **History:** built and in use (rule 14 of `AGENTS.md`); "nothing built" below is out of date. The open items after phase 7 are still useful.
+> **History:** built and in use (rule 14 of `AGENTS.md`). The open items after phase 7 are still useful.
 
 Goal (owner): run the app, it notices a newer GitHub release, shows a small banner near the top of the window, one click
 downloads it, applies it and relaunches the new version. Settings stay (they live in `%APPDATA%\mobiCockpit`, outside the app).
@@ -200,7 +200,7 @@ Phases 0 to 7 are done. What is left, in the recommended order:
 | Download stalls or fails | C | `updater.log` `download_failed`, size/hash, network, disk space |
 | Hash or package refused | C | `verify_failed`; do not retry blindly: the feed and package disagree |
 | App closes, old version returns | D | `apply_failed`; Velopack's own log next to the install; antivirus quarantine |
-| App closes and nothing starts | D | the install folder's `current` version; Velopack rollback; run the previous version's exe |
+| App closes and nothing starts | D | the install folder's `current` version; no older version is kept: run the newest `Setup.exe` over it (handbook 3b, "A bad release") |
 | Works from source, not installed | all | the frozen build is missing the `velopack` import: check the PyInstaller warn file |
 
 ## If the spike fails

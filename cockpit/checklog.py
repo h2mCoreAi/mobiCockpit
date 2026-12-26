@@ -5,7 +5,7 @@ No player names, ids, balances or contract text are written."""
 import pathlib
 import time
 
-from . import __version__, hud
+from . import __version__, hud, store
 
 ALERTS = ("damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs", "altitude", "rrr", "target", "shipcheck", "debrief", "haul", "refinery")
 UNSAID = ("haul", "refinery")                              # their text holds places and cargo: the level only
@@ -22,14 +22,7 @@ class CheckLog:
 
     def write(self, what, text, now=None):
         line = "%s %-10s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), what, " ".join(str(text).split()))
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            if self.path.exists() and self.path.stat().st_size > MAX_BYTES:
-                self.path.replace(self.path.with_name(self.path.name + ".1"))
-            with open(self.path, "a", encoding="utf-8") as fh:
-                fh.write(line)
-        except OSError:                                    # a log that cannot be written must never stop the app
-            pass
+        store.append(self.path, line, MAX_BYTES)
 
     def _change(self, what, value, now):
         if self.was.get(what) != value:

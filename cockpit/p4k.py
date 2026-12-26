@@ -113,6 +113,8 @@ def read_entry(path, entry, limit=64 * 1024 * 1024):
     with open(path, "rb") as f:
         f.seek(entry["offset"])
         h = f.read(30)
+        if len(h) < 30:
+            raise P4kError("the file ends inside a header")
         sig, _, _, _, _, _, _, _, _, nl, el = struct.unpack("<IHHHHHIIIHH", h)
         if sig != 0x04034B50:
             raise P4kError("bad local header")
@@ -122,13 +124,23 @@ def read_entry(path, entry, limit=64 * 1024 * 1024):
     if m == 0:
         out = blob
     elif m == 8:
-        out = zlib.decompress(blob, -15)
+        try:
+            out = zlib.decompressobj(-15).decompress(blob, entry["usize"] + 1)          # never more than the index promised: the check below refuses it
+        except zlib.error:
+            raise P4kError("damaged data")
     elif m == 100:
         try:
             from compression import zstd              # Python 3.14+
         except ImportError:
             raise P4kError("zstd needs Python 3.14 or newer")
-        out = zstd.decompress(blob)
+        out = b""
+        try:
+            while blob and len(out) <= entry["usize"]:            # an entry may be several frames
+                d = zstd.ZstdDecompressor()
+                out += d.decompress(blob, entry["usize"] + 1 - len(out))
+                blob = d.unused_data if d.eof else b""
+        except zstd.ZstdError:
+            raise P4kError("damaged data")
     else:
         raise P4kError("unsupported compression method %d" % m)
     if len(out) != entry["usize"]:

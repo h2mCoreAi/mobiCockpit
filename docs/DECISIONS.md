@@ -729,3 +729,13 @@ Audit finding 1-03. Replaces "no login on the home network". With tablet access 
 ## 2026-12-26: The look of old readings, dim text and lamps; how far the rewrites go (owner)
 
 Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, readings are dimmed and marked "Last known readings" (not blanked: the last place and state stay useful). Dim text is `#6f8b9e` and off states `#526b7e`. An amber lamp has a thick bottom edge and a red lamp is filled, so the state does not depend on color alone. Of batch I only the safe pieces are done (2-08, 3-07, strict mode); the alert engine, the loaders and `app.main` stay as they are.
+
+## 2026-12-26: Audit batch J, the choices left to the agent (owner: "proceed as you see fit based on the context of the app")
+
+- PC text size (5a-10): a Size in Display, 100 % by default, only for the tabs with lists; the one-screen cockpits overlapped at 150 %.
+- HUD scaling per monitor (4-05): not changed. It could resize a second-monitor HUD someone has set up, and could not be tried on mixed monitors. Do it when someone reports a wrong size.
+- VirusTotal (6-07): still never blocks a release; only the wording was wrong.
+- Feedback Worker (1-08): changed in the code; it counts once the owner deploys it.
+- ruff (6-09): added for development only, real slips and no style rules (`ruff.toml`), pinned by hash, run by the test suite.
+- Telemetry passphrase (1-10): sent only to an address on this PC. Someone who points `--target` at another PC needs a tunnel to a local port.
+- Left as they are, not worth their risk now: the fixed test ports (`tools/dev.py test` already lets files that share one take turns), one loader for all caches, a type check as a gate, more tidying of the style sheet.
