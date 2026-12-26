@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** batch C of the audit and this note, local only, not pushed (2026-12-26). Batches A and B are pushed; `v0.7.6` is still the latest tag.
+- **Last commit:** batch C of the audit (`b6c6090`) and this note, local only, not pushed (2026-12-26). Batches A and B are pushed; `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
 - **Just completed:** batch C of `docs/BEST_PRACTICES_AUDIT.md`: 2-01 (hydrogen "no value"), 2-02 (`errors.log`, `cockpit/applog.py`), 2-03 (`state.follow`, the threads outlive an error), 4-02 (HUD, controller, sound and start failures logged; Settings shows two error fields it did not). Players notice it: `CHANGELOG.md` under Unreleased.
 - **Verified / Not verified:** verified: all 44 test files; `look` without findings; the window self-test from source on 8751 with every check true; a start on a busy port leaves an entry; the two Settings lines in the browser with made-up errors. The `test` workflow is green on GitHub for `a42396e`. Not verified: the packaged exe, a real controller fault, the live game (whether it ever sends hydrogen without a value). The manual build of `7607fd1` (Actions run 51981821879) succeeded: locked installs, package check and VirusTotal step work on GitHub. The new log shows one known entry at every start (4-11, not fixed).
