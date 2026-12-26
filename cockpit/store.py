@@ -10,10 +10,12 @@ one's place. A crash or a power cut leaves the old file or the new one, never ha
 
 Not thread safe by itself: whoever owns a JsonFile calls it under their own lock.
 """
+import errno
 import json
 import logging
 import os
 import pathlib
+import stat
 import time
 
 log = logging.getLogger(__name__)
@@ -37,6 +39,33 @@ def patiently(do, *args, tries=10, wait=WAIT):
         except PermissionError:
             time.sleep(wait)
     return do(*args)
+
+
+def why(e):
+    """Why Windows refused a file (an OSError), in words for the player."""
+    if isinstance(e, PermissionError):
+        return "the file is locked by another program, or Windows does not let the app change it"
+    if e.errno == errno.ENOSPC:
+        return "the disk is full"
+    return e.strerror or type(e).__name__
+
+
+def read_only(path):
+    """True when the file has Windows' read-only mark: replacing it can only fail."""
+    try:
+        return not os.stat(path).st_mode & stat.S_IWRITE
+    except OSError:
+        return False
+
+
+def copy_file(src, dest, suffix=".tmp"):
+    """Copy a file under a new name in one step (never a half-written `dest`), with its time but not its read-only mark. Raises OSError."""
+    when = os.stat(src)
+    write_file(dest, patiently(pathlib.Path(src).read_bytes), suffix)
+    try:
+        os.utime(dest, ns=(when.st_atime_ns, when.st_mtime_ns))
+    except OSError:
+        pass
 
 
 def write_file(path, data, suffix=".tmp", tries=4, before=None):

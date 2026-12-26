@@ -3,7 +3,7 @@ r"""Puts our own text pack (`textpack.py`) into the game folder, and takes it ou
 The one game text write: `Data\Localization\english\global.ini` under the LIVE / PTU folder, written only when the player presses Apply (or has ticked
 "keep it current" and the game has been updated), never while StarCitizen.exe is running, with the file that was there backed up once
 (`global.ini.mobicockpit-backup`). A small note next to it (`global.ini.mobicockpit-pack.json`: a hash of what we wrote, when, with which options) lets us tell
-our file from anyone else's, so Restore only ever removes a file that is ours. `set_aside` (the player's "use the game's own text") renames whatever file is
+our file from anyone else's, so Restore only ever removes a file that is ours. The note is written before the swap, so a crash at any point leaves a file we recognize. `set_aside` (the player's "use the game's own text") renames whatever file is
 there, ours or not, and deletes nothing. `user.cfg` gets the single `g_language = english` line if there is none. No network is used.
 A file left by the old StarStrings updater (versions before 0.6.13, or another tool) is never kept as "the original" and never restored: it goes out of date with
 every game update and shows broken text. It is renamed aside, not deleted.
@@ -11,13 +11,16 @@ Everything that touches the clock, the process list or the archive is injectable
 """
 import hashlib
 import json
+import logging
 import os
 import pathlib
-import shutil
 import threading
 import time
 
-from . import gamefiles, keydefaults, textpack
+from . import gamefiles, keydefaults, store, textpack
+from .store import patiently as _patiently
+
+log = logging.getLogger(__name__)
 
 NOTE_SUFFIX = ".mobicockpit-pack.json"
 MAX_TEXT = 64 * 1024 * 1024
@@ -42,17 +45,6 @@ def archive_stamp(archive):
     return "%d-%d" % (st.st_size, st.st_mtime_ns)
 
 
-def _patiently(do, *args, tries=10, wait=0.1):
-    """Windows refuses to delete or replace a file while something else (an antivirus scan of the file we just wrote) holds it: try again briefly."""
-    for left in range(tries - 1, -1, -1):
-        try:
-            return do(*args)
-        except PermissionError:
-            if not left:
-                raise
-            time.sleep(wait)
-
-
 def _aside_name(path, now):
     """A new name next to `path` for a file we move or copy out of the way; never one that already exists."""
     base = "global.ini" + REMOVED_SUFFIX + time.strftime("-%Y%m%d-%H%M%S", time.localtime(now()))
@@ -69,34 +61,58 @@ def is_starstrings(path):
     return any(mark in data for mark in STARSTRINGS_MARKS)
 
 
-def write_pack(root, text, options, report, stamp, now=time.time):
-    """Write the pack into `root`: backup once, temp file then swap, note beside it. Returns the note."""
+def write_pack(root, text, options, report, stamp, now=time.time, running=lambda: False):
+    """Write the pack into `root`: backup once, temp file, note, then the swap. Returns the note.
+
+    A crash at any point leaves one of these, and each is recognized the next time: the old file with the old note; the old file with the new note (which
+    also names our earlier pack by its hash, in `before`); the new file with the new note. A failure takes back the note and the copy it made."""
     dest = ini_path(root)
     dest.parent.mkdir(parents=True, exist_ok=True)
     data = text.encode("utf-8", "surrogateescape")          # the bytes textpack.build could not decode go back as they were
     if len(data) > MAX_TEXT:
         raise TextPackError("the generated text is unreasonably large")
+    if store.read_only(dest):
+        raise TextPackError("global.ini is marked read-only, so it was left alone. Clear that mark in the file's Properties and try again")
+    for left in dest.parent.glob("global.ini.mobicockpit-*.tmp"):          # half-written copies of a run that was cut off
+        try:
+            left.unlink()
+        except OSError:
+            pass
+    state, sha, note_damaged = _look(root)
     backup = dest.with_name(dest.name + gamefiles.BACKUP_SUFFIX)
     if backup.exists() and is_starstrings(backup):
         _patiently(os.rename, backup, _aside_name(dest, now))
-    if file_state(root) == "other":                       # never back up our own earlier pack as if it were the original
-        # the first file replaced is the backup; a later one that is not ours (another tool, or edited by hand) is kept too,
-        # and a StarStrings file is only ever kept aside
-        shutil.copy2(dest, _aside_name(dest, now) if backup.exists() or is_starstrings(dest) else backup)
-    tmp = dest.with_name(dest.name + ".mobicockpit-tmp")
-    try:
-        tmp.write_bytes(data)
-        _patiently(os.replace, tmp, dest)
-    finally:
-        try:
-            tmp.unlink()
-        except OSError:
-            pass
-    note = {"sha256": _sha(data), "at": now(), "stamp": stamp, "options": options, "report": report}
+    copy = None
+    if state == "other" and not (backup.exists() and _sha(_patiently(backup.read_bytes)) == sha):       # (an apply that was cut off has made the backup already)
+        # never back up our own earlier pack as if it were the original. The first file replaced is the backup; a later one that is not ours
+        # (another tool, or edited by hand) is kept too. A StarStrings file is only ever kept aside, and so is one beside a damaged note: it may be ours
+        copy = _aside_name(dest, now) if backup.exists() or note_damaged or is_starstrings(dest) else backup
+        store.copy_file(dest, copy)
     note_path = dest.with_name(dest.name + NOTE_SUFFIX)
-    ntmp = note_path.with_name(note_path.name + ".tmp")
-    ntmp.write_text(json.dumps(note), encoding="utf-8")
-    _patiently(os.replace, ntmp, note_path)
+    old_note = _patiently(note_path.read_bytes) if note_path.exists() else None
+    note = {"sha256": _sha(data), "at": now(), "stamp": stamp, "options": options, "report": report}
+
+    def ready():                                          # the pack is safely on the disk beside the old file
+        if running():
+            raise TextPackError("Star Citizen started; nothing was changed")
+        store.write_file(note_path, json.dumps(dict(note, pending=True, before=sha if state == "ours" else None)).encode("utf-8"))
+    try:
+        store.write_file(dest, data, ".mobicockpit-tmp", tries=10, before=ready)
+    except BaseException:
+        try:
+            if old_note is not None:
+                store.write_file(note_path, old_note)
+            else:
+                note_path.unlink(missing_ok=True)
+            if copy is not None:
+                copy.unlink(missing_ok=True)
+        except OSError:                                   # harmless: the note knows both files, and the copy is a true one
+            log.exception("the text pack could not be tidied up after a failed write")
+        raise
+    try:
+        store.write_file(note_path, json.dumps(note).encode("utf-8"))
+    except OSError:                                       # the pack is in and the note already names it; it only looks out of date
+        log.exception("the text pack note could not be finished")
     return note
 
 
@@ -106,6 +122,31 @@ def read_note(root):
         return n if isinstance(n, dict) else None
     except (OSError, ValueError):
         return None
+
+
+def _look(root):
+    """(state, hash of the file or None, whether our note is damaged), for a decision before a write: raises when something cannot be read, never guesses."""
+    dest = ini_path(root)
+    try:
+        sha = _sha(_patiently(dest.read_bytes))
+    except FileNotFoundError:
+        return "none", None, False
+    try:
+        raw = _patiently(dest.with_name(dest.name + NOTE_SUFFIX).read_bytes)
+    except FileNotFoundError:
+        return "other", sha, False
+    try:
+        note = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        note = None
+    if not isinstance(note, dict):
+        return "other", sha, True
+    return "ours" if _is_ours(note, sha) else "other", sha, False
+
+
+def _is_ours(note, sha):
+    """The pack the note is about, or the earlier one an apply was about to replace when it was cut off."""
+    return sha in (note.get("sha256"), note.get("before"))
 
 
 _hashes = {}          # path -> (size, mtime_ns, sha256): the page asks for the state every 1.5 s and the file is 11 MB
@@ -125,15 +166,20 @@ def file_state(root, cached=False):
         hit = _hashes.get(str(dest)) if cached else None
         if hit is None or hit[:2] != (st.st_size, st.st_mtime_ns):
             hit = _hashes[str(dest)] = (st.st_size, st.st_mtime_ns, _sha(dest.read_bytes()))
-        return "ours" if hit[2] == note.get("sha256") else "other"
+        return "ours" if _is_ours(note, hit[2]) else "other"
     except OSError:
         return "other"
+
+
+def _old(note, archive):
+    """The pack was made from another game build, or its apply was cut off (then the note may be about a pack that never got there)."""
+    return bool(note.get("pending")) or note.get("stamp") != archive_stamp(archive)
 
 
 def restore(root, now=time.time):
     """Take our pack out: put the backup back, or delete the file when there was none. Only when the file is ours. Returns a message."""
     dest = ini_path(root)
-    state = file_state(root)
+    state = _look(root)[0]
     if state == "none":
         return "nothing to restore"
     if state == "other":
@@ -213,7 +259,7 @@ class TextPack:
             note = read_note(root) if state == "ours" else None
             stale = None
             try:
-                stale = bool(note and arch and note.get("stamp") != archive_stamp(arch))
+                stale = bool(note and arch and _old(note, arch))
             except OSError:
                 pass
             ch[name] = {"file": state, "stale": stale, "at": note.get("at") if note else None, "report": note.get("report") if note else None}
@@ -231,6 +277,15 @@ class TextPack:
             if self.status["state"] == "running":
                 return dict(self.status)
             self.status.update(state="running", message="Starting...", report=None, at=time.time())      # claimed under the lock: two requests cannot both start
+        try:
+            refused = self._begin(action, options, only_ours)
+        except Exception as e:                                 # or the page would show "running" until a restart
+            log.exception("the text pack job could not start")
+            return self._set(state="error", message=(str(e) or type(e).__name__)[:200], report=None)
+        return refused or self.snapshot()
+
+    def _begin(self, action, options, only_ours):
+        """Start the job, or return the status that says why not."""
         if options is not None:
             self.store["options"] = clean_options(options)
             self.save()
@@ -243,7 +298,7 @@ class TextPack:
             return self._set(state="refused", message="Set the game folder first (General, Game folder).", report=None)
         self._set(state="running", message={"preview": "Building a preview...", "apply": "Building the text pack...", "restore": "Restoring...", "remove": "Removing..."}.get(action, "Working..."), report=None)
         threading.Thread(target=self._run, args=(action, roots), daemon=True, name="textpack").start()
-        return self.snapshot()
+        return None
 
     def _one(self, action, root, opts):
         """One channel. Returns what to show for it, or None when the folder holds no game."""
@@ -259,9 +314,12 @@ class TextPack:
         if action == "apply":
             if self.running():                                 # the game started while we were building: stop before touching a file
                 raise TextPackError("Star Citizen started; nothing was changed")
-            write_pack(root, text, opts, report, stamp)
+            write_pack(root, text, opts, report, stamp, running=self.running)
             if self.store.get("language", True):
-                gamefiles.ensure_language_line(root)
+                try:
+                    gamefiles.ensure_language_line(root)
+                except OSError:                                # the pack is in; the message says that the line is missing
+                    log.exception("the language line could not be added to user.cfg")
         return report
 
     def _run(self, action, roots):
@@ -274,7 +332,9 @@ class TextPack:
                     if got is not None:
                         done[name] = got
                 except Exception as e:
-                    failed[name] = (str(e) or type(e).__name__)[:200]
+                    if not isinstance(e, TextPackError):       # those are our own refusals, shown to the player
+                        log.exception("the text pack job failed for one game folder")
+                    failed[name] = (store.why(e) if isinstance(e, OSError) else str(e) or type(e).__name__)[:200]
             if not done and not failed:
                 return self._set(state="error", message="Data.p4k was not found in the game folder.", report=None)
             problems = "; ".join("%s: %s" % kv for kv in failed.items())
@@ -292,6 +352,7 @@ class TextPack:
                     msg = (msg + " Failed: " + problems).strip()
             self._set(state="error" if failed else "done", message=msg, report=report)
         except Exception as e:                               # never leave the page waiting on a thread that died
+            log.exception("the text pack job failed")
             self._set(state="error", message=(str(e) or type(e).__name__)[:200], report=None)
 
     def refresh_if_stale(self):
@@ -302,7 +363,7 @@ class TextPack:
             note = read_note(root)
             arch = keydefaults.p4k_path(root)
             try:
-                if note and file_state(root) == "ours" and arch and note.get("stamp") != archive_stamp(arch):
+                if note and file_state(root) == "ours" and arch and _old(note, arch):
                     self.start("apply", only_ours=True)
                     return True
             except OSError:

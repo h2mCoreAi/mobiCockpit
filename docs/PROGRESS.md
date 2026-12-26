@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** batch D part 1 of the audit (the shared store), local only, not pushed (2026-12-26). Batches A, B and C are pushed; the `test` run on GitHub for `1cc22ed` is green. `v0.7.6` is still the latest tag.
+- **Last commit:** batch D part 2 of the audit (the text pack), after part 1 (the shared store, `6e9129c`), local only, not pushed (2026-12-26). Batches A, B and C are pushed; the `test` run on GitHub for `1cc22ed` is green. `v0.7.6` is still the latest tag.
 - **Working tree:** clean on `main`.
-- **Just completed:** batch D part 1 of `docs/BEST_PRACTICES_AUDIT.md`: 2-04 and 2-05 (`cockpit/store.py`), 4-01 (`settings.WindowSettings`), 2-06 (hangar saved at quit). Players notice it: `CHANGELOG.md` under Unreleased. Before that batch C (error log, threads that outlive an error).
+- **Just completed:** batch D parts 1 and 2 of `docs/BEST_PRACTICES_AUDIT.md`: 3-01 (`textapply.write_pack`), 2-04 and 2-05 (`cockpit/store.py`), 4-01 (`settings.WindowSettings`), 2-06 (hangar saved at quit). Players notice it: `CHANGELOG.md` under Unreleased. Before that batch C (error log, threads that outlive an error).
 - **Verified / Not verified:** verified: all 45 test files; the window self-test from source on 8751 with every check true, with a made-up window.json that kept its values; real Windows file locks and a killed process on made-up files. Not verified: a real power cut, the packaged exe, the live game, a real controller fault, whether the game ever sends hydrogen without a value. The error log shows one known entry at every start (4-11, not fixed).
-- **Next up:** batch D part 2 (3-01, the text pack), then part 3 (3-02 to 3-05). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
+- **Next up:** batch D part 3 (3-02 to 3-05). The owner's own steps are in `local/audit/OWNER_STEPS.md` (untracked).
 
 ## Status
 

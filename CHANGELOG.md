@@ -13,6 +13,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** a power cut right after a save can no longer leave an empty file.
 - **Fixed:** window and HUD settings changed in two places at once are both kept.
 - **Fixed:** the last minute of flight time and records in the Hangar is saved when you quit.
+- **Fixed:** if the app or the PC stopped while the text pack was being written, the pack could later be taken for your own original text. It is now recognized, and the backup of your file is always complete.
+- **Fixed:** the text pack says so when `global.ini` is read-only, and a try that fails leaves no extra copies.
 - **Changed:** Settings now shows a problem with the alert overlays or the throttle controller.
 - **Changed:** the Feedback form and the privacy policy now say that an approved report is listed in public on GitHub, with the handle you put in Contact. Leave Contact empty to stay unnamed.
 

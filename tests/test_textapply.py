@@ -1,7 +1,10 @@
 """Writing and restoring our own text pack (cockpit/textapply.py, rule 13a): a backup of what was there, a note that tells our file from another tool's,
 Restore that only removes our file, refusal while the game runs, the background job and 'keep it current'. Everything happens in temp folders with a fake builder."""
+import json
 import os
 import pathlib
+import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -9,7 +12,9 @@ import time
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from cockpit import textapply, textpack  # noqa: E402
+from cockpit import applog, textapply, textpack  # noqa: E402
+
+assert applog.log                 # importing it keeps the logged failures off the console
 
 
 def game(existing=None):
@@ -55,6 +60,189 @@ def test_write_makes_a_backup_once_and_a_note_that_identifies_our_file():
     ini.write_bytes(b"changed by another tool")
     assert textapply.file_state(root) == "other"
     assert textapply.file_state(game()) == "none"
+
+
+CUT_OFF = """
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from cockpit import textapply
+left, after, real = [int(sys.argv[3])], sys.argv[4] == "after", os.replace
+def swap(a, b):
+    left[0] -= 1
+    if left[0] == 0 and not after:
+        os._exit(7)
+    real(a, b)
+    if left[0] == 0:
+        os._exit(7)
+os.replace = swap
+textapply.write_pack(sys.argv[2], "new pack\\r\\n", {}, {}, "s2")
+"""
+
+
+def names(root):
+    return sorted(p.name[len("global.ini"):] for p in textapply.ini_path(root).parent.glob("global.ini*"))
+
+
+def test_an_apply_cut_off_at_any_step_never_takes_our_pack_for_the_original():
+    """The app is killed right before or after each swap of a file. Afterwards the next Apply and Restore must still end with what the player had."""
+    runs = []
+    for start in ("nothing", "original", "our pack", "our pack over an original"):
+        for step in range(1, 5):
+            for when in ("before", "after"):
+                root = game(b"original" if "original" in start else None)
+                if "pack" in start:
+                    textapply.write_pack(root, "old pack\r\n", {}, {}, "s1")
+                runs.append((start, step, when, root, subprocess.Popen([sys.executable, "-c", CUT_OFF, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."), str(root), str(step), when])))
+        for r in runs[-8:]:
+            r[4].wait(60)
+    cut = 0
+    for start, step, when, root, child in runs:
+        at, ini = (start, step, when), textapply.ini_path(root)
+        cut += child.returncode == 7
+        assert child.returncode in (0, 7), at
+        backup, orig = ini.with_name("global.ini.mobicockpit-backup"), b"original" if "original" in start else None
+        assert not backup.exists() or backup.read_bytes() == orig, at                                     # whole, and the player's
+        if ini.exists():
+            assert textapply.file_state(root) == ("other" if ini.read_bytes() == orig else "ours"), at
+        else:
+            assert start == "nothing", at
+        if step % 2:                                                                                      # half of them: Restore at once
+            try:
+                textapply.restore(root)
+            except textapply.TextPackError:
+                assert ini.read_bytes() == orig, at
+        else:
+            textapply.write_pack(root, "third\r\n", {}, {}, "s3")
+            assert not list(ini.parent.glob("*.tmp")), at
+            textapply.restore(root)
+        assert (ini.read_bytes() if ini.exists() else None) == orig, at
+        assert not list(ini.parent.glob("*mobicockpit-removed*")), at                                     # no needless copies either
+    assert cut >= 26
+
+
+def test_a_pack_whose_apply_was_cut_off_counts_as_out_of_date():
+    root = game()
+    tp, store, calls = make(root)
+    tp.start("apply")
+    wait(tp)
+    path = textapply.ini_path(root).with_name("global.ini.mobicockpit-pack.json")
+    note = json.loads(path.read_text(encoding="utf-8"))
+    assert "pending" not in note and "before" not in note and tp.snapshot()["channels"]["LIVE"]["stale"] is False
+    path.write_text(json.dumps(dict(note, sha256="0" * 64, before=note["sha256"], pending=True)), encoding="utf-8")       # the new pack never got there
+    assert textapply.file_state(root) == "ours" and tp.snapshot()["channels"]["LIVE"]["stale"] is True
+    store["keep"] = True
+    assert tp.refresh_if_stale() is True and wait(tp)["state"] == "done" and tp.snapshot()["channels"]["LIVE"]["stale"] is False
+
+
+def test_a_failed_write_leaves_everything_as_it_was():
+    for existing in (None, b"original"):
+        for packed in (False, True):
+            root = game(existing)
+            textapply.ini_path(root).parent.mkdir(parents=True, exist_ok=True)
+            if packed:
+                textapply.write_pack(root, "old pack\r\n", {}, {}, "s1")
+            before = {p.name: p.read_bytes() for p in textapply.ini_path(root).parent.iterdir()}
+            real = os.replace
+
+            def locked(a, b):
+                if pathlib.Path(b).name == "global.ini":
+                    raise OSError(5, "in use")
+                real(a, b)
+            for _ in range(2):
+                os.replace = locked
+                try:
+                    textapply.write_pack(root, "new\r\n", {}, {}, "s2")
+                    raise AssertionError("was written")
+                except OSError:
+                    pass
+                finally:
+                    os.replace = real
+                assert {p.name: p.read_bytes() for p in textapply.ini_path(root).parent.iterdir()} == before
+            try:
+                textapply.write_pack(root, "new\r\n", {}, {}, "s2", running=lambda: True)                  # the game starts right before the swap
+                raise AssertionError("was written")
+            except textapply.TextPackError:
+                pass
+            assert {p.name: p.read_bytes() for p in textapply.ini_path(root).parent.iterdir()} == before
+
+
+def test_a_read_only_file_is_left_alone_and_the_message_says_so():
+    root = game(b"original")
+    ini = textapply.ini_path(root)
+    os.chmod(ini, stat.S_IREAD)
+    try:
+        tp, _, _ = make(root)
+        tp.start("apply")
+        st = wait(tp)
+        assert st["state"] == "error" and "read-only" in st["message"] and names(root) == [""] and ini.read_bytes() == b"original"
+    finally:
+        os.chmod(ini, stat.S_IWRITE | stat.S_IREAD)
+
+
+def test_a_locked_file_is_named_so_and_a_read_only_user_cfg_does_not_hide_that_the_pack_is_in():
+    root = game(b"original")
+    tp, _, _ = make(root)
+    real = os.replace
+
+    def locked(a, b):
+        raise PermissionError(13, "x", str(b))
+    os.replace = locked
+    wait_, textapply._patiently.__kwdefaults__["wait"] = textapply._patiently.__kwdefaults__["wait"], 0
+    try:
+        tp.start("apply")
+        st = wait(tp)
+    finally:
+        os.replace, textapply._patiently.__kwdefaults__["wait"] = real, wait_
+    assert st["state"] == "error" and "locked" in st["message"] and str(root) not in st["message"] and names(root) == [""]
+    cfg = root / "user.cfg"
+    cfg.write_text("g_x = 1\r\n", encoding="utf-8")
+    os.chmod(cfg, stat.S_IREAD)
+    try:
+        tp.start("apply")
+        st = wait(tp)
+        assert st["state"] == "done" and "written (LIVE)" in st["message"] and "no g_language" in st["message"] and textapply.file_state(root) == "ours"
+    finally:
+        os.chmod(cfg, stat.S_IWRITE | stat.S_IREAD)
+
+
+def test_a_note_that_cannot_be_read_stops_the_write_and_a_damaged_one_is_no_proof():
+    root = game()
+    textapply.write_pack(root, "old pack\r\n", {}, {}, "s1")
+    ini = textapply.ini_path(root)
+    note = ini.with_name("global.ini.mobicockpit-pack.json")
+    real, wait_ = pathlib.Path.read_bytes, textapply._patiently.__kwdefaults__["wait"]
+
+    def refuse(self):
+        if self.name == note.name:
+            raise PermissionError("in use")
+        return real(self)
+    pathlib.Path.read_bytes, textapply._patiently.__kwdefaults__["wait"] = refuse, 0
+    try:
+        for act in (lambda: textapply.write_pack(root, "new\r\n", {}, {}, "s2"), lambda: textapply.restore(root)):
+            try:
+                act()
+                raise AssertionError("went on without the note")
+            except PermissionError:
+                pass
+    finally:
+        pathlib.Path.read_bytes, textapply._patiently.__kwdefaults__["wait"] = real, wait_
+    assert ini.read_bytes() == b"old pack\r\n" and names(root) == ["", ".mobicockpit-pack.json"]
+    note.write_bytes(b"")                                                                                 # a power cut under an older version
+    textapply.write_pack(root, "new\r\n", {}, {}, "s2")
+    assert not ini.with_name("global.ini.mobicockpit-backup").exists()                                      # kept aside, not as the original
+    assert [p.read_bytes() for p in ini.parent.glob("global.ini.mobicockpit-removed-*")] == [b"old pack\r\n"]
+    textapply.restore(root)
+    assert not ini.exists()
+
+
+def test_a_job_that_cannot_start_does_not_stay_on_running():
+    root = game()
+    tp, _, _ = make(root)
+    tp.save = lambda: (_ for _ in ()).throw(RuntimeError("no"))
+    assert tp.start("apply", {})["state"] == "error"
+    tp.save = lambda: None
+    tp.start("apply", {})
+    assert wait(tp)["state"] == "done"
 
 
 def test_restore_puts_the_original_back_or_removes_our_file_and_never_touches_another_tools():
