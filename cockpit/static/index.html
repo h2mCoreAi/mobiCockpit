@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mobiCockpit by TheRealKestryl</title>
+<title>mobiCockpit</title>
 <style>
   :root { color-scheme:dark; --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#5f7a8c;
           --cyan:#58b0e0; --cyan2:#98c8e8; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
@@ -15,8 +15,6 @@
   /* wordmark: same style as the startup splash (and mobiOverlay / mobiThrottle): "mobi" white, product name ice-blue */
   h1 { font:700 20px Orbitron, sans-serif; margin:0; letter-spacing:0; color:#6ec8ff; }
   h1 span { color:#e4e9f5; }
-  .by { color:#e4e9f5; font:700 11px Orbitron, sans-serif; letter-spacing:.04em; white-space:nowrap; margin-left:-6px; } .by b { color:#6ec8ff; }   /* the splash's byline */
-  @media (max-width:1180px) { .by { display:none; } }
   .pill { display:inline-flex; align-items:center; gap:7px; padding:2px 12px; border:1px solid var(--line); border-radius:999px; color:var(--dim); font-size:12px; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); }
   .pill.ok { color:var(--green); border-color:#4be3a055; } .pill.ok .dot { background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.6s infinite; }
@@ -975,7 +973,7 @@
   body.touch { --tap:max(46px, calc(44px / var(--z,1))); }
   body.tabbed.touch { height:calc(100vh / var(--z,1)); height:calc(100dvh / var(--z,1)); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   body.tabbed.touch > header { flex-wrap:nowrap; gap:8px; padding:0 10px; min-height:calc(var(--tap) + 10px); }
-  body.tabbed.touch h1 { font-size:19px; align-self:center; } body.touch > header .by, body.touch > header #ver, body.touch > header #hsp { display:none; }
+  body.tabbed.touch h1 { font-size:19px; align-self:center; } body.touch > header #ver, body.touch > header #hsp { display:none; }
   body.tabbed.touch #tabs { flex:1 1 0; min-width:0; align-self:stretch; gap:0; flex-wrap:nowrap; overflow:hidden; }
   body.tabbed.touch #tabs button { flex:1 1 auto; min-width:0; height:auto; min-height:var(--tap); padding:0 3px; clip-path:none; letter-spacing:.06em; font-size:13px; line-height:1.15; white-space:normal; }
   body.tabbed.touch > header .hbtn, body.touch > header #conn { align-self:center; min-height:var(--tap); min-width:var(--tap); padding:0 8px; font-size:12px; }
@@ -1148,6 +1146,15 @@
   #dspbox .g { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; margin-top:8px; } #dspbox .g .l { margin-right:auto; font-weight:700; }
   #dspbox .hbtn { min-height:44px; min-width:64px; } #dspbox .hbtn:disabled { opacity:.4; cursor:default; }
   body.touch.tstrip #dspdlg { width:min(760px,92vw); max-height:calc(94vh / var(--z,1)); }
+  /* Feedback: red so it stands out, on every layout (the header keeps it outside the touch menu) */
+  body header button#fbbtn.hbtn { background:#c62828; border-color:#ff6b6b; color:#fff; font-weight:700; }
+  @media (max-width:1100px) { body.touch:not(.tport):not(.tstrip) > header h1 { display:none; } }      /* a narrow tablet sideways: the tabs need the room the wordmark had */
+  #fbform[hidden], #fbdone[hidden] { display:none; }
+  #fbdlg label.f { display:block; margin:10px 0 4px; font-size:12px; letter-spacing:.06em; color:var(--dim); }
+  #fbdlg input[type=text], #fbdlg select, #fbdlg textarea { width:100%; box-sizing:border-box; min-height:calc(44px / var(--z,1)); background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+  #fbdlg textarea { resize:vertical; min-height:110px; }
+  #fbweb { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+  #fbmsg { min-height:1.4em; margin:6px 0; } #fbmsg.bad { color:var(--red); } #fbmsg.busy { color:var(--cyan); }
 </style>
 </head>
 <body class="tabbed">
@@ -1155,7 +1162,7 @@
   <label class="pb-g" for="pb-op">Opacity <input id="pb-op" type="range" min="30" max="100" step="5" value="100"> <span class="pb-v" id="pb-opv">100%</span></label>
   <span class="pb-g"><button id="pb-pin" title="Keep this window above other windows">Pin</button></span></div>
 <header>
-  <h1><span>mobi</span>Cockpit</h1><span class="by">by <b>TheRealKestryl</b></span><span id="ver" style="color:var(--dim);font-size:11px"></span>
+  <h1><span>mobi</span>Cockpit</h1><span id="ver" style="color:var(--dim);font-size:11px"></span>
   <nav id="tabs"></nav>
   <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
   <span id="hsp"></span>
@@ -1165,6 +1172,7 @@
   <button id="lockbtn" class="hbtn" title="Cockpit lock: blocks stray touches. Tap to lock, hold to unlock.">Lock<i></i></button>
   <button id="hudbtn" class="hbtn" title="Show or hide the in-game HUD. Right-click a tab for more." hidden>HUD</button>
   <button id="hintbtn" class="hbtn" title="Mark everything that does something when tapped.">Hints</button>
+  <button id="fbbtn" class="hbtn" title="Report a bug or suggest something">Feedback</button>
   <button id="helpbtn" class="hbtn" title="Short help for this tab and the buttons (or press ?)">Help</button>
   <button id="setbtn" class="hbtn" title="Settings">Settings</button>
 </header>
@@ -1184,8 +1192,22 @@
   <section><div class="row"><button id="setdsp" class="hbtn" title="Layout and size of this screen">Display&hellip;</button></div></section>
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
-    <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setsetup" class="hbtn">Run setup</button> <button id="setclose" class="hbtn">Close</button></span></div></section>
-  <div class="note" style="text-align:center;margin-top:6px">mobiCockpit by <span style="color:var(--cyan)">TheRealKestryl</span></div></dialog>
+    <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setsetup" class="hbtn">Run setup</button> <button id="setclose" class="hbtn">Close</button></span></div></section></dialog>
+<dialog id="fbdlg" class="setlike" aria-labelledby="fbh"><h3 id="fbh">Feedback</h3>
+  <form id="fbform" novalidate>
+    <label class="f" for="fbcat">Category (required)</label>
+    <select id="fbcat"><option value="">Choose one&hellip;</option><option value="bug">Bug / Broken</option><option value="feature">Feature Request</option><option value="ui">UI / Tablet Layout</option><option value="localization">Translation / Language</option><option value="other">General / Other</option></select>
+    <label class="f" for="fbsum">Short summary (required)</label><input id="fbsum" type="text" maxlength="120" autocomplete="off">
+    <label class="f" for="fbdet">Details (required)</label><textarea id="fbdet" rows="5" maxlength="4000"></textarea>
+    <label class="f" for="fbcon">Contact (optional)</label><input id="fbcon" type="text" maxlength="100" autocomplete="off" placeholder="Discord or RSI handle">
+    <input id="fbweb" name="fb-x7" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="chk"><input id="fbenv" type="checkbox" checked> Include app version and basic system info</label>
+    <div id="fbenvtxt" class="note"></div>
+    <div class="note">Sent over the internet to the developer's private list. Do not paste Game.log: it holds your player name.</div>
+    <div id="fbmsg" class="note" role="status"></div>
+    <div class="row" style="justify-content:space-between"><button type="button" class="hbtn dlgx">Cancel</button><button id="fbsend" type="submit" class="hbtn on">Send</button></div>
+  </form>
+  <div id="fbdone" hidden><p>Sent. Thank you.</p><div class="row" style="justify-content:flex-end"><button type="button" class="hbtn dlgx">Close</button></div></div></dialog>
 <dialog id="dspdlg" class="setlike"><h3>Display</h3><div class="note">Saved in this browser only. Changes apply at once.</div>
   <section><div id="dspbox"></div></section>
   <div class="row" style="justify-content:space-between"><button id="dspreset" class="hbtn" type="button">Reset to Auto</button><button id="dspclose" class="hbtn">Close</button></div></dialog>
@@ -3926,6 +3948,7 @@ const HELP_SECTIONS = [
     ["Auto", "switches Flight and On foot by itself when you board or leave a ship."],
     ["Own windows", "right-click a tab, or use the tray icon, to open it in its own window."],
     ["Hints", "puts a small corner mark on everything that does something when tapped."],
+    ["Feedback", "the red button: report a bug or suggest something. It goes over the internet to the developer only when you press Send; no account needed."],
     ["Lock", "blocks stray touches: tap to lock, hold about a second to unlock."],
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
@@ -3941,7 +3964,7 @@ const HELP_SECTIONS = [
     ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
     ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, In-game HUD, Drawer hotkey, choose Compatibility."],
     ["Updates", "a banner appears when a newer version exists; it installs only when you click Update now."],
-    ["Privacy", "never post Game.log or the logs: they hold your player name. Bugs and ideas: github.com/h2mCoreAi/mobiCockpit/issues."]]],
+    ["Privacy", "never post Game.log or the logs: they hold your player name. Bugs and ideas: the red Feedback button, or github.com/h2mCoreAi/mobiCockpit/issues."]]],
 ];
 function openHelp() {
   const box = $("helpbody"); box.textContent = "";
@@ -3956,6 +3979,43 @@ function openHelp() {
 const paintHints = on => { document.body.classList.toggle("hints", on); $("hintbtn").classList.toggle("on", on); $("hintbtn").setAttribute("aria-pressed", on); };
 paintHints(lget("hints", false));
 $("hintbtn").onclick = () => { const on = !document.body.classList.contains("hints"); lset("hints", on); paintHints(on); };
+// ---- Feedback: the one thing the page itself sends over the internet, and only when Send is pressed. The app gives the address
+// (GET /api/feedback); no key or token is held here or in the app.
+let fbInfo = null, fbBusy = false;
+function fbEnv() {
+  if (!$("fbenv").checked || !fbInfo) return null;
+  return { app: fbInfo.version, os: fbInfo.os, device: navigator.userAgent.slice(0, 200), screen: innerWidth + "x" + innerHeight + " @" + devicePixelRatio, layout: tMode || "pc", tab: curTab };
+}
+const fbSay = (text, cls) => { const m = $("fbmsg"); m.textContent = text; m.className = "note" + (cls ? " " + cls : ""); };
+function fbPaintEnv() { const e = fbEnv(); $("fbenvtxt").textContent = e ? "Adds: mobiCockpit " + e.app + ", " + e.os + " (the PC), this device's browser and screen size, layout and tab." : ""; }
+async function fbOpen() {
+  $("fbform").hidden = false; $("fbdone").hidden = true; if (!fbBusy) fbSay("");
+  if (!$("fbdlg").open) $("fbdlg").showModal();
+  try { const r = await fetch("/api/feedback"); if (r.ok) fbInfo = await r.json(); } catch (e) {}
+  fbPaintEnv();
+}
+async function fbSend(e) {
+  e.preventDefault();
+  if (fbBusy) return;
+  const category = $("fbcat").value, summary = $("fbsum").value.trim(), details = $("fbdet").value.trim();
+  const miss = !category ? ["fbcat", "Choose a category."] : summary.length < 3 ? ["fbsum", "Write a short summary (3 characters or more)."] : details.length < 10 ? ["fbdet", "Tell a little more in Details (10 characters or more)."] : null;
+  if (miss) { fbSay(miss[1], "bad"); $(miss[0]).focus(); return; }
+  if (!fbInfo || !fbInfo.url) { fbSay("The app did not answer. Is mobiCockpit still running?", "bad"); return; }
+  fbBusy = true; $("fbsend").disabled = true; fbSay("Sending\u2026", "busy");
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+  try {
+    const body = { category, summary, details, contact: $("fbcon").value.trim(), website: $("fbweb").value }, env = fbEnv();
+    if (env) body.env = env;
+    const r = await fetch(fbInfo.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    const out = await r.json().catch(() => null);
+    if (r.ok && out && out.ok) { $("fbform").reset(); fbPaintEnv(); fbSay(""); $("fbform").hidden = true; $("fbdone").hidden = false; }
+    else if (r.status === 429) fbSay("Too many sent in a short time. Wait a minute and press Send again.", "bad");
+    else if (r.status === 400 || r.status === 413) fbSay("The form was not accepted. Shorten the text and try again.", "bad");
+    else fbSay("Could not send just now. Your text is still here; try again later.", "bad");
+  } catch (err) { fbSay("Could not reach the feedback service. Check the internet connection; your text is still here.", "bad"); }
+  clearTimeout(timer); fbBusy = false; $("fbsend").disabled = false;
+}
+$("fbbtn").onclick = fbOpen; $("fbform").onsubmit = fbSend; $("fbenv").onchange = fbPaintEnv;
 $("helpbtn").onclick = openHelp; $("helpclose").onclick = () => $("helpdlg").close();
 addEventListener("keydown", e => { if (e.key === "?" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") && !document.querySelector("dialog[open]")) { e.preventDefault(); openHelp(); } });
 for (const [gid, label, subs] of TGROUPS) {

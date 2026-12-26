@@ -1,8 +1,8 @@
 # Privacy policy
 
 mobiCockpit is a free, open-source (MIT), unofficial Star Citizen companion dashboard. This page says exactly what it does with your data.
-Short version: **it collects nothing about you and sends nothing about you anywhere.** It talks to GitHub only, to look for updates, and
-that check can be switched off.
+Short version: **it sends nothing by itself except the update check to GitHub**, which can be switched off. If you use the red Feedback button,
+what you typed is sent when you press Send.
 
 ## What stays on your PC
 
@@ -23,7 +23,7 @@ that check can be switched off.
   - Caches built from your own game files (ship and item names, weapon and armor facts, mining data, and the 3D shapes of your ship and armor in `meshes\`), rebuilt after a game update.
   - Updater messages in `updater.log` next to your settings.
 - Your aUEC changes and hauling list (Industry tab) and ship kill tally are held in memory only and end when the app closes.
-- There are no accounts, no analytics, no usage statistics and no crash reports.
+- There are no accounts, no analytics, no usage statistics and no automatic crash reports.
 - The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
   other devices on your own network can open the dashboard without a login until you switch it off. They see what the dashboard shows (including your aUEC and, after you lose a ship, the name of the player who
   destroyed it) and can change alerts, the in-game HUD and overlay windows, the saved kit, injuries, refinery orders and the earnings list.
@@ -31,13 +31,17 @@ that check can be switched off.
 
 ## What the app sends over the internet
 
-The only network use is HTTPS to **GitHub** (github.com and its release-download hosts). GitHub, like any web server, can see your IP address
-and the usual request details. It is described in [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+The app uses HTTPS to **GitHub** (github.com and its release-download hosts) for updates, and to our feedback service on **Cloudflare** when you
+send the Feedback form. Both, like any web server, can see your IP address and the usual request details. GitHub's handling is described in [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 | What | Where to | What is sent | Default | Turn it off |
 |---|---|---|---|---|
 | Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start, about hourly and when the window comes back | Settings, Updates, untick "Check for updates automatically" |
 | Install an update | the same releases | a download of the new installer package, verified against its SHA-256; **only after you click Update now**, and only for a copy installed with the installer | never automatic | do not click it |
+
+| Feedback (only when you press Send) | a Cloudflare Worker (source in `feedback-worker/`), which files it as an issue in a private GitHub repository the developer reads | the category, summary, details and contact you typed; and, while the box is ticked, the app version, the PC's Windows version, the browser and screen size of the device you send from, the layout and the tab. No game files or logs | never automatic | do not press Send |
+
+The Worker uses your IP address only to limit how often one sender can post, and does not put it in the issue. Cloudflare's own request logs for the service are described in [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/). To have a report removed, ask through the address below.
 
 Nothing else is contacted. The app does not phone home, and a copy that is not installed with the installer (the plain zip) only shows a
 "newer version exists" notice.
@@ -63,4 +67,4 @@ step; the app itself never contacts VirusTotal). Once signed, releases are signe
 
 ## Questions or problems
 
-Open an issue at https://github.com/h2mCoreAi/mobiCockpit/issues. This policy changes only together with the code, in the same commit.
+Use the Feedback button, or open an issue at https://github.com/h2mCoreAi/mobiCockpit/issues. This policy changes only together with the code, in the same commit.

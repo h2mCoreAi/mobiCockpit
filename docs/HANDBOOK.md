@@ -160,6 +160,11 @@ the specification of what was approved, to be followed unless the owner says oth
     Star Citizen processes are never touched (rule 3). The update may install while the game runs (owner, 2026-12-14): it writes only the app's own folder, and the app restarts for a few seconds. A source run or a plain-zip copy never updates itself (it only shows that a newer version exists, with a link).
     The README, START-HERE and Settings say plainly that the app checks GitHub. Code: `cockpit/updater.py`; plan and phase results: `docs/UPDATER_PLAN.md`.
 
+14a. **Feedback button: the second network use (owner, 2026-12-26).** When the player presses Send, and only then, the page posts the typed category, summary,
+    details and optional contact (plus, while its box is ticked, app and Windows version, browser, screen, layout and tab) over HTTPS to our Cloudflare Worker
+    (`feedback-worker/`), which files an issue in the private repository h2mCoreAi/mobiCockpit-feedback. Never automatic, never a log or game file, no token or key
+    in the app (the GitHub token is the Worker's secret). A change to what is sent changes `PRIVACY.md` in the same commit. Deploy: `feedback-worker/wrangler.toml`.
+
 15. **Launch Game button: start the official RSI Launcher, nothing else (owner, 2026-12-06).** The dashboard may start `RSI Launcher.exe` (CIG's own launcher: login, patching and
     anti-cheat stay its business) exactly as a double click would, from a header button that is shown only while Star Citizen is not running. Required: opt-in by the player's click
     (never automatic, never on start-up); only a loopback client can press it (never a tablet or LAN page); the process list is only read, never opened (`gamefiles.game_running`, a read-only look);
@@ -238,7 +243,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Added in v0.6.13 | Ship combat (HUD line, shield callout, kill tally, ship check, debrief), the Industry tab, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying. Tests and mock only; `CHANGELOG.md` `[0.6.13]` |
 | Packaging | `tools\build.ps1` -> `dist\mobiCockpit` (51 MB, no CIG data), `START-HERE.txt` inside, logs in `%APPDATA%`. First-run schema extraction + game-folder banner |
 | Settings | Server-side `settings.json`, one-time import of what older versions kept in localStorage; the header Settings dialog is one short page (section 8); HUD, alerts and throttle bar settings are on the HUD Manager tab |
-| Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit by TheRealKestryl" |
+| Splash, wordmark | Done: mobiOverlay/mobiThrottle style, "mobiCockpit" (no byline since 2026-12-26) |
 | Single instance, robustness | Done (code review 2026-12-01): one copy per port, second launch shows the first, reader threads survive bad input |
 | Published | Public repo https://github.com/h2mCoreAi/mobiCockpit, MIT. Latest tag `v0.7.5` (2026-12-24: On foot shows a 3D person instead of the drawing, the Damage card fits). What each release since `v0.1.0` (2026-12-02) holds is in `CHANGELOG.md`; `v0.3.0` was the first with the installer and update feed, `v0.3.2` the first built by the CI tag workflow |
 | MFD tab and MFD windows | Released in v0.5.1, drag-to-reorder in v0.5.3: seven panels, up to four detached windows, Auto / S / M / L size, tiling (`docs/MFD_PLAN.md`). Checked in the browser pane at six sizes and with `--selftest` on real windows; the owner has tried it |
@@ -373,6 +378,7 @@ functions. The page has one view:
 - **Touch layout (2026-12-25; `body.touch`, `wantTouch()`, `setTouch()`):** three shapes for Flight and On foot: wide (tablet landscape), port (upright, about 600 px and wider) and strip (short and very wide, e.g. Xeneon Edge; with a mouse the screen itself must be a strip). All its CSS is scoped to the class; it moves real nodes (`tmove`) and puts them back, so never clone a control for it. Display dialog: Layout Auto/Touch/PC, Size Auto/S/M/L, Buttons side (strip only), in localStorage per browser; row buttons come from `optGroup` (shared with the MFD bar). Any new Flight or On foot element must be placed in all three shapes. `tools/dev.py look` emulates touch only below 1100 px and reports an 800x600 screen, so check larger touch shapes with a scratch wrapper (`look.TOUCH_BELOW`, screen size).
 - **Altitude steadying:** `altitude.Steady` raises a warning at once and steps down only after 3 s without the higher level. A radar reading above 250 km is no reading (`altitude.radar_metres`); the live stream once jumped to `5.75e10`.
 - **Loadout (owner, 2026-12-20):** `#rail` is the Loadout drawer (the Vehicle panel was removed: its ring, heart rate and vitals are in a hidden `#r-legacy` only so `updateRail()` keeps working). `loadoutBuild(lo, kind)` draws the drawer's tiles (`lo-col`); the On foot visor shows no loadout since 2026-12-21. Item names: `GET /api/shipnames?k=item&c=A,B` answers from `items` in the same `shipnames.json` cache (`dcb.ship_facts(core, items)` collects every entity with an `@item_Name...` text, the English line comes from `global.ini`; 10.5 k items on 5.0.x, cache version 3, built in the same background pass), never a ship fallback; the page keeps the tidied class when there is no name (`loNames`, `loLoadNames`). Same read-only sources as the ship names (rule 2). Names are not copied from any other project.
+- **Feedback (`#fbbtn`, `#fbdlg`, `fbOpen`/`fbSend`; rule 14a):** the red header button, in every layout (it stays outside the touch menu); bare pop-outs have no header, so none there. `GET /api/feedback` (`cockpit/feedback.py`) gives the Worker's address, the app version and the PC's system line.
 - **Deaths: Clear all (owner, 2026-12-20):** `POST /api/deaths {"clear": true}` (loopback only, strict body) empties `deaths.json` through `DeathLog.clear()`; the page asks first (`#clrdlg`). `DeathLog.act` answers `ok: false` and forgets nothing when the file cannot be written; the dialog says so.
 - **Visor shell (owner, 2026-12-20):** the last CSS block adds a glass vignette and scanlines over the page (`body::before`), window corner brackets (`body::after`, off in pop-outs and under 900 px), a lit header, chamfered tabs, glass dialogs. Pure CSS, nothing drawn per frame.
 - **Page frame:** every tab keeps both drawers (`docs/UI_STANDARD.md`; `tests/test_docs.py` guards it). The left one (`#rail`, the Loadout) folds to a strip with `#r-toggle` (`rOpen`, class `r-closed`, `dash-ropen`), folded by default and the same on every tab.
@@ -526,10 +532,9 @@ functions. The page has one view:
 - **How the owner runs the app (2026-12-14):** normally an installed copy (Velopack: `%LOCALAPPDATA%\mobiCockpit\current\mobiCockpit.exe`, it updates itself, holds port 8750). To test a build they quit that copy from the tray and tell you; then rebuild `dist\` (`tools\build.ps1`) and launch `dist\mobiCockpit\mobiCockpit.exe` for them (it then holds 8750; say so, and that they should Quit from the tray afterwards). You never stop their process yourself (rule 3 / H3 spirit: ask them to quit). Always check `Get-Process mobiCockpit` before building; never rebuild `dist\` while an exe runs from it.
 - When you launch the app for the owner to try, say which port, what to look at, and that they should
   use the tray's Quit afterwards.
-- **Branding:** wherever the product name is spelled out for a person it reads "mobiCockpit by TheRealKestryl" (the byline the
-  sibling apps use; the owner's shorthand "by Kestryl" means this). Use `cockpit.BRAND`; surfaces done: splash, page title and header
-  byline, Settings about line, window and pop-out titles, tray tooltip, message boxes and notifications, `START-HERE.txt`,
-  README, LICENSE. `tests/test_docs.py` guards it.
+- **Branding:** the product name is "mobiCockpit", with no byline (owner, 2026-12-26). Use `cockpit.BRAND` for window and pop-out
+  titles, tray tooltip, message boxes and notifications. The copyright line in LICENSE and the installer's publisher name are not
+  branding and stay. `tests/test_docs.py` guards it.
 - They want clean, accessible, uncluttered UI inspired by good dashboards, not copies of them.
 
 ## 13. Where to read next

@@ -117,21 +117,16 @@ def test_handover_has_a_start_section_and_a_next_action():
         assert word in body, "the Next action needs a '%s' part" % word
 
 
-def test_branding_is_spelled_out_everywhere():
-    """Wherever a person sees the product name spelled out it reads "mobiCockpit by TheRealKestryl" (the byline of the sibling
-    apps). A new screen, title or message that says only "mobiCockpit" should use cockpit.BRAND instead."""
+def test_the_name_carries_no_byline():
+    """The product is "mobiCockpit", with no "by ..." after it (owner, 2026-12-26). Window titles, the tray and message boxes use
+    cockpit.BRAND. The copyright line in LICENSE is not branding and stays."""
     sys.path.insert(0, str(ROOT))
-    from cockpit import AUTHOR, BRAND
-    assert BRAND == "mobiCockpit by TheRealKestryl" and AUTHOR == "TheRealKestryl"
-    html = (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
-    assert "<title>mobiCockpit by TheRealKestryl</title>" in html
-    assert 'class="by">by <b>TheRealKestryl</b>' in html                      # header byline next to the wordmark
-    assert "mobiCockpit by <span" in html                                    # about line in Settings
-    assert (ROOT / "tools" / "START-HERE.txt").read_text(encoding="utf-8").startswith("mobiCockpit by TheRealKestryl")
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "mobiCockpit by TheRealKestryl" in readme[:400] and "TheRealKestryl" in (ROOT / "LICENSE").read_text(encoding="utf-8")
-    from cockpit import splash
-    assert splash.BY_LEFT + splash.BY_RIGHT == "by " + AUTHOR
+    from cockpit import BRAND
+    assert BRAND == "mobiCockpit"
+    shipped = [ROOT / "README.md", ROOT / "PRIVACY.md", ROOT / "tools" / "START-HERE.txt", ROOT / "cockpit" / "static" / "index.html"]
+    for f in shipped + sorted((ROOT / "cockpit").glob("*.py")):
+        assert not re.search(r"by\s+(<[^>]+>)?TheRealKestryl", f.read_text(encoding="utf-8")), "byline is back in %s" % f.name
+    assert "<title>mobiCockpit</title>" in (ROOT / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
     src = (ROOT / "cockpit" / "app.py").read_text(encoding="utf-8")
     for needle in ("create_window(BRAND + \" \" + __version__", "return BRAND + \" - \" + pop_label[tab]", "return BRAND + \" - MFD: \"", "BRAND + \" \" + __version__, pystray.Menu"):
         assert needle in src, "app.py lost the branded title: " + needle

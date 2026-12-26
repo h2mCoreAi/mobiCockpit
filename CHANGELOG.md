@@ -15,6 +15,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Fixed:** on a short, wide strip the Flight button column no longer scrolls by a few pixels.
 - **Fixed:** a bogus radar altitude no longer shows as tens of thousands of kilometres. The box falls back to sea level and says so.
 - **Fixed:** on a tablet or phone the alert banner no longer covers the tab buttons. Phone tab buttons are at least 44 px wide.
+- **New:** a red **Feedback** button: report a bug or suggest something from inside the app, no account needed. Nothing is sent until you press Send.
+- **Changed:** the name is now just mobiCockpit, without the byline.
 
 ## [0.7.5] - 2026-12-24
 

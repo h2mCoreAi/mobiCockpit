@@ -17,13 +17,13 @@ def test_render_matches_the_sibling_apps():
     assert im.getpixel((0, 0))[3] == 0                    # rounded corner is transparent
     assert im.getpixel((160, 5))[:3] == (4, 8, 13)        # void background inside the border
     assert im.getpixel((160, 0))[3] > 0                   # border row is drawn
-    assert (splash.LEFT + splash.RIGHT, splash.BY_LEFT + splash.BY_RIGHT) == ("mobiCockpit", "by TheRealKestryl")
+    assert splash.LEFT + splash.RIGHT == "mobiCockpit"
     assert splash.render("").tobytes() != im.tobytes()    # the status line is drawn
 
 
 def test_wordmark_is_two_tone():
     im = splash.render("")
-    cols = {im.getpixel((x, y))[:3] for x in range(60, 260) for y in range(36, 68)}
+    cols = {im.getpixel((x, y))[:3] for x in range(60, 260) for y in range(51, 83)}
     assert any(abs(c[0] - 0xe4) < 12 and abs(c[2] - 0xf5) < 12 for c in cols), "no white text"
     assert any(abs(c[0] - 0x6e) < 12 and abs(c[2] - 0xff) < 12 for c in cols), "no accent text"
 

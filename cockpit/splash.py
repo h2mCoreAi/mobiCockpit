@@ -1,6 +1,5 @@
 """Startup splash: the same look as the mobiOverlay / mobiThrottle splash (320x150, void background, ice-blue
-border, rounded corners, two-tone Orbitron wordmark, two-tone byline, muted status line), with the text
-"mobiCockpit" / "by TheRealKestryl".
+border, rounded corners, two-tone Orbitron wordmark, muted status line), with the text "mobiCockpit".
 
 Those apps draw it with Qt; this app has no Qt, so the picture is drawn with Pillow (already a dependency) and
 shown in a plain layered Win32 window (per-pixel alpha, so the rounded corners are transparent). Windows only;
@@ -14,12 +13,11 @@ import threading
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import AUTHOR, BRAND
+from . import BRAND
 
 WIDTH, HEIGHT, RADIUS = 320, 150, 10
 BG_VOID, ACCENT, TEXT_PRIMARY, TEXT_MUTED = "#04080d", "#6ec8ff", "#e4e9f5", "#8194a6"
 LEFT, RIGHT = "mobi", "Cockpit"
-BY_LEFT, BY_RIGHT = "by ", AUTHOR
 MAX_SECONDS = 30                                         # the splash closes by itself after this long
 _SS = 3                                                 # supersampling factor for smooth edges
 FONT = pathlib.Path(__file__).with_name("assets") / "fonts" / "Orbitron-Bold.ttf"
@@ -56,8 +54,7 @@ def render(message="", k=1.0):
     d = ImageDraw.Draw(big)
     d.rounded_rectangle((0, 0, W * _SS - 1, H * _SS - 1), radius=round(RADIUS * _SS * k), fill=BG_VOID,
                         outline=ACCENT, width=max(1, round(_SS * k)))
-    _two_tone(d, _font(24, k), LEFT, RIGHT, 51, k)       # 18 pt in the Qt originals
-    _two_tone(d, _font(13, k), BY_LEFT, BY_RIGHT, 81, k)  # 10 pt
+    _two_tone(d, _font(24, k), LEFT, RIGHT, 66, k)       # 18 pt in the Qt originals
     if message:
         d.text((W * _SS / 2, (H - 8 * k) * _SS), message, font=_ui_font(12, k), fill=TEXT_MUTED, anchor="mb")
     return big.resize((W, H), Image.LANCZOS)

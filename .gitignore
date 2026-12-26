@@ -17,3 +17,6 @@ p4kx-*
 *.json.zst
 *.p4k
 *.dcb
+# Wrangler's local state and any local secrets for the feedback Worker
+.wrangler/
+.dev.vars

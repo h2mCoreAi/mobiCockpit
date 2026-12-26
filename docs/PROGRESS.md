@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** handoff notes that local docs commits are not pushed. Confirm with `git log -n 3 --oneline`.
-- **Working tree:** clean on `main`. Local commits are not pushed.
-- **Just completed:** stale overnight and handoff notes cleaned. New always-on rule: after every change, rewrite the handoff and fix any other tracked doc that still describes the old state.
-- **Verified / Not verified:** 38/38 tests, including the docs checks. Not verified: live game, real tablet, rebuilt `dist\`.
-- **Next up:** live radar check waits for the game. The copy on port 8750 still has the earlier build until the owner quits it.
+- **Last commit:** "Add the in-app Feedback button and drop the byline". Local commits are not pushed.
+- **Working tree:** clean on `main`.
+- **Just completed:** Feedback button, Worker at `feedback.h2mcore.ai` (workers.dev off), byline removed, README screenshots retaken.
+- **Verified / Not verified:** verified: 39/39 tests; a real send from the app on 8751 became issue 1 in h2mCoreAi/mobiCockpit-feedback with the right labels. Not verified: real tablet, rebuilt `dist\`.
+- **Next up:** push when the owner says (the test issue is closed). The owner wants their real name published nowhere; older public history still holds personal folder paths, a rewrite is their call.
 
 ## Status
 
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** keep the layout and altitude fixes. After every change, rewrite this handoff and sweep tracked docs for stale claims (`docs/HANDBOOK.md` section 3, `.cursor/rules/docs-current.mdc`). Live radar check waits until Star Citizen is launched again. The packaged copy on port 8750 is the earlier build; rebuild only after the owner quits it. Run `git status --short` and `git log -n 3 --oneline`.
+**On `main`:** Feedback is finished and committed; push and release wait for the owner. A new Worker secret must be deployed, not only saved. The live radar check still waits for the game. The packaged copy on port 8750 is an earlier build. Run `git status --short` and `git log -n 3 --oneline`.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -23,7 +23,7 @@ and fit. Not reported separately: which steps the owner tried, the tablet, the D
 
 **Since v0.7.5, unreleased (2026-12-24, from a project review):** the text pack uses the strict running-game check (`gamefiles.game_running_strict`); the bottom bar never cuts the clock and takes two rows below 900 px; no alert banner on On foot (its visor states the warning); `client.py` docstring corrected. Verified by tests and `tools/dev.py look` against the mock; not on the tablet or in game. Not reviewed in that review: `Game.log` parsing, alert rules, HUD drawing, game-file readers, most page script.
 
-**Project moved (2026-12-24)** to `..\`; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
+**Project moved (2026-12-24)** to a new folder; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
 
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
 whether page lanes stopped writing their own screenshot scripts, and how the verifier does a full check with its new text.

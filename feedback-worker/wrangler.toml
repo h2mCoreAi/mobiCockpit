@@ -1,0 +1,26 @@
+# Cloudflare Worker for the app's Feedback button (free plan). Deploy from this folder: npx wrangler deploy
+# The GitHub token is a secret, never in this file: npx wrangler secret put GITHUB_TOKEN
+# (fine-grained token, only h2mCoreAi/mobiCockpit-feedback, "Issues: Read and write").
+name = "mobicockpit-feedback"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "feedback.h2mcore.ai", custom_domain = true }]
+
+# only the Worker's own lines (an upstream status, an error name) are kept: no per-request log with the sender's address
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+# per sender address: 3 in a minute
+[[ratelimits]]
+name = "RL_IP"
+namespace_id = "7301"
+simple = { limit = 3, period = 60 }
+
+# everyone together: 20 in a minute (limits are counted per Cloudflare location, approximate)
+[[ratelimits]]
+name = "RL_ALL"
+namespace_id = "7302"
+simple = { limit = 20, period = 60 }

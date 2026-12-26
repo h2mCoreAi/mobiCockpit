@@ -655,3 +655,9 @@ The owner asked for a compact snapshot at the top of `docs/PROGRESS.md` and two 
 ## 2026-12-26: Keep every tracked document current, not only the handoff (owner)
 
 The owner asked for a rule that keeps documentation updated after stale overnight and handoff notes survived a history rewrite. Chosen: after every completed task, commit, merge, push or history rewrite, rewrite `Current Handoff` and `Next action`, then search tracked docs for claims the change made false and fix them in the same commit. The short form is on `AGENTS.md`; the full step is handbook section 3; Grok Build loads `.cursor/rules/docs-current.mdc`. Rejected: updating only `docs/PROGRESS.md`, and a hook that tries to guess stale sentences.
+
+## 2026-12-26: No byline; an in-app Feedback button through a Cloudflare Worker (owner)
+
+The owner asked to drop "by TheRealKestryl" from the branding. The LICENSE copyright line, the installer's publisher name and older entries in the changelog and these notes stay: they are not branding.
+
+The owner asked for one-click feedback without a login, filed in the private repository h2mCoreAi/mobiCockpit-feedback. Chosen: the page posts straight to a Cloudflare Worker (free plan) which alone holds the GitHub token; the app only serves the address and version (no new write route on the app, and a tablet works the same way). Spam limits: honeypot, 3 a minute per address and 20 a minute in all, local http origins only, size limits. Sender text is put in code fences so it renders no links or mentions; a fingerprint comment lets a triage bot combine duplicates. Per-request logs are off. Not chosen: a token in the app; a proxy route in the app; a CAPTCHA (no page from us to show it on).

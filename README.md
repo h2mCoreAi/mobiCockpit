@@ -1,6 +1,6 @@
 # mobiCockpit
 
-**mobiCockpit by TheRealKestryl** · [MIT licensed](LICENSE) · [Changelog](CHANGELOG.md) ·
+**mobiCockpit** · [MIT licensed](LICENSE) · [Changelog](CHANGELOG.md) ·
 [Releases](https://github.com/h2mCoreAi/mobiCockpit/releases)
 
 > **Unofficial fan tool.** Not made by, affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a
@@ -20,8 +20,9 @@ over the game. It works from the game's own local telemetry stream, `Game.log` a
 - **In-game HUD:** a see-through panel, contracts drawer and warning overlays (game windowed or borderless).
 - **Made for touch:** one layout on every tab, big targets on a tablet, and a Lock button against stray taps.
 
-**What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard, and it sends your data nowhere.
-Its only internet use is GitHub, to check for a newer version (one tick turns that off).
+**What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard, and it sends nothing by itself.
+Its only internet use is GitHub, to check for a newer version (one tick turns that off), and the red **Feedback** button, which
+sends what you typed, when you press Send, to the developer.
 
 **Out of the box it only reads.** A few extras change something, and each happens only when you switch it on or ask for it:
 ship and on-foot buttons (one tap sends one action the game itself offers), editing the game's options while the game is closed
@@ -127,7 +128,7 @@ Free code signing provided by [SignPath.io](https://signpath.io/), certificate b
   Third-party files in the package (the Python runtime, libraries, Velopack's own `Update.exe`) keep their publishers' signatures or none; this project does not sign other people's binaries.
 - **Team roles** (a one-person project): committers, reviewers and approvers: [h2mCoreAi](https://github.com/h2mCoreAi), who is the only maintainer. Every release needs the
   approver's manual signing approval, and the account uses multi-factor authentication.
-- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app does not collect or send anything about you; its only network use is HTTPS to GitHub (the update check), switchable off.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app sends nothing by itself except the update check to GitHub (switchable off); the Feedback form is sent only when you press Send.
 - **Verify a download:** the release page lists the SHA-256 of the installer and the zip, and the VirusTotal scan of the same files.
 
 ## Run
@@ -232,6 +233,8 @@ Plain asserts, no framework. Run them all (about 20 seconds), or one file by its
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### Forks, suggestions, corrections and bugs
+
+The quickest way is the red **Feedback** button in the app: no account needed.
 
 The MIT license already lets you copy, modify, fork, share and even sell this project; the only condition is that you keep the
 copyright notice and license text. No permission needed, no license change needed. Suggestions, corrections and bug reports are very

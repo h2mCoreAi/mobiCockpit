@@ -1,4 +1,4 @@
-mobiCockpit by TheRealKestryl - start here
+mobiCockpit - start here
 ==========================================
 
 A companion dashboard for Star Citizen (LIVE 4.10), read-only unless you switch an extra on. It shows your ship, flight data,
@@ -35,6 +35,7 @@ Industry (four sub-tabs: Haul (deliveries by destination), Mining (where ores ar
   found), Refinery (timers for your orders), Earnings (aUEC and what changed it)).
 Ops (five sub-tabs: Activity (what changed, and a Deaths card you can clear), Server (everything the game tells us about the server you are on), Hangar (the ships you have piloted), Options (the game's own Options menu in its six sub-tabs: Game Settings, editable while the game is closed if you turn that on in Settings, and Keybindings with every game action and its keys, read-only) and Debug (connection status
 and the raw stream)). The left drawer is your Loadout, with the game's own item names. For anything else click Help in the header, or press ?.
+Something broken, or an idea? The red Feedback button sends it to the developer (no account needed).
 
 Alerts
 ------
