@@ -5,7 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Fixed:** the setup guide now says that the game's telemetry must be switched on once (Options, Comms, FOIP, VR & Head Tracking, Game Telemetry: Yes). It is off by default, and without it the app waited forever. If the game runs and sends nothing for a minute, a banner says where the switch is.
+## [0.7.14] - 2026-12-27
+
+- **Fixed:** the setup guide now says that the game's telemetry must be switched on once (Options, Comms, FOIP, VR & Head Tracking, Game Telemetry: Yes). It is off by default, and without it the app waited forever. If the game runs and sends nothing for a minute or two, a banner says where the switch is.
 
 ## [0.7.13] - 2026-12-27
 
@@ -520,6 +522,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.14]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.14
 [0.7.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.13
 [0.7.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.12
 [0.7.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.11
