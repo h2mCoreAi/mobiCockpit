@@ -6,7 +6,7 @@
 - **Working tree:** clean on `main`.
 - **Just completed:** 0.7.10 released (owner: "released on github"): the page's gauge colors follow the alert limits; inside, `cockpit/host.py` and `cockpit/gamecache.py`. The owner's Desktop test copy was deleted.
 - **Verified / Not verified:** verified: the full test suite, the packaged app's own check, `verify_release.py v0.7.10` printed DELIVERED (the first CI build failed on a racy test and published nothing; a re-run passed); the audit work as in its commits. Not verified: the owner did not try this build before release; a real restart or sign-out, the live game, a real tablet, a player's unzipped copy updating to 0.7.10.
-- **Next up:** nothing ordered. With the owner: `local/audit/OWNER_STEPS.md` (a restart with the app open counts for the sign-out check). Watch for players whose new zip does not update.
+- **Next up:** nothing ordered; the to-do at the top of Open work (overlay "Show" choice) is the owner's next feature. With the owner: `local/audit/OWNER_STEPS.md` (a restart with the app open counts for the sign-out check). Watch for players whose new zip does not update.
 
 ## Status
 
@@ -55,6 +55,8 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Open work (nothing started; the owner picks)
 
+- **To do, asked by the owner 2026-12-27 ("one fell swoop", not in phases): overlay "Show" choice per alert.** Under "Overlay window": **Only on alerts** (default, as now) or **Always while Star Citizen is open** (running, also when alt-tabbed out; needs the game connected). Be logical about what is displayed (owner): the live value (aUEC: the balance, a large change for 6 s), no warnings or sounds with "Alerts on" off, nothing where the value does not apply (ship gauges on foot) rather than `--`, and no "Always" for event-only alerts (target down, death recap, debrief, RRR). All alerts, page, overlay, tests and docs in one change.
+- **Offered with it, not decided:** a setting to hide overlays unless Star Citizen is in front; taking Flight / On foot / Missions out of the tray's Pop out menu (keep Click-through, on-top and MFD items).
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
