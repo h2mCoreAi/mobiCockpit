@@ -190,3 +190,14 @@ jobs:
             [ -f vt-notes/vt-notes.md ] && cat vt-notes/vt-notes.md
           } > notes.md
           gh release create "$TAG" --verify-tag --title "mobiCockpit $ver" --notes-file notes.md release-files/*
+
+      - name: Keep only this release and the one before it (the tags and source stay)
+        continue-on-error: true          # the release is out; a failed tidy-up must not mark it as failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName -q '.[].tagName' \
+            | grep -v -x -F "$TAG" | sort -V -r | tail -n +2 \
+            | while read -r old; do gh release delete "$old" --yes; echo "removed the release $old"; done

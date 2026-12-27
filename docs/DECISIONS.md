@@ -751,3 +751,7 @@ Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, re
 - From the next release the zip is Velopack's portable copy (`Update.exe` beside `current`). It uses the same packages and feed as installed copies, so those keep updating. Tried: such a copy, packed as 0.7.6 in a scratch folder, updated itself to the published 0.7.7.
 - To bring the installer back: `tools/release.ps1 -Installer`, and the file again in `.github/workflows/build.yml`, `tools/verify_release.py`, README. Best once it can be signed.
 - Rejected: a hidden script that copies the new files over the old ones (scanners dislike it; Velopack already does the job).
+
+## 2026-12-26: only the newest two releases stay (owner: "Keep the previous one")
+
+- The release job removes every older published release after publishing; the one before stays as the download to fall back to. Git tags and their source stay. Pre-releases (a withdrawn bad release) are not counted or removed.

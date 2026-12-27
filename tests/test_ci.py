@@ -96,6 +96,13 @@ def test_the_lock_takes_windows_files_and_a_source_archive_only_without_a_wheel(
         raise AssertionError("a package that cannot be installed here must stop the lock")
 
 
+def test_old_releases_are_removed_but_never_their_tags():
+    """A new release removes all but itself and the one before (owner, 2026-12-26); tags and source stay, pre-releases are left alone."""
+    step = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8").split("Keep only this release and the one before it")[1]
+    assert '--exclude-pre-releases' in step and 'grep -v -x -F "$TAG"' in step and "tail -n +2" in step
+    assert "--cleanup-tag" not in step and "continue-on-error: true" in step
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

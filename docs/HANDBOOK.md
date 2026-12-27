@@ -217,7 +217,7 @@ this file or the root `AGENTS.md` does not exist, a numbered guideline is missin
 2. All test files pass (`tools\dev.py test`); run `tools\build.ps1` (owner's exe closed); smoke-run the build against a scratch `%APPDATA%`.
 3. Commit (docs per the Handover protocol), then `git tag -a vX.Y.Z -m "..."` and `git push origin main vX.Y.Z`.
 4. CI builds, starts the finished package once with `--check` (a failure publishes nothing), scans and publishes from the tag (`.github/workflows/build.yml`: the update packages, the feed and the zip that updates itself; no installer since 2026-12-26, each with a signed build record since 2026-12-26; its notes are generated:
-   download advice, SHA-256 sums and the VirusTotal result, not the CHANGELOG section); nothing is uploaded by hand. Run `tools\verify_release.py vX.Y.Z` until it prints DELIVERED. The package must contain no CIG data (the build check enforces it).
+   download advice, SHA-256 sums and the VirusTotal result, not the CHANGELOG section); nothing is uploaded by hand. After publishing, the workflow removes every older release except the one before (tags and source stay; pre-releases are left alone). Run `tools\verify_release.py vX.Y.Z` until it prints DELIVERED. The package must contain no CIG data (the build check enforces it).
 5. Rewrite the Next action in `docs/PROGRESS.md`.
 
 **A bad release** (it does not start, loses data, or a virus scanner is right about it): tell the owner at once; all of this is on their word.
