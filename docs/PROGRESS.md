@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.13." (tagged `v0.7.13` and pushed; `tools/verify_release.py v0.7.13` says whether it is DELIVERED)
+- **Last commit:** "Add the rule that decisions are logical and checked." (docs only; the last release is `v0.7.13`, DELIVERED)
 - **Working tree:** clean on `main`.
-- **Just completed:** released v0.7.13: the in-game contracts drawer works with the In-game HUD off; only its own switch, a main switch or a hotkey group it is in hides it (`drawer_own` keeps older settings looking the same).
-- **Verified / Not verified:** the owner tried the test build and said "Works, release it"; the full test suite. Not reported separately: which steps the owner tried, the group switch on a tablet.
+- **Just completed:** the owner's rule that every decision and recommendation is logical and checked before it is final (handbook section 12, `CLAUDE.md`). Code signing: the owner keeps the app unsigned, SignPath later (paid options were priced and declined).
+- **Verified / Not verified:** docs only, no test run. For v0.7.13 the owner tried the test build and said "Works, release it"; not reported separately: which steps they tried, the group switch on a tablet.
 - **Next up:** nothing ordered. With the owner: `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
 
 ## Status

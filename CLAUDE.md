@@ -10,6 +10,8 @@ a web page on `127.0.0.1:8750` and shown in a native window, a browser or a tabl
 
 **UI work:** any new or changed HUD element, overlay or settings window follows `docs/UI_STANDARD.md` (the owner's checklist, 2026-12-22).
 
+**Every decision and recommendation must be logical, and checked before it is final** (owner, 2026-12-27): it answers what was asked, its facts are checked or called guesses, it fits the rules and earlier decisions, and it survives the strongest reason against it (handbook section 12).
+
 ## Director workflow (the main session is the Director)
 
 Default is **autonomous: do the work, report at the end.** What costs most is not the subagents but this session's own context, which is re-read on every turn (measured 2026-12-22: about 80% of all tokens; `docs/DECISIONS.md`). So: few turns, small outputs, and get it right the first time.

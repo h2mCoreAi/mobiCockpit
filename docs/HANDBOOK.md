@@ -542,6 +542,10 @@ functions. The page has one view:
 
 - **Short replies.** Lead with the result, skip recaps, no long lists. Say plainly what was verified and
   what was not.
+- **Logical decisions, checked before they are final (owner, 2026-12-27).** Every decision and recommendation follows from facts and the
+  owner's goals. Before giving one, check it: does it answer what was asked; is each fact it rests on checked, or said to be a guess; does it
+  clash with a rule, an earlier decision or something said earlier; what is the strongest reason against it, and does it still hold? If it
+  fails, change it before answering. Give the reason in a line, not the whole check.
 - The owner expects the agent to do the work (build, test, verify live) rather than hand back
   instructions. Ask only for genuinely theirs: scope, look-and-feel, anything outward-facing.
 - Commit a finished, verified task without waiting (owner, 2026-12-21); the owner can say "Commit" or hold it back. Push, tag and
