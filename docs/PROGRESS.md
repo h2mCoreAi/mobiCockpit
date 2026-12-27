@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** Release 0.7.8: no installer any more, one zip that updates itself (`docs/DECISIONS.md`, 2026-12-26). Before the tag, a zip made by the release script updated itself to the published 0.7.7, and a trial build scanned clean (0 of 66). The release build now also removes all releases but the newest two. Microsoft has a false-alarm report about the old installer, no answer yet.
+- **Last commit:** fix for 0.7.8: a copy from the downloaded zip opened in the browser (Windows marks unzipped files; .NET refused pythonnet). Reproduced with a marked scratch copy, fixed by `tools/mobiCockpit.exe.config`; installed copies were never affected. Not released: needs the owner's word.
 - **Working tree:** clean on `main`.
 - **Just completed:** J: one log writer (`store.append`), `cockpit/layered.py` (window code shared by the start picture and the HUD), a sign-out of Windows closes and saves, the HUD thread rests when all is off, `user.cfg` is backed up before the language line, bounded archive readers, one `api()` in the page, Display Size on a PC, ruff in the tests, tag check first in the release build, handbook rules 1, 2 and 8 rewritten, "A bad release" in 3b.
 - **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, the window self-test from source, the new page parts in the built-in browser on the mock, a simulated sign-out sent to a test copy (with a pop-out open). Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.

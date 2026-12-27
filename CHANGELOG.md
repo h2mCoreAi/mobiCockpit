@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** a copy unzipped from the download opened in your web browser instead of its own window.
+
 ## [0.7.8] - 2026-12-26
 
 - **Changed:** the download is now one zip that updates itself: unzip it, run it, and click Update now when a newer version exists. The installer is no longer offered; copies installed with it keep updating.

@@ -103,6 +103,13 @@ def test_old_releases_are_removed_but_never_their_tags():
     assert "--cleanup-tag" not in step and "continue-on-error: true" in step
 
 
+def test_the_package_can_load_its_window_from_a_downloaded_zip():
+    """Unzipped downloads carry Windows' mark; without this .NET setting the app opened in the browser (0.7.8, 2026-12-26)."""
+    assert '<loadFromRemoteSources enabled="true"/>' in (ROOT / "tools" / "mobiCockpit.exe.config").read_text(encoding="utf-8")
+    build = (ROOT / "tools" / "build.ps1").read_text(encoding="utf-8")
+    assert 'Join-Path $out "mobiCockpit.exe.config"' in build and '"mobiCockpit.exe", "mobiCockpit.exe.config"' in build
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

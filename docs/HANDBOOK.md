@@ -463,6 +463,7 @@ functions. The page has one view:
   `LC_ALL=C grep -c $'[\x01-\x08\x0b\x0c\x0e-\x1f]' <file>` must print 0.
 - Git warns "LF will be replaced by CRLF": normal on Windows, ignore.
 - Windows Firewall prompts the first time a process binds all interfaces; tests avoid it.
+- A downloaded zip marks every file "from the internet" and .NET then loads none of pythonnet's: `tools/mobiCockpit.exe.config` (copied by `build.ps1`) allows it. Test a download as a marked copy, never only as a local build.
 - PyInstaller + pywebview needs all three `webview\lib\runtimes\win-*` folders; `build.ps1` verifies.
 - A windowed exe shows an error dialog on a crash and then hangs: stop it by its port.
 - **Windows lets two programs share a port** when the socket is opened the usual way (`SO_REUSEADDR`): two copies of
