@@ -109,6 +109,7 @@ REGISTRY = [
     _d("refinery", "Refinery order ready", "info", "Says when a refinery order is complete or one of your refinery timers runs out.", hud=True, sound="chirp"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
+_CFG = {d["id"]: ("on", "hud", "overlay", "opacity", "sound") + tuple(p["key"] for p in d["params"]) for d in REGISTRY}      # sent with every state; the page colors by the limits
 # (low, high): the first value may never be above the second
 _ORDER = {"altitude": (("emergency", "warn"),), "fuel": (("critical", "warn"),), "oxygen": (("critical", "warn"),),
           "health": (("critical", "warn"),), "food": (("critical", "warn"),), "water": (("critical", "warn"),),
@@ -1143,7 +1144,7 @@ class Engine:
             if s["level"] < (1 if ident == "altitude" else 2):
                 self.muted.discard(ident)
             s["muted"] = ident in self.muted
-            s.update(seq=self.seqs[ident], title=d["title"], cfg={k: c[k] for k in ("on", "hud", "overlay", "opacity", "sound")})
+            s.update(seq=self.seqs[ident], title=d["title"], cfg={k: c[k] for k in _CFG[ident]})
         return st
 
 

@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Move the testable parts of the window host out of app.main" (audit 4-08, 6-09).
+- **Last commit:** "Color the page's gauges at the player's own alert limits" (audit 5b-09).
 - **Working tree:** clean on `main`, not pushed.
-- **Just completed:** `cockpit/host.py` (window settings, MFD slots, LAN switch, the handlers behind `/api/window`, `/api/hud`, `/api/textpack`, `/api/update`, `/api/launch`) with `tests/test_host.py`; no behavior change.
-- **Verified / Not verified:** verified: the full test suite, the window self-test from source and from a zip whose files were marked as downloaded (own window), a simulated sign-out with a pop-out open. Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
-- **Next up:** the owner's prompt goes on with audit 5b-09, then 3-06. With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update.
+- **Just completed:** every state in `snapshot()["alerts"]` carries the alert's limits in `cfg`; the page colors by them (`alAtNum`, `vlevel`, `fvShLvl`, `fvHuLvl`, `fvFuLvl`). Before that 4-08 and 6-09: `cockpit/host.py` with `tests/test_host.py`.
+- **Verified / Not verified:** verified: the full test suite; the colors on Flight and On foot in the built-in browser on the mock, with limits changed while it ran; for 4-08 the window self-test from source and from a zip whose files were marked as downloaded (own window), and a simulated sign-out with a pop-out open. Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
+- **Next up:** the owner's prompt goes on with audit 3-06. With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update.
 
 ## Status
 

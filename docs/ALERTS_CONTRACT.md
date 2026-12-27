@@ -34,7 +34,7 @@ Ids, rule, thresholds (defaults). Defaults: hud and overlay false, except as not
 `ENGINE.evaluate(snap, all_settings, labels) -> {id: state}`, thread-safe, safe to call many times a second from several threads:
 `{"level":0|1|2, "text": alert line ("LOW FUEL 9%"), "word": short centre word, "value": big card text, "sub": small line, "frac": 0..1|None, "bars": [[label, frac]]|None, "ring": bool, "big": bool,
  "show": whether its overlay belongs on screen now (right seat, connected, has data; transient ones only during the event), "seq": counter that rises on each new event/entry into a level,
- "cfg": {"on","hud","overlay","opacity","sound"}, "title"}`. `on` false forces level 0 (the card may still show the value). Disconnected: everything level 0 and show false. Transient events last 6 s at level 1.
+ "cfg": {"on","hud","overlay","opacity","sound"} plus the alert's own limits (this ship's, when it has its own; the page colors its readouts by them), "title"}`. `on` false forces level 0 (the card may still show the value). Disconnected: everything level 0 and show false. Transient events last 6 s at level 1.
 
 **Served:** every `/api/state` and `/events` payload gets `"alerts": {id: state}`. `GET /api/alerts` -> `{"defs": REGISTRY, "settings": {id: settings_for(...)}, "ship": current ship class or ""}`.
 The page writes through `POST /api/settings` with `{"alerts": {...}}` or `{"altitude": {...}}`. A device on the network may change thresholds, on and sound, never `hud`, `overlay`, `opacity` (keep the stored ones).

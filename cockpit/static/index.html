@@ -1442,7 +1442,8 @@ const pretty = p => nice(p).split(".").slice(-2).join(" ").replace(/_/g, " ");
 // good / bad levels for the game's debug figures, shared by the Flight, On foot and Server tabs
 const over = (v, warn, crit) => v > crit ? "crit" : v > warn ? "warn" : "ok", under = (v, warn, crit) => v < crit ? "crit" : v < warn ? "warn" : "ok";
 // they turn red where the Connection alert warns (Settings, Alerts), and yellow on the way there
-const linkAt = (k, d) => { const c = ((alStates.link || {}).cfg || {})[k]; return typeof c === "number" ? c : d; };
+const alAtNum = (id, k, d) => { const c = ((alStates[id] || {}).cfg || {})[k]; return typeof c === "number" ? c : d; };      // one limit of an alert, as set in Settings (d: until the first state arrives)
+const linkAt = (k, d) => alAtNum("link", k, d);
 const pingCls = v => { const c = linkAt("ping", 250); return over(v, c * .48, c); }, lossCls = v => { const c = linkAt("loss", 5); return over(v, c * .2, c); };
 const sfpsCls = v => { const c = linkAt("fps", 10); return under(v, c * 2, c); };
 // Server tab only, our own guesses (not from the game): your fps, a frame time in ms, the share of video memory in use
@@ -1482,8 +1483,8 @@ const IFCS = [["Coupled", "3.2.8.2.1"], ["ESP", "3.2.8.2.2"], ["Gravity comp", "
 
 const vitalEls = {}, vitalMuted = new Set();     // alert id -> its on-screen cards; vitals silenced for the current critical episode
 const VIT = [["Health", "6.1.1.1", "6.1.1.2"], ["Oxygen", "6.1.2.1", "6.1.2.2"], ["Hunger", "6.1.3.1", "6.1.3.2"], ["Thirst", "6.1.4.1", "6.1.4.2"]];
-// vitals level -> color: green healthy, yellow fair, amber low, red critical (only a color band; used when that alert is off)
-const vlevel = f => f < .15 ? ["crit", "var(--red)"] : f < .35 ? ["low", "var(--amber)"] : f < .6 ? ["mid", "#e6d64a"] : ["good", "var(--green)"];
+// vitals level -> color: green healthy, yellow fair, amber low, red critical (only a color band, at the limits set for that alert)
+const vlevel = (f, id) => f * 100 < alAtNum(id, "critical", 15) ? ["crit", "var(--red)"] : f * 100 < alAtNum(id, "warn", 35) ? ["low", "var(--amber)"] : f < .6 ? ["mid", "#e6d64a"] : ["good", "var(--green)"];
 let walBase = null;                      // aUEC balance when the page loaded (the On foot tab shows the change)
 
 let listMemo = {};                       // per frame: cleared whenever a new frame arrives
@@ -1694,7 +1695,7 @@ const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now(
 const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
 const alRank = id => { const n = ALERT_ORDER.indexOf(id); return n < 0 ? 99 : n; };
 const activeAlerts = () => Object.keys(alStates).filter(id => aLv(id) > 0).map(id => Object.assign({ id }, alStates[id])).sort((a, b) => b.level - a.level || alRank(a.id) - alRank(b.id));
-const vcol = (id, f) => { const s = alStates[id]; if (!(s && s.cfg && s.cfg.on)) return vlevel(f)[1]; const l = aLv(id); return l === 2 ? "var(--red)" : l ? "var(--amber)" : f < .6 ? "#e6d64a" : "var(--green)"; };
+const vcol = (id, f) => { const s = alStates[id]; if (!(s && s.cfg && s.cfg.on)) return vlevel(f, id)[1]; const l = aLv(id); return l === 2 ? "var(--red)" : l ? "var(--amber)" : f < .6 ? "#e6d64a" : "var(--green)"; };
 function computeAlerts() {
   const out = activeAlerts().map(a => ({ id: a.id, level: a.level, text: a.text || a.title }));
   const loco = fields["6.2.1"];
@@ -2481,7 +2482,7 @@ $("r-ring").innerHTML = '<svg viewBox="0 0 116 116"><circle cx="58" cy="58" r="4
 (vitalEls.health = vitalEls.health || []).push($("r-ring"));
 const RV = [["O2", "oxygen", 1], ["Food", "food", 2], ["Water", "water", 3]].map(([lab, key, i]) => {
   const d = el("div", "mv"), b = el("div", "bar"), bi = el("i"), n = el("b", "", "--"); b.append(bi); d.append(el("span", "", lab), b, n); $("r-vitals").append(d);
-  (vitalEls[key] = vitalEls[key] || []).push(d); return { d, bi, n, i };
+  (vitalEls[key] = vitalEls[key] || []).push(d); return { d, bi, n, i, id: key };
 });
 let railLoadKey = "";
 function updateRail(g) {
@@ -2505,14 +2506,14 @@ function updateRail(g) {
   }
   const hp = frac("6.1.1.1", "6.1.1.2");
   if (hp === null) { $("r-hp").textContent = "--"; $("r-arc").style.strokeDashoffset = RING_C; }
-  else { const [lv, col] = vlevel(hp); $("r-hp").textContent = Math.round(hp * 100); $("r-arc").style.strokeDashoffset = RING_C * (1 - hp); $("r-arc").style.stroke = col; $("r-hp").style.color = col; }
+  else { const [, col] = vlevel(hp, "health"); $("r-hp").textContent = Math.round(hp * 100); $("r-arc").style.strokeDashoffset = RING_C * (1 - hp); $("r-arc").style.stroke = col; $("r-hp").style.color = col; }
   const hr = fields["6.1.7"]; $("r-hr").textContent = has(hr) ? Math.round(hr) : "--";
   $("r-bt").textContent = has(fields["6.1.5.1"]) ? "Body " + fx(fields["6.1.5.1"], 1) + " °C" : "";
   if ($("r-hrcv").offsetParent) spark($("r-hrcv"), hist["6.1.7"] || []);
   for (const v of RV) {
     const [, c, m] = VIT[v.i], f = frac(c, m);
     if (f === null) { v.n.textContent = "--"; v.bi.style.width = "0"; continue; }
-    const [, col] = vlevel(f); v.n.textContent = Math.round(f * 100) + "%"; v.bi.style.width = f * 100 + "%"; v.d.style.setProperty("--accent", col);
+    const [, col] = vlevel(f, v.id); v.n.textContent = Math.round(f * 100) + "%"; v.bi.style.width = f * 100 + "%"; v.d.style.setProperty("--accent", col);
   }
   const lo = (g && g.loadout) || [], k = JSON.stringify(lo.map(r => r.port + "=" + r.cls));
   if (k !== railLoadKey) {
@@ -2919,7 +2920,7 @@ function updateFootTab(g, s) {
   setChip(vcLoco, LOCO[loco] ? LOCO[loco] + role : "", "on");
   const gm = fields["9.3"]; setChip(vcMode, gm ? String(gm).replace(/_/g, " ") : "", "dim"); vcMode.title = "Game mode, as the game reports it";
   const lnk = linkReads(" %", " fps"), net = lnk[0][0], srv = lnk[2][0], lk = JSON.stringify(lnk) + (fields["9.5.8.4"] || 0);
-  if (vzS.lk !== lk) {                                                      // the same rules as the Flight tab: ping over 250 ms or 5 % loss or server under 10 fps is red
+  if (vzS.lk !== lk) {                                                      // the same rules as the Flight tab: red where the Connection alert warns
     vzS.lk = lk; vLink.style.display = net || srv ? "" : "none";
     lnk.forEach(([on, n, t, c], i) => { vLc[i].style.display = on ? "" : "none"; vLc[i].className = c; vLc[i].innerHTML = n + "<b>" + t + "</b>"; });
     vLink.title = "Ping, packet loss and server fps from the game's Debug Info (the game sends them only while that is switched on)" + (fields["9.5.8.4"] ? ". Server hitches: " + fields["9.5.8.4"] : "");
@@ -2945,7 +2946,7 @@ function updateFootTab(g, s) {
   const air = !!fields["6.3.3"], pr = zv("6.1.9"), ot = zv("6.3.1"), rad = zv("6.3.2"), gr = zv("6.1.8"), zero = live && Math.abs(gr) < 0.05;
   setT(skAir, live ? (air ? "Breathable" : "Helmet required") : "--"); setC(skAir, live ? (air ? "ok" : "warn") : "");
   setT(skPr, has(pr) ? fx(pr, 2) + " atm" : "--"); setT(skOt, has(ot) ? fx(ot, 0) + " \u00B0C" : "--"); const ar = (g.fps || {}).armor; setT(skSafe, ar && has(ar.tmin) && has(ar.tmax) ? "safe " + Math.round(ar.tmin) + " to " + Math.round(ar.tmax) + " \u00B0C" : "");
-  setT(skRad, has(rad) ? fx(rad, 3) : "--"); setC(skRad, rad > 0 ? "warn" : "");
+  setT(skRad, has(rad) ? fx(rad, 3) : "--"); setC(skRad, rad > alAtNum("surroundings", "radiation", 0) ? "warn" : "");
   setT(skGr, has(gr) ? fx(gr, 2) + " g" + (zero ? " \u00B7 zero-g" : "") + (loco === 2 ? " \u00B7 EVA" : "") : "--"); setC(skGr, zero || loco === 2 ? "warn" : "");
   setT(skBt, has(fields["6.1.5.1"]) ? fx(fields["6.1.5.1"], 1) + " \u00B0C" : "--");
   // ---- right edge
@@ -3139,7 +3140,10 @@ function fvVTape(box, key, v, step, fmt, floor) {                  // speed and 
   for (let i = -8; i <= 8; i++) { const val = base + i * step; if ((floor || key === "ts") && val < 0) continue; t += '<div class="t" style="top:calc(50% + ' + (v - val) / step * 30 + 'px)">' + fmt(val) + '</div>'; }   // floor: nothing below the ground
   box.innerHTML = t;
 }
-const fvLvl = f => f < .25 ? "var(--red)" : f < .5 ? "var(--amber)" : "var(--cyan)";
+const fvLvl = (f, crit = 25, warn = 50) => f * 100 < crit ? "var(--red)" : f * 100 < warn ? "var(--amber)" : "var(--cyan)";
+// a gauge with an alert turns amber and red at that alert's limits
+const fvShLvl = f => fvLvl(f, alAtNum("shields", "shield_crit", 15), alAtNum("shields", "shield_warn", 30)), fvHuLvl = f => fvLvl(f, alAtNum("shields", "hull_crit", 25), alAtNum("shields", "hull_warn", 50));
+const fvFuLvl = f => fvLvl(f, alAtNum("fuel", "critical", 10), alAtNum("fuel", "warn", 25));
 
 // repair, rearm, refuel reminder: remember an armistice zone for ten minutes; when the ship then settles on a pad (landed for 1 s) show the reminder for 15 s, once per landing.
 // ---- alert settings (docs/ALERTS_CONTRACT.md, docs/UI_STANDARD.md): one dialog for every alert, built from /api/alerts. A tap on a readout opens it.
@@ -3391,7 +3395,7 @@ function updateFlightTab(g, s) {
     fLink.title = "Ping, packet loss and server fps from the game's Debug Info (the game sends them only while that is switched on)" + (fields["9.5.8.4"] ? ". Server hitches: " + fields["9.5.8.4"] : "");
   }
   const hp = fields["6.1.1.1"], hm = fields["6.1.1.2"], pf = has(hp) && has(hm) && hm > 0 ? hp / hm : null, pt = "Pilot " + (pf === null ? "--" : Math.round(pf * 100) + "%");
-  if (cPilot.textContent !== pt) { cPilot.textContent = pt; cPilot.className = "chip fv-pilot " + (pf === null ? "off" : pf < .15 ? "crit" : pf < .35 ? "warn" : "ok"); }
+  setT(cPilot, pt); setC(cPilot, "chip fv-pilot " + (pf === null ? "off" : { crit: "crit", low: "warn" }[vlevel(pf, "health")[0]] || "ok"));
   setT(fClock, hhmmss(new Date()));
   ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; lampSay(lamps[i], st); });
   const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
@@ -3402,24 +3406,25 @@ function updateFlightTab(g, s) {
   // ---- left edge: shields (a ring of up to four faces, or one ring when the ship reports one value), hull, fuel, G
   const sh = ship ? shieldFaces() : [], lvl = ship ? fields["3.2.10.1"] : undefined, haveSh = ship && (has(lvl) || sh.length), n = sh.length, all = haveSh ? (has(lvl) ? lvl : 0) : undefined;
   const faces = n >= 2 ? [sh[0], sh[1], n >= 4 ? sh[2] : undefined, n >= 4 ? sh[3] : undefined] : [], shOff = ship && !haveSh && (fields["3.2.9.8"] === false || !has(fields["3.2.9.8"]));
-  const sk = JSON.stringify([all === undefined ? null : Math.round(all * 100), faces.map(f => has(f) ? Math.round(f * 100) : null), shOff]);
+  const sk = JSON.stringify([all === undefined ? null : Math.round(all * 100), faces.map(f => has(f) ? Math.round(f * 100) : null), shOff, [all, ...faces].map(f => has(f) ? fvShLvl(f) : 0)]);
   if (fvS.sh !== sk) {
     fvS.sh = sk; let a = "", t = "";
-    if (n >= 2) faces.forEach((f, i) => { if (!has(f)) return; const c = fvLvl(f); a += '<path class="fv-face" d="' + FV_ARCS[i][0] + '" style="stroke:' + c + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>'; t += '<text x="' + FV_ARCS[i][1] + '" y="' + (FV_ARCS[i][2] + 4) + '" text-anchor="middle" style="fill:' + c + '">' + Math.round(f * 100) + '</text>'; });
-    else if (has(all)) a = '<path class="fv-face" d="M130 12 A102 102 0 1 1 129.9 12" style="stroke:' + fvLvl(all) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, all))) + '"/>';
+    if (n >= 2) faces.forEach((f, i) => { if (!has(f)) return; const c = fvShLvl(f); a += '<path class="fv-face" d="' + FV_ARCS[i][0] + '" style="stroke:' + c + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>'; t += '<text x="' + FV_ARCS[i][1] + '" y="' + (FV_ARCS[i][2] + 4) + '" text-anchor="middle" style="fill:' + c + '">' + Math.round(f * 100) + '</text>'; });
+    else if (has(all)) a = '<path class="fv-face" d="M130 12 A102 102 0 1 1 129.9 12" style="stroke:' + fvShLvl(all) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, all))) + '"/>';
     fFaces.innerHTML = a; fShTx.innerHTML = t;
-    fAll.textContent = fBig.textContent = has(all) ? Math.round(all * 100) + "%" : shOff ? "OFF" : "--"; fAll.style.fill = fBig.style.color = has(all) ? fvLvl(all) : "";
+    fAll.textContent = fBig.textContent = has(all) ? Math.round(all * 100) + "%" : shOff ? "OFF" : "--"; fAll.style.fill = fBig.style.color = has(all) ? fvShLvl(all) : "";
     sgSh = { faces, all }; sgArcs();
   }
   setT(fSt, !ship ? "No vehicle" : !fields["3.2.9.8"] ? "Shields off" : !haveSh ? "No shield data" : all <= 0 ? "Shields down" : "Shields");
   const id = ship ? shipIdent() : null, nm = id ? [id.mf, id.sn].filter(Boolean).join(" ") : ""; setT(fNm, nm); fNm.title = nm;
   fvShip(ship);
-  const hull = ship ? fields["3.2.11"] : undefined, hk = has(hull) ? Math.round(hull * 100) : "-";
-  if (fvS.hull !== hk) { fvS.hull = hk; const c = has(hull) ? fvLvl(hull) : "var(--dim)"; fHullN.textContent = has(hull) ? hk + "%" : "--"; fHullN.style.color = c; fHullI.style.width = has(hull) ? Math.max(0, Math.min(1, hull)) * 100 + "%" : "0%"; fHullI.style.background = c; }
-  const gf = (G, p, zero) => { const f = v(p, zero); fvBar(G, has(f) ? Math.max(0, Math.min(1, f)) : undefined, has(f) ? fvLvl(Math.max(0, Math.min(1, f))) : ""); };
-  gf(gH, "3.2.8.3.2", false); gf(gB, "3.2.8.3.5.3", true); const hasQ = ship && has(fields["3.2.8.3.3"]); if (gQ.d.hidden === hasQ) gQ.d.hidden = !hasQ; if (hasQ) gf(gQ, "3.2.8.3.3", false);
+  const hull = ship ? fields["3.2.11"] : undefined, hk = has(hull) ? Math.round(hull * 100) : "-", hc = has(hull) ? fvHuLvl(hull) : "var(--dim)";
+  if (fvS.hull !== hk + hc) { fvS.hull = hk + hc; const c = hc; fHullN.textContent = has(hull) ? hk + "%" : "--"; fHullN.style.color = c; fHullI.style.width = has(hull) ? Math.max(0, Math.min(1, hull)) * 100 + "%" : "0%"; fHullI.style.background = c; }
+  const gf = (G, p, zero, lvl = fvLvl) => { const f = v(p, zero); fvBar(G, has(f) ? Math.max(0, Math.min(1, f)) : undefined, has(f) ? lvl(Math.max(0, Math.min(1, f))) : ""); };
+  gf(gH, "3.2.8.3.2", false, fvFuLvl); gf(gB, "3.2.8.3.5.3", true); const hasQ = ship && has(fields["3.2.8.3.3"]); if (gQ.d.hidden === hasQ) gQ.d.hidden = !hasQ; if (hasQ) gf(gQ, "3.2.8.3.3", false);
   const gc = v("3.2.8.3.4.1", true), gm = v("3.2.8.3.4.2");
-  setT(fGn, has(gc) ? fx(gc, 1) + " G" : "--"); fGn.style.color = has(gc) && has(gm) && gm > 0 ? (gc > .85 * gm ? "var(--red)" : gc > .6 * gm ? "var(--amber)" : "") : ""; setT(fGm, has(gm) ? "max " + fx(gm, 1) + " G" : "");
+  const gOwn = ((alStates.gload || {}).cfg || {}).on ? alAtNum("gload", "limit", 6) : 0;                    // your own limit once that alert is on; red stays near the ship's maximum
+  setT(fGn, has(gc) ? fx(gc, 1) + " G" : "--"); fGn.style.color = !has(gc) ? "" : gm > 0 && gc > .85 * gm ? "var(--red)" : gOwn ? (Math.abs(gc) > gOwn ? "var(--amber)" : "") : gm > 0 && gc > .6 * gm ? "var(--amber)" : ""; setT(fGm, has(gm) ? "max " + fx(gm, 1) + " G" : "");
   // ---- middle: heading, tracked contract, speed and altitude
   const hd = v("3.2.8.3.10", true);
   fvHTape(has(hd) ? hd : null); setT(fHbN, has(hd) ? String(Math.round(hd) % 360).padStart(3, "0") : "--"); setT(fHbC, has(hd) ? card8(hd) : "");
@@ -3540,13 +3545,13 @@ function sgArcs() {                                  // flat on the ship's middl
   const rr = sgR * 1.12, s = sgScale(), ca = Math.cos(sgA), sa = Math.sin(sgA), se = Math.sin(sgE);
   const at = (deg, k) => { const t = deg * Math.PI / 180, x = Math.cos(t) * rr * k, y = Math.sin(t) * rr * k; return [sgW / 2 + (x * ca - y * sa) * s, sgH / 2 - (x * sa + y * ca) * se * s]; };
   const arc = (from, to) => { let d = ""; for (let i = 0; i <= 24; i++) d += (i ? "L" : "M") + at(from + (to - from) * i / 24, 1).map(v => v.toFixed(1)).join(" "); return d; };
-  const path = (d, f) => '<path class="fv-face" d="' + d + '" style="stroke:' + fvLvl(f) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>';
+  const path = (d, f) => '<path class="fv-face" d="' + d + '" style="stroke:' + fvShLvl(f) + ';opacity:' + (.25 + .75 * Math.max(0, Math.min(1, f))) + '"/>';
   let a = "", t = "";
   if (sgSh.faces.length) sgSh.faces.forEach((f, i) => {
     if (!has(f)) return;
     const mid = [90, 270, 180, 0][i], [x, y] = at(mid, 1.08), side = x - sgW / 2;                         // front, back, left, right (the game's order)
     a += path(arc(mid - 37, mid + 37), f);
-    t += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (side > 20 ? "start" : side < -20 ? "end" : "middle") + '" style="fill:' + fvLvl(f) + '">' + ["Front", "Rear", "Left", "Right"][i] + " " + Math.round(f * 100) + "%</text>";
+    t += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (side > 20 ? "start" : side < -20 ? "end" : "middle") + '" style="fill:' + fvShLvl(f) + '">' + ["Front", "Rear", "Left", "Right"][i] + " " + Math.round(f * 100) + "%</text>";
   });
   else if (has(sgSh.all)) a = path(arc(0, 360), sgSh.all);
   sgRing.setAttribute("viewBox", "0 0 " + sgW + " " + sgH); sgLab.setAttribute("viewBox", "0 0 " + sgW + " " + sgH);

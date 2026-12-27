@@ -56,9 +56,9 @@ def test_shapes_and_defaults():
     for fields, connected in (({}, True), (ship(), True), (ship(), False)):
         got = run(fields, connected=connected)
         assert list(got) == IDS
-        for s in got.values():
+        for ident, s in got.items():
             assert set(s) - {"line"} == {"level", "text", "word", "value", "sub", "frac", "bars", "ring", "big", "show", "seq", "cfg", "title", "muted"}
-            assert set(s["cfg"]) == {"on", "hud", "overlay", "opacity", "sound"}
+            assert set(s["cfg"]) == {"on", "hud", "overlay", "opacity", "sound"} | {p["key"] for p in alerts.DEFS[ident]["params"]}
         json.dumps(got)
     off = run(ship(_3_2_8_3_2=0.01, _3_2_7_10=5, _6_1_2_2=100), connected=False)
     assert all(s["level"] == 0 and not s["show"] for s in off.values())

@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** the colors of your vitals, shields, hull, hydrogen, G-load, radiation, ping, packet loss and server fps now change at the limits you set for their alerts, also the ones set for one ship. Until now they used fixed limits, so a value could look fine while its alert warned.
+
 ## [0.7.9] - 2026-12-26
 
 - **Fixed:** a copy unzipped from the download opened in your web browser instead of its own window.
