@@ -775,3 +775,7 @@ Owner, on the first build with five columns: "looks really messy", and asked for
 ## 2026-12-27: subagents run at medium effort
 
 Owner: all subagents at medium effort; they plan to run the Director on Opus at low effort. Set as `effort:` in each file in `.claude/agents/`, and passed on the call for the built-in agents. Models unchanged. `.cursor/agents/` (Grok Build) left as it is: this is a Claude Code setting.
+
+## 2026-12-27: tests run only for code changes
+
+Owner: run tests only on code changes to the app. "Code" is the pre-commit hook's list (handbook section 7). Known cost: `tests/test_docs.py` also guards documents (size caps among others), so a doc-only commit that breaks one shows up at the next code change or in CI.

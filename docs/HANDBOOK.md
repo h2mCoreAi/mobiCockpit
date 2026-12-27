@@ -29,7 +29,7 @@ Last full review: 2026-12-24 (this file and the player documents against the cod
      criteria, files to touch. Do not wait to be told; do not ask the owner which task unless that section
      says a decision is needed.
 4. **Report in 3-4 lines** what state you found and what you are about to do, then do it.
-5. **Finish properly:** tests pass, verified live where possible, docs updated (Handover protocol), then commit it (owner, 2026-12-21;
+5. **Finish properly:** tests pass (code changes only, section 7), verified live where possible, docs updated (Handover protocol), then commit it (owner, 2026-12-21;
    push, tag and release still need their word). After the commit, **rewrite `Current Handoff` and the Next action** so the following
    session starts at the right place. On "handoff", or if work stops mid-task, update `Current Handoff` even without a commit.
 
@@ -115,7 +115,7 @@ the specification of what was approved, to be followed unless the owner says oth
    aUEC balance, ship names, item ids. Don't paste or upload them. Test fixtures must be scrubbed
    and **shown to the owner before they are committed**. Screen grabs taken to verify the UI can show the owner's live game
    (it has happened): look at them, then delete them; never send or keep them.
-8. **Commit when a task is finished and verified** (owner, 2026-12-21: tests pass, docs current, nothing private staged; the owner can still say "Commit" or "don't commit yet"). **Push, tag and release only on
+8. **Commit when a task is finished and verified** (owner, 2026-12-21: tests pass for code changes, docs current, nothing private staged; the owner can still say "Commit" or "don't commit yet"). **Push, tag and release only on
    the owner's word: that is hard rule H4**, section 3b. The repo is **public** and a tag publishes through CI: nothing private may ever be committed (rule 7).
 9. **Third-party code and designs are not copied.** Another Star Citizen dashboard (the owner has a local copy; it is
    not named in this public repo) was studied for layout *principles* and feature ideas only; its license forbids presenting
@@ -336,7 +336,7 @@ Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `
 simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is `grpcio` only
 (window host adds pywebview, pystray, Pillow, pythonnet; build adds PyInstaller).
 
-Run all tests before every commit; all must pass. Pure-Python edits need the owner to restart the app;
+**Tests run only for code changes** (owner, 2026-12-27): a change to `cockpit/`, `tools/`, `tests/`, `feedback-worker/`, `.githooks/`, `.github/workflows/`, `mobicockpit_window.py` or `requirements*` (the pre-commit hook's list). Then run all tests before the commit; all must pass. Docs, rules and agent files alone need no test run. A release still runs them (section 3b). Pure-Python edits need the owner to restart the app;
 `index.html` is read from disk per request (source mode) so a refresh is enough; the **exe bundles
 `index.html`**, so UI changes reach the exe only after a rebuild.
 
@@ -450,7 +450,7 @@ functions. The page has one view:
   launch on the same port reports `already_running`; a port held by another program reports `port_error`.
   For packaged-build checks use `build.ps1 -OutDir <scratch>` and a scratch `%APPDATA%` (`$env:APPDATA`).
 - The owner usually has the app running on 8750; check `Get-Process mobiCockpit` before building.
-- Pulling or checking `docs/ISSUES.md` does not run `tools\dev.py test` (owner, 2026-12-26). Tests stay for a real code or doc change.
+- Pulling or checking `docs/ISSUES.md` does not run `tools\dev.py test` (owner, 2026-12-26). Tests are for code changes only (section 7).
 
 ## 11. Gotchas (all of these bit us)
 

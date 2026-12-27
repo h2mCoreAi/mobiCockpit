@@ -24,7 +24,7 @@ Run from the project folder:
 .venv/Scripts/python.exe tools/dev.py doc 8,11 <word>     # before any edit: page structure and known traps
 .venv/Scripts/python.exe tools/dev.py doc 3b              # before a release
 .venv/Scripts/python.exe tools/dev.py map <word>          # line ranges in index.html (never read it whole)
-.venv/Scripts/python.exe tools/dev.py test                # every test file; all must pass before a commit
+.venv/Scripts/python.exe tools/dev.py test                # all tests: code changes only (section 7)
 ```
 
 Sections: 0 start, 1 what this is, 2 rules, 3 handover protocol, 3b releases, 4 state, 5 roadmap, 6 architecture, 7 commands, 8 page structure, 9 data facts, 10 testing safely, 11 traps, 12 owner preferences, 13 where to read next.
