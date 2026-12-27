@@ -6,7 +6,7 @@
 - **Working tree:** clean on `main`.
 - **Just completed:** released v0.7.12: the in-game contracts drawer is always click-through, only its hotkey opens and closes it, and it has its own Setup window; three hotkey groups on the HUD Manager.
 - **Verified / Not verified:** the owner tried the test build and said "Works, release it"; the full test suite; layout and both windows in the browser. Not reported separately: which steps the owner tried, the group switch on a tablet.
-- **Next up:** nothing ordered. Open question to the owner: should the drawer also show while the In-game HUD is off? Then `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
+- **Next up:** nothing ordered. With the owner: `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
 
 ## Status
 

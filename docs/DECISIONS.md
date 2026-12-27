@@ -790,7 +790,7 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 
 ## 2026-12-27: the contracts drawer by hotkey only, and three hotkey groups
 
-- Owner: the drawer is click-through always, only its hotkey opens and closes it, its settings leave the In-game HUD window, and three new hotkeys toggle groups of HUDs. The auto-close timer went too ("only hotkey"). The drawer still needs the In-game HUD on: showing it alone would put a tab on the screen of everybody whose HUD is off.
+- Owner: the drawer is click-through always, only its hotkey opens and closes it, its settings leave the In-game HUD window, and three new hotkeys toggle groups of HUDs. The auto-close timer went too ("only hotkey"). The drawer still needs the In-game HUD on: showing it alone would put a tab on the screen of everybody whose HUD is off. Asked after the release, the owner said to keep it so.
 - A group is a breaker: it cuts and gives back, and never writes a HUD's own switch. Its state is in `breakers` (so the page, a tablet and the app agree), its members in `hud_groups`, its key in window.json (PC only).
 - A HUD in two groups shows while either is on. Rejected: off in any group hides it, because two groups used as two sets could then not share a HUD.
 - Group keys are watched also while nothing shows; otherwise a group with the In-game HUD in it could not bring it back.
