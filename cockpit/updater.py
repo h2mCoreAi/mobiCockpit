@@ -6,7 +6,7 @@ One path, each stage logs one line to `updater.log` and has its own error code, 
     install: download (checked against the feed's SHA-256)      (`download_failed`, `verify_failed`)
              apply: Velopack's Update.exe waits for us to quit, switches versions and restarts us   (`apply_failed`)
 
-Network: HTTPS to GitHub for this one repository only (the Velopack client's `GithubSource`; a plain-zip or source copy only
+Network: HTTPS to GitHub for this one repository only (the Velopack client's `GithubSource`; a copy that cannot update itself only
 reads the latest release's version through `api.github.com`). Nothing about the player is sent. Nothing is installed without the
 player's click (`install`), and the web layer only lets a loopback client press it. Everything Velopack, the clock and the network
 is injectable so the tests need none of them.
@@ -38,7 +38,7 @@ _LOCAL_FEED = re.compile(r"^http://(127\.0\.0\.1|localhost)(:\d{1,5})?/")
 
 
 class NotInstalled(Exception):
-    """This copy was not installed by the installer (a source run or a plain zip): it cannot update itself."""
+    """This copy has no Update.exe beside it (run from source, or a zip up to 0.7.7): it cannot update itself."""
 
 
 # ------------------------------------------------------------------ versions and saved options
@@ -65,7 +65,7 @@ def clean_store(raw):
 
 # ------------------------------------------------------------------ the real Velopack manager and the plain-copy notice
 def installed_root():
-    """The install folder when this is a packaged exe started by the installer (Update.exe sits next to `current`), else None."""
+    """The install folder when this is a packaged exe with Update.exe next to `current` (an installed copy, or the zip since 0.7.8), else None."""
     if not getattr(sys, "frozen", False):
         return None
     root = os.path.dirname(os.path.dirname(sys.executable))
@@ -81,7 +81,7 @@ def feed_url(environ=None):
 
 
 def real_manager():
-    """A Velopack UpdateManager reading this repository's GitHub releases. Raises NotInstalled for a copy the installer did not make."""
+    """A Velopack UpdateManager reading this repository's GitHub releases. Raises NotInstalled for a copy without Update.exe."""
     try:
         import velopack
     except ImportError as e:
@@ -224,10 +224,10 @@ class Updater:
         if is_newer(rel["version"], self.current):
             self._log("check", "not an installed copy (%s); newer version %s exists" % (why, rel["version"]))
             return self._set(state="notice", latest=rel["version"], url=rel["url"], current=self.current,
-                             message="Version %s is available. This copy was not installed with the installer, so it cannot update itself." % rel["version"])
+                             message="Version %s is available. This copy cannot update itself: download the new zip once, and from then on it can." % rel["version"])
         self._log("check", "not an installed copy (%s); up to date" % why)
         return self._set(state="not_installed", latest=rel["version"], current=self.current,
-                         message="This copy was not installed with the installer, so it cannot update itself. It is up to date.")
+                         message="This copy cannot update itself. It is up to date.")
 
     # ---- install (the player's click)
     def install(self):

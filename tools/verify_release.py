@@ -19,8 +19,8 @@ def gh(*args):
 
 
 def check_assets(version, names):
-    """-> list of problems with the attached file names (empty when the release has what an install, an update and a plain zip need)."""
-    need = ["mobiCockpit-win-Setup.exe", "mobiCockpit-%s-full.nupkg" % version, "releases.win.json", "mobiCockpit-%s-win64.zip" % version]
+    """-> list of problems with the attached file names (empty when the release has what an update and a first download need; no installer since 2026-12-26)."""
+    need = ["mobiCockpit-%s-full.nupkg" % version, "releases.win.json", "mobiCockpit-%s-win64.zip" % version]
     return ["missing file: " + n for n in need if n not in names]
 
 

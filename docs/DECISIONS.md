@@ -744,3 +744,10 @@ Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, re
 
 - One of 68 engines (Microsoft, `Wacatac.B!ml`, a machine-learning guess) flags every new build of the installer, also 0.7.6 rebuilt unchanged; the zip is clean and Defender on the owner's PC finds nothing. Reported to Microsoft as a false alarm.
 - Released without waiting for the answer: the security fixes were already public while players still ran 0.7.6. The release page explains the flag. The scan stays and still never blocks a release.
+
+## 2026-12-26: no installer any more, one zip that updates itself (owner: "Go zip only")
+
+- Microsoft's engine on VirusTotal flags every new build of the Velopack `Setup.exe`; a "malicious" on the download page scares people off a small app. The installer of 0.7.7 was removed from its release page the same evening (a copy is in `local/kept-0.7.7/`, untracked).
+- From the next release the zip is Velopack's portable copy (`Update.exe` beside `current`). It uses the same packages and feed as installed copies, so those keep updating. Tried: such a copy, packed as 0.7.6 in a scratch folder, updated itself to the published 0.7.7.
+- To bring the installer back: `tools/release.ps1 -Installer`, and the file again in `.github/workflows/build.yml`, `tools/verify_release.py`, README. Best once it can be signed.
+- Rejected: a hidden script that copies the new files over the old ones (scanners dislike it; Velopack already does the job).

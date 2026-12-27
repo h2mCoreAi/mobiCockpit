@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Changed:** the download is now one zip that updates itself: unzip it, run it, and click Update now when a newer version exists. The installer is no longer offered; copies installed with it keep updating.
+
 ## [0.7.7] - 2026-12-26
 
 - **New:** `errors.log` in the logs folder records the app's own errors, so a problem leaves a trace. It holds the kind of error and the place in the app's code, nothing about you or your game, and stays on your PC.

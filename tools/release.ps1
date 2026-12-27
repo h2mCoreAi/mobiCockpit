@@ -1,17 +1,19 @@
 <#
- Builds the release files for the installer and the in-app updater (docs/UPDATER_PLAN.md, phase 1). Nothing is published or pushed here.
+ Builds the release files: the zip that updates itself and the in-app updater's packages (docs/UPDATER_PLAN.md, phase 1). Nothing is published or pushed here.
  Usage (project folder):  powershell -File tools\release.ps1
  Steps: (1) run every test file, (2) tools\build.ps1, (3) vpk pack, (4) check the result, (5) start the exe
- inside the finished package with --check (no window, cockpit/selfcheck.py), (6) make the plain zip.
- Output (default <project>\releases, git-ignored): mobiCockpit-win-Setup.exe, mobiCockpit-<ver>-full.nupkg, a delta nupkg when an older
- full package is already in the folder, releases.win.json (the update feed), mobiCockpit-<ver>-win64.zip (the plain zip).
+ inside the finished package with --check (no window, cockpit/selfcheck.py), (6) make the zip that updates itself.
+ Output (default <project>\releases, git-ignored): mobiCockpit-<ver>-full.nupkg, a delta nupkg when an older
+ full package is already in the folder, releases.win.json (the update feed), mobiCockpit-<ver>-win64.zip (one folder
+ mobiCockpit with Velopack's Update.exe beside the app, so an unzipped copy updates itself). No installer since 2026-12-26 (docs/DECISIONS.md);
+ -Installer keeps the mobiCockpit-win-Setup.exe that vpk makes.
  Needs: requirements-window.txt in the venv (it includes velopack) and the vpk tool (dotnet tool install -g vpk --version 1.2.161,
  or -Vpk <path to vpk.exe>). The version comes from cockpit/__init__.py. Never run this over the owner's running copy: it builds into
  -BuildDir (default dist, like build.ps1; close the exe or pass another folder).
  Test options: -BuildDir/-OutDir (scratch folders), -PackVersion (a fake version for pack tests only, must be higher than any
  version already in -OutDir), -SkipTests, -SkipBuild (pack an existing build).
 #>
-param([string]$Vpk = "", [string]$BuildDir = "", [string]$OutDir = "", [string]$PackVersion = "", [switch]$SkipTests, [switch]$SkipBuild)
+param([string]$Vpk = "", [string]$BuildDir = "", [string]$OutDir = "", [string]$PackVersion = "", [switch]$SkipTests, [switch]$SkipBuild, [switch]$Installer)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -61,10 +63,11 @@ $icoArgs = if (Test-Path $ico) { @("--icon", $ico) } else { @() }
 & $Vpk pack --packId mobiCockpit --packVersion $version --packDir $pack --mainExe mobiCockpit.exe --packTitle mobiCockpit --runtime win-x64 `
     --packAuthors TheRealKestryl --outputDir $out @icoArgs
 if ($LASTEXITCODE -ne 0) { throw "[release] stage 3 pack: vpk failed (exit $LASTEXITCODE)" }
+if (-not $Installer) { Remove-Item (Join-Path $out "mobiCockpit-win-Setup.exe") -Force -ErrorAction SilentlyContinue }
 
 # ---- 4 check the result: expected files, and nothing private inside the package (same list as build.ps1)
 $full = Join-Path $out "mobiCockpit-$version-full.nupkg"
-foreach ($f in @("mobiCockpit-win-Setup.exe", "mobiCockpit-$version-full.nupkg", "releases.win.json")) {
+foreach ($f in @("mobiCockpit-win-Portable.zip", "mobiCockpit-$version-full.nupkg", "releases.win.json")) {
     if (-not (Test-Path (Join-Path $out $f))) { throw "[release] stage 4 check: $f was not produced" }
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -95,10 +98,22 @@ try {
     Write-Host "[release] stage 5 check: the packaged app starts, loads $(@($got.modules).Count) modules and serves the page"
 } finally { Remove-Item $try -Recurse -Force -ErrorAction SilentlyContinue }
 
-# ---- 6 plain zip (for people who do not want the installer)
+# ---- 6 the download: vpk's portable copy (Update.exe beside `current`, so it updates itself), in one folder, with the start notes on top
 $zip = Join-Path $out "mobiCockpit-$version-win64.zip"
 Remove-Item $zip -Force -ErrorAction SilentlyContinue
-Compress-Archive -Path $pack -DestinationPath $zip
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("mobicockpit-zip-" + [guid]::NewGuid().ToString("N"))
+$top = Join-Path $tmp "mobiCockpit"
+New-Item -ItemType Directory $top | Out-Null
+try {
+    $portable = Join-Path $out "mobiCockpit-win-Portable.zip"
+    [IO.Compression.ZipFile]::ExtractToDirectory($portable, $top)
+    Copy-Item (Join-Path $top "current\START-HERE.txt") $top
+    foreach ($f in @("mobiCockpit.exe", "Update.exe", ".portable", "START-HERE.txt", "current\mobiCockpit.exe", "current\sq.version")) {
+        if (-not (Test-Path (Join-Path $top $f))) { throw "[release] stage 6 zip: $f is missing, so the copy could not update itself" }
+    }
+    [IO.Compression.ZipFile]::CreateFromDirectory($top, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
+    Remove-Item $portable -Force                                       # the same thing under another name
+} finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 
 Write-Host "[release] done: $out"
 Get-ChildItem $out -File | Where-Object { $_.Name -like "*$version*" -or $_.Name -in @("mobiCockpit-win-Setup.exe", "releases.win.json") } |

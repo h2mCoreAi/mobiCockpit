@@ -42,7 +42,7 @@ send the Feedback form. Both, like any web server, can see your IP address and t
 | What | Where to | What is sent | Default | Turn it off |
 |---|---|---|---|---|
 | Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start, about hourly and when the window comes back | Settings, Updates, untick "Check for updates automatically" |
-| Install an update | the same releases | a download of the new installer package, verified against its SHA-256; **only after you click Update now**, and only for a copy installed with the installer | never automatic | do not click it |
+| Install an update | the same releases | a download of the new version's package, verified against its SHA-256; **only after you click Update now**, and only for a copy that can update itself (an installed one, or a zip newer than 0.7.7) | never automatic | do not click it |
 
 | Feedback (only when you press Send) | a Cloudflare Worker (source in `feedback-worker/`), which files it as an issue in a private GitHub repository the developer reads; from there it goes through an approval queue on Discord, and **approved reports are published** (see below) | the category, summary, details and contact you typed; and, while the box is ticked, the app version, the PC's Windows version, the browser and screen size of the device you send from, the layout and the tab. No game files or logs | never automatic | do not press Send |
 
@@ -52,12 +52,13 @@ The Worker uses your IP address only to limit how often one sender can post, and
 wrote and the handle you typed in Contact. Leave Contact empty and no handle is shown; do not put anything in the form that you would not want others to read. Reports that are not approved are not published.
 A public entry can be removed when you ask, but copies made by others (search engines, forks, the repository's history) may remain.
 
-Nothing else is contacted. The app does not phone home, and a copy that is not installed with the installer (the plain zip) only shows a
+Nothing else is contacted. The app does not phone home, and a copy that cannot update itself (a zip of 0.7.7 or older) only shows a
 "newer version exists" notice.
 
 ## What the app changes on your PC
 
-- **Installer:** installs for your user only (no administrator rights) into `%LOCALAPPDATA%\mobiCockpit`, and adds a Desktop shortcut, a Start
+- **Zip:** nothing outside its own folder except the settings and logs in `%APPDATA%\mobiCockpit`. Delete both folders to remove everything.
+- **Installer** (offered up to 2026-12-26): installs for your user only (no administrator rights) into `%LOCALAPPDATA%\mobiCockpit`, and adds a Desktop shortcut, a Start
   menu shortcut and an entry in Add/Remove Programs. Uninstall from there removes the program folder. Your settings and logs in
   `%APPDATA%\mobiCockpit` are **not** removed; delete that folder yourself if you want them gone.
 - **Own text pack** (off until you press Apply in Settings, Text pack): builds the game's English text on your PC from your own `Data.p4k` and writes it to
@@ -70,7 +71,7 @@ Nothing else is contacted. The app does not phone home, and a copy that is not i
 
 ## Release builds
 
-Releases are built by GitHub Actions from the tagged source. The built installer and zip are uploaded to VirusTotal for a malware scan (a build-time
+Releases are built by GitHub Actions from the tagged source. The built zip is uploaded to VirusTotal for a malware scan (a build-time
 step; the app itself never contacts VirusTotal). Once signed, releases are signed through SignPath Foundation (see "Code signing policy" in the
 [README](README.md)).
 

@@ -102,16 +102,18 @@ The HUD is opt-in and **needs the game windowed or borderless**: no overlay can 
 
 ## Download
 
-**Installer (recommended, updates itself):** get `mobiCockpit-win-Setup.exe` from the
-[latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest) and run it. It installs for your user only (no admin), keeps
-your settings between versions, and shows a banner when a newer version exists: click Update now and the app restarts on the new version.
-The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the install folder (`%LOCALAPPDATA%\mobiCockpit`) and it finishes the update.
-
-**Plain zip (no installer, no self-update):** Windows 10/11. Get `mobiCockpit-0.7.7-win64.zip` from the
-[latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it anywhere and run
-`mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project with no paid
-certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the
+Windows 10/11, no installer: get `mobiCockpit-0.7.7-win64.zip` from the
+[latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it into a folder of its own that you can write to
+(for example in Documents, not in Program Files) and run `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project
+with no paid certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the
 zip if you want to check your download, and the source is public under the MIT license. No Python needed and no game data is included.
+
+**Updates:** the app shows a banner when a newer version exists: click Update now and it restarts on the new version, in the same folder. Your settings are
+kept elsewhere (`%APPDATA%\mobiCockpit`) and stay. The zip of version 0.7.7 or older only tells you about a new version: download the next one once, and from then on it updates itself.
+Copies set up with the installer of an earlier version keep updating themselves too; the installer is no longer offered since 2026-12-26.
+The check is a plain HTTPS request to GitHub: no ID, name or setting is sent (GitHub sees your IP address, like any web request); untick "Check for updates automatically" in Settings, Updates to stop it. If nothing starts after an update, run `mobiCockpit.exe` from the app's folder (`%LOCALAPPDATA%\mobiCockpit` for an installed copy) and it finishes the update.
+
+**To remove it:** quit the app and delete its folder. Settings and logs stay in `%APPDATA%\mobiCockpit`; delete that folder too if you want them gone.
 
 **Needs WebView2** (Microsoft's web runtime) for the app window. It is built into Windows 11 and most up-to-date
 Windows 10 installs; if yours lacks it, get the free "Evergreen" runtime from Microsoft. Without it the app still
@@ -124,12 +126,12 @@ works: it opens the dashboard in your default browser instead.
 
 Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **What is signed:** `mobiCockpit.exe` and the installer, built by GitHub Actions from this repository's tagged source (`.github/workflows/build.yml`).
+- **What is signed:** `mobiCockpit.exe`, built by GitHub Actions from this repository's tagged source (`.github/workflows/build.yml`).
   Third-party files in the package (the Python runtime, libraries, Velopack's own `Update.exe`) keep their publishers' signatures or none; this project does not sign other people's binaries.
 - **Team roles** (a one-person project): committers, reviewers and approvers: [h2mCoreAi](https://github.com/h2mCoreAi), who is the only maintainer. Every release needs the
   approver's manual signing approval, and the account uses multi-factor authentication.
 - **Privacy policy:** [PRIVACY.md](PRIVACY.md). In short: the app sends nothing by itself except the update check to GitHub (switchable off); the Feedback form is sent only when you press Send, and approved reports are listed in public with the handle you gave.
-- **Verify a download:** the release page lists the SHA-256 of the installer and the zip, and the VirusTotal scan of the same files. Releases after 0.7.6 also carry a signed build record: `gh attestation verify <file> -R h2mCoreAi/mobiCockpit` shows that GitHub built the file from this repository.
+- **Verify a download:** the release page lists the SHA-256 of the zip and its VirusTotal scan. Releases after 0.7.6 also carry a signed build record: `gh attestation verify <file> -R h2mCoreAi/mobiCockpit` shows that GitHub built the file from this repository.
 
 ## Run
 

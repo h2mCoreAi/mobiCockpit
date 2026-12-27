@@ -41,7 +41,7 @@ def test_one_failure_is_reported_and_the_rest_still_runs():
 
 def test_the_release_runs_it_on_the_finished_package():
     text = (ROOT / "tools" / "release.ps1").read_text(encoding="utf-8")
-    stage = text[text.index("# ---- 5 start the finished package"):text.index("# ---- 6 plain zip")]
+    stage = text[text.index("# ---- 5 start the finished package"):text.index("# ---- 6 the download")]
     for word in ("ZipFile", "$full", '"--check"', "WaitForExit", "ExitCode", "throw", "modules"):
         assert word in stage, word
 

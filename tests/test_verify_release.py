@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 import verify_release as vr  # noqa: E402
 
-NAMES = ["mobiCockpit-win-Setup.exe", "mobiCockpit-1.2.3-full.nupkg", "mobiCockpit-1.2.3-delta.nupkg", "releases.win.json", "mobiCockpit-1.2.3-win64.zip"]
+NAMES = ["mobiCockpit-1.2.3-full.nupkg", "mobiCockpit-1.2.3-delta.nupkg", "releases.win.json", "mobiCockpit-1.2.3-win64.zip"]
 FEED = {"Assets": [{"Version": "1.2.2", "Type": "Full", "FileName": "mobiCockpit-1.2.2-full.nupkg"},
                    {"Version": "1.2.3", "Type": "Full", "FileName": "mobiCockpit-1.2.3-full.nupkg"},
                    {"Version": "1.2.3", "Type": "Delta", "FileName": "mobiCockpit-1.2.3-delta.nupkg"}]}
@@ -18,7 +18,7 @@ def test_a_complete_release_passes():
 
 def test_missing_files_are_named():
     assert vr.check_assets("1.2.3", [n for n in NAMES if n != "releases.win.json"]) == ["missing file: releases.win.json"]
-    assert len(vr.check_assets("1.2.3", [])) == 4
+    assert len(vr.check_assets("1.2.3", [])) == 3
     assert vr.check_assets("1.2.4", NAMES)                                          # files of another version do not count
 
 

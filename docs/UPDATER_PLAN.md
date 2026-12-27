@@ -1,5 +1,7 @@
 # In-app updater plan (2026-12-06; built)
 
+**Since 2026-12-26 there is no installer:** the zip is Velopack's portable copy and updates itself (`docs/DECISIONS.md`). What this file says about `Setup.exe` is history, or for the day it returns.
+
 > **History:** built and in use (rule 14 of `AGENTS.md`). The open items after phase 7 are still useful.
 
 Goal (owner): run the app, it notices a newer GitHub release, shows a small banner near the top of the window, one click

@@ -1,5 +1,7 @@
 # SignPath Foundation: application plan
 
+**Since 2026-12-26 there is no installer:** the zip is Velopack's portable copy and updates itself (`docs/DECISIONS.md`). What this file says about `Setup.exe` is to be read as the zip, until it returns.
+
 Status (2026-12-06): **preparing, not applied.** Read from https://signpath.org/apply (the form) and https://signpath.org/terms (the conditions).
 Why: the app and installer are unsigned (decision in `docs/DECISIONS.md`, 2026-12-06); SignPath Foundation gives free code signing to open-source
 projects, with the certificate issued to "SignPath Foundation" (so they are the publisher and set the rules). This plan lists what the form asks,
