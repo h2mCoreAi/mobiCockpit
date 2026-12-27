@@ -779,3 +779,7 @@ Owner: all subagents at medium effort; they plan to run the Director on Opus at 
 ## 2026-12-27: tests run only for code changes
 
 Owner: run tests only on code changes to the app. "Code" is the pre-commit hook's list (handbook section 7). Known cost: `tests/test_docs.py` also guards documents (size caps among others), so a doc-only commit that breaks one shows up at the next code change or in CI.
+
+## 2026-12-27: Mute everything, paged MFD, Hangar list (step 2 of the revamp)
+
+Owner approved a sketch of all three. All HUDs became a button plus an amber banner (the three-state switch was not intuitive); the key `breakers.all` is unchanged. The MFD tab shows one page at a time, so drag-to-reorder and Size/Columns live only in popped-out MFD windows. The Hangar is list and detail; its Size/Columns are gone.

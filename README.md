@@ -50,7 +50,7 @@ lights, zone and clock.
 | Tab | What is there |
 |---|---|
 | **Flight**: Cockpit | The view through a pilot's visor, with your ship in 3D in the middle (drag to turn it, tap it for the shield and hull settings) and its shields around it; location, ping and server fps, master mode and status lamps, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. |
-| **Flight**: MFD | Ship-system panels for a second screen. Choose size and columns, drag to rearrange, open up to four in their own windows. |
+| **Flight**: MFD | Ship systems for a second screen, one page at a time (Flight, Power, Weapons, Gear and doors) with the status lamps on top; open up to four windows of panels, where you choose size and columns and drag to rearrange. |
 | **On foot** | The view through a helmet visor: the armor you wear in 3D with any injuries lit up (drag to turn it), your kit list, vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
 | **Missions** | Active contracts with every objective, finished contracts and this session's counts. |
 | **Industry**: Haul | Deliveries grouped by destination, with the SCU left. |
@@ -59,7 +59,7 @@ lights, zone and clock.
 | **Industry**: Earnings | Net aUEC, per hour, and what each change was. |
 | **HUD Manager** | A breaker panel: a switch and a Setup button for every warning and popup window, main switches for each group and for all, and search. |
 | **Ops**: Activity | What changed, and each death with the last readings before it (the game does not say why you died). |
-| **Ops**: Hangar | The ships you have piloted, with time flown, last flown and your notes. |
+| **Ops**: Hangar | The ships you have piloted in a list; pick one for its time flown, records and your note. |
 | **Ops**: Server | Region and shard, connection history and, with the game's Debug Info on, ping, packet loss, frame rates and frame times. |
 | **Ops**: Options | The game's own options, searchable, and every keybinding with your changes on top. Voice and head tracking included; Graphics, Audio and Controls are not yet. |
 | **Ops**: Debug | Connection status and the raw telemetry stream. |
@@ -72,8 +72,8 @@ Tap a readout (Speed, Fuel, Shields, a gauge, a zone chip, the clock...) or pres
 thresholds, sound with a Test button, a line in the in-game HUD and its own overlay window with opacity. Ship alerts can have
 separate values for each ship. An overlay can come up only on alerts, or stay up with the live value while the game is open.
 
-On the HUD Manager every HUD has a switch: off means nothing shows and nothing sounds. The switch on a group, and **All HUDs** at the
-top, cut everything under them and later give it back as it was. All HUDs off also silences critical warnings (missile, oxygen); the
+On the HUD Manager every HUD has a switch: off means nothing shows and nothing sounds. The switch on a group cuts everything under it, and **Mute everything** at the top
+cuts all of it; both later give it back as it was. Muting also silences critical warnings (missile, oxygen); the
 bottom bar says so while anything is cut. The readouts on the dashboard always stay.
 
 - **Flying:** altitude (a soft warning, then a repeating PULL UP, from your height above the ground), gear up, fuel, G-load, quantum, landing reminders.

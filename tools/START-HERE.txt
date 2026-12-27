@@ -45,8 +45,8 @@ Tap a readout (altitude, speed, fuel, shields, countermeasures, an On foot gauge
 the QDRV lamp, a zone chip, aUEC, the clock) to set its warnings: on/off, sound, thresholds and, in the app on this PC,
 a line on the HUD or its own overlay window. An overlay comes up only on
 alerts, or always while the game is open. The HUD Manager tab lists them all with a switch and a Setup button each, and can
-arrange or reset the overlays. A HUD that is switched off shows and sounds nothing. The switch on a group, or All HUDs at the
-top, cuts everything under it (All HUDs also critical warnings) and gives it back as it was; the bottom bar says what is off.
+arrange or reset the overlays. A HUD that is switched off shows and sounds nothing. The switch on a group cuts everything
+under it, and Mute everything at the top cuts all of it (also critical warnings); both give it back as it was; the bottom bar says what is off.
 A tablet can change these settings too.
 Taps do nothing while Lock is on.
 

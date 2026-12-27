@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Run tests only for code changes." (not pushed; 0.7.10 is the latest release)
+- **Last commit:** "Add Mute everything, a paged MFD and a Hangar list." (not pushed; 0.7.10 is the latest release)
 - **Working tree:** clean on `main`.
-- **Just completed:** rules now run tests only for code changes (handbook section 7). Before that, all subagents set to medium effort (`.claude/agents/`, `CLAUDE.md`; not yet seen on a running agent). Before that, step 1 of `docs/UI_REVAMP_PLAN.md`: a switch, live value and Setup button on every HUD, main switches per group and for all, a sub-tab per group (the owner found all groups at once messy), one fixed width on every sub-tab (it jumped with the longest line), the overlay "Show" choice (only on alerts, or always). New settings: `power` and `always` per alert, and the key `breakers`. How and why: `docs/DECISIONS.md`, 2026-12-27.
-- **Verified / Not verified:** verified: the full test suite; layout on every tab at four sizes; every kind of switch operated in the browser on the mock (cut, give back, fast taps, slow app answers); the app's own window self-test with the Flight group cut. Not verified: the live game, a real overlay with "Always" on screen, a real tablet, a player's own 0.7.10 settings file.
-- **Next up:** the owner looks at the panel in the real app. Only after their OK: step 2 of the plan (MFD and Hangar without cards). Also with the owner: `local/audit/OWNER_STEPS.md` (a restart with the app open counts for the sign-out check).
+- **Just completed:** steps 1 and 2 of `docs/UI_REVAMP_PLAN.md`: the HUD Manager breaker panel with a sub-tab per group, Mute everything, the overlay "Show" choice; MFD one page at a time; Hangar as a list and a detail. Also: tests only for code changes, subagents at medium effort.
+- **Verified / Not verified:** verified: the full test suite; layout of the three tabs; page, ship, mute and note taps in the browser on the mock; one popped-out MFD view in the browser. Not verified: the live game, a real MFD window in the app, a real tablet, pin and remove on a saved ship.
+- **Next up:** the owner looks at MFD, Hangar and the mute button in the real app; then step 3 of the plan. Also with the owner: `local/audit/OWNER_STEPS.md`.
 
 ## Status
 
@@ -48,14 +48,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start", "continue" or "continue from progress": step 1 of `docs/UI_REVAMP_PLAN.md` waits for the owner's look in the real app: ask how it was. When they are happy, build step 2 (MFD and Hangar). Do not ask again what that file already settles.
+2. If it is only "start", "continue" or "continue from progress": steps 1 and 2 of `docs/UI_REVAMP_PLAN.md` are built; ask how they looked. When the owner is happy, build step 3. Do not ask again what that file already settles.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes if code changed; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-- **Agreed with the owner 2026-12-27: `docs/UI_REVAMP_PLAN.md`.** Step 1 (the HUD Manager) is built and waits for the owner's look; steps 2 and 3 take the cards out of the other tabs. The README picture `docs/img/hudmanager.png` still shows the old cards: take a new one before the release.
+- **Agreed with the owner 2026-12-27: `docs/UI_REVAMP_PLAN.md`.** Steps 1 and 2 are built and wait for the owner's look; step 3 takes the cards out of the other tabs. The README picture `docs/img/hudmanager.png` still shows the old cards: take new pictures before the release.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).

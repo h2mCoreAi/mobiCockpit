@@ -14,7 +14,7 @@ The owner's request: every HUD gets an easy on/off toggle (not a check box) and 
 - One slim row per HUD, divider lines, no card: **switch, name with the live value under it, Setup button**. The switch never opens anything; Setup never switches anything. The live value replaces the description, which moves into the setup window.
 - Every HUD gets a switch, also those without one today: Combat kit, Tracked contract, In-game HUD, Throttle bar.
 - The button is called **Setup** ("Settings" is already in the top bar). It opens the same window as a tap on the readout.
-- Main switches: **All HUDs** at the top, and one per group in the column's head with "4 of 6". All HUDs is amber when only some groups are on.
+- Main switches: one per group, and a **Mute everything** button at the top (changed 2026-12-27: the owner found the All HUDs switch with its amber middle state unintuitive). Muted: a banner with "Turn back on".
 - Keep the search, "Switched on", Arrange overlays and Reset overlay positions. The group filter buttons are probably not needed any more.
 
 **What the switches mean (owner: yes to all three)**
@@ -38,7 +38,7 @@ The dashboard's own readouts stay visible whatever is off. The setup window keep
 
 Then stop: the owner judges the style in the real app before step 2.
 
-## Step 2: MFD and Hangar
+## Step 2: MFD and Hangar (built 2026-12-27; MFD shows one page at a time)
 - **Flight, MFD:** about 35 small cards inside 7 bigger ones. Instead real MFD pages: label left, value right, thin divider lines; only on, off or faulty items stand out. Items that are ship buttons stay pressable and look it.
 - **Ops, Hangar:** a slim ship roster on the left, the selected ship large on the right with its records and note.
 
