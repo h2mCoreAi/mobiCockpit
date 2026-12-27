@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-26
+
 - **New:** `errors.log` in the logs folder records the app's own errors, so a problem leaves a trace. It holds the kind of error and the place in the app's code, nothing about you or your game, and stays on your PC.
 - **Fixed:** a hydrogen reading without a value could freeze the dashboard and the HUD while they still said "streaming".
 - **Fixed:** one unexpected error no longer ends the telemetry log, the Hangar or the death log until the next start.
@@ -484,6 +486,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.7
 [0.7.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.6
 [0.7.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.5
 [0.7.4]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.4

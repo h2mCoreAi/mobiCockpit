@@ -739,3 +739,8 @@ Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, re
 - ruff (6-09): added for development only, real slips and no style rules (`ruff.toml`), pinned by hash, run by the test suite.
 - Telemetry passphrase (1-10): sent only to an address on this PC. Someone who points `--target` at another PC needs a tunnel to a local port.
 - Left as they are, not worth their risk now: the fixed test ports (`tools/dev.py test` already lets files that share one take turns), one loader for all caches, a type check as a gate, more tidying of the style sheet.
+
+## 2026-12-26: 0.7.7 goes out although Defender flags its installer on VirusTotal (owner: "release")
+
+- One of 68 engines (Microsoft, `Wacatac.B!ml`, a machine-learning guess) flags every new build of the installer, also 0.7.6 rebuilt unchanged; the zip is clean and Defender on the owner's PC finds nothing. Reported to Microsoft as a false alarm.
+- Released without waiting for the answer: the security fixes were already public while players still ran 0.7.6. The release page explains the flag. The scan stays and still never blocks a release.
