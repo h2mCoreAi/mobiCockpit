@@ -2,9 +2,9 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.11." (tag `v0.7.11`)
+- **Last commit:** "Never let a build damage a running copy." (pushed; `v0.7.11` is released, DELIVERED)
 - **Working tree:** clean on `main`.
-- **Just completed:** all three steps of `docs/UI_REVAMP_PLAN.md`: the HUD Manager breaker panel with Mute everything, the paged MFD, the Hangar list, and now Haul, Missions, Refinery, Earnings, Mining, Server and Activity without cards.
+- **Just completed:** `tools/build.ps1` changes nothing while a file of the old build is in use (it had half-deleted the owner's open `dist\` copy; `dist\` was rebuilt since). Before that, released in v0.7.11: all three steps of `docs/UI_REVAMP_PLAN.md`: the HUD Manager breaker panel with Mute everything, the paged MFD, the Hangar list, and now Haul, Missions, Refinery, Earnings, Mining, Server and Activity without cards.
 - **Verified / Not verified:** verified: the full test suite; layout of every tab at four sizes; the new tabs operated in the browser with made-up contracts, orders and deaths. Not verified: the live game, a real MFD window, a real tablet, the drop-server notice, removing a ship, Clear all.
 - **Next up:** nothing ordered. Watch for reports from players about the new tabs. With the owner: `local/audit/OWNER_STEPS.md`, and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
 

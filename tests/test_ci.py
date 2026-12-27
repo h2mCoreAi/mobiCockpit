@@ -1,4 +1,7 @@
 r"""What runs on GitHub, and the locked packages (plain asserts, reads files only). Run: .venv\Scripts\python tests\test_ci.py"""
+import tempfile
+import shutil
+import os
 import pathlib
 import re
 import subprocess
@@ -108,6 +111,29 @@ def test_the_package_can_load_its_window_from_a_downloaded_zip():
     assert '<loadFromRemoteSources enabled="true"/>' in (ROOT / "tools" / "mobiCockpit.exe.config").read_text(encoding="utf-8")
     build = (ROOT / "tools" / "build.ps1").read_text(encoding="utf-8")
     assert 'Join-Path $out "mobiCockpit.exe.config"' in build and '"mobiCockpit.exe", "mobiCockpit.exe.config"' in build
+
+
+def test_a_build_never_damages_a_copy_that_is_running():
+    if sys.platform != "win32":
+        print("skipped: needs Windows")
+        return
+    with tempfile.TemporaryDirectory() as d:
+        app = pathlib.Path(d) / "mobiCockpit"
+        (app / "sub").mkdir(parents=True)
+        for name in ("a.txt", "sub/b.txt", "z.txt"):
+            (app / name).write_text("x")
+        exe = app / "mobiCockpit.exe"
+        shutil.copy(pathlib.Path(os.environ["SystemRoot"]) / "System32" / "PING.EXE", exe)
+        before = sorted(p.name for p in app.rglob("*"))
+        p = subprocess.Popen([str(exe), "-n", "60", "127.0.0.1"], stdout=subprocess.DEVNULL)
+        try:
+            r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools" / "build.ps1"),
+                                "-OutDir", d, "-Python", sys.executable], capture_output=True, text=True, timeout=60)
+        finally:
+            p.kill()
+            p.wait()
+        assert r.returncode != 0 and "Nothing was changed" in " ".join((r.stdout + r.stderr).split()), r.stderr[-500:]
+        assert sorted(q.name for q in app.rglob("*")) == before and [q.name for q in pathlib.Path(d).iterdir()] == ["mobiCockpit"]
 
 
 if __name__ == "__main__":

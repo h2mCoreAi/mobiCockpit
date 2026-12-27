@@ -455,7 +455,7 @@ functions. The page has one view:
 ## 11. Gotchas (all of these bit us)
 
 - **Do not rebuild `dist\` while the exe runs.** Locked files make the folder half-deleted and the next
-  launch crashes with "Cannot find win-arm64". `build.ps1` now refuses; ask the owner to Quit first
+  launch crashes with "Cannot find win-arm64". `build.ps1` checks every file first and refuses with nothing changed (since 2026-12-27; before that it deleted what was not locked, and did so to the owner's open copy); ask the owner to Quit first
   (tray icon, or a leftover process they authorised you to close).
 - **Shell/heredoc escaping corrupts text.** Backslash sequences (`\b`, `\r`, `\n`, `\t`, `\f`) written
   through Python/PowerShell heredocs became control characters in code and docs. Prefer the file

@@ -15,9 +15,24 @@ $dist = if ($OutDir) { $OutDir } else { Join-Path $root "dist" }
 $work = Join-Path $root "build"
 $old = Join-Path $dist "mobiCockpit"
 if (Test-Path $old) {
-    # A running copy locks its files; a half-deleted folder is worse than no build, so stop here.
-    try { Remove-Item $old -Recurse -Force -ErrorAction Stop }
-    catch { throw "Cannot replace $old - close mobiCockpit.exe first (or build elsewhere with -OutDir). $($_.Exception.Message)" }
+    # Nothing is deleted while any file is in use: deleting in place took what was not locked and left a running copy damaged (2026-12-27).
+    # Checked, moved aside (from then on nobody can start it), checked again, and only then deleted. The move alone is no check:
+    # Windows allows it while the exe runs.
+    function Assert-NotInUse($dir) {
+        foreach ($f in Get-ChildItem $dir -Recurse -File -Force) {
+            if ($f.IsReadOnly) { $f.IsReadOnly = $false }
+            [IO.File]::Open($f.FullName, "Open", "ReadWrite", "None").Dispose()
+        }
+    }
+    $full = (Resolve-Path $old).ProviderPath.TrimEnd("\")
+    $aside = "$full.old-" + [guid]::NewGuid().ToString("N").Substring(0, 8)
+    try {
+        Assert-NotInUse $full
+        [IO.Directory]::Move($full, $aside)
+        try { Assert-NotInUse $aside } catch { [IO.Directory]::Move($aside, $full); throw }
+    }
+    catch { throw "Cannot replace $old - close mobiCockpit.exe first (or build elsewhere with -OutDir). Nothing was changed. $($_.Exception.Message)" }
+    Remove-Item $aside -Recurse -Force
 }
 
 # A source file with a syntax error would build an exe that crashes at start ("No module named cockpit.app"): stop here instead.
