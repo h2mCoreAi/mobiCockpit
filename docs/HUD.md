@@ -8,7 +8,7 @@ draws; it never sends input and never touches the game process).
 ## 1. What the owner asked for
 
 - A **HUD mode**, started as easily as a pop-out, that **auto-switches** between On foot and Flight.
-- **Contracts as a drawer**: minimised at the screen edge until clicked, then it expands to all current contracts.
+- **Contracts as a drawer**: minimised at the screen edge until its hotkey is pressed, then it expands to all current contracts.
 - **Independent fading**: a single transparency slider that fades everything equally makes the HUD useless. Fade the
   *aspects* separately (backdrop, outline, labels, values) so what matters stays visible.
 - Parts of it **at the very edge of the screen**, revealed when selected or moused over.
@@ -92,12 +92,13 @@ independent fading of backdrop, outline, labels and values, real click-through, 
    **Drawer animation:** the HUD loop runs at 15 fps, but while the drawer slides only the drawer is redrawn, about 60 times a second, eased (`_drawer_fast`).
    A **clock window** sits directly to its left (same look: clock icon, the PC's local time, LOCAL TIME below). Settings `clock` (on by default) and `clock24` (24-hour by default; off gives 12-hour with AM/PM), in Settings and the tray. It reads the PC's clock, nothing from the game.
 The location window (setting `place`) is the same box against the strip's right edge: only the last part of the location, in a fixed width, the name shrinking to fit.
-2. **Contracts drawer** at a screen edge: a slim tab (count badge) that brightens on hover; a click slides it out to list
-   every active contract with its open objectives; a click on it, or leaving it for a few seconds, closes it. It is the
-   only clickable part (the game keeps every other click).
+2. **Contracts drawer** at a screen edge: a slim tab (count badge). Its hotkey, and nothing else, slides it out to list
+   every active contract with its open objectives, and closes it again. Always click-through (owner, 2026-12-27; before that a click opened it).
+   Its settings are its own window on the HUD Manager (`#drwdlg`); it still shows only while the main HUD is on, with that HUD's size and fade.
 
 **Four independent layers**, each 0 to 100 %: Backdrop, Outline, Labels, Values (text and bars). Alerts ignore all of them.
-Plus an optional **drawer hotkey** recorded in Settings, with two methods: *Compatibility* (default; watches only that combination's key state, takes nothing, works while the game has focus, a plain F-key is allowed) and *Standard* (`RegisterHotKey`; needs a modifier; the game never sees the combination; did not reach us over the owner's game, probably because it is elevated). Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
+**Hotkey groups** (owner, 2026-12-27): `hotkey_g1` to `hotkey_g3` each hide or show the HUDs the player put in that group. They are watched also while nothing shows, or a hidden HUD could not come back. State and members: `docs/ALERTS_CONTRACT.md`.
+The hotkeys (drawer, groups, throttle bar) share one method: *Compatibility* (default; watches only that combination's key state, takes nothing, works while the game has focus, a plain F-key is allowed) and *Standard* (`RegisterHotKey`; needs a modifier; the game never sees the combination; did not reach us over the owner's game, probably because it is elevated). Plus **Fade when calm**: everything eases toward a chosen level when nothing is wrong and the pointer is away, and returns
 at once on an alert or pointer. No layer can go fully invisible by accident (minimum 0 % allowed per layer on purpose,
 because "text only" is a real preference, but Values has a 30 % floor and alerts are never faded).
 
@@ -134,7 +135,7 @@ opacity/size/position keys (altitude-only today) into shared code; the drag and 
 
 ## 7. Not done / ideas
 
-- More hotkeys (Show/hide HUD). The drawer has one (recorded in Settings; see DECISIONS.md for why it exists and why Compatibility is the default).
+- The drawer hotkey (recorded on the HUD Manager; see DECISIONS.md for why it exists and why Compatibility is the default).
 - More widgets (power, weapons, loadout), per-widget enable.
 - Voice/sound variants for alerts; colour-blind palettes.
 - Over exclusive fullscreen nothing can be shown; no workaround is planned.

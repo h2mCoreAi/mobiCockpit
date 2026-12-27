@@ -17,9 +17,9 @@ from .errors import Refused
 
 log = logging.getLogger(__name__)
 
-ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|actions_lan|options_edit|altitude|altitude_spot|altitude_size|alerts|breakers|overlay_spots|setup)$")
+ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|actions_lan|options_edit|altitude|altitude_spot|altitude_size|alerts|breakers|hud_groups|overlay_spots|setup)$")
 # what the web page may write; game_dir, lan and the actions switches are only set by the app itself (setup form, tray menu)
-BROWSER = re.compile(r"^(pins|labels|sound|ui|_imported|altitude|alerts|breakers|setup)$")
+BROWSER = re.compile(r"^(pins|labels|sound|ui|_imported|altitude|alerts|breakers|hud_groups|setup)$")
 MAX_BYTES = 1024 * 1024
 MAX_PINS, MAX_LABELS = 1000, 5000          # far above what the page makes; a list without end would stop it from loading
 
@@ -49,10 +49,16 @@ def _dict(v):
     return isinstance(v, dict) and _all_finite(v)
 
 
+def _group(v):
+    """A hotkey group of the HUD Manager: {"name": short text, "ids": [HUD ids]}."""
+    ids = v.get("ids", []) if isinstance(v, dict) else None
+    return isinstance(ids, list) and _all_finite(v) and len(ids) <= 100 and all(map(_text, ids)) and _text(v.get("name", "")) and len(v.get("name", "")) <= 24
+
+
 # what each setting has to be: (the whole value, the most entries it may have, one entry of it)
 KINDS = {"pins": (lambda v: isinstance(v, list), MAX_PINS, _text), "labels": (lambda v: isinstance(v, dict), MAX_LABELS, _text),
          "alerts": (lambda v: isinstance(v, dict), None, _dict), "overlay_spots": (lambda v: isinstance(v, dict), None, _dict),
-         "breakers": (lambda v: isinstance(v, dict), 20, _flag),
+         "breakers": (lambda v: isinstance(v, dict), 20, _flag), "hud_groups": (lambda v: isinstance(v, dict), 3, _group),
          "altitude": (_dict, None, None), "altitude_spot": (_dict, None, None), "altitude_size": (_num, None, None), "ui": (_num, None, None),
          "setup": (lambda v: _flag(v) or _num(v), None, None), "game_dir": (lambda v: isinstance(v, str), None, None),
          **{k: (_flag, None, None) for k in ("sound", "_imported", "lan", "actions_on", "actions_lan", "options_edit")}}

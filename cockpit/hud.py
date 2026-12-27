@@ -18,7 +18,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from . import altitude, gamelog, joy, makers
-from .alerts import DEFS, ENGINE, _countermeasures, _faces
+from .alerts import DEFS, ENGINE, GROUP_IDS, _countermeasures, _faces
 from .facts import RRR_TEXT, VITALS, RrrReminder, context, enum_name, fmt_dur, in_ship, val, vital_frac  # noqa: F401  (the HUD's own names for them)
 
 LAYERS = ("panel", "frame", "labels", "values")
@@ -26,9 +26,9 @@ LAYER_TITLES = {"panel": "Backdrop", "frame": "Outline", "labels": "Labels", "va
 VALUES_FLOOR = 0.3                 # Values may be faded, but never to invisible
 SCALE_RANGE = (0.7, 1.8)
 IDLE_RANGE = (0.15, 1.0)
-CLOSE_AFTER_RANGE = (0, 60)
 MODES = ("auto", "flight", "foot")
 EDGES = ("right", "left")
+GROUP_HOTKEYS = tuple("hotkey_" + g for g in GROUP_IDS)
 HOTKEY_MODES = ("system", "poll")                  # RegisterHotKey, or watching the key state (for games that run as administrator)
 
 DEFAULTS = {
@@ -50,10 +50,10 @@ DEFAULTS = {
     "drawer": True,
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
-    "close_after": 8,                                 # seconds the drawer waits (pointer away) before closing; 0 = never
     "game_running": False,                            # with game_only: keep showing while the game is running, even when another window (a screenshot tool) is in front
     "game_only": False,                               # show only while Star Citizen (or mobiCockpit) is the front window
     "hotkey": "",                                     # toggles the contracts drawer, e.g. "Ctrl+Alt+C"; "" = none
+    "hotkey_g1": "", "hotkey_g2": "", "hotkey_g3": "",   # each hides or shows one hotkey group (what is in it: settings.json, alerts.hud_groups)
     "hotkey_mode": "poll",                            # "poll" works over games run as administrator and takes no key from the game
 }
 
@@ -139,8 +139,9 @@ def clean_config(raw):
            "game_running": bool(raw.get("game_running", d["game_running"]))}
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
-    hk = parse_hotkey(raw.get("hotkey"), bare=True)               # bare keys are kept; the standard method refuses them at registration
-    out["hotkey"] = hk[2] if hk else ""
+    for k in ("hotkey",) + GROUP_HOTKEYS:                         # bare keys are kept; the standard method refuses them at registration
+        hk = parse_hotkey(raw.get(k), bare=True)
+        out[k] = hk[2] if hk else ""
     out["drawer_edge"] = raw.get("drawer_edge") if raw.get("drawer_edge") in EDGES else d["drawer_edge"]
     lay = raw.get("layers") if isinstance(raw.get("layers"), dict) else {}
     out["layers"] = {n: _num(lay.get(n), VALUES_FLOOR if n == "values" else 0.0, 1.0, d["layers"][n]) for n in LAYERS}
@@ -151,7 +152,6 @@ def clean_config(raw):
     out["idle"] = _num(raw.get("idle"), *IDLE_RANGE, d["idle"])
     out["scale"] = _num(raw.get("scale"), *SCALE_RANGE, d["scale"])
     out["drawer_y"] = _num(raw.get("drawer_y"), 0.0, 0.9, d["drawer_y"])
-    out["close_after"] = int(_num(raw.get("close_after"), *CLOSE_AFTER_RANGE, d["close_after"]))
     for mk, xk, yk in POSITION_KEYS:
         m = raw.get(mk)
         out[mk] = m if isinstance(m, int) and not isinstance(m, bool) and 0 <= m < 16 else 0
@@ -1370,7 +1370,7 @@ def _drawer_plan(items, k, chw, acc, loc, srv, live, drop):
     return ops, min(y, cap_h), cards
 
 
-def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
+def render_drawer(snap, cfg, k, openness=0.0, fade=1.0, now=None):
     """The contracts drawer. Returns (image, handle_width): the image already holds the handle on the screen-edge side and
     is cropped to the current openness (0 = handle only, 1 = fully out)."""
     items = contracts(snap)
@@ -1410,8 +1410,6 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
     pill = (hx + u(4), u(12), hx + hw - u(5), u(36))                     # the count sits in a pill
     lay["frame"].rounded_rectangle(pill, radius=u(7), outline=badge + (200,), width=max(1, u(1)))
     _text(lay["values"], (hx + hw // 2, u(24)), str(n), "num", u(12), badge, "mm")
-    if hover:
-        lay["values"].rectangle((hx + u(3), u(6), hx + hw - u(4), u(8)), fill=acc + (255,))
     if openness > 0.01:
         for op in ops:
             d = lay[op[1]] if op[0] in ("text", "rule") else lay["values"]
@@ -1438,7 +1436,7 @@ def render_drawer(snap, cfg, k, openness=0.0, hover=False, fade=1.0, now=None):
             elif op[0] == "dot":
                 _, x, y, r, col = op
                 d.ellipse((cx + x - r, y - r, cx + x + r, y + r), fill=col + (255,))
-    full = cv.compose(cfg.get("layers", {}), 1.0 if hover else fade)
+    full = cv.compose(cfg.get("layers", {}), fade)
     cur_w = hw + int((W - hw) * max(0.0, min(1.0, openness)))
     box = (W - cur_w, 0, W, H) if edge == "right" else (0, 0, cur_w, H)
     return full.crop(box), hw

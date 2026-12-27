@@ -39,7 +39,7 @@ def allowed_client(ip):
 
 
 # /api/hud keys that stay with the person at the PC, whatever a tablet sends: elevation, and the keys the app watches
-HUD_PC_ONLY = frozenset(("restart_admin", "hotkey", "hotkey_mode", "hotkey_pause"))
+HUD_PC_ONLY = frozenset(("restart_admin", "hotkey", "hotkey_mode", "hotkey_pause", "hotkey_g1", "hotkey_g2", "hotkey_g3"))
 THROTTLE_PC_ONLY = frozenset(("hotkey_toggle", "hotkey_spot"))
 
 

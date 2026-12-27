@@ -2,7 +2,7 @@
 
 The windows (several small overlays beat one big transparent one; also the throttle bar, the clock and one overlay per alert):
   main     the context panel (flight / on foot) with the alert strip; click-through while locked, draggable in edit mode
-  drawer   the contracts drawer at a screen edge: a slim tab that expands on click; the only clickable part when locked
+  drawer   the contracts drawer at a screen edge: a slim tab that its hotkey, and nothing else, opens and closes; always click-through
 
 No window takes focus (WS_EX_NOACTIVATE, MA_NOACTIVATE), so the game keeps keyboard and mouse. The thread only reads
 this app's own state and the cursor position; it sends no input and touches no other process. Windows only.
@@ -29,6 +29,7 @@ EX_LAYERED, EX_TRANSPARENT, EX_TOPMOST, EX_TOOLWINDOW, EX_NOACTIVATE = 0x80000, 
 WM_NCHITTEST, WM_MOUSEACTIVATE, WM_LBUTTONUP, WM_EXITSIZEMOVE, WM_HOTKEY = 0x84, 0x21, 0x202, 0x232, 0x312
 MOD_NOREPEAT, HOTKEY_ID = 0x4000, 0x4D43
 THR_HOTKEY_IDS = {"hotkey_toggle": 0x4D44, "hotkey_spot": 0x4D45}      # the throttle bar's two, registered on its own window
+GROUP_HOTKEY_IDS = {"hotkey_g1": 0x4D46, "hotkey_g2": 0x4D47, "hotkey_g3": 0x4D48}      # the hotkey groups', on the main window
 HTCLIENT, HTCAPTION, MA_NOACTIVATE = 1, 2, 3
 WM_SETCURSOR, WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_CAPTURECHANGED, IDC_SIZENWSE = 0x20, 0x200, 0x201, 0x215, 32642
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
@@ -64,9 +65,6 @@ def _wndproc(hwnd, msg, wp, lp):
         if msg in (WM_LBUTTONUP, WM_CAPTURECHANGED) and o.sizing:
             o.end_sizing()
             return 0
-        if msg == WM_LBUTTONUP and o.on_click:
-            o.on_click()
-            return 0
         if msg == WM_EXITSIZEMOVE and o.on_moved:
             o.on_moved()
             return 0
@@ -96,11 +94,11 @@ def _register():
 class Overlay:
     """One layered window showing an RGBA image with per-pixel alpha."""
 
-    def __init__(self, on_click=None, on_moved=None, on_hotkey=None, on_sizing=None, on_sized=None):
+    def __init__(self, on_moved=None, on_hotkey=None, on_sizing=None, on_sized=None):
         self.on_sizing, self.on_sized, self.sizing = on_sizing, on_sized, None     # resizing by the bottom right corner (drag only)
-        self.on_click, self.on_moved, self.on_hotkey, self.drag = on_click, on_moved, on_hotkey, False
+        self.on_moved, self.on_hotkey, self.drag = on_moved, on_hotkey, False
         self.hotkey = None                          # the combination currently registered for this window
-        self.extra, self.on_extra_hotkey = {}, None   # more registered combinations by id (the throttle bar's), and who hears them
+        self.extra, self.on_extra_hotkey = {}, None   # more registered combinations by id (the throttle bar's, the hotkey groups'), and who hears them
         self.hwnd, self.pos, self.shown, self.canvas = None, (0, 0), False, None
         self._last = None                           # (size, alpha, position) and pixels of the last picture shown
 
@@ -473,14 +471,18 @@ class HotkeyPoller:
     MODS = ((0x2, (0x11,)), (0x1, (0x12,)), (0x4, (0x10,)), (0x8, (0x5B, 0x5C)))
 
     def __init__(self, mods, vk, keystate=None):
-        self.mods, self.vk, self.down = mods, vk, False
+        self.mods, self.vk = mods, vk
         self.keystate = keystate or (lambda v: _load()["u"].GetAsyncKeyState(v))
+        self.down = self._pressed()                         # still held from being recorded: that is not a press
 
     def _is_down(self, vks):
         return any(self.keystate(v) & 0x8000 for v in vks)
 
+    def _pressed(self):
+        return self._is_down((self.vk,)) and all(self._is_down(vks) == bool(self.mods & bit) for bit, vks in self.MODS)
+
     def update(self):
-        now = self._is_down((self.vk,)) and all(self._is_down(vks) == bool(self.mods & bit) for bit, vks in self.MODS)
+        now = self._pressed()
         fired, self.down = now and not self.down, now
         return fired
 
@@ -495,8 +497,9 @@ class Hud:
 
     def __init__(self, get_snapshot, get_cfg, set_cfg, get_labels=lambda: {}, get_throttle=lambda: None,
                  get_alerts=lambda: {}, get_spot=lambda aid: (None, 1.0), set_spot=lambda aid, x=None, y=None, size=None: None,
-                 reset_spots=lambda aid: None, ring=lambda kind: None):
+                 reset_spots=lambda aid: None, ring=lambda kind: None, flip_group=lambda gid: None):
         self.ring, self._rrr_on = ring, False
+        self.flip_group = flip_group                        # hide or show a hotkey group (alerts.GROUP_IDS)
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
         self.get_alerts, self.get_spot, self.set_spot, self.reset_spots = get_alerts, get_spot, set_spot, reset_spots
@@ -510,7 +513,6 @@ class Hud:
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
         self.hotkey_paused = False                      # True while the page records a new combination
-        self._leave = None                              # when the pointer left the open drawer
         self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
                      "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
         self.poller = None
@@ -518,6 +520,8 @@ class Hud:
         self._seated = False                            # sitting in a ship or ground vehicle, as of the last frame
         self.thr_pollers = {}                           # throttle hotkey name -> HotkeyPoller (compatibility method)
         self.info["thr_hotkeys"] = {k: {"active": False, "error": None, "presses": 0} for k in THR_HOTKEY_IDS}
+        self.group_pollers = {}
+        self.info["group_hotkeys"] = {k: {"active": False, "error": None, "presses": 0} for k in GROUP_HOTKEY_IDS}
         self._cmd = []
 
     # ---- control (any thread)
@@ -542,7 +546,9 @@ class Hud:
             a = _load()
             a["u"].SetThreadDpiAwarenessContext(a["ctypes"].c_void_p(-4))   # physical pixels: crisp, and cursor maths agree
             self.main = Overlay(on_moved=self._moved, on_hotkey=self._hotkey_fired).create()
-            self.drawer = Overlay(on_click=lambda: self._cmd.append(("drawer", None))).create()
+            self.main.on_extra_hotkey = lambda hid: self._group_key_fired(next(k for k, v in GROUP_HOTKEY_IDS.items() if v == hid))
+            self.drawer = Overlay().create()
+            self.drawer.click_through(True)                 # always: only its hotkey opens and closes it (owner, 2026-12-27)
             self.thr = Overlay(on_moved=self._thr_moved).create()
             self.clk = Overlay().create()                   # the clock window, kept against the strip's left edge
             self.loc = Overlay().create()                   # the location window, against its right edge
@@ -570,6 +576,9 @@ class Hud:
                     for name, pl in list(self.thr_pollers.items()):
                         if pl.update():
                             self._thr_key_fired(name)
+                    for name, pl in list(self.group_pollers.items()):
+                        if pl.update():
+                            self._group_key_fired(name)
                     try:
                         self._thr_fast(time.monotonic())
                         self._drawer_fast(time.monotonic())
@@ -650,30 +659,43 @@ class Hud:
         """Register (or watch) the throttle bar's two hotkeys while the feature is on and the page is not recording one. Same two
         methods as the drawer hotkey, chosen by the same setting. Nothing is hooked; the standard method takes only the combination."""
         t = cfg["throttle"] if cfg and not self.hotkey_paused and cfg["throttle"]["enabled"] else None
-        for name, hid in THR_HOTKEY_IDS.items():
-            slot = self.info["thr_hotkeys"][name]
+        self._sync_extra(self.thr, THR_HOTKEY_IDS, self.thr_pollers, self.info["thr_hotkeys"], t, cfg)
+
+    def _group_key_fired(self, name):
+        """A hotkey group's key was pressed (either method)."""
+        self.info["group_hotkeys"][name]["presses"] += 1
+        self._cmd.append(("group", name[len("hotkey_"):]))
+
+    def _sync_group_hotkeys(self, cfg):
+        """The hotkey groups' keys count whether or not anything shows: a key that hid the HUD has to bring it back."""
+        self._sync_extra(self.main, GROUP_HOTKEY_IDS, self.group_pollers, self.info["group_hotkeys"], None if self.hotkey_paused else cfg, cfg)
+
+    def _sync_extra(self, win, ids, pollers, slots, t, cfg):
+        """Register on `win`, or watch, the combinations that `t` holds under the names in `ids` (t None: let go of them all)."""
+        for name, hid in ids.items():
+            slot = slots[name]
             want = hud.parse_hotkey(t[name], bare=True) if t and t.get(name) else None
-            have = self.thr.extra.get(hid)
+            have = win.extra.get(hid)
             poll = bool(want and cfg.get("hotkey_mode") == "poll")
             if poll:
                 if have:
-                    self.thr.unregister_extra(hid)
-                pl = self.thr_pollers.get(name)
+                    win.unregister_extra(hid)
+                pl = pollers.get(name)
                 if pl is None or (pl.mods, pl.vk) != (want[0], want[1]):
-                    self.thr_pollers[name] = HotkeyPoller(want[0], want[1])
+                    pollers[name] = HotkeyPoller(want[0], want[1])
                 slot.update(active=True, error=None)
                 continue
-            self.thr_pollers.pop(name, None)
+            pollers.pop(name, None)
             if not want:
                 if have:
-                    self.thr.unregister_extra(hid)
+                    win.unregister_extra(hid)
                 slot.update(active=False, error=slot["error"] if t and t.get(name) else None)
             elif not hud.system_ok(want):
                 if have:
-                    self.thr.unregister_extra(hid)
+                    win.unregister_extra(hid)
                 slot.update(active=False, error="%s: the standard method needs Ctrl, Alt or Shift. Switch the method to Compatibility" % want[2])
             elif have != (want[0], want[1]):
-                ok, err = self.thr.register_extra(hid, want[0], want[1])
+                ok, err = win.register_extra(hid, want[0], want[1])
                 slot.update(active=ok, error=None if ok else "%s: %s" % (want[2], err))
 
     def _front_ok(self, cfg):
@@ -687,7 +709,7 @@ class Hud:
 
     def _nothing_on(self, cfg, states):
         """The HUD, the throttle bar and every overlay are off, or cannot come up because no game is connected: the thread may look less often."""
-        if cfg["enabled"] or cfg["edit"] or cfg["throttle"]["enabled"] or self._cmd or any(t > time.monotonic() for t in self.leases.values()) or self.poller or self.thr_pollers:
+        if cfg["enabled"] or cfg["edit"] or cfg["throttle"]["enabled"] or self._cmd or any(t > time.monotonic() for t in self.leases.values()) or self.poller or self.thr_pollers or self.group_pollers:
             return False
         if any(o.shown for o in self.overlays.values()):
             return False
@@ -870,17 +892,17 @@ class Hud:
                     self._lock(o)
                     o.hide()
 
-    def _drawer_step(self, now, snap, cfg, k, mon, over_drawer):
+    def _drawer_step(self, now, snap, cfg, k, mon):
         """Move the drawer toward open or shut by the real time since its last step, draw it, and remember what is needed to draw it
         again between the HUD's frames (`_drawer_fast`). Eased, so it starts and ends gently."""
         step = max(0.0, now - self._dr_t) / DRAWER_SECONDS
         self._dr_t = now
         self.openness = min(1.0, self.openness + step) if self.drawer_open else max(0.0, self.openness - step)
         o = 1.0 - (1.0 - self.openness) ** 3                                   # ease-out: fast at first, slowing into place
-        dimg, _ = hud.render_drawer(snap, cfg, k, o, over_drawer, self.fade, time.time())
+        dimg, _ = hud.render_drawer(snap, cfg, k, o, self.fade, time.time())
         dx, dy = drawer_position(cfg, mon, dimg.size)
         self.drawer.present(dimg, dx, dy)
-        self._dr = (snap, cfg, k, mon, over_drawer)
+        self._dr = (snap, cfg, k, mon)
 
     def _drawer_fast(self, now):
         """Between the HUD's 15 fps frames: while the drawer slides, draw only the drawer again (about 60 times a second), so the
@@ -914,7 +936,9 @@ class Hud:
             self._cmd.remove((kind, arg))
             if kind == "drawer" or (kind == "hotkey" and cfg["drawer"] and self.info["visible"]):
                 self.drawer_open = (not self.drawer_open) if arg is None else bool(arg)
-                self._leave = None
+            elif kind == "group":
+                self.flip_group(arg)
+                cfg = self.get_cfg()
             elif kind in ("thr_save", "thr_goto", "thr_toggle"):
                 self._thr_commands(cfg, kind, arg)
                 cfg = self.get_cfg()
@@ -922,6 +946,7 @@ class Hud:
         k = max(0.5, _load()["u"].GetDpiForSystem() / 96.0) * cfg["scale"]
         self._thr_ctx = (mons, k)
         self._sync_thr_hotkeys(cfg)
+        self._sync_group_hotkeys(cfg)
         self._seated = hud.in_vehicle_seat(self.get_snapshot())
         self._throttle_frame(cfg, now, mons, k)             # the bar is independent of the HUD panel: it can show without it
         try:
@@ -986,23 +1011,14 @@ class Hud:
             self.loc.hide()
 
         # drawer
-        over_drawer = False
         if cfg["drawer"]:
-            over_drawer = self.drawer.shown and inside(pt, self.drawer.rect())
-            if self.drawer_open:
-                if over_drawer:
-                    self._leave = None
-                elif cfg["close_after"]:
-                    self._leave = self._leave or now
-                    if now - self._leave > cfg["close_after"]:
-                        self.drawer_open, self._leave = False, None
-            self._drawer_step(now, snap, cfg, k, mon, over_drawer)
+            self._drawer_step(now, snap, cfg, k, mon)
         else:
             self.drawer.hide()
             self.drawer_open = False
 
         # calm fade: everything eases to the idle level unless something needs you or the pointer is here
-        calm = not al and not over_main and not over_drawer and not cfg["edit"] and not self.drawer_open
+        calm = not al and not over_main and not cfg["edit"] and not self.drawer_open
         target = cfg["idle"] if calm else 1.0
         self.fade += (target - self.fade) * 0.18
         self.info.update(visible=True, context=ctx, monitors=len(mons), drawer_open=self.drawer_open, fade=round(self.fade, 2))

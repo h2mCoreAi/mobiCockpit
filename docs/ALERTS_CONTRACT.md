@@ -1,7 +1,7 @@
 # Alerts and overlays: the design (2026-12-22)
 
 > **History:** what was agreed when this was built (2026-12-22). The code and `docs/ARCHITECTURE.md` win where they differ. Since 2026-12-23 a tablet may also change HUD, overlay and opacity.
-> Since 2026-12-27 each alert also has `power` (its own switch: off means no alert, HUD line, overlay or sound) and `always` (ids in `alerts.LIVE`: the overlay stays up while there is a value; else only on alerts). The settings key `breakers` (`all` and one per group of `alerts.CATS`) cuts what is under it without changing it; every state's `cfg` holds what counts after the cut. `/events` also carries `breakers`.
+> Since 2026-12-27 each alert also has `power` (its own switch: off means no alert, HUD line, overlay or sound) and `always` (ids in `alerts.LIVE`: the overlay stays up while there is a value; else only on alerts). The settings key `breakers` (`all`, one per group of `alerts.CATS`, and `g1` to `g3` for the hotkey groups, whose names and members are the key `hud_groups`; a HUD in two groups shows while either is on) cuts what is under it without changing it; every state's `cfg` holds what counts after the cut. `/events` also carries `breakers`.
 
 Owner: "implement all findings" of `docs/UI_AUDIT.md`, following `docs/UI_STANDARD.md`. **One rule engine in Python**; the page and the overlay windows only show what it says.
 The altitude warning already works to the owner's liking: keep its behaviour, look, saved keys (`altitude`, `altitude_spot`, `altitude_size`) and take-off rule.

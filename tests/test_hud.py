@@ -82,10 +82,10 @@ def test_config_is_made_safe():
     d = hud.clean_config({})
     assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"
     c = hud.clean_config({"enabled": 1, "edit": True, "mode": "evil", "drawer_edge": "top", "scale": 99, "idle": 0,
-                          "drawer_y": 5, "close_after": -4, "smonitor": -2, "sx": 10, "sy": None,
+                          "drawer_y": 5, "smonitor": -2, "sx": 10, "sy": None,
                           "layers": {"panel": 7, "frame": -1, "labels": "x", "values": 0.0, "bogus": 1}})
     assert c["edit"] is False and c["mode"] == "auto" and c["drawer_edge"] == "right"            # runtime flag never kept
-    assert c["scale"] == hud.SCALE_RANGE[1] and c["idle"] == hud.IDLE_RANGE[0] and c["drawer_y"] == 0.9 and c["close_after"] == 0
+    assert c["scale"] == hud.SCALE_RANGE[1] and c["idle"] == hud.IDLE_RANGE[0] and c["drawer_y"] == 0.9
     assert c["smonitor"] == 0 and c["sx"] is None and c["sy"] is None                                # a half position is dropped
     assert c["layers"] == {"panel": 1.0, "frame": 0.0, "labels": hud.DEFAULTS["layers"]["labels"], "values": hud.VALUES_FLOOR}
     assert hud.clean_config("junk") == hud.clean_config(None) == hud.clean_config([])
@@ -199,7 +199,7 @@ def test_hud_takes_the_ship_manufacturers_colour():
     assert hud.frame_color((100, 100, 100), (200, 0, 100)) == (200, 0, 100) and hud.frame_color((9, 9, 9), None) == (9, 9, 9)   # the full secondary
     drak, aegs = ship("DRAK_Cutlass_Black_123456789"), ship("AEGS_Gladius_967467874913")
     for fn in (lambda sn: hud.render_main(sn, CFG, 1.0, 0.0, 1.0, LABELS),
-               lambda sn: hud.render_drawer(sn, CFG, 1.0, 1.0, False, 1.0, 0.0)[0]):
+               lambda sn: hud.render_drawer(sn, CFG, 1.0, 1.0, 1.0, 0.0)[0]):
         a, b = fn(drak), fn(aegs)
         assert a.size == b.size and a.tobytes() != b.tobytes()                                      # the colour really changes the picture
     c1 = hud.render_clock(__import__("datetime").datetime(2026, 12, 6, 9, 0), CFG, 1.0, 1.0, "flight", (255, 138, 42))
@@ -286,24 +286,24 @@ def test_render_handles_odd_data_and_scales():
 
 def test_drawer_handle_and_expansion():
     s = {"connected": True, "fields": {}, "game": MISSIONS}
-    shut, hw = hud.render_drawer(s, CFG, 1.0, 0.0, False)
+    shut, hw = hud.render_drawer(s, CFG, 1.0, 0.0)
     assert shut.size[0] == hw == hud.HANDLE_W
-    out, _ = hud.render_drawer(s, CFG, 1.0, 1.0, False)
+    out, _ = hud.render_drawer(s, CFG, 1.0, 1.0)
     assert out.size[0] > shut.size[0] + 300 and out.size[1] >= shut.size[1]
-    mid, _ = hud.render_drawer(s, CFG, 1.0, 0.5, False)
+    mid, _ = hud.render_drawer(s, CFG, 1.0, 0.5)
     assert shut.size[0] < mid.size[0] < out.size[0]
     left = hud.merge_config(CFG, {"drawer_edge": "left"})
-    lo, _ = hud.render_drawer(s, left, 1.0, 1.0, False)
+    lo, _ = hud.render_drawer(s, left, 1.0, 1.0)
     # the handle sits on the screen-edge side: its caption/badge pixels are at the right edge for "right", at the left for "left"
     def ink(im, x0, x1):
         return sum(im.getpixel((x, y))[3] > 0 for x in range(x0, x1) for y in range(0, 60))
     assert ink(out, out.size[0] - hw, out.size[0]) > 0 and ink(lo, 0, hw) > 0
-    none, _ = hud.render_drawer({"connected": True, "fields": {}, "game": {}}, CFG, 1.0, 1.0, False)
+    none, _ = hud.render_drawer({"connected": True, "fields": {}, "game": {}}, CFG, 1.0, 1.0)
     assert none.size[0] > hw
     many = {"game": {"missions": [{"status": "active", "title": "Contract %d with a rather long title that has to wrap" % i,
                                    "objectives": [{"text": "Objective one is long enough to need a second line to fit", "state": "inprogress"}] * 4}
                                   for i in range(12)]}}
-    big, _ = hud.render_drawer(many, CFG, 1.0, 1.0, False)
+    big, _ = hud.render_drawer(many, CFG, 1.0, 1.0)
     assert big.size[1] <= 520 + 2                                                   # capped; the rest is "+N more"
 
 
@@ -331,10 +331,10 @@ def test_server_lines_in_the_drawer():
     assert hud.server_lines({"game": {"server": dict(sv, region_code=None, zone=None, region_name=None, number=None, joined_at=None)}}) == ("server", "connected")
     assert [hud.fmt_dur(x) for x in (0, 89, 90, 3599, 3600, 4500, 7190, 7260)] == ["under 2 min", "under 2 min", "2 min", "1 h 0 min", "1 h 0 min", "1 h 15 min", "2 h 0 min", "2 h 1 min"]
     assert hud.fmt_dur(None) == hud.fmt_dur(-5) == hud.fmt_dur(float("nan")) == "--"
-    with_srv, _ = hud.render_drawer(snap, CFG, 1.0, 1.0, False, 1.0, 1000.0 + 600)
-    without, _ = hud.render_drawer({"game": {"missions": MISSIONS["missions"]}}, CFG, 1.0, 1.0, False, 1.0)
+    with_srv, _ = hud.render_drawer(snap, CFG, 1.0, 1.0, 1.0, 1000.0 + 600)
+    without, _ = hud.render_drawer({"game": {"missions": MISSIONS["missions"]}}, CFG, 1.0, 1.0, 1.0)
     assert with_srv.size[1] > without.size[1]                                                           # the drawer grows to hold the server lines
-    shut, hw = hud.render_drawer(snap, CFG, 1.0, 0.0, False)
+    shut, hw = hud.render_drawer(snap, CFG, 1.0, 0.0)
     assert shut.size[0] == hw                                                                           # folded: still just the handle
 
 
@@ -346,8 +346,8 @@ def test_drop_line_and_drawer_height():
     assert hud.drop_line(snap("same")) == ("Same server as your last drop", "ok")
     assert hud.drop_line(snap(None)) is None and hud.drop_line(snap("same", None)) is None and hud.drop_line({}) is None and hud.drop_line({"game": None}) is None
     assert hud.drop_line(snap("different", {"shard": "x"}))[0] == "Not your last drop server (x)"                      # an undecodable shard shows as is
-    with_drop, _ = hud.render_drawer(snap("different"), CFG, 1.0, 1.0, False, 1.0, 1600.0)
-    plain, _ = hud.render_drawer(snap(None), CFG, 1.0, 1.0, False, 1.0, 1600.0)
+    with_drop, _ = hud.render_drawer(snap("different"), CFG, 1.0, 1.0, 1.0, 1600.0)
+    plain, _ = hud.render_drawer(snap(None), CFG, 1.0, 1.0, 1.0, 1600.0)
     assert with_drop.size[1] > plain.size[1]                                                                             # room for the extra line
 
 
@@ -692,6 +692,17 @@ def test_key_state_poller_for_games_that_hide_hotkeys():
     assert w.update() is True
 
 
+def test_a_key_still_held_from_recording_is_not_a_press():
+    from cockpit import hudwin
+    held = {"on": True}
+    w = hudwin.HotkeyPoller(0, 0x78, keystate=lambda v: 0x8000 if held["on"] and v == 0x78 else 0)
+    assert w.update() is False
+    held["on"] = False
+    assert w.update() is False
+    held["on"] = True
+    assert w.update() is True
+
+
 def test_press_diagnostics_and_admin_flag():
     if sys.platform != "win32":
         print("skipped: needs Windows")
@@ -796,6 +807,53 @@ def test_throttle_hotkeys_follow_the_feature_and_act():
     finally:
         h.thr.destroy()
         assert not h.thr.extra
+
+
+def test_group_hotkeys_work_while_nothing_shows():
+    if sys.platform != "win32":
+        print("skipped: needs Windows")
+        return
+    from cockpit import hudwin
+    c = hud.merge_config(CFG, {"enabled": False, "hotkey_g1": "ctrl+alt+shift+f6", "hotkey_g2": "F7", "hotkey_g3": "Q", "hotkey_mode": "system"})
+    assert (c["hotkey_g1"], c["hotkey_g2"], c["hotkey_g3"]) == ("Ctrl+Alt+Shift+F6", "F7", "")
+    flipped = []
+    h = hudwin.Hud(lambda: {}, lambda: c, lambda p: None, flip_group=flipped.append)
+    h.main = hudwin.Overlay().create()
+    try:
+        h._sync_group_hotkeys(c)
+        assert set(h.main.extra) == {hudwin.GROUP_HOTKEY_IDS["hotkey_g1"]} and "Compatibility" in h.info["group_hotkeys"]["hotkey_g2"]["error"]
+        poll = dict(c, hotkey_mode="poll")
+        h._sync_group_hotkeys(poll)
+        assert not h.main.extra and set(h.group_pollers) == {"hotkey_g1", "hotkey_g2"} and not h._nothing_on(poll, {})       # watched, so the loop stays quick
+        h._group_key_fired("hotkey_g2")
+        assert h._cmd == [("group", "g2")] and h.info["group_hotkeys"]["hotkey_g2"]["presses"] == 1
+        h.hotkey_paused = True
+        h._sync_group_hotkeys(poll)
+        assert not h.group_pollers
+    finally:
+        h.main.destroy()
+
+
+def test_the_drawer_lets_every_click_through_and_opens_by_command_only():
+    if sys.platform != "win32":
+        print("skipped: needs Windows")
+        return
+    import time
+    from cockpit import hudwin
+    flipped, box = [], {"cfg": dict(CFG, enabled=False)}
+    h = hudwin.Hud(lambda: {}, lambda: box["cfg"], lambda p: None, flip_group=flipped.append)
+    h.start()
+    try:
+        end = time.monotonic() + 5
+        while not (h.drawer and h.info["running"]) and time.monotonic() < end:
+            time.sleep(0.02)
+        assert h.drawer.is_click_through() and not hasattr(h.drawer, "on_click")
+        h._group_key_fired("hotkey_g3")
+        while not flipped and time.monotonic() < end:
+            time.sleep(0.02)
+        assert flipped == ["g3"] and h.info["error"] is None
+    finally:
+        h.stop()
 
 
 def test_throttle_settings_page_is_wired_to_the_hooks():

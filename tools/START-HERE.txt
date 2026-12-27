@@ -54,8 +54,9 @@ Pop-outs and the HUD
 --------------------
 Right-click the Flight, On foot or Missions tab to open it in its own window (opacity slider and Pin under the title
 bar). The HUD is a see-through overlay for the game: start it with the HUD button or the tray's HUD menu. The game must
-run windowed or borderless. HUD Manager, In-game HUD, lets you fade backdrop, outline, labels and values separately and record a
-hotkey for the contracts drawer. If the hotkey works on the desktop but not in the game, use the Compatibility method.
+run windowed or borderless. HUD Manager, In-game HUD, lets you fade backdrop, outline, labels and values separately. HUD Manager,
+Contracts drawer, Setup records the hotkey that opens and closes the drawer. HUD Manager, Hotkeys makes groups of HUDs
+that a key hides and shows. If a hotkey works on the desktop but not in the game, use the Compatibility method.
 The HUD never touches the game or sends input; it is unofficial and at your own risk.
 
 Tablet

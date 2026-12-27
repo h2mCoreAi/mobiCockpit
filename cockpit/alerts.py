@@ -50,6 +50,7 @@ CAT_OF = {i: cat for cat, _, ids in CATS for i in ids}
 # the pieces of the HUD that are not alerts (their own switches are in window.json): the setting, and its group
 PARTS = {"enabled": "general", "clock": "general", "place": "general", "drawer": "general", "combat_line": "foot", "ship_combat_line": "combat",
          "throttle": "flight"}
+GROUP_IDS = ("g1", "g2", "g3")              # the player's own hotkey groups: any HUDs, hidden and shown together by a key (names and members: settings key "hud_groups")
 CARDS = ("contract", "kit")                 # they never alert: their overlay is all there is
 # alerts about a value that is there all the time: their overlay can stay up ("always"), or come only with the alert
 LIVE = ("altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload", "link",
@@ -166,10 +167,37 @@ def _with_power(ident, raw):
 
 
 def breakers(all_settings):
-    """The main switches: {"all": bool, and one per group}. Missing means on."""
+    """The main switches: {"all": bool, one per group and one per hotkey group}. Missing means on."""
     raw = all_settings.get("breakers") if isinstance(all_settings, dict) else None
     raw = raw if isinstance(raw, dict) else {}
-    return {k: raw.get(k) is not False for k in ("all",) + tuple(c[0] for c in CATS)}
+    return {k: raw.get(k) is not False for k in ("all",) + tuple(c[0] for c in CATS) + GROUP_IDS}
+
+
+def hud_groups(all_settings):
+    """The three hotkey groups: {"g1": {"name", "ids"}, ...}. An id is one of REGISTRY or of PARTS; anything else is dropped."""
+    raw = all_settings.get("hud_groups") if isinstance(all_settings, dict) else None
+    out = {}
+    for n, gid in enumerate(GROUP_IDS, 1):
+        one = raw.get(gid) if isinstance(raw, dict) else None
+        one = one if isinstance(one, dict) else {}
+        name, ids = one.get("name"), one.get("ids")
+        out[gid] = {"name": (name.strip() if isinstance(name, str) else "") or "Group %d" % n,
+                    "ids": [i for i in ids if isinstance(i, str) and (i in CAT_OF or i in PARTS)] if isinstance(ids, list) else []}
+    return out
+
+
+def group_cut(all_settings):
+    """What the hotkey groups hide now. A HUD in more than one group shows while any of them is on."""
+    b, on, off = breakers(all_settings), set(), set()
+    for gid, g in hud_groups(all_settings).items():
+        (on if b[gid] else off).update(g["ids"])
+    return off - on
+
+
+def flip_group(all_settings, gid):
+    """What to save when a group's hotkey is pressed: the main switches with that one turned over."""
+    raw = all_settings.get("breakers")
+    return {"breakers": dict(raw if isinstance(raw, dict) else {}, **{gid: not breakers(all_settings)[gid]})}
 
 
 def cut_config(hud_cfg, all_settings):
@@ -177,9 +205,10 @@ def cut_config(hud_cfg, all_settings):
     b = breakers(all_settings)
     if all(b.values()):
         return hud_cfg
+    hidden = group_cut(all_settings)
     out = dict(hud_cfg)
     for key, cat in PARTS.items():
-        if not (b["all"] and b[cat]) and key in out:
+        if (key in hidden or not (b["all"] and b[cat])) and key in out:
             out[key] = dict(out[key], enabled=False) if key == "throttle" else False
     return out
 
@@ -513,12 +542,12 @@ class Engine:
     def _settings(self, all_settings, cls):
         """The settings of every alert as they count now (cleaned, and cut by the switches), made again only when they or the ship changed: this runs for every frame."""
         s = all_settings if isinstance(all_settings, dict) else {}
-        raw = (s.get("alerts"), s.get("altitude"), s.get("breakers"))
+        raw = (s.get("alerts"), s.get("altitude"), s.get("breakers"), s.get("hud_groups"))
         if self.cleaned is None or self.cleaned[0] != cls or self.cleaned[1] != raw:
-            closed = breakers(s)
+            closed, hidden = breakers(s), group_cut(s)
             now = {d["id"]: settings_for(s, d["id"], cls) for d in REGISTRY}
             for ident, c in now.items():                        # switched off, here or by a main switch: no alert, HUD line, overlay or sound
-                if not (c["power"] and closed["all"] and closed[CAT_OF[ident]]):
+                if not (c["power"] and closed["all"] and closed[CAT_OF[ident]] and ident not in hidden):
                     c.update(power=False, on=False, hud=False, overlay=False)
             self.cleaned = (cls, copy.deepcopy(raw), now)
         return self.cleaned[2]

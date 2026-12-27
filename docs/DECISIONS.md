@@ -787,3 +787,10 @@ Owner approved a sketch of all three. All HUDs became a button plus an amber ban
 ## 2026-12-27: the remaining tabs without cards (step 3 of the revamp)
 
 Owner approved the sketch "all as drawn". Haul stops are not in travel order (the game gives no distances). Contract steps are named only when Game.log lists them; the tracked contract is matched to Game.log by id, else by a title that only one active contract has. Server shows four large numbers and the main facts; everything else is under More details, except the drop-server notice. Deaths is a fold above the activity log, so a long log never buries it.
+
+## 2026-12-27: the contracts drawer by hotkey only, and three hotkey groups
+
+- Owner: the drawer is click-through always, only its hotkey opens and closes it, its settings leave the In-game HUD window, and three new hotkeys toggle groups of HUDs. The auto-close timer went too ("only hotkey"). The drawer still needs the In-game HUD on: showing it alone would put a tab on the screen of everybody whose HUD is off.
+- A group is a breaker: it cuts and gives back, and never writes a HUD's own switch. Its state is in `breakers` (so the page, a tablet and the app agree), its members in `hud_groups`, its key in window.json (PC only).
+- A HUD in two groups shows while either is on. Rejected: off in any group hides it, because two groups used as two sets could then not share a HUD.
+- Group keys are watched also while nothing shows; otherwise a group with the In-game HUD in it could not bring it back.

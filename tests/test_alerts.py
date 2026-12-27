@@ -945,6 +945,28 @@ def test_the_main_switches_cut_the_hud_pieces_without_changing_them():
     assert hud.alerts(air, {}) and not hud.alerts(air, {"alerts": {"oxygen": {"cfg": {"power": False}}}})
 
 
+def test_a_hotkey_group_hides_its_huds_and_gives_them_back():
+    from cockpit import hud
+    low = ship(_3_2_8_3_2=0.05)
+    s = {"alerts": {"fuel": dict(ALWAYS, overlay=True, hud=True)}, "hud_groups": {"g1": {"name": " Mining ", "ids": ["fuel", "drawer", "throttle", "nope"]}, "g2": {"ids": ["fuel"]}}}
+    assert alerts.hud_groups(s)["g1"] == {"name": "Mining", "ids": ["fuel", "drawer", "throttle"]} and alerts.hud_groups(s)["g3"] == {"name": "Group 3", "ids": []}
+    assert alerts.group_cut(s) == set() and alerts.group_cut({"hud_groups": 5}) == alerts.group_cut(None) == set()
+    mine = hud.merge_config(hud.clean_config({}), {"enabled": True, "drawer": True, "throttle": {"enabled": True}})
+    e = alerts.Engine()
+    assert run(low, s, e)["fuel"]["show"]
+    off = dict(s, **alerts.flip_group(s, "g1"))
+    assert off["breakers"] == {"g1": False} and alerts.group_cut(off) == {"drawer", "throttle"}             # fuel is in g2 too, which is on
+    c = alerts.cut_config(mine, off)
+    assert c["enabled"] and not c["drawer"] and not c["throttle"]["enabled"] and run(low, off, e)["fuel"]["show"]
+    both = dict(off, **alerts.flip_group(off, "g2"))
+    a = run(low, both, e)["fuel"]
+    assert not a["show"] and a["level"] == 0 and a["cfg"]["power"] is False
+    back = dict(both, **alerts.flip_group(both, "g1"))
+    assert run(low, back, e)["fuel"]["show"] and alerts.cut_config(mine, back) == mine
+    empty = dict(both, hud_groups={})                                                                      # taken out of a hidden group: it shows again
+    assert run(low, empty, e)["fuel"]["show"] and alerts.cut_config(mine, empty) == mine
+
+
 def test_the_engine_works_without_the_drawing_code():
     code = "import sys; import cockpit.alerts, cockpit.altitude; sys.exit('cockpit.hud' in sys.modules or 'PIL' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code], cwd=pathlib.Path(__file__).resolve().parents[1]).returncode == 0

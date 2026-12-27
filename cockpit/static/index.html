@@ -176,7 +176,7 @@
   .hm-row.off > div, .hm-row.off small, .hm-cut .hm-row > div, .hm-cut .hm-row small { color:var(--dim); } .hm-cut .hm-hd h3, .hm-cut .hm-hd span { color:var(--amber); }
   .hm-cut .hm-row .bsw[aria-checked="true"]::before { border-color:var(--dim); background:#0a1a24; } .hm-cut .hm-row .bsw[aria-checked="true"]::after { background:var(--dim); }
   body.locked #hmv button { pointer-events:none; opacity:.5; }
-  #al-body .al-pow { display:flex; align-items:center; gap:6px; }
+  .al-pow { display:flex; align-items:center; gap:6px; }
   #cutchip { min-height:32px; padding:0 10px; border:1px solid var(--amber); border-radius:4px; background:none; color:var(--amber); font:inherit; font-weight:bold; letter-spacing:.06em; cursor:pointer; } #cutchip[hidden] { display:none; }
   #bottom > #cutchip { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   body.tabbed #hgv { display:none; }
@@ -312,6 +312,8 @@
   .help { display:none; } .setlike.showhelp .help { display:block; }
   .setlike { width:min(560px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
   .setlike details { border-top:1px solid var(--edge); padding:2px 0; } .setlike details > summary { cursor:pointer; padding:7px 0; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  #hgdlg label.chk { display:flex; gap:10px; align-items:center; min-height:44px; cursor:pointer; } #hgdlg summary { min-height:44px; box-sizing:border-box; padding:13px 0; } #hgdlg summary small { margin-left:10px; color:var(--cyan); text-transform:none; letter-spacing:0; } #hgdlg .chk small { color:var(--dim); }
+  .hudrow input[type=text] { grid-column:2 / 4; min-width:0; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
   .setlike details[open] > summary { color:var(--cyan); } .setlike details .grp { padding:0 0 8px 2px; }
   .hudhint { font-size:11px; color:var(--dim); margin:2px 0 8px; line-height:1.4; }
   /* pop-out bar: sits directly under the native title bar, same colour, so the two read as one header.
@@ -1277,8 +1279,15 @@
   <section><div id="dspbox"></div></section>
   <div class="row" style="justify-content:space-between"><button id="dspreset" class="hbtn" type="button">Reset to Auto</button><button id="dspclose" class="hbtn">Close</button></div></dialog>
 <dialog id="huddlg" class="setlike"><h3>In-game HUD</h3>
-  <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot) plus a contracts drawer at the screen edge. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
+  <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot), a clock and your location. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
+<dialog id="drwdlg" class="setlike"><h3>Contracts drawer</h3>
+  <section><div class="hudhint help">A slim tab at the screen edge, over the game, with the number of active contracts. Its hotkey slides it out to show them with their objectives. The mouse always goes through it to the game. It takes its size and fade from the In-game HUD.</div>
+    <div id="setdrw"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
+<dialog id="hgdlg" class="setlike"><h3>Hotkey group</h3>
+  <section><div id="sethg"></div></section>
   <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
 <dialog id="thrsetdlg" class="setlike"><h3>Throttle bar</h3>
   <section id="setthrsec"><div class="hudhint help">Shows where your throttle is on a bar over the game, while you sit in a ship or ground vehicle (and while you arrange the HUD). It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
@@ -1476,7 +1485,7 @@ const unsaved = k => k in pend || !!(sent && k in sent);
 // what each setting has to be; anything else (a file edited by hand) counts as not set, so that the page always loads
 const isObj = v => typeof v === "object" && v !== null && !Array.isArray(v), allText = a => a.every(t => typeof t === "string");
 const CFG_IS = { pins: v => Array.isArray(v) && allText(v), labels: v => isObj(v) && allText(Object.values(v)), sound: v => typeof v === "boolean", ui: v => typeof v === "number", altitude: isObj,
-  alerts: v => isObj(v) && Object.values(v).every(isObj), breakers: isObj, setup: v => typeof v === "number" || typeof v === "boolean" };
+  alerts: v => isObj(v) && Object.values(v).every(isObj), breakers: isObj, hud_groups: v => isObj(v) && Object.values(v).every(g => isObj(g) && (g.ids === undefined || (Array.isArray(g.ids) && allText(g.ids)))), setup: v => typeof v === "number" || typeof v === "boolean" };
 const load = (k, d) => { const v = cfgOnline ? cfg[k] : lsGet(k); return has(v) && CFG_IS[k](v) ? v : d; };
 const save = (k, v) => { if (cfgOnline) { cfg[k] = v; push(k, v); } else { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 if (cfgOnline && !cfg._imported) {            // first run with this server: copy what older versions kept in this browser
@@ -1883,7 +1892,7 @@ function hudSelect(box, label, opts, get, set) {
   const r = el("div", "hudrow"), s = el("select"); s.setAttribute("aria-label", label); for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.append(o); }
   s.value = String(get()); s.onchange = () => set(s.value); r.append(el("span", "", label), s); box.append(r);
 }
-// ---- drawer hotkey: recorded here, registered by the app (RegisterHotKey), only while the HUD is showing
+// ---- hotkeys (the contracts drawer, the hotkey groups, the throttle bar): recorded here, registered or watched by the app
 function hotkeyName(code) {
   let m;
   if ((m = /^Key([A-Z])$/.exec(code))) return m[1];
@@ -1893,54 +1902,96 @@ function hotkeyName(code) {
   if ((m = /^Arrow(Left|Right|Up|Down)$/.exec(code))) return m[1];
   return ({ Space: "Space", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Backquote: "Backquote", Tab: "Tab" })[code] || null;
 }
-let recEnd = null, hudTick = null;                       // recEnd: stops the hotkey recording that is running; hudTick: the one timer of the HUD window
+let recEnd = null, hudTick = null;                       // recEnd: stops the hotkey recording that is running; hudTick: the one timer of the drawer and group windows
 const recStop = () => { if (recEnd) recEnd(null); };
-for (const id of ["huddlg", "thrsetdlg", "thrdlg"]) $(id).addEventListener("close", recStop);
+for (const id of ["drwdlg", "hgdlg", "thrsetdlg", "thrdlg"]) $(id).addEventListener("close", recStop);
 window.addEventListener("pagehide", () => { if (recEnd) navigator.sendBeacon("/api/hud", new Blob(['{"hotkey_pause":false}'], { type: "application/json" })); });
-function hudHotkeyRow(box) {
-  if (!appInfo.local) { box.append(el("div", "hudhint", "The drawer hotkey and running as administrator are set on the PC.")); return; }
-  const h = hudState, r = el("div", "row"), cur = el("code", "", h.hotkey || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear");
-  const msg = el("div", "hudhint help", "Toggles the drawer from anywhere while the HUD shows. Compatibility (recommended) only watches the keys, takes nothing from the game and works over a game run as administrator: a plain F-key such as F10 is fine, but the game also receives it. Standard hands the combination to mobiCockpit so the game never sees it, needs Ctrl, Alt or Shift, and may not work over a game run as administrator.");
-  r.append(el("span", "note", "Drawer hotkey"), cur, rec, clr); box.append(r, msg);
-  if (h.hotkey_error) { msg.className = "note err"; msg.textContent = "Not active: " + h.hotkey_error + ". Record another combination."; }
-  else if (h.hotkey && h.enabled && !h.hotkey_active && h.visible) msg.textContent += " (It becomes active when the HUD is showing.)";
-  hudSelect(box, "Hotkey method", [["poll", "Compatibility (recommended)"], ["system", "Standard (Windows hotkey)"]], () => h.hotkey_mode || "poll", v => hudPost({ hotkey_mode: v }));
-  const st = el("div", "hudhint");
-  const pressText = j => { const n = j.hotkey_presses || 0, f = j.hotkey_last && j.hotkey_last.front;
-    return n ? "Pressed " + n + " time" + (n > 1 ? "s" : "") + " since the app started; last while \"" + (f || "?") + "\" is in front." : "Not pressed yet. Press it on the desktop and in the game, then look here."; };
-  st.textContent = pressText(h); box.append(st);
-  const help = el("div", "hudhint help", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ". Tablet access, Launch Game and installing updates are then off until you start it normally:"));
-  box.append(help);
-  if (h.admin === false) {
-    const rb = el("button", "hbtn", "Restart as administrator"), rn = el("span", "note", ""); const rr = el("div", "row"); rr.append(rb, rn); box.append(rr);
-    rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await api("/api/hud", { restart_admin: true }, { signal: undefined });
-      const j = r.ok ? await r.json() : null; rn.textContent = j && j.restart_admin ? "Restarting..." : "Not restarted (the prompt was declined)."; } catch (e) { rn.textContent = "Restarting..."; } };
-  }
-  clearInterval(hudTick); hudTick = setInterval(async () => { if (!$("huddlg").open) return clearInterval(hudTick);
-    try { const j = await (await api("/api/hud")).json(); st.textContent = pressText(j); } catch (e) {} }, 1500);
-  clr.onclick = () => { hudPost({ hotkey: "" }); setTimeout(buildHudSettings, 300); };
+function keyUser(combo, key) {                           // what else has this combination: one press would do both
+  const t = thrCfg(), h = hudState, g = hmGroups();
+  const all = [["hotkey", "the contracts drawer", h.hotkey], ...HM_GROUPS.map(id => ["hotkey_" + id, g[id].name, h["hotkey_" + id]]),
+    ["hotkey_toggle", "the throttle bar (hide or show)", t.hotkey_toggle], ["hotkey_spot", "the throttle bar (swap spots)", t.hotkey_spot]];
+  return (all.find(x => x[0] !== key && x[2] === combo) || [])[1];
+}
+function keyStatus(value, st, off) {                     // [what to say under a hotkey, is it a problem]
+  if (!value) return ["", false];
+  if (st.error) return ["Not active: " + st.error, true];
+  if (!st.active) return [off || "Starting...", false];
+  return ["Active" + (st.presses ? ", pressed " + st.presses + " time" + (st.presses > 1 ? "s" : "") + "." : ". Press it to try."), false];
+}
+// one hotkey: what it is, Record and Clear. `get` and `set` hold the combination, `status` answers like keyStatus, `again` draws the window anew
+function keyRow(box, label, key, get, set, status, live, again) {
+  if (!appInfo.local) return;
+  const r = el("div", "row"), cur = el("code", "", get() || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear"), msg = el("div", "hudhint", "");
+  r.append(el("span", "note", label), cur, rec, clr); box.append(r, msg);
+  const say = (text, bad) => { msg.className = bad ? "note err" : "hudhint"; setT(msg, text); };
+  const paint = () => { if (!recEnd) say(...status()); };
+  paint(); live.push(paint);
+  clr.onclick = () => { recStop(); set(""); cur.textContent = "none"; say("", false); };
   rec.onclick = () => {
     recStop(); rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
     const finish = combo => {
       recEnd = null; window.removeEventListener("keydown", on, true);
-      hudPost(combo ? { hotkey_pause: false, hotkey: combo } : { hotkey_pause: false }); setTimeout(buildHudSettings, 400);
+      if (combo) set(combo);
+      hudPost({ hotkey_pause: false }); setTimeout(again, 400);
     };
     const on = e => {
       e.preventDefault(); e.stopPropagation();
       if (e.key === "Escape") return finish(null);
       if (["Control", "Shift", "Alt", "Meta", "AltGraph"].includes(e.key)) return;
-      const k = hotkeyName(e.code), mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
+      const k = hotkeyName(e.code), mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean), combo = [...mods, k].join("+");
       const f13 = /^F(1[3-9]|2[0-4])$/.test(k || ""), bareOk = /^(F([1-9]|1\d|2[0-4])|Insert|Delete|Home|End|PageUp|PageDown|Num\d)$/.test(k || "");
-      if (!k) { msg.className = "note err"; msg.textContent = "That key cannot be used. Try a letter, digit, F-key, arrow or numpad key with Ctrl, Alt or Shift."; return; }
-      if (!mods.length && !f13 && !(hudState.hotkey_mode !== "system" && bareOk)) {
-        msg.className = "note err";
-        msg.textContent = bareOk ? "A plain key needs the Compatibility method (the standard one would take the key away from the game). Change the method above, then record again."
-          : "Hold Ctrl, Alt or Shift as well; plain letters, digits and arrows are for typing and flying. (Plain F-keys, Insert/Delete/Home/End/Page and numpad keys work with the Compatibility method.)"; return; }
-      if (mods.join("+") === "Ctrl+Alt" && k === "Delete") { msg.className = "note err"; msg.textContent = "Windows reserves Ctrl+Alt+Delete."; return; }
-      finish([...mods, k].join("+"));
+      if (!k) return say("That key cannot be used. Try a letter, digit, F-key, arrow or numpad key with Ctrl, Alt or Shift.", true);
+      if (!mods.length && !f13 && !(hudState.hotkey_mode !== "system" && bareOk))
+        return say(bareOk ? "A plain key needs the Compatibility method (the standard one would take the key away from the game). Change the method, then record again."
+          : "Hold Ctrl, Alt or Shift as well; plain letters, digits and arrows are for typing and flying. (Plain F-keys, Insert/Delete/Home/End/Page and numpad keys work with the Compatibility method.)", true);
+      if (combo === "Ctrl+Alt+Delete") return say("Windows reserves Ctrl+Alt+Delete.", true);
+      const who = keyUser(combo, key); if (who) return say(combo + " is already used for " + who + ". Press another one.", true);
+      finish(combo);
     };
     window.addEventListener("keydown", on, true); recEnd = finish;
   };
+}
+function keyMethod(box, again) {                         // one method for every hotkey, and what to do when a press does not arrive
+  if (!appInfo.local) { box.append(el("div", "hudhint", "Hotkeys and running as administrator are set on the PC.")); return; }
+  const h = hudState;
+  hudSelect(box, "Hotkey method", [["poll", "Compatibility (recommended)"], ["system", "Standard (Windows hotkey)"]], () => h.hotkey_mode || "poll", v => { hudPost({ hotkey_mode: v }); setTimeout(again, 400); });
+  box.append(el("div", "hudhint help", "For all hotkeys. Compatibility only watches the keys, takes nothing from the game and works over a game run as administrator: a plain F-key such as F10 is fine, but the game also receives it. Standard hands the combination to mobiCockpit so the game never sees it, needs Ctrl, Alt or Shift, and may not work over a game run as administrator."));
+  box.append(el("div", "hudhint help", "Works on the desktop but not in the game? The game is probably running as administrator, and Windows then hides your keys from normal programs. Fix: switch the method to Compatibility, or restart mobiCockpit as administrator" + (h.admin ? " (it already is)." : ". Tablet access, Launch Game and installing updates are then off until you start it normally.")));
+  if (h.admin === false) {
+    const rb = el("button", "hbtn", "Restart as administrator"), rn = el("span", "note", ""); const rr = el("div", "row"); rr.append(rb, rn); box.append(rr);
+    rb.onclick = async () => { rn.textContent = "Approve the Windows prompt..."; try { const r = await api("/api/hud", { restart_admin: true }, { signal: undefined });
+      const j = r.ok ? await r.json() : null; rn.textContent = j && j.restart_admin ? "Restarting..." : "Not restarted (the prompt was declined)."; } catch (e) { rn.textContent = "Restarting..."; } };
+  }
+}
+function keyPoll(id, live) {                             // while the window is open: did the key arrive?
+  clearInterval(hudTick); hudTick = setInterval(async () => {
+    if (!$(id).open) return clearInterval(hudTick);
+    try { const r = await api("/api/hud"); if (!r.ok) return; const j = await r.json();
+      for (const k of ["hotkey_active", "hotkey_error", "hotkey_presses", "hotkey_last", "group_hotkeys", "visible"]) hudState[k] = j[k];
+      await alRefresh("breakers"); hmWrote = Date.now();      // the key may just have turned a group over: with the game closed the state stream says so late
+      for (const f of live) f(); } catch (e) {}
+  }, 1500);
+}
+function powRow(box, name, get, flip, words) {           // the first line of a window: its own switch and what that means now
+  const p = el("div", "al-pow"), said = el("span"), sw = hmSw("switch", name, async () => { await flip(!get()); paint(); });
+  const paint = () => { sw.setAttribute("aria-checked", get()); setT(said, words[get() ? 0 : 1]); };
+  p.append(sw, said); box.append(p); paint(); return paint;
+}
+function buildDrawerSettings() {
+  const box = $("setdrw"), live = []; box.textContent = ""; if (!hudState) return;
+  powRow(box, "Contracts drawer", () => !!hudState.drawer, v => hudPost({ drawer: v }), ["The drawer is on", "The drawer is off"]);
+  box.append(hmCutNote("general", "drawer"));
+  if (!hudState.enabled) box.append(el("div", "note", "It shows only while the In-game HUD is on."));
+  keyRow(box, "Open or close", "hotkey", () => hudState.hotkey, v => hudPost({ hotkey: v }), () => {
+    const h = hudState, n = h.hotkey_presses || 0, front = (h.hotkey_last || {}).front;
+    if (!h.hotkey) return ["Without a hotkey the drawer stays closed.", false];
+    const [t, bad] = keyStatus(h.hotkey, { error: h.hotkey_error, active: h.hotkey_active, presses: n }, "Active while the HUD shows.");
+    return [t + (n && !bad && front ? " Last while \"" + front + "\" was in front." : ""), bad];
+  }, live, buildDrawerSettings);
+  hudSelect(box, "Screen edge", [["right", "Right"], ["left", "Left"]], () => hudState.drawer_edge, v => hudPost({ drawer_edge: v }));
+  hudSlider(box, "Down the edge", () => hudState.drawer_y, v => hudPost({ drawer_y: v }), 0, 90, 5);
+  keyMethod(group(box, "Hotkey method"), buildDrawerSettings);
+  keyPoll("drwdlg", live);
 }
 const grpOpen = new Set();                               // which groups the person opened: kept across rebuilds
 function group(box, title) {
@@ -1952,18 +2003,18 @@ const paintSetHelp = on => { for (const d of setLike()) { d.classList.toggle("sh
 for (const b of document.querySelectorAll("dialog.setlike .helpq")) b.onclick = () => { const on = !$("setdlg").classList.contains("showhelp"); paintSetHelp(on); try { localStorage.setItem("sethelp", on ? "1" : ""); } catch (e) {} };
 for (const d of document.querySelectorAll("dialog:not([aria-labelledby])")) { const h = d.querySelector("h3"); h.id = h.id || d.id + "-h"; d.setAttribute("aria-labelledby", h.id); }
 for (const b of document.querySelectorAll("dialog.setlike .dlgx")) b.onclick = () => b.closest("dialog").close();
-async function openHudDlg(id) {                    // the HUD's and the throttle bar's own windows, opened from the HUD Manager
+async function openHudDlg(id) {                    // the HUD's, the drawer's and the throttle bar's own windows, opened from the HUD Manager
   await loadAppInfo();
   if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
   if (!(appInfo.hud && hudState)) return;
   if (!$(id).open) $(id).showModal();
-  if (id === "huddlg") buildHudSettings(); else buildThrottleSettings();
+  ({ huddlg: buildHudSettings, drwdlg: buildDrawerSettings, thrsetdlg: buildThrottleSettings })[id]();
   paintHudBtn();
 }
 if (lsGet("sethelp")) paintSetHelp(true);
 function buildHudSettings() {
   const box = $("sethud"); box.textContent = ""; if (!hudState) return;
-  box.append(hmCutNote("general"));
+  box.append(hmCutNote("general", "enabled"));
   const h = hudState, top = el("div", "row");
   const on = el("button", "hbtn" + (h.enabled ? " on" : ""), h.enabled ? "HUD is on" : "Show HUD"); on.onclick = () => { hudPost({ enabled: !h.enabled }); setTimeout(buildHudSettings, 250); };
   const ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move HUD"); ed.title = "Unlocks the HUD so you can drag it; click again to lock it";
@@ -1984,12 +2035,6 @@ function buildHudSettings() {
   for (const [k, t] of Object.entries(h.titles || {})) hudSlider(g, t, () => h.layers[k], v => hudPost({ layers: { [k]: v } }), k === "values" ? Math.round((h.values_floor || .3) * 100) : 0, 100, 5);
   hudSlider(g, "Fade when calm", () => h.idle, v => hudPost({ idle: v }), Math.round((h.idle_range || [.15])[0] * 100), 100, 5);
   g.append(el("div", "hudhint help", "Backdrop, Outline, Labels and Values fade separately; Values stay readable. Fade when calm dims everything while nothing is wrong and the pointer is away. Alerts always show at full strength."));
-  g = group(box, "Contracts drawer");
-  hudCheck(g, "Show the drawer", "drawer");
-  hudHotkeyRow(g);
-  hudSelect(g, "Screen edge", [["right", "Right"], ["left", "Left"]], () => h.drawer_edge, v => hudPost({ drawer_edge: v }));
-  hudSlider(g, "Down the edge", () => h.drawer_y, v => hudPost({ drawer_y: v }), 0, 90, 5);
-  hudSelect(g, "Closes after", [["0", "Never"], ["5", "5 s"], ["8", "8 s"], ["15", "15 s"], ["30", "30 s"]], () => h.close_after, v => hudPost({ close_after: +v }));
   g = group(box, "Behaviour");
   hudCheck(g, "Click-through: the mouse goes to the game", "locked");
   hudCheck(g, "Hide unless Star Citizen is the front window", "game_only");
@@ -2103,40 +2148,8 @@ function thrSounds(box) {
   const r = el("div", "row"); r.append(test("home", "Hear the tick"), test("detent", "Hear the detent"), test("lost", "Hear the low tone")); box.append(r);
   box.append(el("div", "hudhint help", "Short sounds through your normal audio output, so you can find the centre without looking. They only play while the throttle bar is on."));
 }
-function thrHotkeyRow(box, label, key, live) {
-  if (!appInfo.local) return;
-  const r = el("div", "row"), cur = el("code", "", thrCfg()[key] || "none"), rec = el("button", "hbtn", "Record"), clr = el("button", "hbtn", "Clear"), msg = el("div", "hudhint", "");
-  r.append(el("span", "note", label), cur, rec, clr); box.append(r, msg);
-  const paint = () => {
-    const h = (hudState && hudState.thr_hotkeys || {})[key] || {};
-    if (!thrCfg()[key]) { msg.className = "hudhint"; msg.textContent = ""; }
-    else if (h.error) { msg.className = "note err"; msg.textContent = "Not active: " + h.error; }
-    else if (!thrCfg().enabled) { msg.className = "hudhint"; msg.textContent = "Active while the throttle bar is on."; }
-    else { msg.className = "hudhint"; msg.textContent = h.active ? "Active" + (h.presses ? ", pressed " + h.presses + " time" + (h.presses > 1 ? "s" : "") + "." : ". Press it to try.") : "Starting..."; }
-  };
-  paint(); live.push(paint);
-  clr.onclick = () => { thrPost({ [key]: "" }); cur.textContent = "none"; paint(); };
-  rec.onclick = () => {
-    recStop(); rec.textContent = "Press the keys... (Esc cancels)"; rec.disabled = true; hudPost({ hotkey_pause: true });
-    const finish = combo => {
-      recEnd = null; window.removeEventListener("keydown", on, true);
-      if (combo) thrPost({ [key]: combo });
-      hudPost({ hotkey_pause: false }); setTimeout(thrRefresh, 400);
-    };
-    const on = e => {
-      e.preventDefault(); e.stopPropagation();
-      if (e.key === "Escape") return finish(null);
-      if (["Control", "Shift", "Alt", "Meta", "AltGraph"].includes(e.key)) return;
-      const k = hotkeyName(e.code), mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
-      const bareOk = /^(F([1-9]|1\d|2[0-4])|Insert|Delete|Home|End|PageUp|PageDown|Num\d)$/.test(k || ""), f13 = /^F(1[3-9]|2[0-4])$/.test(k || "");
-      if (!k || (!mods.length && !f13 && !(hudState.hotkey_mode !== "system" && bareOk))) {
-        msg.className = "note err";
-        msg.textContent = !k ? "That key cannot be used. Try an F-key, numpad key or a letter with Ctrl, Alt or Shift." : bareOk ? "A plain key needs the Compatibility method (set under the HUD's drawer hotkey)." : "Hold Ctrl, Alt or Shift as well; plain letters are for typing and flying."; return; }
-      finish([...mods, k].join("+"));
-    };
-    window.addEventListener("keydown", on, true); recEnd = finish;
-  };
-}
+const thrHotkeyRow = (box, label, key, live) => keyRow(box, label, key, () => thrCfg()[key], v => thrPost({ [key]: v }),
+  () => keyStatus(thrCfg()[key], (hudState && hudState.thr_hotkeys || {})[key] || {}, !thrCfg().enabled ? "Active while the throttle bar is on." : hmCutNote("flight", "throttle").textContent), live, thrRefresh);
 function thrSpots(box, live) {
   const h = hudState, r = el("div", "row"), ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move the bar");
   ed.onclick = () => { hudPost({ edit: !h.edit }); setTimeout(thrRefresh, 250); }; r.append(ed); box.append(r);
@@ -2149,12 +2162,12 @@ function thrSpots(box, live) {
   }
   box.append(el("div", "hudhint help", "Two saved places for the bar, for example one for flying and one for navigating. Press Move the bar, drag it, then save it."));
   thrHotkeyRow(box, "Hide or show the bar", "hotkey_toggle", live); thrHotkeyRow(box, "Swap spot 1 and 2", "hotkey_spot", live);
-  box.append(el("div", "hudhint help", "Hotkeys use the same method as the drawer hotkey (Compatibility is recommended: it only watches the keys and the game still gets them, so pick keys the game does not use)."));
+  box.append(el("div", "hudhint help", "All hotkeys use one method, set in the Contracts drawer's window (Compatibility is recommended: it only watches the keys and the game still gets them, so pick keys the game does not use)."));
   thrCheck(box, "Click-through: the mouse goes to the game", "click_through");
 }
 function buildThrottleSettings() {
   const box = $("setthr"); box.textContent = ""; thrLive.set.length = 0; if (!hudState || !hudState.throttle) return;
-  box.append(hmCutNote("flight"));
+  box.append(hmCutNote("flight", "throttle"));
   const top = el("div", "row"), on = el("button", "hbtn" + (thrCfg().enabled ? " on" : ""), thrCfg().enabled ? "Throttle bar is on" : "Show throttle bar");
   on.onclick = () => { thrPin(); thrPost({ enabled: !thrCfg().enabled, bar_visible: true }); setTimeout(buildThrottleSettings, 250); };
   const gd = el("button", "hbtn", "Setup guide..."); gd.onclick = openThrGuide; top.append(on, gd); box.append(top);
@@ -3250,7 +3263,7 @@ function alPaint() {
   };
   const pow = el("div", "al-pow"), said = el("span"), sw = hmSw("switch", def.title, async () => { const v = !alVal(def, "power"); await alWrite(id, o => { o.power = v; }); paintPow(); });
   const paintPow = () => { const on = !!alVal(def, "power"); sw.setAttribute("aria-checked", on); said.textContent = on ? "This HUD is on" : "This HUD is off: nothing below shows or sounds"; };
-  pow.append(sw, said); box.append(pow, hmCutNote(hmCat(id))); paintPow();
+  pow.append(sw, said); box.append(pow, hmCutNote(hmCat(id), id)); paintPow();
   if (id === "kit") loadoutBox(box);
   if (id === "debrief") fightBox(box);
   if (!card) { check("on", "Alerts on"); check("hud", "Show warnings above the in-game HUD", !appInfo.hud); }
@@ -3363,20 +3376,65 @@ const HM_CATS = [["flight", "Flight", ["altitude", "gearup", "fuel", "gload", "q
   ["industry", "Industry", ["haul", "refinery", "money"]],
   ["general", "General", ["link", "zones", "contract", "playtime", "trespass"]]];
 const hmCat = id => (HM_CATS.find(c => c[2].includes(id)) || ["general"])[0];
+// the player's own groups (alerts.GROUP_IDS): any HUDs, hidden and shown together by a hotkey or the switch. One that is in two groups shows while either is on
+const HM_GROUPS = ["g1", "g2", "g3"];
+function hmGroups() {
+  const s = load("hud_groups", {}) || {};
+  return Object.fromEntries(HM_GROUPS.map((id, i) => [id, { name: ((s[id] || {}).name || "").trim() || "Group " + (i + 1), ids: (s[id] || {}).ids || [] }]));
+}
+function hmHidden(b) {                    // id -> the name of the group that hides it now
+  const g = hmGroups(), out = new Map(), on = new Set(HM_GROUPS.filter(k => b[k]).flatMap(k => g[k].ids));
+  for (const k of HM_GROUPS) if (!b[k]) for (const id of g[k].ids) if (!on.has(id)) out.set(id, g[k].name);
+  if (out.has("enabled")) for (const id of ["clock", "place", "drawer", "combat_line", "ship_combat_line"]) if (!out.has(id)) out.set(id, out.get("enabled"));      // parts of the In-game HUD go with it
+  return out;
+}
+async function hgWrite(gid, change) {
+  await alRefresh("hud_groups"); const all = Object.assign({}, load("hud_groups", {})), g = Object.assign({ ids: [] }, all[gid]);
+  change(g); all[gid] = g; save("hud_groups", all);
+}
+let hgId = "g1";
+async function openGroup(gid) {
+  await alHudState(); await alRefresh("hud_groups"); await alRefresh("breakers"); hgId = gid;
+  if (!$("hgdlg").open) $("hgdlg").showModal();
+  buildGroupSettings();
+}
+function buildGroupSettings() {
+  const gid = hgId, key = "hotkey_" + gid, box = $("sethg"), live = [], g = hmGroups()[gid]; box.textContent = "";
+  live.push(powRow(box, g.name, () => hmBreakers()[gid], () => hmBreak(gid), ["This group is on", "This group is hidden"]));
+  const nr = el("label", "hudrow"), name = el("input"); name.type = "text"; name.maxLength = 24; name.value = g.name; nr.append(el("span", "", "Name"), name); box.append(nr);
+  name.onchange = () => hgWrite(gid, o => { o.name = name.value.trim(); });
+  if (hudState) {
+    keyRow(box, "Hide or show", key, () => hudState[key], v => hudPost({ [key]: v }), () => keyStatus(hudState[key], (hudState.group_hotkeys || {})[key] || {}), live, buildGroupSettings);
+  } else box.append(el("div", "note", "Hotkeys work in the app on the PC that runs mobiCockpit."));
+  box.append(el("div", "note", "Tick what belongs to this group. A HUD in two groups shows while either is on; one marked off also needs its own switch."));
+  for (const [cat, title, ids] of HM_CATS) {
+    const f = group(box, title), n = el("small"); f.previousSibling.append(n);
+    const count = () => { const have = hmGroups()[gid].ids, k = all.filter(x => have.includes(x[0])).length; n.textContent = k ? k + " picked" : ""; };
+    const all = ids.map(id => alDefs.find(d => d.id === id)).filter(Boolean).map(d => [d.id, d.title, !!alVal(d, "power")])
+      .concat(hudState ? HM_PARTS.filter(p => p[3] === cat).map(p => [p[0], p[1], hmPartOn(p[0])]) : []);
+    for (const [id, text, on] of all) {
+      const l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = g.ids.includes(id); l.append(c, text); if (!on) l.append(el("small", "", "off")); f.append(l);
+      c.onchange = async () => { const v = c.checked; await hgWrite(gid, o => { o.ids = o.ids.filter(x => x !== id).concat(v ? [id] : []); }); count(); };
+    }
+    count();
+  }
+  if (hudState) { keyMethod(group(box, "Hotkey method"), buildGroupSettings); keyPoll("hgdlg", live); }
+}
+const hmPartOn = key => !!(key === "throttle" ? (hudState.throttle || {}).enabled : hudState[key]);
 // the pieces that are not alerts: the HUD setting, name, what it is, group, its window
 const HM_PARTS = [["throttle", "Throttle bar", "Over the game", "flight", "thrsetdlg"], ["ship_combat_line", "Ship combat HUD line", "In a fight", "combat", "huddlg"],
   ["combat_line", "Combat HUD line", "Outside armistice", "foot", "huddlg"], ["enabled", "In-game HUD", "Over the game", "general", "huddlg"], ["clock", "Clock window", "Left of the HUD", "general", "huddlg"],
-  ["place", "Location window", "Right of the HUD", "general", "huddlg"], ["drawer", "Contracts drawer", "At the screen edge", "general", "huddlg"]];
-let hmTab = lget("hmtab", "flight"), hmFind = "", hmTabs = [], hmCols = [], hmMain = null, hmWrote = 0;      // hmWrote: when a main switch was changed here and the app has not said so yet
+  ["place", "Location window", "Right of the HUD", "general", "huddlg"], ["drawer", "Contracts drawer", "At the screen edge", "general", "drwdlg"]];
+let hmTab = lget("hmtab", "flight"), hmFind = "", hmTabs = [], hmCols = [], hmKeys = null, hmMain = null, hmWrote = 0;      // hmWrote: when a main switch was changed here and the app has not said so yet
 const hmSw = (role, name, fn) => { const b = el("button", "bsw"); b.type = "button"; b.setAttribute("role", role); b.setAttribute("aria-label", name); b.onclick = () => { if (!locked) fn(); }; return b; };
 function hmBreakers() {                   // what the app says (another device may have changed it), or what was just written here: with the game closed the app speaks only every 15 s
-  const all = b => Object.fromEntries(["all"].concat(HM_CATS.map(c => c[0])).map(k => [k, !b || b[k] !== false]));
+  const all = b => Object.fromEntries(["all"].concat(HM_CATS.map(c => c[0]), HM_GROUPS).map(k => [k, !b || b[k] !== false]));
   const own = all(load("breakers", {})), said = lastState && lastState.breakers ? all(lastState.breakers) : own;
   if (hmWrote && (Date.now() - hmWrote > 20000 || JSON.stringify(own) === JSON.stringify(said))) hmWrote = 0;
   return hmWrote ? own : said;
 }
-function hmCutNote(cat) {                 // why a HUD that is switched on does not show
-  const b = hmBreakers(), n = el("div", "note", !b.all ? "Everything is muted on the HUD Manager." : !b[cat] ? "Its group is off on the HUD Manager." : ""); n.hidden = !n.textContent; return n;
+function hmCutNote(cat, id) {               // why a HUD that is switched on does not show
+  const b = hmBreakers(), n = el("div", "note", !b.all ? "Everything is muted on the HUD Manager." : !b[cat] ? "Its group is off on the HUD Manager." : hmHidden(b).has(id) ? "Hidden by the hotkey group " + hmHidden(b).get(id) + "." : ""); n.hidden = !n.textContent; return n;
 }
 async function hmBreak(key) {             // cuts and gives back; the switches under it are never written
   const v = !hmBreakers()[key];
@@ -3392,31 +3450,38 @@ function hmLive(id) {                     // [what it reads now ("" when nothing
 function hmPartLive(key) {
   const t = (lastState && lastState.throttle) || {};
   if (key === "throttle") return t.enabled && t.connected ? Math.round(t.value * 100) + "%" : "";
-  return key !== "enabled" && !(hudState || {}).enabled ? "Needs the In-game HUD" : "";
+  if (key !== "enabled" && !(hudState || {}).enabled) return "Needs the In-game HUD";
+  return key === "drawer" ? (hudState || {}).hotkey || "Needs a hotkey" : "";
 }
 function hmPaint() {
   if (!hmMain) return;
-  const b = hmBreakers(), words = hmFind.toLowerCase().split(/\s+/).filter(Boolean); let on = 0, all = 0, any = false;
+  const b = hmBreakers(), words = hmFind.toLowerCase().split(/\s+/).filter(Boolean), hid = hmHidden(b); let on = 0, all = 0, any = false;
   for (const c of hmCols) {               // one group; the search and "Switched on" look through all of them
-    const live = b.all && b[c.id]; let seen = false; c.n = c.rows.filter(r => r.on()).length;
+    const live = b.all && b[c.id]; let seen = false; c.n = c.rows.filter(r => r.on() && !hid.has(r.id)).length;
     all += c.rows.length; if (live) on += c.n;
     c.node.classList.toggle("hm-cut", !live); c.sw.setAttribute("aria-checked", b[c.id]); setT(c.say, !b.all ? "Everything is muted" : !b[c.id] ? "Off: nothing here shows or sounds" : "");
     for (const r of c.rows) {
-      const is = r.on(), [t, lv] = r.live(); r.sw.setAttribute("aria-checked", is); r.node.classList.toggle("off", !is); setT(r.small, t); setC(r.small, lv ? "lv" + lv : t.startsWith("Needs") ? "dim" : "");
+      const is = r.on() && !hid.has(r.id), [t, lv] = hid.has(r.id) ? ["Hidden by " + hid.get(r.id), 0] : r.live(); r.sw.setAttribute("aria-checked", r.on()); r.node.classList.toggle("off", !is); setT(r.small, t); setC(r.small, lv ? "lv" + lv : hid.has(r.id) || t.startsWith("Needs") ? "dim" : "");
       r.node.hidden = !(words.length ? words.every(w => r.find.includes(w)) : hmTab === "on" ? is && live : hmTab === c.id); seen = seen || !r.node.hidden;
     }
     c.node.hidden = !seen; any = any || seen;
   }
+  const gs = hmGroups(); hmKeys.node.hidden = !!words.length || hmTab !== "keys"; hmKeys.node.classList.toggle("hm-cut", !b.all); any = any || !hmKeys.node.hidden;
+  for (const r of hmKeys.rows) {
+    const g = gs[r.id], n = g.ids.length, k = (hudState || {})["hotkey_" + r.id];
+    r.sw.setAttribute("aria-checked", b[r.id]); r.node.classList.toggle("off", !b[r.id]); setT(r.name, g.name);
+    setT(r.small, [n ? n + (n > 1 ? " HUDs" : " HUD") : "Empty: press Setup", k || (n ? "No hotkey" : ""), b[r.id] ? "" : "hidden"].filter(Boolean).join(" \u00B7 "));
+  }
   $("hm-list").classList.toggle("hm-many", !!words.length || hmTab === "on");
   for (const t of hmTabs) {
     const c = hmCols.find(x => x.id === t.id), dead = c && !(b.all && b[c.id]);
-    onOff(t.b, !words.length && hmTab === t.id); t.b.classList.toggle("cut", !!dead); setT(t.n, c ? dead ? "off" : c.n + "/" + c.rows.length : String(on));
+    onOff(t.b, !words.length && hmTab === t.id); t.b.classList.toggle("cut", !!dead); setT(t.n, c ? dead ? "off" : c.n + "/" + c.rows.length : t.id === "keys" ? "" : String(on));
   }
   hmMain.top.classList.toggle("muted", !b.all); setT(hmMain.say, b.all ? on + " of " + all + " on" : "Everything is muted, critical warnings too"); setT(hmMain.btn, b.all ? "Mute everything" : "Turn back on");
   $("hm-none").hidden = any; setT($("hm-none"), words.length ? "Nothing matches." : b.all ? "Nothing is switched on." : "Everything is muted.");
 }
 async function buildHudManager() {
-  await alHudState(); await alRefresh("alerts"); await alRefresh("altitude"); await alRefresh("breakers"); const ok = await alFetch();
+  await alHudState(); await alRefresh("alerts"); await alRefresh("altitude"); await alRefresh("breakers"); await alRefresh("hud_groups"); const ok = await alFetch();
   if (curTab !== "hudm") return;
   const head = $("hm-head"), tabs = $("hm-tabs"), box = $("hm-list"); head.textContent = tabs.textContent = box.textContent = ""; hmCols = []; hmTabs = []; hmMain = null;
   if (!ok) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings.")); return; }
@@ -3429,31 +3494,37 @@ async function buildHudManager() {
   onOff(arr, arranging);
   const reset = button("Reset positions", () => alSend({ overlay_reset: "*" }), !appInfo.hud); reset.hidden = !arranging;
   if (!appInfo.hud) head.append(el("span", "note", "Overlay windows and the HUD are set up in the app on the PC that runs mobiCockpit."));
-  if (hmTab !== "on" && !HM_CATS.some(c => c[0] === hmTab)) hmTab = "flight";
-  for (const [id, title] of HM_CATS.concat([["on", "Switched on"]])) {
+  if (hmTab !== "on" && hmTab !== "keys" && !HM_CATS.some(c => c[0] === hmTab)) hmTab = "flight";
+  for (const [id, title] of HM_CATS.concat([["keys", "Hotkeys"], ["on", "Switched on"]])) {
     const t = { id, b: el("button", "", title), n: el("small") }; t.b.type = "button"; t.b.append(t.n); tabs.append(t.b); hmTabs.push(t);
     t.b.onclick = () => { hmTab = id; lset("hmtab", id); hmFind = find.value = ""; hmPaint(); };
   }
   for (const [cat, title, ids] of HM_CATS) {
     const col = { id: cat, node: el("section", "hm-col"), rows: [], sw: hmSw("switch", "All " + title + " HUDs", () => hmBreak(cat)), say: el("span") }, hd = el("div", "hm-hd");
     hd.append(col.sw, el("h3", "", title + ": whole group"), col.say); col.node.append(hd); box.append(col.node); hmCols.push(col);
-    const add = (name, more, on, flip, live, setup) => {
-      const r = { node: el("div", "hm-row"), small: el("small"), on, live, find: (name + " " + more).toLowerCase(), sw: hmSw("switch", name, async () => { await flip(!on()); hmPaint(); }) };
+    const add = (id, name, more, on, flip, live, setup) => {
+      const r = { id, node: el("div", "hm-row"), small: el("small"), on, live, find: (name + " " + more).toLowerCase(), sw: hmSw("switch", name, async () => { await flip(!on()); hmPaint(); }) };
       const text = el("div", "", name), b = el("button", "hm-set", "Setup"); b.type = "button"; b.setAttribute("aria-label", "Setup " + name); b.onclick = () => { if (!locked) setup(); };
       r.node.append(r.sw, text, r.small, b); col.node.append(r.node); col.rows.push(r);
     };
     for (const def of ids.map(id => alDefs.find(d => d.id === id)).filter(Boolean))
-      add(def.title, def.note || "", () => !!alVal(def, "power"), v => alWrite(def.id, o => { o.power = v; }), () => hmLive(def.id), () => openAlert(def.id));
+      add(def.id, def.title, def.note || "", () => !!alVal(def, "power"), v => alWrite(def.id, o => { o.power = v; }), () => hmLive(def.id), () => openAlert(def.id));
     if (appInfo.hud && hudState) for (const [key, name, what, , dlg] of HM_PARTS.filter(p => p[3] === cat)) {
       const thr = key === "throttle";
-      add(name, what, () => !!(thr ? (hudState.throttle || {}).enabled : hudState[key]), async v => hudPost(thr ? { throttle: { enabled: v } } : { [key]: v }), () => [hmPartLive(key), 0], () => openHudDlg(dlg));
+      add(key, name, what, () => hmPartOn(key), async v => hudPost(thr ? { throttle: { enabled: v } } : { [key]: v }), () => [hmPartLive(key), 0], () => openHudDlg(dlg));
     }
+  }
+  hmKeys = { node: el("section", "hm-col"), rows: [] }; const kh = el("div", "hm-hd"); kh.append(el("h3", "", "Hotkey groups"), el("span", "", "One key hides and shows the HUDs you pick")); hmKeys.node.append(kh); box.append(hmKeys.node);
+  for (const id of HM_GROUPS) {
+    const r = { id, node: el("div", "hm-row"), name: el("div"), small: el("small"), sw: hmSw("switch", "Hotkey group " + id[1], () => hmBreak(id)) }, b = el("button", "hm-set", "Setup");
+    b.type = "button"; b.setAttribute("aria-label", "Setup hotkey group " + id[1]); b.onclick = () => { if (!locked) openGroup(id); };
+    r.node.append(r.sw, r.name, r.small, b); hmKeys.node.append(r.node); hmKeys.rows.push(r);
   }
   const none = el("div", "note"); none.id = "hm-none"; box.append(none);
   hmMain = main; hmPaint();
 }
 $("aldlg").addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });
-for (const id of ["huddlg", "thrsetdlg"]) $(id).addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });   // their switches are on the cards too
+for (const id of ["huddlg", "drwdlg", "hgdlg", "thrsetdlg"]) $(id).addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });   // their switches are on the cards too
 $("al-close").onclick = () => $("aldlg").close();
 $("aldlg").addEventListener("close", () => alPlace(false));
 const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
@@ -4168,7 +4239,7 @@ const annun = ANNUN.map(([l]) => { const s = el("span", "", l); $("annun").appen
 tap(annun[5], "quantum", "Quantum"); tap($("zonechips"), "zones", "Zone"); tap($("srvchip"), "link", "Connection"); tap($("clock"), "playtime", "Play time");
 let sayKey = "";
 function cutText() {                      // which main switches on the HUD Manager are off
-  const b = hmBreakers(), off = HM_CATS.filter(c => b[c[0]] === false).map(c => c[1]);
+  const b = hmBreakers(), g = hmGroups(), off = HM_CATS.filter(c => b[c[0]] === false).map(c => c[1]).concat(HM_GROUPS.filter(k => !b[k] && g[k].ids.length).map(k => g[k].name));
   return b.all === false ? "Everything is muted: no warnings" : off.length ? "HUDs off: " + off.join(", ") : "";
 }
 $("cutchip").onclick = () => setTab("hudm", true);
@@ -4238,7 +4309,7 @@ const HELP_TAB = {
   prospect: "Ship, vehicle or FPS mining is chosen from where you are (a ship seat, a ground vehicle, on foot); tap another to look at it. Pick an ore to see where to find it, best first, or a place to see what is there; your current location is picked when it matches. The odds come from the game files, not from your scanner: the game sends nothing about the rock in front of you.",
   refinery: "Your refinery work orders on one clock: each bar is the time left, and Ready to collect shows when it is done. Press Add order to enter a name, place and minutes (leave the minutes empty for no timer); Remove takes an order off; the game's completion notice marks matching orders ready. The game sends nothing about an order's contents or time.",
   earnings: "Every change of your aUEC while telemetry is connected, newest first, with the net and the rate per hour (shown after 10 minutes). Named from the game log where it can be, otherwise Other. Kept in memory only; Reset starts again.",
-  hudm: "Every warning and popup window the app has, a sub-tab for each group, each with a switch and what it reads now (nothing when there is no reading). The last sub-tab lists all that are switched on; the search looks through every group. Switched off, a HUD shows and sounds nothing; switched on again, it does what it did before. The switch on a group cuts everything under it; Mute everything at the top cuts them all, critical warnings too, and an amber banner with Turn back on stays until you press it. Both give everything back as it was; the bottom bar says what is off or muted. The readouts on the tabs always stay. Setup opens the same window you get by tapping a readout: alerts, HUD line, overlay (only on alerts, or always while the game is open), sound and limits. Arrange overlays lets you drag and resize all that are switched on, or reset their places.",
+  hudm: "Every warning and popup window the app has, a sub-tab for each group, each with a switch and what it reads now (nothing when there is no reading). The last sub-tab lists all that are switched on; the search looks through every group. Switched off, a HUD shows and sounds nothing; switched on again, it does what it did before. The switch on a group cuts everything under it; Mute everything at the top cuts them all, critical warnings too, and an amber banner with Turn back on stays until you press it. Both give everything back as it was; the bottom bar says what is off or muted. The readouts on the tabs always stay. Hotkeys has three groups of your own: pick any HUDs for a group and record a key, and that key (or the switch) hides and shows them together. The Contracts drawer has its own key, the only thing that opens and closes it. Setup opens the same window you get by tapping a readout: alerts, HUD line, overlay (only on alerts, or always while the game is open), sound and limits. Arrange overlays lets you drag and resize all that are switched on, or reset their places.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths is the folded line at the top: open it for each time you died or were downed, with the last readings before it and how long until you were back, and Clear all. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Ships are listed on the left (a star marks a pinned one, now the one you are piloting); tap one to see it on the right. Until you tap, the ship you are piloting is shown, else the first; after that your choice is remembered. A ship is titled with the game's own name for it (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), with its role and career and the maker's colours. It shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. Pin puts a ship at the top; filter by maker above the list; Remove takes a ship off the list and it returns only if you pilot it again (Pin, notes and Remove work on the PC that runs mobiCockpit).",
   opts: "The game's own Options menu, with the same six sub-tabs. Game Settings: the options you chose, in the game's own order (or grouped); switches flip at once, sliders save when you let go or when you type an exact value and press Enter. Changing needs the switch in Settings and only works while Star Citizen is closed; a dated backup is made first and Restore undoes the last change. Passwords, tokens and account ids are never shown. Keybindings: every game action with its default keys (dashed) and your own changes (solid), read-only; click a heading to fold it, search by action, key or device. Graphics, Audio, Controls and Comms, FOIP, VR & Head Tracking are not in the app yet.",
@@ -4264,7 +4335,7 @@ const HELP_SECTIONS = [
     ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. It asks once for the code that Settings shows on the PC. Not encrypted: use it only on a network you trust. A touch screen at least tablet size, held either way, gets the touch layout: Hints, Help, Settings and Display are in the menu button, the alert, link and aUEC have their own lines, and Loadout and All contracts are buttons. A short, wide screen such as a Xeneon Edge gets it too, with the tabs down the left side; Sound, Auto and Lock are then in the menu as well."]]],
   ["If something is wrong", [
     ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
-    ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, In-game HUD, Drawer hotkey, choose Compatibility."],
+    ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, Contracts drawer, Setup, Hotkey method: choose Compatibility."],
     ["Updates", "a banner appears when a newer version exists; it installs only when you click Update now."],
     ["Privacy", "never post Game.log or the logs: they hold your player name. Bugs and ideas: the red Feedback button, or github.com/h2mCoreAi/mobiCockpit/issues."]]],
 ];

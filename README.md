@@ -57,7 +57,7 @@ lights, zone and clock.
 | **Industry**: Mining | Where an ore is found, or what a place holds, with odds from the game files. Ship, vehicle or FPS mining follows where you are. |
 | **Industry**: Refinery | Timers for the work orders you enter. |
 | **Industry**: Earnings | Net aUEC, per hour, and what each change was. |
-| **HUD Manager** | A breaker panel: a switch and a Setup button for every warning and popup window, main switches for each group and for all, and search. |
+| **HUD Manager** | A breaker panel: a switch and a Setup button for every warning and popup window, main switches for each group and for all, three hotkey groups of your own, and search. |
 | **Ops**: Activity | What changed, and each death with the last readings before it (the game does not say why you died). |
 | **Ops**: Hangar | The ships you have piloted in a list; pick one for its time flown, records and your note. |
 | **Ops**: Server | Region and shard, connection history and, with the game's Debug Info on, ping, packet loss, frame rates and frame times. |
@@ -87,7 +87,8 @@ Critical warnings repeat until they clear; **Silence alarm** quiets the current 
 
 The HUD is opt-in and **needs the game windowed or borderless**: no overlay can show over exclusive fullscreen.
 
-- **Main panel** that follows you between ship and suit, a **contracts drawer** at the screen edge (with an optional hotkey), and optional clock and location boxes.
+- **Main panel** that follows you between ship and suit, a **contracts drawer** at the screen edge (opened and closed only by its hotkey; the mouse goes through it), and optional clock and location boxes.
+- **Hotkey groups:** pick any HUDs for up to three groups and hide or show each group with its own key (HUD Manager, Hotkeys).
 - **Fade** backdrop, outline, labels and values separately; click-through by default; move and resize the pieces to taste.
 - **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu) to put it on another monitor, with opacity, always on top and click-through.
 - **Throttle bar** (opt-in): shows where your joystick throttle is, read from the controller only.
@@ -95,8 +96,8 @@ The HUD is opt-in and **needs the game windowed or borderless**: no overlay can 
 
 ## Troubleshooting
 
-- **Hotkey works on the desktop but not in the game:** switch the method to Compatibility (HUD Manager, In-game HUD, Drawer hotkey), or
-  use Restart as administrator. The press counter there shows whether presses arrive and which window was in front.
+- **Hotkey works on the desktop but not in the game:** switch the method to Compatibility (HUD Manager, Contracts drawer, Setup, Hotkey method), or
+  use Restart as administrator there. The line under the hotkey shows whether presses arrive and which window was in front.
 - **Tray menu opens far from the cursor:** `%APPDATA%\mobiCockpit\tray.log` records where each menu was placed; please send
   the last lines when reporting it.
 - **"No module named cockpit.app" crash dialog:** you started a broken or intermediate build. Run
@@ -177,7 +178,7 @@ tab bar. A touch screen of tablet size, held either way, gets the touch layout: 
 Settings and Display in the menu button, and Loadout and All contracts as buttons. A short, wide screen such as a
 Corsair Xeneon Edge gets it too (with a mouse as well), with the tabs down the left side. Phones keep the normal page.
 **Display** (in the menu button, or in Settings) sets Layout (Auto, Touch, PC), Size (on a PC: 100 to 150 % for the tabs with lists; greyed out on Flight, On foot and MFD, which always fill the window), and on a wide strip which side
-the buttons sit on. Your tab choice, view and lock are remembered per device. From the tablet you can also change the HUD and overlay windows; pop-outs, updates, Launch Game and the drawer hotkey stay on the PC.
+the buttons sit on. Your tab choice, view and lock are remembered per device. From the tablet you can also change the HUD and overlay windows; pop-outs, updates, Launch Game and recording hotkeys stay on the PC.
 
 ## Where things are saved
 

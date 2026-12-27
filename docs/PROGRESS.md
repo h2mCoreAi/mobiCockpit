@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Never let a build damage a running copy." (pushed; `v0.7.11` is released, DELIVERED)
+- **Last commit:** "Hotkey-only contracts drawer and three hotkey groups." (not pushed; `v0.7.11` is the latest release)
 - **Working tree:** clean on `main`.
-- **Just completed:** `tools/build.ps1` changes nothing while a file of the old build is in use (it had half-deleted the owner's open `dist\` copy; `dist\` was rebuilt since). Before that, released in v0.7.11: all three steps of `docs/UI_REVAMP_PLAN.md`: the HUD Manager breaker panel with Mute everything, the paged MFD, the Hangar list, and now Haul, Missions, Refinery, Earnings, Mining, Server and Activity without cards.
-- **Verified / Not verified:** verified: the full test suite; layout of every tab at four sizes; the new tabs operated in the browser with made-up contracts, orders and deaths. Not verified: the live game, a real MFD window, a real tablet, the drop-server notice, removing a ship, Clear all.
-- **Next up:** nothing ordered. Watch for reports from players about the new tabs. With the owner: `local/audit/OWNER_STEPS.md`, and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
+- **Just completed (owner's request):** the in-game contracts drawer is always click-through, only its hotkey opens and closes it (no auto-close), and it has its own Setup window on the HUD Manager. Three hotkey groups (HUD Manager, Hotkeys): the player picks HUDs, one key hides and shows them. Before that: `tools/build.ps1` changes nothing while a file of the old build is in use.
+- **Verified / Not verified:** verified: the full test suite; layout of the HUD Manager at four sizes; both windows, recording, the duplicate warning and hiding by a group operated in the browser on a mock with made-up HUD settings; click-through and the group command on a real hidden HUD thread. Not verified: a real key press, anything in the live game, a tablet, a packaged build.
+- **Next up:** a test build for the owner (with the app closed) to try the keys in game. Open question to the owner: should the drawer also show while the In-game HUD is off? It needs that HUD on. Then `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
 
 ## Status
 
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.11` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.11` is released; the drawer and hotkey groups change is committed after it, unreleased and not tried in game. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

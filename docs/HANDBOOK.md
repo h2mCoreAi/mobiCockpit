@@ -10,7 +10,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Documentation sweep after every change added 2026-12-26. Session start fetches, looks at what is incoming and then pulls when the tree is clean; that does not run the tests (2026-12-26). Latest release `v0.7.6` (touch and wide-strip layouts, the Feedback button), next would be 0.7.7. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Hotkey groups and the hotkey-only contracts drawer 2026-12-27. Documentation sweep after every change added 2026-12-26. Session start fetches, looks at what is incoming and then pulls when the tree is clean; that does not run the tests (2026-12-26). Latest release `v0.7.11`. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -124,7 +124,7 @@ the specification of what was approved, to be followed unless the owner says oth
 10. **Handover protocol (below) is part of "done".** A change is not finished until the docs are.
 11. **The HUD and its hotkey stay passive (the keyboard-hook ban is hard, H2; the rest is a guideline).** The HUD is a separate, always-on-top, never-activating window that draws our own
     state. Never hook the game's renderer, never use a keyboard hook (`SetWindowsHookEx`/raw input) (the HUD never sends keys either; the dashboard's optional key buttons are rule 1's update), never read
-    more keys than the configured combinations (the drawer's, and the throttle bar's two optional ones; `RegisterHotKey`, or the key state of just those). Tests post
+    more keys than the configured combinations (the drawer's, the three hotkey groups' (owner, 2026-12-27), and the throttle bar's two optional ones; `RegisterHotKey`, or the key state of just those). Tests post
     `WM_HOTKEY` to our own window instead of pressing keys. See `docs/HUD.md` section 2.
 12. **Game controllers may be read, read-only (owner, 2026-12-03).** mobiCockpit may read the position of the player's OWN game controllers
     (axis values through the Windows joystick interface, `winmm` `joyGetPosEx`, and the device list with names from the registry) to
@@ -254,7 +254,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | M8a pop-out windows | Done (`8dc8116`): Flight / On foot / Missions in their own windows from a tab right-click, the tray or Settings; geometry per window, reopened at start |
 | Window look | Done (`43159dd`): per-window opacity and Pin, dark header-coloured title bar, "mC" app icon (window, taskbar, tray, exe) |
 | M8b game overlay (the HUD) | Done (`43159dd`): own-drawn see-through HUD, auto flight/foot, contracts drawer at a screen edge, four independently faded layers, click-through, calm fade, edit/lock; opt-in; see `docs/HUD.md` |
-| HUD drawer hotkey | Done (`d3d6d1b`): recorded in Settings; Compatibility method (default, works over the game; plain F-keys allowed) or Standard `RegisterHotKey`; press diagnostics; Restart as administrator |
+| HUD hotkeys (drawer, 3 groups) | Done (`d3d6d1b`, groups 2026-12-27): recorded on the HUD Manager; Compatibility method (default, works over the game; plain F-keys allowed) or Standard `RegisterHotKey`; press diagnostics; Restart as administrator |
 | Build safety | Done (`d3d6d1b`): `build.ps1` compiles first, `--clean`, fails on unimportable cockpit modules, removes the intermediate exe |
 | Throttle bar | Done (`v0.2.0`, accepted by the owner on the live game): reads the player's own controller read-only (rule 12), shown in the HUD with optional chirps; off by default; `docs/THROTTLE_PLAN.md` |
 | Own text pack | Rule 13a, `cockpit/textpack.py`, `cockpit/textapply.py`, Settings, Text pack; `docs/TEXTPACK_PLAN.md` |
@@ -396,7 +396,8 @@ functions. The page has one view:
   value changed (`setTile`, `chipSet`, `dataset.k` keys). Logging, alerts and alarms always run. Keep it that way.
 - Server card (Ops > Server, tab id `server`, section `#srvv` holding `#dbg-srv`; `updateServer`, `updateShards`: a last-drop verdict, a labelled community-advice hint for 30 minutes after a drop, the recent connections) and a status-strip chip (`#srvchip`, region+zone and shard number, shown while connected; amber when you are not on your last drop's server). It shows `game.server` from `Game.log` plus the game's own debug figures (telemetry 9.x: ping, loss, data rates, server fps and hitches, your fps and frame times, video memory; only while Game Telemetry Debug Info is on). The address is hidden until clicked (`dash-ip` per device). The game never sends a player count. Debug keeps the raw stream and pins (`#dbg-raw`).
 - HUD controls: header `#hudbtn` (hidden unless `/api/app` says `hud`), tab right-click menu `#ctxmenu` (Pop out / Start HUD / HUD settings), and the HUD Manager's In-game HUD dialog (`#huddlg`) built by `buildHudSettings()` from `/api/hud`. The page only edits settings; the HUD is drawn by the app (`hud.py`/`hudwin.py`), never by this page.
-- Drawer hotkey: `hudHotkeyRow()` records a combination from `keydown` (capture phase), validates like `hud.parse_hotkey`, and posts it; the app registers it. While recording the page posts `hotkey_pause` so the old combination is released.
+- Contracts drawer (`#drwdlg`, `buildDrawerSettings`) and hotkey groups (`#hgdlg`, `buildGroupSettings`, HUD Manager sub-tab Hotkeys, `HM_GROUPS` = `alerts.GROUP_IDS`): a group's name and members are the settings key `hud_groups`, its state is `breakers.g1..g3`, its key `hotkey_g1..g3` in window.json. `hmHidden` (page) and `alerts.group_cut` (app) say what a group hides: in no group that is on.
+- Hotkeys: `keyRow()` (drawer, groups, throttle bar) records a combination from `keydown` (capture phase), validates like `hud.parse_hotkey`, and posts it; the app registers it. While recording the page posts `hotkey_pause` so the old combination is released.
 - Settings dialog (`#setdlg`, header Settings button): one short page, no tabs (0.6.10): ship buttons, This window (opacity, Pin),
   Updates (rule 14), game folder (`/api/setup`), tablet address with the pairing code and the paired devices (`paintPair`, `/api/pair`), Text pack (`#tpdlg`), version and the branding line; explanations behind `?`.
   Alerts, the HUD (`#huddlg`) and the throttle bar (`#thrsetdlg`, guide `#thrdlg`) are on the HUD Manager tab. A LAN client may use `/api/hud`

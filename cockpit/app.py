@@ -411,12 +411,16 @@ def main():
         """The HUD's settings as they count now: a main switch on the HUD Manager (settings.json) cuts what is under it."""
         return alerts.cut_config(st["hud"], settings.get())
 
+    def flip_group(gid):
+        """A hotkey group's key was pressed: hide or show what is in it (the HUD Manager's switch for that group)."""
+        settings.update(alerts.flip_group(settings.get(), gid))
+
     throttle_svc = joy.Service(lambda: live_hud()["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
     throttle_svc.start()
     spots = hudwin.Spots(settings)
     hud_ctl = hudwin.Hud(rstate.snapshot, live_hud, hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
                          get_alerts=lambda: alerts.ENGINE.evaluate(rstate.snapshot(), settings.get(), rsetup.labels),
-                         get_spot=spots.get, set_spot=spots.set, reset_spots=spots.reset,
+                         get_spot=spots.get, set_spot=spots.set, reset_spots=spots.reset, flip_group=flip_group,
                          ring=lambda kind: chirp.play(kind) if settings.get().get("sound", True) else None)
 
     def restart_elevated(icon=None, item=None):
@@ -720,6 +724,7 @@ def main():
                 hud_hook({"drawer_open": True})
                 time.sleep(0.9)
                 out["hud_drawer_opens"] = hud_hook(None)["drawer_open"] is True and hud_ctl.openness > 0.99
+                out["hud_drawer_click_through"] = hud_ctl.drawer.is_click_through() is True
                 hud_hook({"drawer_open": False})
                 time.sleep(0.9)
                 out["hud_drawer_closes"] = hud_ctl.openness < 0.01
