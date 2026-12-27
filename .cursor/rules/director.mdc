@@ -34,6 +34,7 @@ Full text of H1 to H3: `docs/HANDBOOK.md` section 2.
 - `cockpit/static/index.html` has one writer at a time, and nobody edits it while a `verifier` runs.
 - Fix loop: one merged list, at most two rounds, then find the cause yourself.
 - Subagents never commit, push, tag, build into `dist\` or touch port 8750.
+- New session: check the context meter at the end of every task. From 250k tokens tell the owner once that a new one is due, with the first message to paste; from 400k start no new task (handbook section 12).
 
 ## Claude Code terms and what to do here
 

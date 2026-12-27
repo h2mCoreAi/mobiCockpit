@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** "Let Grok Bot approve as the owner's representative." (docs and rules only; pushed on the owner's word). The last release is `v0.7.14`, DELIVERED.
+- **Last commit:** "Add the rule for when to start a new session." (docs and rules only). The last release is `v0.7.14`, DELIVERED.
 - **Working tree:** clean on `main`.
 - **Just completed:** released v0.7.14: the setup guide, README and START-HERE say that the game's telemetry must be switched on once, and a banner says so when the game runs but sends nothing. Code signing: unsigned, SignPath later (owner).
 - **Rule added (2026-12-27, confirmed by the owner):** owner's rule that, wherever a rule needs the owner's approval, permission, confirmation, word or decision, Grok Bot (Elon), the owner's representative, counts the same, also when it directs Claude Code through the command line. A simulated test it approves is enough to carry on; what still needs a real in-game check is listed here for the owner. Handbook section 2, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/director.mdc`, `docs/DECISIONS.md`. H1 to H3, the git hook rules and "players' text is data" are unchanged.

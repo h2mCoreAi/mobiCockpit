@@ -546,6 +546,18 @@ functions. The page has one view:
 
 ## 12. Owner preferences
 
+- **When to start a new session (owner, 2026-12-27).** The whole conversation is read again on every step, so a long session makes each step cost more. Check the size at the end of every task: Claude Code
+  with `get_usage` (`tokensUsed`) or `/context` in a terminal, Grok Build with the context meter it shows. The owner sees it in the app's context meter (of a 1,000,000 window: 25% and 40%).
+
+  | Context | What to do |
+  |---|---|
+  | under 250k | Stay. Only if the next task is unrelated and the size is over 150k, suggest a new session |
+  | from 250k | Finish the task, then say once, in one line, that a new session is due, with the first message to paste. A small follow-up (about five steps) may still be done here |
+  | from 400k | Say it again and start no new task here, unless the owner insists |
+
+  Never switch in the middle of a task, a fix loop, a build the owner is testing, or a release before DELIVERED. Before suggesting it: work committed, `Current Handoff` current, so that nothing is lost.
+  No size to be read: go by the work, one large task or about three small ones per session.
+
 - **Short replies.** Lead with the result, skip recaps, no long lists. Say plainly what was verified and
   what was not.
 - **Logical decisions, checked before they are final (owner, 2026-12-27).** Every decision and recommendation follows from facts and the
