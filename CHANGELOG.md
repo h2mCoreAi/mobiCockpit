@@ -5,10 +5,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.11] - 2026-12-27
+
 - **Changed:** the MFD shows one page at a time (Flight, Power, Weapons, Gear and doors) with the status lamps on top, in lines instead of cards. Popped-out MFD windows work as before.
 - **Changed:** Missions, Haul, Mining, Refinery, Earnings, Server and Activity are drawn in lines instead of cards: the tracked contract with its steps on top, haul stops as a route, refinery orders on one clock, the key server numbers large, and the rest folded away.
 - **Changed:** the Hangar is a list of your ships with the chosen one large beside it.
-- **New:** the HUD Manager is now a breaker panel: every HUD has a switch, its live value and a Setup button, with a sub-tab for each group. Each group has a main switch, and Mute everything cuts under it and gives it back as it was. All HUDs off also silences critical warnings; the bottom bar shows what is off.
+- **New:** the HUD Manager is now a breaker panel: every HUD has a switch, its live value and a Setup button, with a sub-tab for each group. Each group has a main switch, and Mute everything cuts them all, critical warnings too; both give everything back as it was. The bottom bar shows what is off.
 - **New:** an overlay can come up only on alerts, or stay up with the live value while the game is open (for example your aUEC balance). Overlays you already use stay as they were.
 - **Changed:** a HUD that is switched off shows and sounds nothing; "Alerts on" in its Setup window still turns off only the warnings.
 - **Changed:** an overlay with nothing to show, such as the altitude far from the ground, hides instead of showing dashes.
@@ -506,6 +508,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.11
 [0.7.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.10
 [0.7.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.9
 [0.7.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.8
