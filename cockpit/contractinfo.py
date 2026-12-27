@@ -10,15 +10,12 @@ Source: the vanilla English text and `Data/Game2.dcb` inside `Data.p4k`, built b
 next to `settings.json` (our own file, never shipped or uploaded) and rebuilt when `Data.p4k` changes (a game update). Nothing is written to the game folder.
 """
 import collections
-import json
 import logging
 import os
-import pathlib
 import re
-import threading
-import time
 
-from . import dcb, errors, keydefaults, p4k, textpack
+from . import dcb, keydefaults, p4k, textpack
+from .gamecache import CachedBuild
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +25,6 @@ DCB_ENTRY = "Data/Game2.dcb"
 MAX_ASK = 20
 MAX_TITLE = 120                                # longer than any real contract title; keeps pattern matching cheap
 MIN_LITERAL = 8                                # a title pattern needs this much fixed text, or it would match nearly anything
-RETRY_SECS = 60
 _PLACE = re.compile(r"~\w+\([^)]*\)")
 _TAGS = re.compile(r"<[^>]*>|\[[^\]]*\]")
 
@@ -121,64 +117,21 @@ def find(data, title):
     return hits[0] if len(hits) == 1 else None
 
 
-class ContractInfo:
+class ContractInfo(CachedBuild):
     """Loads the cached summaries or builds them on a background thread (about 15 s, once per game update). `lookup()` never blocks."""
+    log = log
+    failed = "the contracts could not be read from the game"
+    building = "Reading the contracts (once per game update)."
+    thread_name = "contractinfo"
 
     def __init__(self, get_game_dir, data_dir=None, builder=build):
-        self.get_game_dir, self.builder = get_game_dir, builder
-        self.cache = pathlib.Path(data_dir) / CACHE_NAME if data_dir else None
-        self._lock = threading.Lock()
-        self._data, self._fp, self._state, self._msg, self._err_t = None, None, "idle", "", 0.0
+        super().__init__(get_game_dir, data_dir, builder, CACHE_NAME)
 
-    def _load(self, fp):
-        try:
-            d = json.loads(self.cache.read_text(encoding="utf-8"))
-            return d["data"] if d.get("fp") == fp and isinstance(d["data"].get("exact"), dict) and isinstance(d["data"].get("patterns"), list) else None
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            return None
+    def _fingerprint(self, game_dir, archive):
+        return fingerprint(archive)
 
-    def _save(self, fp, data):
-        if self.cache is None:
-            return
-        try:
-            tmp = self.cache.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"fp": fp, "data": data}), encoding="utf-8")
-            os.replace(tmp, self.cache)
-        except OSError:
-            pass
-
-    def _run(self, game_dir, archive, fp):
-        try:
-            data = self.builder(game_dir, archive)
-            self._save(fp, data)
-            with self._lock:
-                self._data, self._fp, self._state, self._msg = data, fp, "ready", ""
-        except Exception as e:                                       # a changed database format or a locked file: say so, try again later
-            log.exception("the contracts could not be read from the game")
-            with self._lock:
-                self._data, self._fp, self._state, self._msg, self._err_t = None, fp, "error", errors.plain(e), time.monotonic()
-
-    def _get(self):
-        game_dir = self.get_game_dir()
-        archive = keydefaults.p4k_path(game_dir)
-        if archive is None:
-            return None, {"state": "missing", "message": "Data.p4k was not found in the game folder."}
-        try:
-            fp = fingerprint(archive)
-        except OSError:
-            return None, {"state": "missing", "message": "Data.p4k could not be read."}
-        with self._lock:
-            if self._fp == fp and (self._state == "ready" or (self._state == "error" and time.monotonic() - self._err_t < RETRY_SECS)):
-                return self._data, {"state": self._state, "message": self._msg}
-            if self._state == "building" and self._fp == fp:
-                return None, {"state": "building", "message": "Reading the contracts (once per game update)."}
-            cached = self._load(fp) if self.cache else None
-            if cached is not None:
-                self._data, self._fp, self._state, self._msg = cached, fp, "ready", ""
-                return cached, {"state": "ready", "message": ""}
-            self._fp, self._state, self._msg = fp, "building", ""
-            threading.Thread(target=self._run, args=(game_dir, archive, fp), daemon=True, name="contractinfo").start()
-        return None, {"state": "building", "message": "Reading the contracts (once per game update)."}
+    def _valid(self, data):
+        return isinstance(data.get("exact"), dict) and isinstance(data.get("patterns"), list)
 
     def lookup(self, titles):
         """GET /api/contractinfo?t=A&t=B: {"state", "message", "info": {title: summary}}; titles with no unique match are left out."""

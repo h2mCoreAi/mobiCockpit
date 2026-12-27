@@ -4,9 +4,9 @@ Read from the player's own `Data.p4k` (the database through `dcb.py`, the names 
 process (AGENTS.md rule 2 / H1). Same caching as `shipnames.py`, whose loader this reuses: built once per game build on a background thread,
 kept as `fpsitems.json` next to settings.json, never in the repo, never uploaded. `facts()` never blocks: it answers {} until ready.
 """
-import pathlib
 
 from . import dcb, keydefaults, p4k, shipnames
+from .gamecache import ini_lines, ini_text
 
 CACHE_NAME = "fpsitems.json"
 VERSION = 1                                    # bump when the cached shape changes
@@ -128,13 +128,11 @@ def build(game_dir, archive=None):
     if archive is None:
         raise p4k.P4kError("Data.p4k not found")
     texts = {}
-    for line in (shipnames._ini_text(game_dir, archive) or "").splitlines():
-        k, sep, v = line.partition("=")
-        k = k.strip().lower()
-        if sep and k.startswith(shipnames.ITEM):
+    for k, v in ini_lines(ini_text(game_dir, archive) or ""):
+        if k.startswith(shipnames.ITEM):
             v = shipnames._TAGS.sub("", v.replace("\\n", " ")).strip()
             if v:
-                texts[k[:-2] if k.endswith(",p") else k] = v
+                texts[k] = v
     items = {}
     try:
         entries = p4k.find_entries(archive, [shipnames.DCB_ENTRY])
@@ -153,12 +151,10 @@ class FpsItems(shipnames.ShipNames):
     """The loader of shipnames.py (background thread, per-build cache, retry after a failed read) with this module's cache and builder."""
 
     def __init__(self, get_game_dir, data_dir=None, builder=build):
-        super().__init__(get_game_dir, data_dir, builder)
-        self.cache = pathlib.Path(data_dir) / CACHE_NAME if data_dir else None
+        super().__init__(get_game_dir, data_dir, builder, CACHE_NAME)
 
-    def _load_cache(self, fp):
-        data = super()._load_cache(fp)
-        return data if data and data.get("v") == VERSION else None
+    def _valid(self, data):
+        return super()._valid(data) and data.get("v") == VERSION
 
     def facts(self):
         """{lowercase class: facts}, {} while they are being read or when they cannot be. Never blocks, never raises."""

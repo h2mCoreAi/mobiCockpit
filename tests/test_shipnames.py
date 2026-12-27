@@ -13,7 +13,7 @@ import urllib.request
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from cockpit import p4k, shipnames  # noqa: E402
+from cockpit import gamecache, p4k, shipnames  # noqa: E402
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
 
@@ -154,7 +154,7 @@ def test_a_damaged_archive_ends_in_error_not_in_building_and_is_retried_later():
     calls = []
     sn.builder = lambda g, a: (calls.append(1), {"names": {"aegs_gladius": "Aegis Gladius"}})[1]
     assert sn.lookup(["AEGS_Gladius"])["state"] == "error"                                       # still failed inside the retry window
-    sn._err_t -= shipnames.RETRY_SECS + 1                                                        # the window has passed
+    sn._err_t -= gamecache.RETRY_SECS + 1                                                        # the window has passed
     sn.lookup(["AEGS_Gladius"])
     r = wait_ready(sn)
     assert r["state"] == "ready" and calls == [1] and r["names"]["AEGS_Gladius"]["name"] == "Aegis Gladius"

@@ -19,6 +19,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from . import cryxml, errors, gamefiles, keydefaults, optionlist, p4k
+from .gamecache import ini_text
 
 log = logging.getLogger(__name__)
 
@@ -117,18 +118,6 @@ def find_label(name, by, exact=None):
     return "", ""
 
 
-def read_ini_text(game_dir, archive, entries):
-    disk = pathlib.Path(game_dir) / "Data" / "Localization" / "english" / "global.ini"
-    try:
-        if disk.is_file() and disk.stat().st_size < 64 * 1024 * 1024:
-            return disk.read_bytes().decode("utf-8-sig", "replace")
-    except OSError:
-        pass
-    if keydefaults.GLOBAL_INI in entries:
-        return p4k.read_entry(archive, entries[keydefaults.GLOBAL_INI], limit=200 * 1024 * 1024).decode("utf-8-sig", "replace")
-    return ""
-
-
 # ------------------------------------------------------------------ the game's defaults (built once per game build)
 def build(game_dir, archive=None):
     """-> {"attrs": [{name, cvar, default, label, help, group, flags}]} from Data.p4k."""
@@ -139,7 +128,7 @@ def build(game_dir, archive=None):
     if DEFAULTS_ENTRY not in entries:
         raise p4k.P4kError("the default options are not in this build of the game")
     root = cryxml.parse(p4k.read_entry(archive, entries[DEFAULTS_ENTRY]))
-    by = parse_ini(read_ini_text(game_dir, archive, entries))
+    by = parse_ini(ini_text(game_dir, archive, entries, limit=200 * 1024 * 1024) or "")
     attrs, seen = [], {}
     for a in root.iter("Attr"):
         name = a.get("name") or ""

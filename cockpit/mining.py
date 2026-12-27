@@ -11,10 +11,10 @@ deposits of that kind that hold it. It is not what a scanner shows, and not how 
 A preset's record name is the only link to a place that we read (the placement is in the object containers), so a preset with no player-facing
 name of its own (the Lagrange points, the generic Pyro clusters, events) is left out rather than named by guess.
 """
-import pathlib
 import re
 
 from . import dcb, keydefaults, p4k, shipnames
+from .gamecache import ini_lines, ini_text
 
 CACHE_NAME = "mining.json"
 VERSION = 1                                    # bump when the cached shape changes
@@ -207,15 +207,10 @@ def build(game_dir, archive=None):
     archive = archive or keydefaults.p4k_path(game_dir)
     if archive is None:
         raise p4k.P4kError("Data.p4k not found")
-    text = shipnames._ini_text(game_dir, archive)
+    text = ini_text(game_dir, archive)
     if not text:
         raise p4k.P4kError("the game's English text file was not found")
-    texts = {}
-    for line in text.splitlines():
-        k, sep, v = line.partition("=")
-        if sep:
-            k = k.strip().lower()
-            texts[k[:-2] if k.endswith(",p") else k] = v
+    texts = dict(ini_lines(text))
     data = {"ores": [], "places": [], "refining": []}
     try:
         entries = p4k.find_entries(archive, [shipnames.DCB_ENTRY])
@@ -230,12 +225,10 @@ class MiningData(shipnames.ShipNames):
     """The loader of shipnames.py (background thread, per-build cache, retry after a failed read) with this module's cache and builder."""
 
     def __init__(self, game_dir_callable, data_dir=None, builder=build):
-        super().__init__(game_dir_callable, data_dir, builder)
-        self.cache = pathlib.Path(data_dir) / CACHE_NAME if data_dir else None
+        super().__init__(game_dir_callable, data_dir, builder, CACHE_NAME)
 
-    def _load_cache(self, fp):
-        data = super()._load_cache(fp)
-        return data if data and data.get("v") == VERSION else None
+    def _valid(self, data):
+        return super()._valid(data) and data.get("v") == VERSION
 
     def view(self):
         """GET /api/mining: {"state": "ready"|"loading"|"unavailable", "ores", "places", "refining"}. Never blocks, never raises."""

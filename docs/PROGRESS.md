@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Color the page's gauges at the player's own alert limits" (audit 5b-09).
+- **Last commit:** "Share one loader and one text reader between the game-file readers" (audit 3-06).
 - **Working tree:** clean on `main`, not pushed.
-- **Just completed:** every state in `snapshot()["alerts"]` carries the alert's limits in `cfg`; the page colors by them (`alAtNum`, `vlevel`, `fvShLvl`, `fvHuLvl`, `fvFuLvl`). Before that 4-08 and 6-09: `cockpit/host.py` with `tests/test_host.py`.
-- **Verified / Not verified:** verified: the full test suite; the colors on Flight and On foot in the built-in browser on the mock, with limits changed while it ran; for 4-08 the window self-test from source and from a zip whose files were marked as downloaded (own window), and a simulated sign-out with a pop-out open. Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
-- **Next up:** the owner's prompt goes on with audit 3-06. With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update.
+- **Just completed:** the owner's prompt for the remaining audit work: `cockpit/host.py` (4-08, 6-09, no behavior change), the page's gauges colored at the player's own alert limits (5b-09; `cfg` in every alert state now has the limits), `cockpit/gamecache.py` (3-06, no behavior change).
+- **Verified / Not verified:** verified: the full test suite before each commit; 4-08: the window self-test from source and from a zip whose files were marked as downloaded (own window), and a simulated sign-out with a pop-out open; 5b-09: the colors on Flight and On foot in the built-in browser on the mock, with limits changed while it ran; 3-06: files written by v0.7.6's own code load (made-up data). Not verified: a real sign-out, the live game (telemetry client, text pack write, the readers on the real `Data.p4k`), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
+- **Next up:** nothing ordered. `[Unreleased]` holds the color fix. With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update.
 
 ## Status
 
@@ -53,7 +53,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 3-06, 5b-10).
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

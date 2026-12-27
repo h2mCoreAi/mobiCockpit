@@ -11,7 +11,7 @@ import time
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from cockpit import dcb, shipnames  # noqa: E402
+from cockpit import dcb, gamecache, shipnames  # noqa: E402
 
 STR, STRONG, CLASS, U32 = 0xA, 0x110, 0x10, 8
 
@@ -194,7 +194,7 @@ def test_a_failed_database_read_is_retried_but_an_unknown_one_is_cached():
         time.sleep(0.05)
     assert not (data / shipnames.CACHE_NAME).exists()                                          # not cached after a failed read
     assert sn.lookup(["TEST_One"])["names"]["TEST_One"]["approx"] is False and len(calls) == 1    # still answering from the text lookup
-    sn._err_t -= shipnames.RETRY_SECS + 1
+    sn._err_t -= gamecache.RETRY_SECS + 1
     sn.lookup(["TEST_One"])
     for _ in range(100):
         if len(calls) == 2 and sn._state == "ready":

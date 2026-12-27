@@ -15,7 +15,7 @@ import zipfile
 import zlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from cockpit import cryxml, keybinds, keydefaults, p4k  # noqa: E402
+from cockpit import cryxml, gamecache, keybinds, keydefaults, p4k  # noqa: E402
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
 
@@ -274,7 +274,7 @@ def test_the_loader_recovers_from_any_error_without_a_restart():
         assert got is None and st["state"] == "error" and st["message"] and len(fails) == left
         d.get()
         assert len(fails) == left                                                         # not again at once
-        d._err_t -= keydefaults.RETRY_SECS + 1
+        d._err_t -= gamecache.RETRY_SECS + 1
     assert settled()[1]["state"] == "ready"
 
 
