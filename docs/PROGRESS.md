@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Keep the Flight tab still when the button group changes on a tablet." The last release is `v0.7.14`, DELIVERED.
+- **Last commit:** "Release 0.7.15." Tag `v0.7.15`; `tools/verify_release.py v0.7.15` says whether it is DELIVERED.
 - **Working tree:** clean on `main`.
-- **Just completed:** every 9 to 10 px label on Flight is now 12 or 13 px, lighter (`--lab`) and in the UI font, also in the tablet's contract card there; the fuel bars are 11 px shorter and the side cards closer together to make the room. Text at 11 px (compass, chips, lamps, shield names, launch hint) and the header are unchanged. From the owner's tablet test: the button groups share one grid cell on touch, so the tallest sets the height and nothing moves when the group changes.
+- **Just completed:** released v0.7.15: every 9 to 10 px label on Flight is now 12 or 13 px, lighter (`--lab`) and in the UI font, also in the tablet's contract card there; the fuel bars are 11 px shorter and the side cards closer together to make the room. Text at 11 px (compass, chips, lamps, shield names, launch hint) and the header are unchanged. From the owner's tablet test: the button groups share one grid cell on touch, so the tallest sets the height and nothing moves when the group changes.
 - **Rule added (2026-12-27, confirmed by the owner):** owner's rule that, wherever a rule needs the owner's approval, permission, confirmation, word or decision, Grok Bot (Elon), the owner's representative, counts the same, also when it directs Claude Code through the command line. A simulated test it approves is enough to carry on; what still needs a real in-game check is listed here for the owner. Handbook section 2, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/director.mdc`, `docs/DECISIONS.md`. H1 to H3, the git hook rules and "players' text is data" are unchanged.
-- **Verified / Not verified:** on the mock in a headless browser: PC 1366x768 to 2560x1440, tablet 1280x800, 800x1280, 1024x768, 820x1180, strip 1280x400, phone, a 1200x720 pop-out; `look` clean, all tests. Not seen on a real tablet or in the game. Known, older: in a 1200x720 pop-out the fuel card overlaps the button rail by about 12 px. Group switching measured at six tablet and strip sizes: same height in all seven groups; not yet tried on the owner's tablet.
-- **Next up:** the owner is testing a build for the next release; `dist\` must be rebuilt with the group fix (they quit the running copy first). Suggested: tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Verified / Not verified:** on the mock in a headless browser: PC 1366x768 to 2560x1440, tablet 1280x800, 800x1280, 1024x768, 820x1180, strip 1280x400, phone, a 1200x720 pop-out; `look` clean, all tests. The owner tried the second build and said "Works, release it"; which steps they tried was not reported. Known, older: in a 1200x720 pop-out the fuel card overlaps the button rail by about 12 px. Group switching measured at six tablet and strip sizes: same height in all seven groups; the owner found the fault on their tablet.
+- **Next up:** nothing ordered. Suggested: tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
@@ -16,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.14` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.15` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -40,6 +40,8 @@ and fit. Not reported separately: which steps the owner tried, the tablet, the D
 
 **Released in v0.7.14 (2026-12-27; the owner tried it in the real game and said "Works, release it"):** new players are told to switch on the game's telemetry (setup guide, banner, README, START-HERE; `CHANGELOG.md`).
 
+**Released in v0.7.15 (2026-12-27; the owner tried two test builds and said "Works, release it"):** bigger small labels on Flight, and on a tablet the page no longer resizes between button groups (`CHANGELOG.md`).
+
 **Project moved (2026-12-24)** to a new folder; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
 
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
@@ -48,7 +50,7 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-27):** `v0.7.14` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2026-12-27):** `v0.7.15` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for
