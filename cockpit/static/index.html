@@ -1118,7 +1118,8 @@
   body.touch.tnarrow #v-flight .fv-pin button.cb.tg, body.touch.tstrip #v-flight .fv-grp button.cb.tg { padding:0 4px 14px; text-align:center; }
   body.touch.tnarrow #v-flight .fv-pin button.cb.tg::after, body.touch.tstrip #v-flight .fv-grp button.cb.tg::after { right:auto; left:50%; margin:0 0 0 -13px; top:auto; bottom:7px; }
   body.touch #v-flight .fv-tabs { flex-wrap:nowrap; gap:6px; margin-bottom:6px; } body.touch #v-flight .fv-tabs button { flex:1 1 0; min-height:var(--tap); padding:0 2px; border-radius:9px; font-size:13px; letter-spacing:0; }
-  body.touch #v-flight .fv-grps { min-height:calc(var(--tap) + 30px); }
+  /* all groups share one grid cell and the hidden ones keep their room: the tallest sets the height, so nothing moves when the group changes (owner, 2026-12-27) */
+  body.touch #v-flight .fv-grps { display:grid; align-items:start; min-height:0; } body.touch #v-flight .fv-grp { grid-area:1 / 1; min-width:0; } body.touch #v-flight .fv-grp[hidden] { display:block; visibility:hidden; }
   body.touch #v-flight .fv-in .cbs { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:max(52px, var(--tap)); gap:6px; } body.touch #v-flight .fv-grp:first-child .cbs { grid-template-columns:repeat(4,minmax(0,1fr)); }
   body.touch #v-flight .fv-in .fv-pin .cbs { grid-template-columns:repeat(3,104px); grid-auto-rows:minmax(var(--tap),1fr); } body.touch.tnarrow #v-flight .fv-in .fv-pin .cbs { grid-template-columns:repeat(3,86px); }
   body.touch #v-flight .fv-grp .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } body.touch #v-flight .fv-grp .chips .chip { flex:1 1 auto; padding:3px 4px; }      /* a second row before a name is cut */

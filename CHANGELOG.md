@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** on a tablet, switching between Power, Computer, Ship, Sensors, Aim, Travel and Seat on the Flight tab no longer resizes the page.
 - **Changed:** the smallest labels on the Flight tab are bigger, lighter and in a plainer font, on the PC and on a tablet.
 
 ## [0.7.14] - 2026-12-27

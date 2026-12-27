@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Make the small labels on the Flight tab bigger." The last release is `v0.7.14`, DELIVERED.
+- **Last commit:** "Keep the Flight tab still when the button group changes on a tablet." The last release is `v0.7.14`, DELIVERED.
 - **Working tree:** clean on `main`.
-- **Just completed:** every 9 to 10 px label on Flight is now 12 or 13 px, lighter (`--lab`) and in the UI font, also in the tablet's contract card there; the fuel bars are 11 px shorter and the side cards closer together to make the room. Text at 11 px (compass, chips, lamps, shield names, launch hint) and the header are unchanged.
+- **Just completed:** every 9 to 10 px label on Flight is now 12 or 13 px, lighter (`--lab`) and in the UI font, also in the tablet's contract card there; the fuel bars are 11 px shorter and the side cards closer together to make the room. Text at 11 px (compass, chips, lamps, shield names, launch hint) and the header are unchanged. From the owner's tablet test: the button groups share one grid cell on touch, so the tallest sets the height and nothing moves when the group changes.
 - **Rule added (2026-12-27, confirmed by the owner):** owner's rule that, wherever a rule needs the owner's approval, permission, confirmation, word or decision, Grok Bot (Elon), the owner's representative, counts the same, also when it directs Claude Code through the command line. A simulated test it approves is enough to carry on; what still needs a real in-game check is listed here for the owner. Handbook section 2, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/director.mdc`, `docs/DECISIONS.md`. H1 to H3, the git hook rules and "players' text is data" are unchanged.
-- **Verified / Not verified:** on the mock in a headless browser: PC 1366x768 to 2560x1440, tablet 1280x800, 800x1280, 1024x768, 820x1180, strip 1280x400, phone, a 1200x720 pop-out; `look` clean, all tests. Not seen on a real tablet or in the game. Known, older: in a 1200x720 pop-out the fuel card overlaps the button rail by about 12 px.
-- **Next up:** nothing ordered. Suggested: tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Verified / Not verified:** on the mock in a headless browser: PC 1366x768 to 2560x1440, tablet 1280x800, 800x1280, 1024x768, 820x1180, strip 1280x400, phone, a 1200x720 pop-out; `look` clean, all tests. Not seen on a real tablet or in the game. Known, older: in a 1200x720 pop-out the fuel card overlaps the button rail by about 12 px. Group switching measured at six tablet and strip sizes: same height in all seven groups; not yet tried on the owner's tablet.
+- **Next up:** the owner is testing a build for the next release; `dist\` must be rebuilt with the group fix (they quit the running copy first). Suggested: tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
