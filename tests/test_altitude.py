@@ -335,7 +335,7 @@ def test_a_tablet_may_change_what_shows_over_the_game():
     try:
         web.is_loopback = lambda host: False                             # as a device on the network would be seen
         got = post({"warn": 300, "overlay": False, "hud": True, "on": False, "opacity": 25})
-        assert got["warn"] == 300 and got["on"] is False and got["overlay"] is False and got["hud"] is True and got["opacity"] == 25   # allowed since 2026-12-23
+        assert got["warn"] == 300 and got["power"] is False and got["overlay"] is False and got["hud"] is True and got["opacity"] == 25   # allowed since 2026-12-23
         web.is_loopback = real
         assert post({"overlay": False})["overlay"] is False     # the PC itself may
     finally:

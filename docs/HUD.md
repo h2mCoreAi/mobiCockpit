@@ -115,7 +115,7 @@ The owner settled these on the altitude warning and wants them applied to future
 **Settings**
 1. Tap the readout on the dashboard to open its own settings window. No separate menu entry is needed to find it.
 2. The window offers, in this order: an on/off for **alerts only** (the display stays), a **HUD** toggle (a line just above the in-game HUD, warnings only), an **Overlay** toggle (its
-   own window, shown whenever the player is in the seat it belongs to), an **Overlay opacity** slider, then the element's own thresholds.
+   own window; since 2026-12-27 only on alerts, or always while it has a value), an **Overlay opacity** slider, then the element's own thresholds.
 3. Every change applies and is saved at once; there is no Save button.
 4. Use visible controls. No right-click or other hidden gestures on a window (tried 2026-12-22, rejected).
 

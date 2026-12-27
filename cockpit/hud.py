@@ -267,7 +267,8 @@ def alerts(snap, cfg=None):
         if (s.get("cfg") or {}).get("hud") and s.get("level", 0) > 0 and s.get("text"):
             (first if aid in STRIP_FIRST else rest).append((s["level"], s["text"]))
     out = first
-    if f.get("6.2.1") in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
+    air = (states.get("oxygen") or {}).get("cfg") or {}                  # it goes with the oxygen HUD's switch
+    if air.get("power", True) and f.get("6.2.1") in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
         out.append((2, "NO BREATHABLE AIR"))
     out += rest
     return sorted(out, key=lambda a: -a[0])
@@ -927,7 +928,7 @@ def render_altitude(snap, level, metres, acfg, k=1.0, t=0.0, layers=None):
             _text(cv.dr["alert"], (W // 2, u(83)), "PULL UP" if level == 2 else "LOW ALTITUDE", "num", u(11), (20, 8, 8), "mm")
     else:
         c = altitude.clean(acfg)
-        word = "DRAG TO MOVE" if acfg.get("move") else "ALERTS OFF" if not c["on"] else ""
+        word = "DRAG TO MOVE" if acfg.get("move") else "ALERTS OFF" if not c["on"] and not acfg.get("always") else ""
         if word:
             _text(cv.dr["alert"], (W // 2, u(83)), word, "semi", u(11), acc if acfg.get("move") else DIM, "mm")
     if acfg.get("move"):                                                 # the resize grip in the bottom right corner
@@ -1004,7 +1005,7 @@ def render_card(state, move=False, k=1.0, t=0.0, layers=None, snap=None):
     value = state.get("value")
     value = "" if value is None else str(value)
     on = (state.get("cfg") or {}).get("on", True)
-    quiet = "DRAG TO MOVE" if move else "ALERTS OFF" if not on else ""
+    quiet = "DRAG TO MOVE" if move else "ALERTS OFF" if not on and not (state.get("cfg") or {}).get("always") else ""
     big = bool(state.get("big"))
 
     def caption(img):

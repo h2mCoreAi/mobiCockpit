@@ -45,10 +45,10 @@ def test_rejects_bad_keys_and_shapes():
 
 V076 = {"_imported": True, "ui": 2, "pins": ["6.1.7", "3.2.13.1[0]"], "labels": {"6.1.7": "HR"}, "sound": False, "setup": 1, "lan": False, "game_dir": "D:/Games/LIVE",
         "actions_on": True, "actions_lan": False, "options_edit": True, "altitude": {"on": True, "warn": 300}, "altitude_spot": {"x": 5, "y": -6, "scr": [0, 0, 10, 10]},
-        "altitude_size": 1.5, "alerts": {"fuel": {"on": True, "warn": 20}, "from_a_newer_version": {"on": False}}, "overlay_spots": {"fuel": {"x": 1, "y": 2, "s": 1.0}}}
+        "altitude_size": 1.5, "alerts": {"fuel": {"on": True, "warn": 20}, "from_a_newer_version": {"on": False}}, "breakers": {"all": True, "flight": False}, "overlay_spots": {"fuel": {"x": 1, "y": 2, "s": 1.0}}}
 WRONG = {"pins": (5, "x", {}, [1], [None], [["a"]], ["a"] * 1001), "labels": (5, [], "x", {"a": 1}, {"a": {}}), "sound": (0, 1, "yes", []), "ui": ("2", True, [], float("nan")),
          "setup": ("1", [], float("inf")), "_imported": (1, "x"), "altitude": (5, [], "x", {"warn": float("nan")}), "alerts": (5, [], {"fuel": 5}, {"fuel": {"warn": float("inf")}}),
-         "lan": (1, "true"), "actions_on": (1,), "actions_lan": ("x",), "options_edit": (1,), "game_dir": (5, []), "altitude_spot": (5, []), "altitude_size": ("2", True), "overlay_spots": ([], {"a": 5})}
+         "breakers": (5, [], {"all": 1}, {"all": None}), "lan": (1, "true"), "actions_on": (1,), "actions_lan": ("x",), "options_edit": (1,), "game_dir": (5, []), "altitude_spot": (5, []), "altitude_size": ("2", True), "overlay_spots": ([], {"a": 5})}
 
 
 def test_every_setting_has_its_kind():
@@ -87,7 +87,7 @@ def test_an_odd_value_in_the_file_does_not_block_other_alert_changes():
     from cockpit import alerts
     stored = {"alerts": {"fuel": {"on": "yes", "warn": 30}}, "altitude": {"warn": "x"}}
     got = alerts.apply_post(stored, {"alerts": {"fuel": {"on": "yes", "warn": 30}, "oxygen": {"on": False}}, "altitude": {"warn": "x", "on": False}}, True)     # the page posts all it holds
-    assert got["alerts"]["oxygen"]["on"] is False and got["altitude"]["on"] is False
+    assert got["alerts"]["oxygen"]["power"] is False and got["altitude"]["power"] is False
     assert isinstance(got["alerts"]["fuel"]["on"], bool) and got["alerts"]["fuel"]["warn"] == 30 and not isinstance(got["altitude"]["warn"], str)      # and the odd one is put right
 
 

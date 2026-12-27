@@ -7,8 +7,7 @@ existing one in line ("apply the UI standard to X"). The owner can change any of
 
 **Opening and settings**
 - [ ] 1. Tapping the readout on the dashboard opens its own settings window.
-- [ ] 2. Order in the window: on/off for **alerts only** (the display stays), **HUD** toggle (warnings just above the in-game HUD), **Overlay** toggle (own window, shown
-  whenever the player is in the seat it belongs to), **Overlay opacity** slider, then the element's own thresholds. Leave out what does not apply.
+- [ ] 2. Order in the window: the HUD's own **switch** (off: no alert, HUD line, overlay or sound; owner, 2026-12-27), on/off for **alerts only** (the display stays), **HUD** toggle (warnings just above the in-game HUD), **Overlay** toggle (own window), **Show** (only on alerts, or always while the game is open and the value applies; not for alerts about a moment), **Overlay opacity** slider, then the element's own thresholds. Leave out what does not apply.
 - [ ] 3. Changes apply and are saved at once. No Save button.
 - [ ] 4. Visible controls only. No right-click or other hidden gestures (tried, rejected).
 - [ ] 5. What only works in the app on the PC is disabled elsewhere, with a short note saying why.
@@ -39,9 +38,11 @@ Known limit: with monitors at different display scaling, overlays use the primar
 ## Discoverability (owner: nobody should have to click around to find what works)
 
 - [ ] 20. Everything clickable either looks like a button or carries the small corner notch (`[data-tap]`, or class `cue`, in `index.html`), shown only while the header's **Hints** button is on. No notch on anything that does nothing, and none while Lock makes it inert.
-- [ ] 21. Every alert or popup window is listed on the HUD Manager tab (automatic for anything in `alerts.REGISTRY`) and opens the same settings dialog from there. **Touch first (owner uses a tablet):** every control at least 44px by a finger, nothing only on hover, right-click, double-click or keyboard (holding shows the `title`). Give a new id its category in `HM_CATS` (a test checks); a new HUD piece that is not an alert gets a card in `HM_PARTS`.
+- [ ] 21. Every alert or popup window is listed on the HUD Manager tab (automatic for anything in `alerts.REGISTRY`) and opens the same settings dialog from there. **Touch first (owner uses a tablet):** every control at least 44px by a finger, nothing only on hover, right-click, double-click or keyboard (holding shows the `title`). Give a new id its group in `alerts.CATS` and `HM_CATS` (a test checks); a new HUD piece that is not an alert goes in `alerts.PARTS` and `HM_PARTS`. Each is one row there: switch, name over the live value, Setup.
 - [ ] 22. Keep Settings to one short page (owner: long settings make people give up). A new warning or overlay is configured on the HUD Manager, not in Settings; anything bigger than a row or two gets its own window.
 - [ ] 23. Usable without color, mouse or sight: text uses `--dim` or lighter, off states `--off`, and a level also has a mark. A toggle is set with `onOff`, a clickable element that is not a button goes through `asButton`, and every field gets an `aria-label`. A new flashing element needs nothing for reduced motion: one rule stops them all.
+
+- [ ] 24. No box unless it is something you press (owner, 2026-12-27): everything else uses lines, spacing and light. The HUD Manager is the first tab built this way; the others follow `docs/UI_REVAMP_PLAN.md`.
 
 ## Page framework (owner, 2026-12-23: every tab feels like one app)
 

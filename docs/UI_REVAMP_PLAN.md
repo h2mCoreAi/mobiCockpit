@@ -1,11 +1,11 @@
-# UI revamp: from cards to instruments (owner, 2026-12-27; not built)
+# UI revamp: from cards to instruments (owner, 2026-12-27; step 1 built the same day)
 
-The owner finds the card look overdone ("in all current AI designed websites and apps"). This is the agreed plan: read it whole, then build step 1.
+The owner finds the card look overdone ("in all current AI designed websites and apps"). This is the agreed plan: read it whole. Step 1 is built and waits for the owner's look; how it was built is in `docs/DECISIONS.md` (2026-12-27).
 Working mockups, on the owner's PC only: `local/mockups/hud-breaker-panel.html` (chosen) and `local/mockups/hud-map-and-mixer.html` (made-up values; the look is a guide, `docs/UI_STANDARD.md` rules for touch and contrast win).
 
 **The rule for the whole app:** no box unless it is something you press. Everything else uses lines, spacing and light. One cockpit, not a set of web cards.
 
-## Step 1: the HUD Manager (build first, in one go, with the "Show" choice below)
+## Step 1: the HUD Manager (built 2026-12-27, with the "Show" choice below)
 
 The owner's request: every HUD gets an easy on/off toggle (not a check box) and a small button to configure it, reachable without opening anything; at the top, simple switches for all HUDs and for each group. "My goal is to make configs super easy to access."
 
@@ -50,7 +50,7 @@ Then stop: the owner judges the style in the real app before step 2.
 - **Flight cockpit and On foot:** leave alone; only match the small Shields, Fuel, Weapons, Damage and Kit panels to the new style.
 
 ## Two faults seen on the way (fix with the tab they are on)
-- The red warning banner covers the top controls on most tabs (seen at 1920x1080, mock scene `alerts`).
+- The red warning banner covers the top controls on most tabs (fixed on the HUD Manager) (seen at 1920x1080, mock scene `alerts`).
 - Debug: the "pin" button is squeezed into vertical letters (1920x1080).
 
 ## Offered, not decided (ask before building)

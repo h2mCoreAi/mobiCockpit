@@ -153,15 +153,28 @@
   .osv-val { font-family:ui-monospace,Consolas,monospace; font-size:13px; border:1px solid var(--edge); border-radius:6px; padding:1px 8px; color:var(--dim); border-style:dashed; } .osv-val.yours { color:var(--cyan); border-style:solid; font-weight:700; } .osv-val.hidden { color:var(--dim); font-style:italic; border-style:solid; }
   /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
   body.tabbed #hmv { display:none; } body.tabbed[data-tab="hudm"] #hmv { display:block; }
-  #hm-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } #hm-list h3 { margin:16px 0 8px; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
-  .hm-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,260px),1fr)); gap:10px; }
-  .hm-filter { display:flex; flex-wrap:wrap; gap:6px; flex:1 0 100%; } .hm-filter input { flex:1 1 160px; max-width:280px; } .hm-grid[hidden], .hmc[hidden], button.hm[hidden], #hm-list h3[hidden] { display:none; }
-  .hmc { position:relative; display:grid; } .hm-sw { position:absolute; top:4px; right:4px; padding:8px; cursor:pointer; } .hm-sw input { width:18px; height:18px; accent-color:var(--cyan); cursor:pointer; } .hmc button.hm b { padding-right:30px; }
-  body.locked .hm-sw { pointer-events:none; opacity:.5; }
-  button.hm { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:96px; padding:12px 14px; text-align:left; font:inherit; color:var(--text); border:1px solid var(--edge); border-radius:12px; background:#0b1823; cursor:pointer; touch-action:manipulation; }
-  button.hm:hover, button.hm:focus-visible { border-color:var(--cyan); } button.hm b { letter-spacing:.06em; } button.hm small { color:var(--dim); font-size:12px; line-height:1.35; }
-  button.hm span { margin-top:auto; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } button.hm.active span { color:var(--cyan); }
-  body.locked button.hm { pointer-events:none; opacity:.5; }
+  /* HUD Manager: a breaker panel. Lines and spacing, no cards (docs/UI_REVAMP_PLAN.md): only what can be pressed has a box. */
+  #hm-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } #hm-head input { flex:1 1 160px; max-width:280px; }
+  #hm-list { font-family:ui-monospace,Consolas,monospace; }
+  .bsw { position:relative; flex:none; width:52px; min-height:44px; padding:0; border:0; background:none; cursor:pointer; touch-action:manipulation; }
+  .bsw::before { content:""; position:absolute; left:0; top:50%; width:44px; height:24px; margin-top:-12px; box-sizing:border-box; border:1px solid var(--dim); border-radius:3px; background:#0a1a24; }
+  .bsw::after { content:""; position:absolute; left:3px; top:50%; width:18px; height:18px; margin-top:-9px; border-radius:1px; background:var(--dim); transition:left .12s; }
+  .bsw[aria-checked="true"]::before { border-color:var(--cyan); background:color-mix(in srgb, var(--cyan) 24%, #07111a); } .bsw[aria-checked="true"]::after { left:23px; background:var(--cyan); }
+  .bsw[aria-checked="mixed"]::before { border-color:var(--amber); } .bsw[aria-checked="mixed"]::after { left:13px; background:var(--amber); }
+  .bsw:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  .hm-all { display:flex; align-items:center; gap:10px; margin-top:12px; padding-bottom:8px; border-bottom:1px solid var(--rim); } .hm-all b { font-size:17px; font-weight:500; } .hm-all span { margin-left:auto; color:var(--dim); font-size:13px; text-align:right; }
+  .hm-bus { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,270px),1fr)); gap:6px 28px; align-items:start; } .hm-col[hidden], .hm-row[hidden] { display:none; }
+  .hm-col + .hm-col { margin-top:14px; } .hm-hd { display:flex; align-items:center; gap:8px; padding-top:8px; border-bottom:2px solid color-mix(in srgb, var(--cyan) 45%, #0b1823); } .hm-hd h3 { flex:1; margin:0; font:inherit; font-size:15px; color:var(--cyan); } .hm-hd span { color:var(--dim); font-size:12px; }
+  .hm-row { display:flex; align-items:center; gap:8px; min-height:52px; border-bottom:1px solid #14293a; }
+  .hm-row > div { flex:1; min-width:0; line-height:1.3; font-size:14px; overflow-wrap:anywhere; } .hm-row small { display:block; color:var(--dim); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hm-row small.lv1 { color:var(--amber); } .hm-row small.lv2 { color:var(--red); }
+  .hm-row .hbtn { flex:none; min-height:44px; min-width:64px; padding:0 10px; font-size:12px; letter-spacing:.04em; text-transform:none; color:var(--text); border-color:#3a5c6d; }
+  .hm-row.off > div, .hm-cut .hm-row > div { color:var(--dim); } .hm-cut .hm-hd { border-color:color-mix(in srgb, var(--amber) 45%, #0b1823); } .hm-cut .hm-hd h3, .hm-cut .hm-hd span { color:var(--amber); }
+  .hm-cut .hm-row .bsw[aria-checked="true"]::before { border-color:var(--dim); background:#0a1a24; } .hm-cut .hm-row .bsw[aria-checked="true"]::after { background:var(--dim); }
+  body.locked #hmv button { pointer-events:none; opacity:.5; }
+  #al-body .al-pow { display:flex; align-items:center; gap:6px; }
+  #cutchip { min-height:32px; padding:0 10px; border:1px solid var(--amber); border-radius:4px; background:none; color:var(--amber); font:inherit; font-weight:bold; letter-spacing:.06em; cursor:pointer; } #cutchip[hidden] { display:none; }
+  #bottom > #cutchip { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   body.tabbed #hgv { display:none; }
   body.tabbed[data-tab="hangar"] #hgv { display:block; }
   /* Industry tab (hauling, mining, refinery, earnings): one plain list per sub-tab */
@@ -453,6 +466,7 @@
   #aldlg { width:min(440px,92vw); max-height:calc(88vh / var(--z,1)); overflow-y:auto; }
   #aldlg label.row { cursor:pointer; } #aldlg label.row:has(input:disabled) { opacity:.5; cursor:default; } #aldlg input[type=range] { flex:1; min-width:0; margin:0 10px; min-height:36px; accent-color:var(--cyan); }
   #aldlg output { min-width:44px; text-align:right; } #aldlg input[type=number], #aldlg select { width:100px; margin-left:auto; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  #aldlg select.al-show { width:auto; flex:1; min-width:0; max-width:290px; }
   [data-tap] { cursor:pointer !important; touch-action:manipulation; } [data-tap]:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; } body.locked [data-tap]:not(#c-cm) { pointer-events:none; }
   /* the "you can tap this" mark, shown while the header's Hints button is on (UI_STANDARD 20): a small corner notch on everything clickable that does not already look like a button */
   :where([data-tap], button.chip, button.cb.tap, .osv-val.edit, .fv-opt, .cue, .tl.flashing, .vg.flashing, .vz-hp.flashing) { position:relative; }
@@ -625,6 +639,7 @@
     /* phone and narrow tablet: alert and clock on one row, the status lamps under them; Silence sits above the taller strip */
     body.tabbed #bottom { flex-wrap:wrap; height:auto; min-height:44px; padding:6px 12px; gap:6px 10px; } #bottom .sep { display:none; }
     #bottom > #overall { min-width:0; max-width:calc(100% - 110px); }
+    #bottom > #cutchip { order:3; flex:0 0 100%; min-height:44px; }
     #bottom #annun { order:2; flex:0 0 100%; flex-wrap:wrap; gap:4px; } #bottom #annun span { padding:2px 3px; letter-spacing:0; }
     body.tabbed #silence { bottom:76px; }
     body.tabbed #os-head, body.tabbed #kb-head { top:-12px; }
@@ -837,7 +852,7 @@
   @media (max-width:1100px) { body.tabbed:not(.bare):not([data-tab="flight"]):not([data-tab="foot"]) #center { padding:14px 12px; } body.tabbed #os-head, body.tabbed #kb-head { top:-14px; } }
   #rows td { overflow-wrap:anywhere; }
   body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) #center > .view { flex:1 0 auto; min-height:0; }
-  :where(#center) :is(.card, .tl, .ind-card, button.hm, .osgrid, .kbgrid, .hgc), #dbg-raw { border:1px solid var(--rim); border-radius:12px; background:linear-gradient(180deg, #0d1c2a, #07111a);
+  :where(#center) :is(.card, .tl, .ind-card, .osgrid, .kbgrid, .hgc), #dbg-raw { border:1px solid var(--rim); border-radius:12px; background:linear-gradient(180deg, #0d1c2a, #07111a);
     box-shadow:inset 0 1px 0 rgba(150,215,255,.07), inset 0 0 18px #0006; }
   :where(#center) .hbtn { border-radius:8px; }
   #os-subbar button { font-size:12px; letter-spacing:.1em; }
@@ -964,7 +979,6 @@
     .fv-in button.cb { min-height:max(56px, calc(44px / var(--z,1))); } #v-flight .fv-side button.chip { overflow:visible; }
     #hgv .hbtn, button.pin { min-width:calc(44px / var(--z,1)); }
     dialog label.chk { display:flex; align-items:center; } input[type=checkbox], input[type=radio] { width:22px; height:22px; } input[type=range] { min-height:calc(44px / var(--z,1)); }
-    .hm-sw { padding:12px; } .hm-sw input { width:24px; height:24px; } .hmc button.hm b { padding-right:44px; }
     [title] { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   }
   #tip { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:99; max-width:min(92%, 560px); padding:12px 16px; border:1px solid var(--cyan); border-radius:10px; background:#06111a; color:var(--text); font:14px/1.45 var(--body); box-shadow:0 6px 24px #000a; pointer-events:none; }
@@ -1364,6 +1378,7 @@
 <div id="alertfloat"></div>
 <footer id="bottom">
   <span id="overall"><span class="dot"></span><span id="overalltxt">All clear</span></span>
+  <button type="button" id="cutchip" title="Switched off on the HUD Manager. Tap to open it." hidden></button>
   <span id="annun"></span>
   <span class="sp"></span>
   <span id="ctx" class="hide-s"></span>
@@ -1382,7 +1397,7 @@ const $ = id => document.getElementById(id);
 // settings (pins, labels, sound) live on the server (/api/settings -> settings.json) so they follow the
 // user into the native window. localStorage is only the fallback when the server has no settings API, and the
 // source of a one-time import of what older versions kept in this browser.
-const KEYRE = /^(pins|labels|sound|ui|altitude|alerts)$/;
+const KEYRE = /^(pins|labels|sound|ui|altitude|alerts|breakers)$/;
 const has = v => v !== undefined && v !== null;
 let cfg = {}, cfgOnline = false;
 try {
@@ -1420,7 +1435,7 @@ const unsaved = k => k in pend || !!(sent && k in sent);
 // what each setting has to be; anything else (a file edited by hand) counts as not set, so that the page always loads
 const isObj = v => typeof v === "object" && v !== null && !Array.isArray(v), allText = a => a.every(t => typeof t === "string");
 const CFG_IS = { pins: v => Array.isArray(v) && allText(v), labels: v => isObj(v) && allText(Object.values(v)), sound: v => typeof v === "boolean", ui: v => typeof v === "number", altitude: isObj,
-  alerts: v => isObj(v) && Object.values(v).every(isObj), setup: v => typeof v === "number" || typeof v === "boolean" };
+  alerts: v => isObj(v) && Object.values(v).every(isObj), breakers: isObj, setup: v => typeof v === "number" || typeof v === "boolean" };
 const load = (k, d) => { const v = cfgOnline ? cfg[k] : lsGet(k); return has(v) && CFG_IS[k](v) ? v : d; };
 const save = (k, v) => { if (cfgOnline) { cfg[k] = v; push(k, v); } else { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 if (cfgOnline && !cfg._imported) {            // first run with this server: copy what older versions kept in this browser
@@ -1693,13 +1708,14 @@ const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "healt
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
 const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
 const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
+const alCut = id => { const c = (alStates[id] || {}).cfg; return !!c && c.power === false; };      // switched off on the HUD Manager, by its own switch or a main one
 const alRank = id => { const n = ALERT_ORDER.indexOf(id); return n < 0 ? 99 : n; };
 const activeAlerts = () => Object.keys(alStates).filter(id => aLv(id) > 0).map(id => Object.assign({ id }, alStates[id])).sort((a, b) => b.level - a.level || alRank(a.id) - alRank(b.id));
 const vcol = (id, f) => { const s = alStates[id]; if (!(s && s.cfg && s.cfg.on)) return vlevel(f, id)[1]; const l = aLv(id); return l === 2 ? "var(--red)" : l ? "var(--amber)" : f < .6 ? "#e6d64a" : "var(--green)"; };
 function computeAlerts() {
   const out = activeAlerts().map(a => ({ id: a.id, level: a.level, text: a.text || a.title }));
   const loco = fields["6.2.1"];
-  if ((loco === 1 || loco === 2) && has(fields["6.1.1.1"]) && !fields["6.3.3"]) out.push({ id: "air", level: 2, text: "No breathable atmosphere" });
+  if ((loco === 1 || loco === 2) && has(fields["6.1.1.1"]) && !fields["6.3.3"] && !alCut("oxygen")) out.push({ id: "air", level: 2, text: "No breathable atmosphere" });
   return out;
 }
 // a critical alarm repeats until it ends or the Silence button is pressed (the app remembers that, so every screen falls quiet); it sounds again next time
@@ -1906,6 +1922,7 @@ async function openHudDlg(id) {                    // the HUD's and the throttle
 if (lsGet("sethelp")) paintSetHelp(true);
 function buildHudSettings() {
   const box = $("sethud"); box.textContent = ""; if (!hudState) return;
+  box.append(hmCutNote("general"));
   const h = hudState, top = el("div", "row");
   const on = el("button", "hbtn" + (h.enabled ? " on" : ""), h.enabled ? "HUD is on" : "Show HUD"); on.onclick = () => { hudPost({ enabled: !h.enabled }); setTimeout(buildHudSettings, 250); };
   const ed = el("button", "hbtn" + (h.edit ? " on" : ""), h.edit ? "Done moving" : "Move HUD"); ed.title = "Unlocks the HUD so you can drag it; click again to lock it";
@@ -2096,6 +2113,7 @@ function thrSpots(box, live) {
 }
 function buildThrottleSettings() {
   const box = $("setthr"); box.textContent = ""; thrLive.set.length = 0; if (!hudState || !hudState.throttle) return;
+  box.append(hmCutNote("flight"));
   const top = el("div", "row"), on = el("button", "hbtn" + (thrCfg().enabled ? " on" : ""), thrCfg().enabled ? "Throttle bar is on" : "Show throttle bar");
   on.onclick = () => { thrPin(); thrPost({ enabled: !thrCfg().enabled, bar_visible: true }); setTimeout(buildThrottleSettings, 250); };
   const gd = el("button", "hbtn", "Setup guide..."); gd.onclick = openThrGuide; top.append(on, gd); box.append(top);
@@ -3167,10 +3185,13 @@ async function alFetch() {
 }
 async function alWrite(id, change) {      // applied and saved at once, no Save button
   const key = alKey(id); await alRefresh(key);
-  const own = Object.assign({}, alOwn(id)); change(own);
+  const own = Object.assign({}, alOwn(id)), was = alSet[id] || {};
+  if (own.power === undefined) for (const k of AL_SHAPE) if (was[k] !== undefined) own[k] = was[k];      // saved before the switch existed: the app has put it in today's shape
+  change(own);
   save(key, key === "altitude" ? own : Object.assign({}, load("alerts", {}) || {}, { [id]: own }));
 }
-const alVal = (def, k) => alOwn(def.id)[k] ?? (alSet[def.id] || {})[k] ?? (def.defaults || {})[k];
+const AL_SHAPE = ["power", "on", "overlay", "always"];
+const alVal = (def, k) => (alOwn(def.id).power === undefined && AL_SHAPE.includes(k) ? null : alOwn(def.id)[k]) ?? (alSet[def.id] || {})[k] ?? (def.defaults || {})[k];
 const alParam = (def, p) => ((alOwn(def.id).ships || {})[alShip] || {})[p.key] ?? alOwn(def.id)[p.key] ?? (alSet[def.id] || {})[p.key] ?? p.default;
 const alSend = body => { if (appInfo.hud) api("/api/hud", body, { keepalive: true }).catch(() => {}); };
 const alPlace = v => alSend({ overlay_move: v });      // the app locks the overlays again by itself if the asking stops
@@ -3184,10 +3205,19 @@ function alPaint() {
     const c = el("input"); c.type = "checkbox"; c.checked = !!alVal(def, k); c.disabled = !!off; const l = el("label", "row"); l.append(c, " " + text); box.append(l);
     c.onchange = async () => { const v = c.checked; await alWrite(id, o => { o[k] = v; }); alertTick(); };
   };
+  const pow = el("div", "al-pow"), said = el("span"), sw = hmSw("switch", def.title, async () => { const v = !alVal(def, "power"); await alWrite(id, o => { o.power = v; }); paintPow(); });
+  const paintPow = () => { const on = !!alVal(def, "power"); sw.setAttribute("aria-checked", on); said.textContent = on ? "This HUD is on" : "This HUD is off: nothing below shows or sounds"; };
+  pow.append(sw, said); box.append(pow, hmCutNote(hmCat(id))); paintPow();
   if (id === "kit") loadoutBox(box);
   if (id === "debrief") fightBox(box);
   if (!card) { check("on", "Alerts on"); check("hud", "Show warnings above the in-game HUD", !appInfo.hud); }
   check("overlay", "Overlay window", !appInfo.hud);
+  if (def.live) {
+    const show = el("select", "al-show"); show.setAttribute("aria-label", "Show the overlay"); show.disabled = !appInfo.hud;
+    for (const [v, t] of [["", "Only on alerts"], ["1", "Always while Star Citizen is open"]]) { const o = el("option", "", t); o.value = v; show.append(o); }
+    show.value = alVal(def, "always") ? "1" : ""; show.onchange = async () => { const v = show.value === "1"; await alWrite(id, o => { o.always = v; }); };
+    row("Show ", show);
+  }
   const op = el("input"), out = el("output"); op.type = "range"; op.min = 25; op.max = 100; op.step = 5; op.value = alVal(def, "opacity") ?? 100; op.disabled = !appInfo.hud; out.textContent = op.value + "%";
   op.oninput = () => { const v = +op.value; out.textContent = v + "%"; alWrite(id, o => { o.opacity = v; }); };
   row("Overlay opacity ", op, out);
@@ -3282,85 +3312,94 @@ function fightBox(box) {
   for (const [, name] of FIGHT_ROWS) { const c = el("div"); c.append(el("b", "", "--"), el("small", "", name)); grid.append(c); }
   box.append(grid); paintFight();
 }
-// HUD Manager tab: every alert as a card that opens the same dialog as its readout
-// HUD Manager categories: every id in alerts.REGISTRY is listed here (tests/test_alerts.py), so a new HUD can be found by what you are doing
+// HUD Manager tab: a breaker panel. Every HUD has a switch and a Setup button, every group and all of them together a main switch.
+// The groups are the app's own (alerts.CATS and alerts.PARTS): the app does the cutting, so a tablet and the PC agree (tests/test_alerts.py)
 const HM_CATS = [["flight", "Flight", ["altitude", "gearup", "fuel", "gload", "quantum", "rrr"]],
   ["combat", "Ship combat", ["threat", "shields", "countermeasures", "target", "shipcheck", "debrief"]],
   ["foot", "On foot", ["oxygen", "health", "food", "water", "surroundings", "damage", "injury", "drugs", "kit", "kitcheck", "armor", "combat", "recap"]],
   ["industry", "Industry", ["haul", "refinery", "money"]],
   ["general", "General", ["link", "zones", "contract", "playtime", "trespass"]]];
 const hmCat = id => (HM_CATS.find(c => c[2].includes(id)) || ["general"])[0];
-const HM_PARTS = [["clock", "Clock window", "Local time, left of the HUD.", "general"], ["place", "Location window", "Where you are, right of the HUD.", "general"],
-  ["drawer", "Contracts drawer", "A slim tab at the screen edge with your contracts.", "general"], ["combat_line", "Combat HUD line", "On foot outside armistice: kit counts instead of food and water.", "foot"],
-  ["ship_combat_line", "Ship combat HUD line", "In a fight: hull, shield face, countermeasures and kills.", "combat"]];
-let hmPick = lget("hmcat", "all"), hmOnly = lget("hmonly", "") === "1", hmFind = "";
-function hmFilter() {
-  const box = $("hm-list"), words = hmFind.toLowerCase().split(/\s+/).filter(Boolean); let any = false;
-  for (const c of box.querySelectorAll("[data-cat]")) {
-    c.hidden = !((hmPick === "all" || c.dataset.cat === hmPick) && (!hmOnly || c.dataset.on === "1") && words.every(w => c.dataset.find.includes(w)));
-    any = any || !c.hidden;
+// the pieces that are not alerts: the HUD setting, name, what it is, group, its window
+const HM_PARTS = [["throttle", "Throttle bar", "Over the game", "flight", "thrsetdlg"], ["ship_combat_line", "Ship combat HUD line", "In a fight", "combat", "huddlg"],
+  ["combat_line", "Combat HUD line", "Outside armistice", "foot", "huddlg"], ["enabled", "In-game HUD", "Over the game", "general", "huddlg"], ["clock", "Clock window", "Left of the HUD", "general", "huddlg"],
+  ["place", "Location window", "Right of the HUD", "general", "huddlg"], ["drawer", "Contracts drawer", "At the screen edge", "general", "huddlg"]];
+let hmOnly = lget("hmonly", "") === "1", hmFind = "", hmCols = [], hmMain = null, hmWrote = 0;      // hmWrote: when a main switch was changed here and the app has not said so yet
+const hmSw = (role, name, fn) => { const b = el("button", "bsw"); b.type = "button"; b.setAttribute("role", role); b.setAttribute("aria-label", name); b.onclick = () => { if (!locked) fn(); }; return b; };
+function hmBreakers() {                   // what the app says (another device may have changed it), or what was just written here: with the game closed the app speaks only every 15 s
+  const all = b => Object.fromEntries(["all"].concat(HM_CATS.map(c => c[0])).map(k => [k, !b || b[k] !== false]));
+  const own = all(load("breakers", {})), said = lastState && lastState.breakers ? all(lastState.breakers) : own;
+  if (hmWrote && (Date.now() - hmWrote > 20000 || JSON.stringify(own) === JSON.stringify(said))) hmWrote = 0;
+  return hmWrote ? own : said;
+}
+function hmCutNote(cat) {                 // why a HUD that is switched on does not show
+  const b = hmBreakers(), n = el("div", "note", !b.all ? "All HUDs is off on the HUD Manager." : !b[cat] ? "Its group is off on the HUD Manager." : ""); n.hidden = !n.textContent; return n;
+}
+async function hmBreak(key) {             // cuts and gives back; the switches under it are never written
+  const v = !hmBreakers()[key];
+  await alRefresh("breakers"); hmWrote = Date.now(); save("breakers", Object.assign({}, load("breakers", {}), { [key]: v })); hmPaint();
+}
+function hmLive(id, live) {               // [what it reads now, its level]
+  const a = alStates[id];
+  if (!a || !alLive()) return ["No live data", 0];
+  if (a.level) return [a.word || a.text, a.level];
+  const v = String(a.value || "");
+  return [!v || v.startsWith("--") ? (live ? "No reading" : "Waiting") : [v, String(a.title || "").toLowerCase().includes(String(a.sub || "").toLowerCase()) ? "" : a.sub].filter(Boolean).join(" \u00B7 "), 0];
+}
+function hmPartLive(key, what) {
+  const t = (lastState && lastState.throttle) || {}, h = hudState || {};
+  if (key === "throttle") return t.enabled && t.connected ? Math.round(t.value * 100) + "%" : what;
+  return key !== "enabled" && !h.enabled ? "Needs the In-game HUD" : what;
+}
+function hmPaint() {
+  if (!hmMain) return;
+  const b = hmBreakers(), words = hmFind.toLowerCase().split(/\s+/).filter(Boolean); let on = 0, all = 0, any = false;
+  for (const c of hmCols) {
+    const n = c.rows.filter(r => r.on()).length, live = b.all && b[c.id]; let seen = false;
+    all += c.rows.length; if (live) on += n;
+    c.node.classList.toggle("hm-cut", !live); c.sw.setAttribute("aria-checked", b[c.id]); setT(c.say, b[c.id] ? n + " of " + c.rows.length : "Group off");
+    for (const r of c.rows) {
+      const is = r.on(), [t, lv] = r.live(); r.sw.setAttribute("aria-checked", is); r.node.classList.toggle("off", !is); setT(r.small, t); setC(r.small, lv ? "lv" + lv : "");
+      r.node.hidden = !((!hmOnly || is) && words.every(w => r.find.includes(w))); seen = seen || !r.node.hidden;
+    }
+    c.node.hidden = !seen; any = any || seen;
   }
-  for (const g of box.querySelectorAll(".hm-grid")) g.hidden = g.previousElementSibling.hidden = !g.querySelector("[data-cat]:not([hidden])");
-  $("hm-none").hidden = any;
+  hmMain.sw.setAttribute("aria-checked", !b.all ? "false" : HM_CATS.every(c => b[c[0]]) ? "true" : "mixed");
+  setT(hmMain.say, b.all ? on + " of " + all + " on" : "All off, critical warnings too"); $("hm-none").hidden = any;
 }
-function hmBar(head) {
-  const bar = el("div", "hm-filter"), chips = [];
-  const chip = (text, on, fn) => { const b = el("button", "hbtn", text); b.type = "button"; b.onclick = () => { fn(); for (const [c, is] of chips) onOff(c, is()); hmFilter(); }; onOff(b, on()); chips.push([b, on]); bar.append(b); };
-  for (const [id, text] of [["all", "All"]].concat(HM_CATS)) chip(text, () => hmPick === id, () => { hmPick = id; lset("hmcat", id); });
-  chip("Switched on", () => hmOnly, () => { hmOnly = !hmOnly; lset("hmonly", hmOnly ? "1" : ""); });
-  const find = el("input", "os-sel"); find.type = "search"; find.placeholder = "Find a HUD"; find.value = hmFind; find.setAttribute("aria-label", "Find a HUD");
-  find.oninput = () => { hmFind = find.value; hmFilter(); };
-  bar.append(find); head.append(bar);
-}
-const hmTag = (node, cat, on, text) => { node.dataset.cat = cat; node.dataset.on = on ? "1" : ""; node.dataset.find = text.toLowerCase(); return node; };
-const hmSwitch = (wrap, name, checked, write) => {
-  const sw = el("label", "hm-sw"), c = el("input"); c.type = "checkbox"; c.checked = checked; c.setAttribute("aria-label", name + ": on"); sw.title = "On";
-  c.onchange = async () => { if (locked) { c.checked = !c.checked; return; } if ((await write(c.checked)) !== "keep") buildHudManager(); };
-  sw.append(c); wrap.append(sw);
-};
 async function buildHudManager() {
-  await alHudState(); await alRefresh("alerts"); await alRefresh("altitude"); const ok = await alFetch();
+  await alHudState(); await alRefresh("alerts"); await alRefresh("altitude"); await alRefresh("breakers"); const ok = await alFetch();
   if (curTab !== "hudm") return;
-  const head = $("hm-head"), box = $("hm-list"); head.textContent = ""; box.textContent = "";
+  const head = $("hm-head"), box = $("hm-list"); head.textContent = ""; box.textContent = ""; hmCols = []; hmMain = null;
   if (!ok) { box.append(el("div", "note err", "The dashboard did not answer with the alert settings.")); return; }
   const button = (text, fn, off) => { const b = el("button", "hbtn", text); b.type = "button"; b.disabled = !!off; b.onclick = () => { if (!locked) fn(); }; head.append(b); return b; };
   const arr = button("Arrange overlays", () => { arranging = !arranging; onOff(arr, arranging); alPlace(arranging ? "*" : false); }, !appInfo.hud);
   onOff(arr, arranging);
   button("Reset overlay positions", () => alSend({ overlay_reset: "*" }), !appInfo.hud);
+  const only = button("Switched on", () => { hmOnly = !hmOnly; lset("hmonly", hmOnly ? "1" : ""); onOff(only, hmOnly); hmPaint(); }); onOff(only, hmOnly);
+  const find = el("input", "os-sel"); find.type = "search"; find.placeholder = "Find a HUD"; find.value = hmFind; find.setAttribute("aria-label", "Find a HUD");
+  find.oninput = () => { hmFind = find.value; hmPaint(); }; head.append(find);
   if (!appInfo.hud) head.append(el("span", "note", "Overlay windows and the HUD are set up in the app on the PC that runs mobiCockpit."));
-  hmBar(head);
-  if (appInfo.hud && hudState) {
-    const grid = el("div", "hm-grid");
-    const tile = (name, what, dlg) => { const b = el("button", "hm"); b.type = "button"; b.append(el("b", "", name), el("small", "", what)); b.onclick = () => { if (!locked) openHudDlg(dlg); }; return b; };
-    grid.append(hmTag(tile("In-game HUD", "The panel and contracts drawer over the game.", "huddlg"), "general", hudState.enabled, "In-game HUD panel"),
-      hmTag(tile("Throttle bar", "Where your throttle is, on a bar over the game.", "thrsetdlg"), "flight", (hudState.throttle || {}).enabled, "Throttle bar"));
-    for (const [key, name, what, cat] of HM_PARTS) {
-      const b = tile(name, what, "huddlg"); b.classList.toggle("active", !!hudState[key]);
-      const wrap = hmTag(el("div", "hmc"), cat, hudState[key], name + " " + what); wrap.append(b);
-      // no rebuild: it would read the settings back before this change has been sent
-      hmSwitch(wrap, name, !!hudState[key], async v => { hudPost({ [key]: v }); b.classList.toggle("active", v); wrap.dataset.on = v ? "1" : ""; hmFilter(); return "keep"; });
-      grid.append(wrap);
+  const top = el("div", "hm-all"), main = { sw: hmSw("checkbox", "All HUDs", () => hmBreak("all")), say: el("span") }, bus = el("div", "hm-bus"); main.say.setAttribute("role", "status");
+  top.append(main.sw, el("b", "", "All HUDs"), main.say); box.append(top, bus);
+  for (const [cat, title, ids] of HM_CATS) {
+    const col = { id: cat, node: el("section", "hm-col"), rows: [], sw: hmSw("switch", "All " + title + " HUDs", () => hmBreak(cat)), say: el("span") }, hd = el("div", "hm-hd");
+    hd.append(col.sw, el("h3", "", title), col.say); col.node.append(hd); hmCols.push(col);
+    if (cat === "general" && bus.lastChild) bus.lastChild.append(col.node); else { const lane = el("div"); lane.append(col.node); bus.append(lane); }      // General is stacked under the short Industry column
+    const add = (name, more, on, flip, live, setup) => {
+      const r = { node: el("div", "hm-row"), small: el("small"), on, live, find: (name + " " + more).toLowerCase(), sw: hmSw("switch", name, async () => { await flip(!on()); hmPaint(); }) };
+      const text = el("div", "", name), b = el("button", "hbtn", "Setup"); b.type = "button"; b.setAttribute("aria-label", "Setup " + name); b.onclick = () => { if (!locked) setup(); };
+      text.append(r.small); r.node.append(r.sw, text, b); col.node.append(r.node); col.rows.push(r);
+    };
+    for (const def of ids.map(id => alDefs.find(d => d.id === id)).filter(Boolean))
+      add(def.title, def.note || "", () => !!alVal(def, "power"), v => alWrite(def.id, o => { o.power = v; }), () => hmLive(def.id, def.live), () => openAlert(def.id));
+    if (appInfo.hud && hudState) for (const [key, name, what, , dlg] of HM_PARTS.filter(p => p[3] === cat)) {
+      const thr = key === "throttle";
+      add(name, what, () => !!(thr ? (hudState.throttle || {}).enabled : hudState[key]), async v => hudPost(thr ? { throttle: { enabled: v } } : { [key]: v }), () => [hmPartLive(key, what), 0], () => openHudDlg(dlg));
     }
-    box.append(el("h3", "", "Over the game"), grid);
   }
-  for (const [cat, title] of HM_CATS) {
-    const grid = el("div", "hm-grid");
-    for (const def of alDefs.filter(d => hmCat(d.id) === cat)) {
-      const card = def.id === "contract" || def.id === "kit", parts = [];
-      if (!card) parts.push(alVal(def, "on") ? "Alerts on" : "Alerts off");
-      if (!card && alVal(def, "on") && alVal(def, "hud")) parts.push("HUD");
-      if (alVal(def, "overlay")) parts.push("Overlay");
-      const lit = card ? alVal(def, "overlay") : alVal(def, "on");
-      const b = el("button", "hm" + (lit ? " active" : "")); b.type = "button"; b.dataset.hm = def.id;
-      b.append(el("b", "", def.title), el("small", "", def.note || ""), el("span", "", parts.join(" \u00B7 ") || "Overlay off"));
-      b.onclick = () => { if (!locked) openAlert(def.id); };
-      const wrap = hmTag(el("div", "hmc"), cat, lit, def.title + " " + (def.note || "")); wrap.append(b); grid.append(wrap);
-      if (!card) hmSwitch(wrap, def.title, !!alVal(def, "on"), async v => { await alWrite(def.id, o => { o.on = v; }); alertTick(); });
-    }
-    if (grid.children.length) box.append(el("h3", "", title), grid);
-  }
-  const none = el("div", "note", "Nothing matches. Tap All, or clear the search."); none.id = "hm-none"; box.append(none);
-  hmFilter();
+  const none = el("div", "note", "Nothing matches. Clear the search, or tap Switched on again."); none.id = "hm-none"; box.append(none);
+  hmMain = main; hmPaint();
 }
 $("aldlg").addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });
 for (const id of ["huddlg", "thrsetdlg"]) $(id).addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });   // their switches are on the cards too
@@ -3370,6 +3409,7 @@ const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); 
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
   if ($("aldlg").open) { paintLoadout(); paintFight(); alPlace(alId); } else if (arranging && curTab === "hudm") alPlace("*");
+  if (curTab === "hudm") hmPaint();
 }, 1000);
 window.addEventListener("pagehide", () => { if ($("aldlg").open || arranging) alPlace(false); });
 let fvLast = null;
@@ -3980,6 +4020,11 @@ function updateContracts(g, trk) {
 const annun = ANNUN.map(([l]) => { const s = el("span", "", l); $("annun").append(s); return s; });
 tap(annun[5], "quantum", "Quantum"); tap($("zonechips"), "zones", "Zone"); tap($("srvchip"), "link", "Connection"); tap($("clock"), "playtime", "Play time");
 let sayKey = "";
+function cutText() {                      // which main switches on the HUD Manager are off
+  const b = hmBreakers(), off = HM_CATS.filter(c => b[c[0]] === false).map(c => c[1]);
+  return b.all === false ? "All HUDs off: no warnings" : off.length ? "HUDs off: " + off.join(", ") : "";
+}
+$("cutchip").onclick = () => setTab("hudm", true);
 function updateBottom(s) {
   const al = computeAlerts().sort((a, b) => b.level - a.level), top = al[0], o = $("overall");
   const inShip = inShipNow();
@@ -3987,7 +4032,7 @@ function updateBottom(s) {
   const say = top && top.level > 0 ? top.id + top.level : "";                // read aloud once when the first alert changes, not at every new number in it
   if (say !== sayKey) { sayKey = say; $("say").textContent = say ? top.text : ""; }
   const ban = al.filter(a => a.id === "threat" || a.id === "air");           // the others are color-coded and sounded, no popup
-  const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" ? [] : ban, ft = fl[0];      // Flight says threats itself, On foot says both: no banner over their readouts
+  const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" || curTab === "hudm" ? [] : ban, ft = fl[0];      // Flight says threats itself, On foot both, the HUD Manager on its rows: no banner over their controls
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (ft) { const head = document.querySelector("header"), sub = $("subtabs"); const bottom = Math.max(head.getBoundingClientRect().bottom, sub && !sub.hidden ? sub.getBoundingClientRect().bottom : 0); af.style.top = Math.round(bottom + 8) + "px"; }
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); lampSay(annun[i], st); });
@@ -4003,6 +4048,7 @@ function updateBottom(s) {
   $("sess").textContent = g.session === "game" ? "In game" : g.session === "menu" ? "In menu" : "";
   const sv = g.server || {}, diff = ((g.shards || {}).match === "different"), chip = sv.connected ? srvShort(sv) + (diff ? "  (not your drop server)" : "") : "";
   setT($("srvchip"), chip); $("srvchip").style.display = chip ? "" : "none"; $("srvchip").classList.toggle("warn", diff);
+  const cut = cutText(); $("cutchip").hidden = !cut; setT($("cutchip"), cut);
   if (touchOn) tstPaint(s, al);
 }
 function updateDash(s) {
@@ -4045,7 +4091,7 @@ const HELP_TAB = {
   prospect: "Ship, vehicle or FPS mining is chosen from where you are (a ship seat, a ground vehicle, on foot); tap another to look at it. Pick an ore to see where to find it, best first, or a place to see what is there; your current location is picked when it matches. The odds come from the game files, not from your scanner: the game sends nothing about the rock in front of you.",
   refinery: "Your refinery work orders. Add one with a name, place and minutes (leave the minutes empty for no timer); the game's completion notice marks matching orders ready. The game sends nothing about an order's contents or time.",
   earnings: "Every change of your aUEC while telemetry is connected, newest first, with the net and the rate per hour (shown after 10 minutes). Named from the game log where it can be, otherwise Other. Kept in memory only; Reset starts again.",
-  hudm: "Every warning and popup window the app has. Tap one for the same settings window you get by tapping its readout on the other tabs. Arrange overlays lets you drag and resize all that are switched on.",
+  hudm: "Every warning and popup window the app has, each with a switch and what it reads now. Switched off, a HUD shows and sounds nothing; switched on again, it does what it did before. The switch on a group, and All HUDs at the top, cut everything under them (All HUDs also critical warnings) and give it back as it was; the bottom bar says what is off. The readouts on the tabs always stay. Setup opens the same window you get by tapping a readout: alerts, HUD line, overlay (only on alerts, or always while the game is open), sound and limits. Arrange overlays lets you drag and resize all that are switched on.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Each card is titled with the game's own name for the ship (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), plus the ship's role and career and wears the maker's colours. Each card shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. The star pins a ship to the top; filter by maker at the top; Remove takes a ship off the list and it returns only if you pilot it again (star, notes and Remove work on the PC that runs mobiCockpit).",
   opts: "The game's own Options menu, with the same six sub-tabs. Game Settings: the options you chose, in the game's own order (or grouped); switches flip at once, sliders save when you let go or when you type an exact value and press Enter. Changing needs the switch in Settings and only works while Star Citizen is closed; a dated backup is made first and Restore undoes the last change. Passwords, tokens and account ids are never shown. Keybindings: every game action with its default keys (dashed) and your own changes (solid), read-only; click a heading to fold it, search by action, key or device. Graphics, Audio, Controls and Comms, FOIP, VR & Head Tracking are not in the app yet.",
@@ -4237,6 +4283,7 @@ function tstPaint(s, al) {                              // the status line and t
   if (w) { const word = w[0].textContent, sub = w[1].textContent; text = sub.toUpperCase().startsWith(word.toUpperCase()) ? sub : [word, sub].filter(Boolean).join(" \u00B7 "); cls = /\b(crit|warn|info)\b/.exec(w[2].className); cls = cls ? cls[1] : ""; }
   else if (al.length) { text = al[0].text + (al.length > 1 ? "  \u00B7  also: " + al.slice(1).map(a => a.text).join(", ") : ""); cls = al[0].level === 2 ? "crit" : "warn"; }
   else { text = $("overalltxt").textContent; cls = ""; }
+  const cut = cutText(); if (cut) { text = w || al.length ? text + "  \u00B7  " + cut : cut; cls = cls || "warn"; }
   ui.drop.hidden = !$("srvchip").classList.contains("warn");
   if (cls === "crit" || cls === "warn") text = "\u26A0 " + text;
   setT(ui.al, text); ui.al.title = text; setC(ui.al, "tal " + cls);

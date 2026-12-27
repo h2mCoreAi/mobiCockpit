@@ -1,6 +1,7 @@
 r"""Alert engine tests (cockpit/alerts.py): every rule, the settings, per-ship values, transient events and what a device on the network
 may save. Plain asserts. Run: .venv\Scripts\python tests\test_alerts.py"""
 import subprocess
+import copy
 import json
 import pathlib
 import sys
@@ -20,7 +21,8 @@ IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "ox
        "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
        "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs",
        "target", "shipcheck", "debrief", "haul", "refinery"]
-ALL_ON = {"alerts": {i: {"on": True} for i in IDS}}
+ALWAYS = {"power": True, "on": True, "always": True}                     # overlays that stay up: "show" then says whether there is something to show
+ALL_ON = {"alerts": {i: dict(ALWAYS) for i in IDS}, "altitude": dict(ALWAYS)}
 
 
 def ship(**more):
@@ -45,12 +47,12 @@ def test_shapes_and_defaults():
     assert [d["id"] for d in alerts.REGISTRY] == IDS
     json.dumps(alerts.REGISTRY)
     for d in alerts.REGISTRY:
-        assert set(d) == {"id", "title", "group", "note", "params", "defaults"} and d["group"] in ("ship", "suit", "info")
-        assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is False and d["defaults"]["opacity"] == 100
+        assert set(d) == {"id", "title", "group", "note", "params", "defaults", "live"} and d["group"] in ("ship", "suit", "info")
+        assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is (d["id"] in alerts.CARDS) and d["defaults"]["on"] and not d["defaults"]["always"] and d["defaults"]["opacity"] == 100
         assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr",
                                                     "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs",
                                                     "target", "shipcheck", "haul", "refinery"))
-        assert d["defaults"]["on"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime"))
+        assert d["defaults"]["power"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime", "kit"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
     for fields, connected in (({}, True), (ship(), True), (ship(), False)):
@@ -58,7 +60,7 @@ def test_shapes_and_defaults():
         assert list(got) == IDS
         for ident, s in got.items():
             assert set(s) - {"line"} == {"level", "text", "word", "value", "sub", "frac", "bars", "ring", "big", "show", "seq", "cfg", "title", "muted"}
-            assert set(s["cfg"]) == {"on", "hud", "overlay", "opacity", "sound"} | {p["key"] for p in alerts.DEFS[ident]["params"]}
+            assert set(s["cfg"]) == {"power", "on", "hud", "overlay", "always", "opacity", "sound"} | {p["key"] for p in alerts.DEFS[ident]["params"]}
         json.dumps(got)
     off = run(ship(_3_2_8_3_2=0.01, _3_2_7_10=5, _6_1_2_2=100), connected=False)
     assert all(s["level"] == 0 and not s["show"] for s in off.values())
@@ -131,7 +133,8 @@ def test_shields_stay_quiet_while_charging_after_boarding():
 
 
 def test_threat():
-    assert run(ship())["threat"]["level"] == 0 and not run(ship())["threat"]["show"]
+    a = run(ship())["threat"]
+    assert a["level"] == 0 and a["value"] == "CLEAR" and a["show"] and not run(ship(), {})["threat"]["show"] and not run(actor())["threat"]["show"]
     a = run(ship(_3_2_7_9=3, _3_2_7_10=5))["threat"]
     assert a["level"] == 2 and a["text"] == "MISSILE + HIT WARNING" and a["big"] and a["show"] and a["cfg"]["hud"]
     assert run(ship(_3_2_7_9=4))["threat"]["text"] == "HIT WARNING"
@@ -195,7 +198,7 @@ def test_zones_money_and_playtime():
     safe = actor(_6_2_6_3=True, _6_2_4=1000)
     z = {"zone": {"monitored": True}}
     first = run(safe, engine=e, now=0, game=z)
-    assert first["zones"]["level"] == 0 and first["money"]["level"] == 0 and not first["money"]["show"]
+    assert first["zones"]["level"] == 0 and first["money"]["level"] == 0 and first["money"]["show"]                             # always: the balance
     got = run(actor(_6_2_6_1="x", _6_2_4=13500), engine=e, now=1, game=z)
     assert got["zones"]["text"] == "LEFT ARMISTICE" and got["zones"]["level"] == 1 and got["money"]["value"] == "+12,500"
     again = run(actor(_6_2_6_1="x", _6_2_4=13500), engine=e, now=2, game=z)
@@ -226,9 +229,9 @@ def test_an_older_frame_does_not_replay_an_event():
 def test_settings_cleaning():
     for bad in (None, 1, [], {"alerts": 1}, {"alerts": {"fuel": "x"}}):
         c = alerts.settings_for(bad, "fuel")
-        assert c == {"on": True, "hud": False, "overlay": False, "opacity": 100, "sound": "soft", "warn": 25, "critical": 10, "ships": {}}, bad
+        assert c == {"power": True, "on": True, "hud": False, "overlay": False, "always": False, "opacity": 100, "sound": "soft", "warn": 25, "critical": 10, "ships": {}}, bad
     c = alerts.settings_for({"alerts": {"fuel": {"on": "no", "warn": 500, "critical": float("nan"), "opacity": 1, "sound": "loud", "junk": 1}}}, "fuel")
-    assert c == {"on": True, "hud": False, "overlay": False, "opacity": 25, "sound": "soft", "warn": 100, "critical": 10, "ships": {}}
+    assert c == {"power": True, "on": True, "hud": False, "overlay": False, "always": False, "opacity": 25, "sound": "soft", "warn": 100, "critical": 10, "ships": {}}
     assert alerts.clean("fuel", {"warn": 5, "critical": 50})["critical"] == 5
     assert alerts.clean("oxygen", {"ships": {"A": {"warn": 1}}})["ships"] == {}
     assert alerts.settings_for({"altitude": {"warn": 300, "hud": True}}, "altitude")["warn"] == 300
@@ -875,6 +878,71 @@ def test_every_alert_has_a_hud_manager_category():
     cats = page[page.index("const HM_CATS = "):page.index("const hmCat = ")]
     listed = [x for block in re.findall(r'\["[a-z]+", "[^"]+", \[([^\]]*)\]\]', cats) for x in re.findall(r'"([a-z]+)"', block)]
     assert sorted(listed) == sorted(d["id"] for d in alerts.REGISTRY), set(listed) ^ {d["id"] for d in alerts.REGISTRY}
+    groups = re.findall(r'\["([a-z]+)", "([^"]+)", \[([^\]]*)\]\]', cats)                    # the page shows the groups the app cuts by
+    assert [(a, b, tuple(re.findall(r'"([a-z]+)"', c))) for a, b, c in groups] == list(alerts.CATS)
+    parts = page[page.index("const HM_PARTS = "):page.index("let hmOnly")]
+    assert dict(re.findall(r'\["([a-z_]+)", "[^"]+", "[^"]+", "([a-z]+)"', parts)) == alerts.PARTS
+
+
+def test_settings_from_before_the_switch_do_what_they_did():
+    get = lambda i, raw: {k: v for k, v in alerts.clean(i, raw).items() if k in ("power", "on", "overlay", "always")}      # noqa: E731
+    want = lambda *v: dict(zip(("power", "on", "overlay", "always"), v))                                                   # noqa: E731
+    assert get("fuel", {"on": True, "overlay": False}) == want(True, True, False, False)
+    assert get("fuel", {"on": True, "overlay": True}) == want(True, True, True, True)               # it was always up
+    assert get("fuel", {"on": False, "overlay": True}) == want(True, False, True, True)
+    assert get("money", {"on": True, "overlay": True}) == want(True, True, True, False)             # it came with a change only
+    assert get("fuel", {"on": False}) == want(False, True, False, False)                            # off, and the switch gives the alerts back
+    assert get("gload", {}) == want(False, True, False, False) and get("gload", {"overlay": True}) == want(True, False, True, True)
+    assert get("kit", {"on": True, "overlay": False}) == want(False, True, True, False)
+    assert get("contract", {"on": False, "overlay": True}) == want(True, True, True, False)
+    new = {"power": True, "on": False, "overlay": True, "always": True, "hud": True}
+    assert get("fuel", new) == want(True, False, True, True) and get("target", new)["always"] is False
+
+
+def test_only_on_alerts_or_always():
+    one = lambda i, **c: {"alerts": {i: dict({"power": True, "overlay": True}, **c)}}               # noqa: E731
+    low, full = ship(_3_2_8_3_2=0.05), ship(_3_2_8_3_2=0.8)
+    assert not run(full, one("fuel"))["fuel"]["show"] and run(low, one("fuel"))["fuel"]["show"]
+    got = run(low, one("fuel", always=True, on=False))["fuel"]                                      # a plain readout: no warning
+    assert got["show"] and got["value"] == "5%" and got["level"] == 0 and not got["text"]
+    assert not run(actor(), one("fuel", always=True))["fuel"]["show"]                                # a ship's gauge, on foot
+    assert not run(full, one("fuel", always=True), connected=False)["fuel"]["show"]
+    e, s = alerts.Engine(), one("money", always=True, minimum=1000)
+    paid = lambda n, now, s=s: run(actor(_6_2_4=n), s, e, now)["money"]                              # noqa: E731
+    a, b, c = paid(5000, 1.0), paid(9000, 2.0), paid(9000, 9.0)
+    assert (a["value"], a["show"], a["level"]) == ("5,000", True, 0) and (b["value"], b["level"]) == ("+4,000", 1)
+    assert (c["value"], c["show"], c["level"]) == ("9,000", True, 0)
+    assert not run(actor(_6_2_4=1), one("money"))["money"]["show"]
+    old = {"alerts": {"threat": {"on": False, "overlay": True}}}                                     # 0.7.10: the lamp without its alert
+    a = run(ship(_3_2_7_10=5), old)["threat"]
+    assert a["show"] and a["level"] == 0 and not run(ship(), old)["threat"]["show"]
+    assert not run(low, one("fuel", on=False))["fuel"]["show"]
+
+
+def test_the_switches_cut_everything_and_give_it_back():
+    low = dict(ship(_3_2_8_3_2=0.05), **actor(_6_1_2_1=1.0, _6_1_2_2=100.0))
+    own = {"fuel": dict(ALWAYS, overlay=True, hud=True), "oxygen": dict(ALWAYS, overlay=True, hud=True)}
+    sees = lambda s, i: (lambda a: (a["level"] > 0, a["show"], a["cfg"]["hud"], a["cfg"]["overlay"], a["text"] != ""))(e.evaluate(     # noqa: E731
+        {"connected": True, "fields": low, "game": {}}, s, LABELS, now=1000.0)[i])
+    e, yes, no = alerts.Engine(), (True,) * 5, (False,) * 5
+    assert sees({"alerts": own}, "fuel") == yes and sees({"alerts": own}, "oxygen") == yes
+    assert sees({"alerts": own, "breakers": {"flight": False}}, "fuel") == no and sees({"alerts": own, "breakers": {"flight": False}}, "oxygen") == yes
+    assert sees({"alerts": own, "breakers": {"all": False}}, "oxygen") == no                         # critical warnings too
+    assert sees({"alerts": own, "breakers": {"all": True}}, "fuel") == yes
+    assert sees({"alerts": dict(own, fuel=dict(own["fuel"], power=False))}, "fuel") == no
+
+
+def test_the_main_switches_cut_the_hud_pieces_without_changing_them():
+    from cockpit import hud
+    mine = hud.merge_config(hud.clean_config({}), {"enabled": True, "drawer": True, "throttle": {"enabled": True}})
+    was = copy.deepcopy(mine)
+    assert set(alerts.PARTS) <= set(mine) and alerts.cut_config(mine, {}) == mine
+    a = alerts.cut_config(mine, {"breakers": {"flight": False}})
+    assert a["enabled"] and not a["throttle"]["enabled"]
+    b = alerts.cut_config(mine, {"breakers": {"all": False}})
+    assert not any(b[k] for k in alerts.PARTS if k != "throttle") and not b["throttle"]["enabled"] and mine == was
+    air = {"connected": True, "fields": actor()}
+    assert hud.alerts(air, {}) and not hud.alerts(air, {"alerts": {"oxygen": {"cfg": {"power": False}}}})
 
 
 def test_the_engine_works_without_the_drawing_code():

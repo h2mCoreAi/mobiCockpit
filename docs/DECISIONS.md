@@ -759,3 +759,11 @@ Audit findings 5b-03, 5a-07, 5a-08, seen in one picture. When the link drops, re
 ## 2026-12-27: no more cards; the HUD Manager becomes a breaker panel
 
 Owner: the card look is overdone; every HUD needs a switch and a config button in reach, plus switches for all and per group. Chosen over a screen map (poor for finding one of 30) and a grid of HUDs against outputs (dense, easy to mis-tap). A HUD switched off is fully off, also its sound; group and main switches cut without rewriting the HUDs' own choices; All HUDs off also silences critical warnings, with a clear mark in the bottom bar. Rule for the app: no box unless you press it. Plan: `docs/UI_REVAMP_PLAN.md`.
+
+## 2026-12-27: how the breaker panel was built
+
+- A HUD's switch is a new setting, `power`; `on` keeps meaning alerts only. The main switches are their own key, `breakers`, so cutting never rewrites a HUD's choices. All HUDs is a switch of its own: off and on again gives back also the groups that were off (amber).
+- Settings from 0.7.10 have no `power`. A HUD that showed something is on, one that showed nothing is off, with its alerts (or overlay, for the kit and contract cards) ticked inside, so its switch does something.
+- "Only on alerts" is the default for a newly ticked overlay. Up to 0.7.10 most overlays (altitude, fuel, vitals, connection...) were in fact always up, so an overlay saved then loads as "Always". Only aUEC and Missile and hit came with an event, and still do.
+- An overlay without a reading now hides (altitude far from the ground) instead of showing "-- m" (owner: nothing where the value does not apply).
+- "No breathable air" goes with the Oxygen switch. The red banner does not show on the HUD Manager: it covered the main switches; the rows and the bottom bar say it.

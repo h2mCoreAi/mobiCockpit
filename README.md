@@ -57,7 +57,7 @@ lights, zone and clock.
 | **Industry**: Mining | Where an ore is found, or what a place holds, with odds from the game files. Ship, vehicle or FPS mining follows where you are. |
 | **Industry**: Refinery | Timers for the work orders you enter. |
 | **Industry**: Earnings | Net aUEC, per hour, and what each change was. |
-| **HUD Manager** | Every warning and popup window in one place, with filters and search. |
+| **HUD Manager** | A breaker panel: a switch and a Setup button for every warning and popup window, main switches for each group and for all, and search. |
 | **Ops**: Activity | What changed, and each death with the last readings before it (the game does not say why you died). |
 | **Ops**: Hangar | The ships you have piloted, with time flown, last flown and your notes. |
 | **Ops**: Server | Region and shard, connection history and, with the game's Debug Info on, ping, packet loss, frame rates and frame times. |
@@ -68,9 +68,13 @@ The header **Help** button (or `?`) explains the tab you are on, and **Hints** m
 
 ## Alerts
 
-Tap a readout (Speed, Fuel, Shields, a gauge, a zone chip, the clock...) or open it from the HUD Manager. Each alert has on/off,
+Tap a readout (Speed, Fuel, Shields, a gauge, a zone chip, the clock...) or press Setup on the HUD Manager. Each alert has on/off,
 thresholds, sound with a Test button, a line in the in-game HUD and its own overlay window with opacity. Ship alerts can have
-separate values for each ship.
+separate values for each ship. An overlay can come up only on alerts, or stay up with the live value while the game is open.
+
+On the HUD Manager every HUD has a switch: off means nothing shows and nothing sounds. The switch on a group, and **All HUDs** at the
+top, cut everything under them and later give it back as it was. All HUDs off also silences critical warnings (missile, oxygen); the
+bottom bar says so while anything is cut. The readouts on the dashboard always stay.
 
 - **Flying:** altitude (a soft warning, then a repeating PULL UP, from your height above the ground), gear up, fuel, G-load, quantum, landing reminders.
 - **Ship combat:** shield faces and hull, countermeasures, missiles and hits, kill confirmations and tally, a ship check on leaving armistice and a fight debrief.

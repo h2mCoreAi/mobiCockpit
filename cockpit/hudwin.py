@@ -847,7 +847,7 @@ class Hud:
                 if aid == "altitude":                       # its own picture, as it has always looked
                     metres = altitude.radar_metres((snap.get("fields") or {}).get(altitude.RADAR))
                     self._widths[aid] = hud.altitude_size(k)[0]
-                    img = hud.render_altitude(snap, state.get("level", 0), metres, {"on": acfg.get("on", True), "move": move},
+                    img = hud.render_altitude(snap, state.get("level", 0), metres, {"on": acfg.get("on", True), "always": acfg.get("always"), "move": move},
                                               k * size, now, cfg["layers"])
                 else:
                     self._widths[aid] = hud.card_size(state, k)[0]

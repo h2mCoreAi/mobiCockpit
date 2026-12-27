@@ -40,6 +40,23 @@ MAX_SHIPS = 100
 _SHIP_KEY = re.compile(r"^[A-Za-z0-9_]{1,80}$")
 
 
+# The HUD Manager's groups and what is in each: every id of REGISTRY once. A group is also a breaker (settings key "breakers").
+CATS = (("flight", "Flight", ("altitude", "gearup", "fuel", "gload", "quantum", "rrr")),
+        ("combat", "Ship combat", ("threat", "shields", "countermeasures", "target", "shipcheck", "debrief")),
+        ("foot", "On foot", ("oxygen", "health", "food", "water", "surroundings", "damage", "injury", "drugs", "kit", "kitcheck", "armor", "combat", "recap")),
+        ("industry", "Industry", ("haul", "refinery", "money")),
+        ("general", "General", ("link", "zones", "contract", "playtime", "trespass")))
+CAT_OF = {i: cat for cat, _, ids in CATS for i in ids}
+# the pieces of the HUD that are not alerts (their own switches are in window.json): the setting, and its group
+PARTS = {"enabled": "general", "clock": "general", "place": "general", "drawer": "general", "combat_line": "foot", "ship_combat_line": "combat",
+         "throttle": "flight"}
+CARDS = ("contract", "kit")                 # they never alert: their overlay is all there is
+# alerts about a value that is there all the time: their overlay can stay up ("always"), or come only with the alert
+LIVE = ("altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload", "link",
+        "money", "playtime", "armor")
+_STOOD = tuple(i for i in LIVE if i not in ("threat", "money"))       # up to 0.7.10 the overlay of these was always up
+
+
 def _p(key, label, unit, lo, hi, step, default):
     return {"key": key, "label": label, "unit": unit, "min": lo, "max": hi, "step": step, "default": default}
 
@@ -50,7 +67,8 @@ def _pct(key, label, default):
 
 def _d(ident, title, group, note, params=(), on=True, hud=False, sound="soft"):
     return {"id": ident, "title": title, "group": group, "note": note, "params": list(params),
-            "defaults": {"on": on, "hud": hud, "overlay": False, "opacity": 100, "sound": sound}}
+            "live": ident in LIVE, "defaults": {"power": on and ident not in CARDS, "on": True, "hud": hud, "overlay": ident in CARDS, "always": False,
+                                                "opacity": 100, "sound": sound}}
 
 
 def _vital(ident, title):
@@ -109,7 +127,7 @@ REGISTRY = [
     _d("refinery", "Refinery order ready", "info", "Says when a refinery order is complete or one of your refinery timers runs out.", hud=True, sound="chirp"),
 ]
 DEFS = {d["id"]: d for d in REGISTRY}
-_CFG = {d["id"]: ("on", "hud", "overlay", "opacity", "sound") + tuple(p["key"] for p in d["params"]) for d in REGISTRY}      # sent with every state; the page colors by the limits
+_CFG = {d["id"]: ("power", "on", "hud", "overlay", "always", "opacity", "sound") + tuple(p["key"] for p in d["params"]) for d in REGISTRY}      # sent with every state; the page colors by the limits
 # (low, high): the first value may never be above the second
 _ORDER = {"altitude": (("emergency", "warn"),), "fuel": (("critical", "warn"),), "oxygen": (("critical", "warn"),),
           "health": (("critical", "warn"),), "food": (("critical", "warn"),), "water": (("critical", "warn"),),
@@ -135,11 +153,44 @@ def _ordered(ident, cfg):
     return cfg
 
 
-def clean(ident, raw):
-    """One alert's saved or posted settings made safe: unknown keys dropped, numbers clamped, per-ship values only for ship alerts."""
-    d = DEFS[ident]
+def _with_power(ident, raw):
+    """Settings from before the switch (0.7.10 and older) in today's shape, doing what they did. One that showed nothing is switched off, with
+    what it is for ticked inside, so that switching it on does something."""
+    if isinstance(raw.get("power"), bool):
+        return raw
+    flag = lambda k, default: raw[k] if isinstance(raw.get(k), bool) else default       # noqa: E731
+    alert, overlay = ident not in CARDS and flag("on", DEFS[ident]["defaults"]["power"]), flag("overlay", False)
+    if not (alert or overlay):
+        return dict(raw, power=False, on=True, overlay=ident in CARDS, always=False)
+    return dict(raw, power=True, on=alert or ident in CARDS, overlay=overlay, always=flag("always", overlay and ident in _STOOD))
+
+
+def breakers(all_settings):
+    """The main switches: {"all": bool, and one per group}. Missing means on."""
+    raw = all_settings.get("breakers") if isinstance(all_settings, dict) else None
     raw = raw if isinstance(raw, dict) else {}
-    out = {k: raw[k] if isinstance(raw.get(k), bool) else d["defaults"][k] for k in ("on", "hud", "overlay")}
+    return {k: raw.get(k) is not False for k in ("all",) + tuple(c[0] for c in CATS)}
+
+
+def cut_config(hud_cfg, all_settings):
+    """The HUD's settings with everything off that a main switch cuts. Only for what is drawn and played: never save it."""
+    b = breakers(all_settings)
+    if all(b.values()):
+        return hud_cfg
+    out = dict(hud_cfg)
+    for key, cat in PARTS.items():
+        if not (b["all"] and b[cat]) and key in out:
+            out[key] = dict(out[key], enabled=False) if key == "throttle" else False
+    return out
+
+
+def clean(ident, raw):
+    """One alert's saved or posted settings made safe: unknown keys dropped, numbers clamped, per-ship values only for ship alerts.
+    "power" is the HUD's own switch (off: nothing shows or sounds), "on" the alerts, "always" an overlay that stays up between alerts."""
+    d = DEFS[ident]
+    raw = _with_power(ident, raw if isinstance(raw, dict) else {})
+    out = {k: raw[k] if isinstance(raw.get(k), bool) else d["defaults"][k] for k in ("power", "on", "hud", "overlay", "always")}
+    out["always"] = out["always"] and d["live"]
     v = raw.get("opacity")
     out["opacity"] = int(round(min(OPACITY_RANGE[1], max(OPACITY_RANGE[0], v)))) if _number(v) else d["defaults"]["opacity"]
     out["sound"] = raw["sound"] if raw.get("sound") in SOUNDS else d["defaults"]["sound"]
@@ -184,7 +235,7 @@ def _check_kinds(ident, cfg, stored):
     def number(v):
         return _number(v) and math.isfinite(v)
     d = DEFS[ident]
-    kinds = dict({k: lambda v: isinstance(v, bool) for k in ("on", "hud", "overlay")}, opacity=number, sound=lambda v: isinstance(v, str),
+    kinds = dict({k: lambda v: isinstance(v, bool) for k in ("power", "on", "hud", "overlay", "always")}, opacity=number, sound=lambda v: isinstance(v, str),
                  ships=lambda v: isinstance(v, dict) and all(isinstance(one, dict) and all(x is None or number(x) for x in one.values()) for one in v.values()))
     kinds.update({p["key"]: number for p in d["params"]})
     for k, ok in kinds.items():
@@ -460,11 +511,16 @@ class Engine:
                 self.last = dict(self.last, **{i: dict(self.last[i], muted=True) for i in now_critical})
 
     def _settings(self, all_settings, cls):
-        """The cleaned settings of every alert, made again only when they or the ship changed: this runs for every frame."""
+        """The settings of every alert as they count now (cleaned, and cut by the switches), made again only when they or the ship changed: this runs for every frame."""
         s = all_settings if isinstance(all_settings, dict) else {}
-        raw = (s.get("alerts"), s.get("altitude"))
+        raw = (s.get("alerts"), s.get("altitude"), s.get("breakers"))
         if self.cleaned is None or self.cleaned[0] != cls or self.cleaned[1] != raw:
-            self.cleaned = (cls, copy.deepcopy(raw), {d["id"]: settings_for(s, d["id"], cls) for d in REGISTRY})
+            closed = breakers(s)
+            now = {d["id"]: settings_for(s, d["id"], cls) for d in REGISTRY}
+            for ident, c in now.items():                        # switched off, here or by a main switch: no alert, HUD line, overlay or sound
+                if not (c["power"] and closed["all"] and closed[CAT_OF[ident]]):
+                    c.update(power=False, on=False, hud=False, overlay=False)
+            self.cleaned = (cls, copy.deepcopy(raw), now)
         return self.cleaned[2]
 
     def evaluate(self, snap, all_settings, labels=None, now=None):
@@ -700,7 +756,7 @@ class Engine:
         st["altitude"] = _state(lv, "%s  -  %d m" % (word, round(radar)) if lv else "", word,
                                 "%d m" % round(radar) if radar is not None else "-- m",
                                 "Radar %d m, under the %d m %s altitude" % (round(radar), c["emergency" if lv == 2 else "warn"], "emergency" if lv == 2 else "warning") if lv else "",
-                                show=ship)
+                                show=bool(ship and radar is not None))
 
         # ---- gear up
         c = cfg["gearup"]
@@ -782,7 +838,7 @@ class Engine:
                 sub += ", " + _plural(have["decoys"], "decoy")
             st["threat"] = _state(lv, " + ".join(n for _, n in lit) + " WARNING", name, name, sub, big=True, show=True)
         else:
-            st["threat"] = _state(value="CLEAR" if ship else "--", big=True)
+            st["threat"] = _state(value="CLEAR" if ship else "--", big=True, show=ship)
 
         # ---- ship fight: target down, ship lost, debrief
         fighting = connected and self._ship_fight(f, _dict(snap.get("game")).get("fight"), ship,
@@ -886,7 +942,7 @@ class Engine:
                 delta = "{:+,}".format(int(balance - self.money))
                 event("money", text=delta + " aUEC", word=delta, value=delta, sub="Balance {:,}".format(int(balance)))
             self.money = balance
-            st["money"] = _state(value="{:,}".format(int(balance)), sub="aUEC")
+            st["money"] = _state(value="{:,}".format(int(balance)), sub="aUEC", show=True)
 
         # ---- play time
         if connected:
@@ -1134,9 +1190,10 @@ class Engine:
         # ---- on/off, the counters and what goes with every state
         for d in REGISTRY:
             ident, s, c = d["id"], st[d["id"]], cfg[d["id"]]
+            raised = s["level"] and (c["on"] or ident == "threat")          # the lamp's overlay came up without its alerts too, as a plain readout
             if not c["on"] or (not connected and ident != "refinery"):
                 s.update(level=0, text="", word="")
-            if not connected and ident != "refinery":
+            if not c["power"] or (not connected and ident != "refinery") or (d["live"] and not raised and not c["always"]):
                 s["show"] = False
             if s["level"] > self.levels[ident] and ident not in fresh:
                 self.seqs[ident] += 1

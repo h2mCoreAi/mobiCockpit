@@ -246,10 +246,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
 
     def blob(snap, lan=False):
         seq, said, body = cache.get(lan, (None, None, b""))
-        now = alerts.ENGINE.evaluate(snap, settings.get() if settings is not None else {}, labels())
-        if seq != snap["seq"] or said != now:          # alerts also change with time and settings, without a new frame
-            body = json.dumps(dict(state_for_lan(snap) if lan else snap, version=__version__, app="mobiCockpit", alerts=now)).encode()
-            cache[lan] = (snap["seq"], now, body)
+        saved = settings.get() if settings is not None else {}
+        now, closed = alerts.ENGINE.evaluate(snap, saved, labels()), alerts.breakers(saved)
+        if seq != snap["seq"] or said != (now, closed):          # alerts also change with time and settings, without a new frame
+            body = json.dumps(dict(state_for_lan(snap) if lan else snap, version=__version__, app="mobiCockpit", alerts=now, breakers=closed)).encode()
+            cache[lan] = (snap["seq"], (now, closed), body)
         return body
 
     class H(BaseHTTPRequestHandler):

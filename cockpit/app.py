@@ -407,10 +407,14 @@ def main():
     def hud_set(patch):
         remember(lambda d: d.update(hud=hud.merge_config(d["hud"], patch)))
 
-    throttle_svc = joy.Service(lambda: st["hud"]["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
+    def live_hud():
+        """The HUD's settings as they count now: a main switch on the HUD Manager (settings.json) cuts what is under it."""
+        return alerts.cut_config(st["hud"], settings.get())
+
+    throttle_svc = joy.Service(lambda: live_hud()["throttle"], rstate.set_throttle, sound=chirp.play)     # idle while the feature is off (the default)
     throttle_svc.start()
     spots = hudwin.Spots(settings)
-    hud_ctl = hudwin.Hud(rstate.snapshot, lambda: st["hud"], hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
+    hud_ctl = hudwin.Hud(rstate.snapshot, live_hud, hud_set, lambda: rsetup.labels, lambda: throttle_svc.engine,
                          get_alerts=lambda: alerts.ENGINE.evaluate(rstate.snapshot(), settings.get(), rsetup.labels),
                          get_spot=spots.get, set_spot=spots.set, reset_spots=spots.reset,
                          ring=lambda kind: chirp.play(kind) if settings.get().get("sound", True) else None)
