@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Tell new players to switch on the game's telemetry." (not released; the last release is `v0.7.13`, DELIVERED)
+- **Last commit:** "Show the telemetry banner however the game goes silent." (not released; the last release is `v0.7.13`, DELIVERED)
 - **Working tree:** clean on `main`.
 - **Just completed:** first-run check as a new player. The game's telemetry is off by default and nothing said so: the setup guide, a banner (game running, port closed for a minute), README and START-HERE now do. Code signing: unsigned, SignPath later (owner).
-- **Verified / Not verified:** full tests, `look`, and the guide and banner in the browser with a faked offline state (1280 and 390 wide). Not tried: the real game with Game Telemetry set to No.
-- **Next up:** the owner tries it with Game Telemetry off, then a release on their word. Then a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Verified / Not verified:** the owner's first test (Game Telemetry set to No for 4 minutes) showed "Last known readings" but no banner; Yes brought the data back at once. Trigger reworked, tested on stand-ins (closed port, refused calls, closed stream, silent stream, healthy). Not yet retried in the real game.
+- **Next up:** the owner repeats that test on the new build, then a release on their word. Then a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 

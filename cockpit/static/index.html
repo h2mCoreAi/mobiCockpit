@@ -1800,18 +1800,18 @@ setInterval(alertTick, 200);
 
 let setupWas = null;
 // The game's telemetry is off until the player switches it on (CIG's telemetry-service page). The game runs and its port stays closed for a minute: say where the switch is.
-// Only the PC knows whether the game runs (launchInfo, not asked again while the page is hidden); a tablet gets the steps in the setup guide.
+// Only the PC knows whether the game runs (launchInfo); a tablet gets the steps in the setup guide.
 const TEL_STEPS = ["In the game open Options, Comms, FOIP, VR & Head Tracking", "Scroll to the end and set Game Telemetry to Yes", "Click Game Telemetry Passphrase: that copies it"];
 let telSince = 0, telOff = false;
-function telWatch(s, now) {
-  const shut = /^no telemetry server/.test(s.status || ""), trying = /^connecting/.test(s.status || "");
-  if (document.hidden || s.connected || (s.auth && s.auth.state) || !(launchInfo && launchInfo.running) || !(shut || trying)) telSince = 0;
-  else if (shut && !telSince) telSince = now;
-  telOff = !!telSince && now - telSince >= 60000;
+function telWatch(s, now) {                          // any way of getting no frames counts: port closed, or a port that answers and ends every call ("connected" for a moment each time, so only frames prove it)
+  const st = s.status || "";
+  if ((s.connected && s.fps > 0) || (s.auth && s.auth.state) || !(launchInfo && launchInfo.running) || /no telemetry passphrase yet/.test(st)) telSince = 0;
+  else if (!telSince) telSince = now;
+  telOff = !!telSince && now - telSince >= (/^no new frames/.test(st) ? 120000 : 60000);      // an open but silent stream may be a long loading screen
 }
 // the game (5.0.205 and later) refuses the telemetry stream without the player's passphrase: ask for it here (only on the PC itself; the answer never comes back to the page)
 function updateAuth(a, connected) {
-  const box = $("authbar"), st = !connected && (a && a.state || (telOff && qp.get("bare") !== "1" ? "off" : "")) || "";
+  const box = $("authbar"), st = !connected && a && a.state || (telOff && qp.get("bare") !== "1" ? "off" : "");
   box.style.display = st ? "block" : "none"; box.classList.toggle("err", st === "refused");
   if (!st) return;
   if (st === "off") {
@@ -2466,9 +2466,10 @@ function paintLaunch() {
   b.hidden = !(appInfo.launch && launchInfo && launchInfo.available && !launchInfo.running && !up);
   b.disabled = launchBusy || !!(launchInfo && launchInfo.launching); b.textContent = b.disabled ? "Starting..." : "Launch game";
 }
-async function launchPoll() {
-  if (appInfo.launch && !document.hidden) { try { const r = await api("/api/launch"); if (r.ok) launchInfo = await r.json(); } catch (e) {} }
-  paintLaunch(); setTimeout(launchPoll, 5000);
+async function launchPoll() {                     // offline it also asks while the game covers this window: telWatch needs to know
+  if (appInfo.launch && (!document.hidden || !(lastState && lastState.connected))) { try { const r = await api("/api/launch"); if (r.ok) launchInfo = await r.json(); } catch (e) {} }
+  paintLaunch(); if (lastState && pageUp) { telWatch(lastState, Date.now()); updateAuth(lastState.auth, lastState.connected); }      // also when a silent game changes nothing
+  setTimeout(launchPoll, 5000);
 }
 $("launchbtn").onclick = async () => {
   launchBusy = true; paintLaunch();

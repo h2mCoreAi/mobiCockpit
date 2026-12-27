@@ -147,9 +147,9 @@ def test_a_port_that_answers_with_an_error_does_not_hide_the_next_one():
     wrong = grpc.server(futures.ThreadPoolExecutor(2))                                      # another program: it has no such service
     a = wrong.add_insecure_port("127.0.0.1:0")
     wrong.start()
-    server, _ = mock.serve("127.0.0.1:2964")
+    server, _ = mock.serve("127.0.0.1:2966")
     st, stop = State(), threading.Event()
-    threading.Thread(target=client.run, args=("127.0.0.1:%d,127.0.0.1:2964" % a, st, stop), daemon=True).start()
+    threading.Thread(target=client.run, args=("127.0.0.1:%d,127.0.0.1:2966" % a, st, stop), daemon=True).start()
     try:
         assert _wait(st, lambda s: s["connected"] and s["fields"]), st.snapshot()["status"]
     finally:
