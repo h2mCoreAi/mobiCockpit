@@ -107,7 +107,7 @@ The HUD is opt-in and **needs the game windowed or borderless**: no overlay can 
 
 ## Download
 
-Windows 10/11, no installer: get `mobiCockpit-0.7.12-win64.zip` from the
+Windows 10/11, no installer: get `mobiCockpit-0.7.13-win64.zip` from the
 [latest release](https://github.com/h2mCoreAi/mobiCockpit/releases/latest), unzip it into a folder of its own that you can write to
 (for example in Documents, not in Program Files) and run `mobiCockpit.exe` (read `START-HERE.txt` inside). The app is unsigned (a free hobby project
 with no paid certificate), so SmartScreen shows "unknown publisher": choose More info, then Run anyway. The release page shows a SHA-256 for the

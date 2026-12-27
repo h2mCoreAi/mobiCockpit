@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.13] - 2026-12-27
+
 - **Changed:** the in-game contracts drawer works on its own: it shows and opens with its hotkey also while the In-game HUD is off. A hotkey group hides it only when you put it in that group. If your HUD is off now, the drawer starts switched off; turn it on in the HUD Manager.
 
 ## [0.7.12] - 2026-12-27
@@ -516,6 +518,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.13
 [0.7.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.12
 [0.7.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.11
 [0.7.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.10
