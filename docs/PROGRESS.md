@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** no installer any more; the release build makes one zip that updates itself (`docs/DECISIONS.md`, 2026-12-26). `v0.7.7` is out; its installer was taken off the page, its zip is still the old kind. Verified: a zip made by `tools/release.ps1`, packed as 0.7.6 in scratch folders, updated itself to the published 0.7.7 in the real app; Defender on the owner's PC finds nothing in such a zip. Not verified: a tag release with the new workflow. From the next tag the release build also removes all releases but the new one and the one before (not tried on a real tag). Microsoft has a false-alarm report about the installer, no answer yet.
+- **Last commit:** Release 0.7.8: no installer any more, one zip that updates itself (`docs/DECISIONS.md`, 2026-12-26). Before the tag, a zip made by the release script updated itself to the published 0.7.7, and a trial build scanned clean (0 of 66). The release build now also removes all releases but the newest two. Microsoft has a false-alarm report about the old installer, no answer yet.
 - **Working tree:** clean on `main`.
 - **Just completed:** J: one log writer (`store.append`), `cockpit/layered.py` (window code shared by the start picture and the HUD), a sign-out of Windows closes and saves, the HUD thread rests when all is off, `user.cfg` is backed up before the language line, bounded archive readers, one `api()` in the page, Display Size on a PC, ruff in the tests, tag check first in the release build, handbook rules 1, 2 and 8 rewritten, "A bad release" in 3b.
 - **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, the window self-test from source, the new page parts in the built-in browser on the mock, a simulated sign-out sent to a test copy (with a pop-out open). Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
-- **Next up:** the owner has a prompt for the remaining audit work (4-08, 5b-09, 3-06; the rest stays as it is). With the owner: Microsoft's answer, `local/audit/OWNER_STEPS.md` (deploy the Feedback Worker, GitHub security settings, a real sign-out). Watch for players whose Defender blocks the installer or the update.
+- **Next up:** the owner has a prompt for the remaining audit work (4-08, 5b-09, 3-06). With the owner: `local/audit/OWNER_STEPS.md` (deploy the Feedback Worker, GitHub security settings, a real sign-out). Watch for players whose new zip does not update.
 
 ## Status
 
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.7` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.8` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -25,6 +25,8 @@ and fit. Not reported separately: which steps the owner tried, the tablet, the D
 
 **Released in v0.7.7 (2026-12-26; the owner tried the test build, said it works, and later "release"):** the best-practices audit, batches A to J (`CHANGELOG.md`). The Size change came after the owner's test and was seen only in the browser on the mock.
 
+**Released in v0.7.8 (2026-12-26, owner: "Release 0.7.8"):** the zip updates itself and the installer is gone. Not tried: a player's unzipped copy updating from 0.7.8 to a later release.
+
 **Project moved (2026-12-24)** to a new folder; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
 
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
@@ -33,7 +35,7 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-26):** `v0.7.7` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2026-12-26):** `v0.7.8` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for

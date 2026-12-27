@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-26
+
 - **Changed:** the download is now one zip that updates itself: unzip it, run it, and click Update now when a newer version exists. The installer is no longer offered; copies installed with it keep updating.
 
 ## [0.7.7] - 2026-12-26
@@ -488,6 +490,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.8
 [0.7.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.7
 [0.7.6]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.6
 [0.7.5]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.5
