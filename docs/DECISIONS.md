@@ -767,3 +767,7 @@ Owner: the card look is overdone; every HUD needs a switch and a config button i
 - "Only on alerts" is the default for a newly ticked overlay. Up to 0.7.10 most overlays (altitude, fuel, vitals, connection...) were in fact always up, so an overlay saved then loads as "Always". Only aUEC and Missile and hit came with an event, and still do.
 - An overlay without a reading now hides (altitude far from the ground) instead of showing "-- m" (owner: nothing where the value does not apply).
 - "No breathable air" goes with the Oxygen switch. The red banner does not show on the HUD Manager: it covered the main switches; the rows and the bottom bar say it.
+
+## 2026-12-27: the HUD Manager shows one group at a time
+
+Owner, on the first build with five columns: "looks really messy", and asked for sub-tabs. Now one sub-tab per group with its count ("6/7", or "off"), a last one with everything switched on, and a search through all. One list with a column for the live value; no "No reading" or "Waiting" filler. Lesson for steps 2 and 3: show less at once, not everything without boxes.

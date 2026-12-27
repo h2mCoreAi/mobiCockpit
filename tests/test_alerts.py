@@ -880,7 +880,7 @@ def test_every_alert_has_a_hud_manager_category():
     assert sorted(listed) == sorted(d["id"] for d in alerts.REGISTRY), set(listed) ^ {d["id"] for d in alerts.REGISTRY}
     groups = re.findall(r'\["([a-z]+)", "([^"]+)", \[([^\]]*)\]\]', cats)                    # the page shows the groups the app cuts by
     assert [(a, b, tuple(re.findall(r'"([a-z]+)"', c))) for a, b, c in groups] == list(alerts.CATS)
-    parts = page[page.index("const HM_PARTS = "):page.index("let hmOnly")]
+    parts = page[page.index("const HM_PARTS = "):page.index("let hmTab")]
     assert dict(re.findall(r'\["([a-z_]+)", "[^"]+", "[^"]+", "([a-z]+)"', parts)) == alerts.PARTS
 
 

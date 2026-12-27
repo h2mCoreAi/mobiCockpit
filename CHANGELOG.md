@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **New:** the HUD Manager is now a breaker panel: every HUD has a switch, its live value and a Setup button. Each group and All HUDs have a main switch that cuts everything under it and gives it back as it was. All HUDs off also silences critical warnings; the bottom bar shows what is off.
+- **New:** the HUD Manager is now a breaker panel: every HUD has a switch, its live value and a Setup button, with a sub-tab for each group. Each group and All HUDs have a main switch that cuts everything under it and gives it back as it was. All HUDs off also silences critical warnings; the bottom bar shows what is off.
 - **New:** an overlay can come up only on alerts, or stay up with the live value while the game is open (for example your aUEC balance). Overlays you already use stay as they were.
 - **Changed:** a HUD that is switched off shows and sounds nothing; "Alerts on" in its Setup window still turns off only the warnings.
 - **Changed:** an overlay with nothing to show, such as the altitude far from the ground, hides instead of showing dashes.

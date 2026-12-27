@@ -9,7 +9,7 @@ Working mockups, on the owner's PC only: `local/mockups/hud-breaker-panel.html` 
 
 The owner's request: every HUD gets an easy on/off toggle (not a check box) and a small button to configure it, reachable without opening anything; at the top, simple switches for all HUDs and for each group. "My goal is to make configs super easy to access."
 
-**Layout, a breaker panel**
+**Layout, a breaker panel** (changed 2026-12-27 after the owner saw it: all groups at once was "really messy", so each group is a sub-tab, one list at a time, and a HUD without a reading shows nothing)
 - One column per group: Flight, Ship combat, On foot, Industry, General (`HM_CATS`, `HM_PARTS`). Columns side by side on a wide screen, stacked on a tablet or phone.
 - One slim row per HUD, divider lines, no card: **switch, name with the live value under it, Setup button**. The switch never opens anything; Setup never switches anything. The live value replaces the description, which moves into the setup window.
 - Every HUD gets a switch, also those without one today: Combat kit, Tracked contract, In-game HUD, Throttle bar.
