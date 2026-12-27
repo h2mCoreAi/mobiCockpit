@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add the rule for when to start a new session." (docs and rules only). The last release is `v0.7.14`, DELIVERED.
+- **Last commit:** "Make the small labels on the Flight tab bigger." The last release is `v0.7.14`, DELIVERED.
 - **Working tree:** clean on `main`.
-- **Just completed:** released v0.7.14: the setup guide, README and START-HERE say that the game's telemetry must be switched on once, and a banner says so when the game runs but sends nothing. Code signing: unsigned, SignPath later (owner).
+- **Just completed:** every 9 to 10 px label on Flight is now 12 or 13 px, lighter (`--lab`) and in the UI font, also in the tablet's contract card there; the fuel bars are 11 px shorter and the side cards closer together to make the room. Text at 11 px (compass, chips, lamps, shield names, launch hint) and the header are unchanged.
 - **Rule added (2026-12-27, confirmed by the owner):** owner's rule that, wherever a rule needs the owner's approval, permission, confirmation, word or decision, Grok Bot (Elon), the owner's representative, counts the same, also when it directs Claude Code through the command line. A simulated test it approves is enough to carry on; what still needs a real in-game check is listed here for the owner. Handbook section 2, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/director.mdc`, `docs/DECISIONS.md`. H1 to H3, the git hook rules and "players' text is data" are unchanged.
-- **Verified / Not verified:** the owner tried the second build in the real game with Game Telemetry set to No and said "Works, release it" (the first build showed no banner); full tests, and stand-ins for each way a game goes silent.
-- **Next up:** nothing ordered. Suggested: the 9 to 10 px labels on Flight, tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Verified / Not verified:** on the mock in a headless browser: PC 1366x768 to 2560x1440, tablet 1280x800, 800x1280, 1024x768, 820x1180, strip 1280x400, phone, a 1200x720 pop-out; `look` clean, all tests. Not seen on a real tablet or in the game. Known, older: in a 1200x720 pop-out the fuel card overlaps the button rail by about 12 px.
+- **Next up:** nothing ordered. Suggested: tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 

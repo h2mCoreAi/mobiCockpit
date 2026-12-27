@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Changed:** the smallest labels on the Flight tab are bigger, lighter and in a plainer font, on the PC and on a tablet.
+
 ## [0.7.14] - 2026-12-27
 
 - **Fixed:** the setup guide now says that the game's telemetry must be switched on once (Options, Comms, FOIP, VR & Head Tracking, Game Telemetry: Yes). It is off by default, and without it the app waited forever. If the game runs and sends nothing for a minute or two, a banner says where the switch is.
