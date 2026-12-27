@@ -560,6 +560,7 @@ functions. The page has one view:
 |---|---|
 | Status, open items, verified vs not | `docs/PROGRESS.md` (older history: `docs/PROGRESS_ARCHIVE.md`, search it) |
 | UI rules (touch first), for any new or changed UI | `docs/UI_STANDARD.md` |
+| **Agreed, next to build:** the HUD Manager breaker panel, then the other tabs without cards | `docs/UI_REVAMP_PLAN.md` |
 | Feature contracts (history: what was agreed when built; the code wins) | `docs/ALERTS_CONTRACT.md`, `docs/FPS_CONTRACT.md`, `docs/FPS2_CONTRACT.md`, `docs/SHIPCOMBAT_CONTRACT.md`, `docs/INDUSTRY_CONTRACT.md` |
 | Best-practices audit of 2026-12-26: open findings by number, suggested batches (detail in the untracked `local/audit/`) | `docs/BEST_PRACTICES_AUDIT.md` |
 | Audits (ideas lists at a date) and the check of our schema against CIG's SDK | `docs/UI_AUDIT.md`, `docs/FPS_AUDIT.md`, `docs/SDK_AUDIT.md` |
