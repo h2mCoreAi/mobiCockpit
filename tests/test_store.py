@@ -46,8 +46,11 @@ def folder():
 def until(ok, secs=5):
     end = time.monotonic() + secs
     while time.monotonic() < end:
-        if ok():
-            return True
+        try:
+            if ok():
+                return True
+        except PermissionError:          # Windows refuses a read while the file is being swapped in
+            pass
         time.sleep(0.01)
     return False
 

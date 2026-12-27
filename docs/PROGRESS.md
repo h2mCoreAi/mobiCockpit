@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.10."
+- **Last commit:** "Wait out a file swap in the store tests." (after "Release 0.7.10.")
 - **Working tree:** clean on `main`.
 - **Just completed:** 0.7.10 released (owner: "released on github"): the page's gauge colors follow the alert limits; inside, `cockpit/host.py` and `cockpit/gamecache.py`. The owner's Desktop test copy was deleted.
-- **Verified / Not verified:** verified: the full test suite, the packaged app's own check; the audit work as in its commits. Not verified: the owner did not try this build before release; a real restart or sign-out, the live game, a real tablet, a player's unzipped copy updating to 0.7.10.
+- **Verified / Not verified:** verified: the full test suite, the packaged app's own check, `verify_release.py v0.7.10` printed DELIVERED (the first CI build failed on a racy test and published nothing; a re-run passed); the audit work as in its commits. Not verified: the owner did not try this build before release; a real restart or sign-out, the live game, a real tablet, a player's unzipped copy updating to 0.7.10.
 - **Next up:** nothing ordered. With the owner: `local/audit/OWNER_STEPS.md` (a restart with the app open counts for the sign-out check). Watch for players whose new zip does not update.
 
 ## Status
