@@ -42,7 +42,7 @@ Then stop: the owner judges the style in the real app before step 2.
 - **Flight, MFD:** about 35 small cards inside 7 bigger ones. Instead real MFD pages: label left, value right, thin divider lines; only on, off or faulty items stand out. Items that are ship buttons stay pressable and look it.
 - **Ops, Hangar:** a slim ship roster on the left, the selected ship large on the right with its records and note.
 
-## Step 3: the rest
+## Step 3: the rest (built 2026-12-27 from an approved sketch)
 - **Industry, Haul:** a route line like a flight plan: "You are here" lit, cargo bars that fill as you deliver.
 - **Missions:** a mission log: the tracked contract across the top with its objectives as steps, the others as slim rows, finished ones folded away.
 - **Industry, Refinery:** a timeline, one bar per order on the same clock.

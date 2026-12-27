@@ -116,7 +116,7 @@
   body.tabbed #hsp { flex:1 1 0; min-width:0; }
   /* Debug: two windows side by side (Server | raw stream and pins); they stack when there is no room for two */
   #dbgsplit { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,440px),1fr)); gap:14px; align-items:start; margin-top:10px; }
-  #dbgsplit > div { min-width:0; } #dbg-srv .card { overflow:visible; } #dbg-raw { border:1px solid var(--edge); border-radius:12px; padding:4px 14px 12px; background:var(--card); } #dbg-raw #tiles { margin-top:6px; }
+  #dbgsplit > div { min-width:0; } #dbg-raw { border:1px solid var(--edge); border-radius:12px; padding:4px 14px 12px; background:var(--card); } #dbg-raw #tiles { margin-top:6px; }
   #tstat { margin:8px 0 4px; color:var(--dim); font-size:13px; } #tstat b { color:var(--text); font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:12px; margin-right:6px; } #tstat-fps { margin-left:10px; }
   #tstat.bad #tstat-st { color:var(--amber); } #tstat.ok #tstat-st { color:var(--green); }
   #launchbtn { color:var(--green); border-color:#4be3a066; } #launchbtn:hover { color:#04080d; background:var(--green); border-color:var(--green); } #launchbtn[hidden] { display:none; }
@@ -154,7 +154,7 @@
   /* Hangar tab: the ships you have piloted (pilot seat only), from Game.log; each card wears its maker's two colours */
   body.tabbed #hmv { display:none; } body.tabbed[data-tab="hudm"] #hmv { display:block; }
   /* HUD Manager: a breaker panel, one group at a time. Lines and spacing, no cards (docs/UI_REVAMP_PLAN.md): only what can be pressed has a box. */
-  #hmv { box-sizing:border-box; width:100%; max-width:980px; margin:0 auto; } body.tabbed:is([data-tab="hudm"],[data-tab="mfd"],[data-tab="hangar"]) :is(#center, #dash) { scrollbar-gutter:stable; } html:has(body:is([data-tab="hudm"],[data-tab="mfd"],[data-tab="hangar"])) { scrollbar-gutter:stable; }      /* one width on every sub-tab: never sized by its longest line */
+  #hmv { box-sizing:border-box; width:100%; max-width:980px; margin:0 auto; } body.tabbed:is([data-tab="hudm"],[data-tab="mfd"],[data-tab="hangar"],[data-tab="missions"],[data-tab="log"],[data-tab="server"],[data-grp="industry"]) :is(#center, #dash) { scrollbar-gutter:stable; } html:has(body:is([data-tab="hudm"],[data-tab="mfd"],[data-tab="hangar"],[data-tab="missions"],[data-tab="log"],[data-tab="server"],[data-grp="industry"])) { scrollbar-gutter:stable; }      /* one width on every sub-tab: never sized by its longest line */
   #hm-head { display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; } #hm-head input { flex:0 1 200px; min-width:120px; } #hm-head .note { flex:1 0 100%; } #hm-head .hbtn { min-height:44px; }
   .hm-main { flex:1 0 100%; box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; min-height:58px; padding:6px 0; } .hm-main .say { font-size:17px; }
   .hm-main.muted { padding:6px 12px; background:color-mix(in srgb, var(--amber) 16%, transparent); border-top:1px solid var(--amber); border-bottom:1px solid var(--amber); } .hm-main.muted .say { color:var(--amber); font-weight:600; flex:1 1 200px; } .hm-main.muted .hbtn { color:var(--amber); border-color:var(--amber); }
@@ -188,26 +188,66 @@
   #indv > div { display:none; }
   body[data-tab="haul"] #indv > #ind-haul, body[data-tab="prospect"] #indv > #ind-prospect, body[data-tab="refinery"] #indv > #ind-refinery, body[data-tab="earnings"] #indv > #ind-earnings { display:block; }
   #indv > #ind-off { display:block; color:var(--amber); font-size:13px; margin-bottom:8px; } #indv > #ind-off[hidden] { display:none; }
-  .ind-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,320px),1fr)); gap:12px; align-items:start; }
-  .ind-card { border:1px solid var(--edge); border-radius:12px; background:var(--card); padding:10px 16px; min-width:0; }
-  .ind-card.here { border-color:var(--cyan); box-shadow:0 0 0 1px color-mix(in srgb, var(--cyan) 45%, transparent); }
-  .ind-card h3 { display:flex; align-items:baseline; gap:10px; margin:2px 0 6px; font-size:16px; overflow-wrap:anywhere; }
-  .ind-card h3 span { flex:1; min-width:0; } .ind-card h3 b { flex:none; font-size:11px; letter-spacing:.14em; color:var(--cyan); } .ind-card h3 small { flex:none; color:var(--dim); font-weight:400; font-size:13px; }
   .ind-row { display:flex; align-items:center; gap:12px; justify-content:space-between; padding:6px 0; border-top:1px solid var(--edge); }
-  .ind-card > .ind-row:first-child { border-top:0; }
   .ind-row > span:first-child { flex:1; min-width:0; overflow-wrap:anywhere; } .ind-row > span:first-child small { display:block; color:var(--dim); font-size:12px; }
   .ind-num { flex:none; font-variant-numeric:tabular-nums; white-space:nowrap; } .ind-num.up { color:var(--green); } .ind-num.down { color:var(--amber); }
   .ind-bar { flex:0 1 40%; height:6px; border-radius:3px; background:#0a121a; overflow:hidden; } .ind-bar i { display:block; height:100%; background:var(--cyan); }
   .ind-pct { width:44px; text-align:right; }
-  .ind-empty { padding:24px; border:1px dashed var(--edge); border-radius:12px; color:var(--dim); }
+  .ind-empty { padding:14px 0; color:var(--dim); }
   .ind-line { color:var(--dim); font-size:13px; margin:10px 2px; } .ind-line.bad { color:var(--amber); } .ind-line:empty { display:none; }
-  .ind-ctl { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; } .ind-ctl .gap { width:12px; } .ind-ctl select { max-width:100%; min-width:0; }
+  .ind-ctl { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; } .ind-ctl .gap { width:12px; } .ind-ctl select { flex:0 0 240px; max-width:100%; min-width:0; }
   .ind-in { min-width:0; background:#050b12; color:var(--text); border:1px solid var(--edge); border-radius:6px; padding:8px 10px; font:14px var(--ui); }
-  form.ind-ctl .ind-name { flex:2 1 200px; } form.ind-ctl .ind-place { flex:2 1 180px; } form.ind-ctl .ind-min { flex:0 1 110px; }
-  .ind-big { display:flex; flex-wrap:wrap; gap:8px 40px; align-items:flex-end; margin-bottom:12px; } .ind-big small { display:block; color:var(--dim); font-size:11px; letter-spacing:.18em; text-transform:uppercase; }
-  .ind-big b { font-size:32px; font-variant-numeric:tabular-nums; } .ind-big .hbtn { margin-left:auto; }
-  details.ind-card { margin-top:12px; } details.ind-card summary { cursor:pointer; color:var(--dim); font-size:13px; letter-spacing:.1em; text-transform:uppercase; padding:4px 0; }
+  form.ind-ctl .ind-name { flex:2 1 200px; } form.ind-ctl .ind-place { flex:2 1 180px; } form.ind-ctl .ind-min { flex:0 1 110px; } form.ind-ctl[hidden] { display:none; }
+  /* Haul: a route line with one stop per destination */
+  .hl-stop { position:relative; padding:0 0 24px 30px; }
+  .hl-stop::before { content:""; position:absolute; left:8px; top:20px; bottom:-6px; width:2px; background:var(--rim); } .hl-stop:last-child::before { display:none; }
+  .hl-stop::after { content:""; position:absolute; left:3px; top:7px; width:8px; height:8px; border:2px solid var(--dim); border-radius:50%; background:#07111a; }
+  .hl-stop.here::after { border-color:var(--cyan); background:var(--cyan); box-shadow:0 0 10px var(--cyan); }
+  .hl-hd { display:flex; align-items:baseline; gap:12px; } .hl-hd h3 { flex:1; min-width:0; margin:0; font:600 20px/1.3 var(--ui); overflow-wrap:anywhere; } .hl-hd span { flex:none; color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums; }
+  .hl-stop.here .hl-hd h3, .hl-stop.here .hl-hd span { color:var(--cyan); }
+  .hl-item { margin-top:10px; font-size:15px; overflow-wrap:anywhere; } .hl-bar { display:block; height:4px; margin-top:5px; background:#1a2b3a; } .hl-bar i { display:block; height:100%; background:var(--cyan); }
+  /* Mining: the chosen ore or place */
+  .mn h3 { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:14px 0 6px; font:600 20px/1.3 var(--ui); overflow-wrap:anywhere; } .mn h3 small { margin-left:auto; color:var(--dim); font-weight:400; font-size:13px; }
+  /* Refinery: one clock axis; the rows and the axis share their columns */
+  .rf-row, .rf-axis { display:grid; grid-template-columns:minmax(0,14em) minmax(0,1fr) 10em 88px; gap:4px 14px; align-items:center; }
+  .rf-row { min-height:60px; padding:4px 0; border-top:1px solid #14293a; } .rf-axis[hidden] { display:none; }
+  .rf-name { min-width:0; overflow-wrap:anywhere; } .rf-name small { display:block; color:var(--dim); font-size:12px; }
+  .rf-track { position:relative; height:8px; background:#0e1c28; } .rf-track i { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--cyan); } .rf-row.up .rf-track i { width:6px; background:var(--green); }
+  .rf-time { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } .rf-row.up .rf-time { color:var(--green); }
+  .rf-x { min-height:44px; }
+  .rf-ticks { grid-column:2; position:relative; height:20px; font-size:12px; color:var(--dim); } .rf-ticks span { position:absolute; bottom:2px; transform:translateX(-50%); white-space:nowrap; } .rf-ticks span:first-child { transform:none; } .rf-ticks span:last-child { transform:translateX(-100%); }
+  #ind-open { min-height:44px; margin:14px 0 10px; }
+  @container (max-width:640px) { .rf-row, .rf-axis { grid-template-columns:minmax(0,1fr) 9em; } .rf-name { grid-column:1; grid-row:1; } .rf-time { grid-column:2; grid-row:1; } .rf-track { grid-column:1; grid-row:2; } .rf-x { grid-column:2; grid-row:2; justify-self:end; } .rf-ticks { grid-column:1; } }
+  /* Earnings */
+  .ind-big { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:8px 24px; align-items:end; margin-bottom:12px; } .ind-big small { display:block; color:var(--dim); font-size:11px; letter-spacing:.18em; text-transform:uppercase; }
+  .ind-big b { font-size:32px; font-variant-numeric:tabular-nums; } .ind-big .hbtn { min-width:12em; min-height:44px; }
+  @container (max-width:520px) { .ind-big { grid-template-columns:repeat(2,minmax(0,1fr)); } .ind-big .hbtn { grid-column:1 / -1; justify-self:start; } .ind-big b { font-size:24px; } }
   body.locked .ind-act, body.locked form.ind-ctl { pointer-events:none; opacity:.5; }
+  /* ===== Plain pages (owner, 2026-12-27): Missions, Industry, Ops > Activity and Server. Lines, spacing and light; a box only around what is pressed. One width per tab. ===== */
+  #v-missions, #v-log, #srvv, #indv { box-sizing:border-box; width:100%; max-width:980px; margin:0 auto; }
+  .pg-h { margin:22px 0 6px; font-size:11px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:color-mix(in srgb, var(--cyan) 85%, #fff); }
+  .pg-empty { padding:14px 0; color:var(--dim); }
+  details.fold { margin-top:18px; padding:0; border:0; border-radius:0; background:none; }
+  .fold > summary { display:flex; align-items:center; gap:10px; min-height:48px; margin:0; padding:0 4px; letter-spacing:0; text-transform:none; border-top:1px solid #14293a; border-bottom:1px solid #14293a; color:var(--text); font-size:15px; cursor:pointer; list-style:none; touch-action:manipulation; }
+  .fold > summary::-webkit-details-marker { display:none; } .fold > summary::before { content:"\25B8"; width:14px; color:var(--cyan); } .fold[open] > summary::before { content:"\25BE"; }
+  /* Missions: the tracked contract across the top, the others as slim rows */
+  .ms-trk[hidden] { display:none; }
+  .ms-trk .pg-h { margin-top:2px; }
+  .ms-title { margin:4px 0; font:600 28px/1.2 var(--ui); color:#fff; overflow-wrap:anywhere; text-shadow:0 0 14px color-mix(in srgb, var(--cyan) 18%, transparent); }
+  .ms-sub { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; color:var(--dim); font-size:15px; } .ms-time { margin-left:auto; color:var(--text); font-variant-numeric:tabular-nums; } .ms-time.short { color:var(--amber); }
+  .ms-steps { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0 4px; padding:0; list-style:none; }
+  .ms-steps li { flex:1 1 170px; min-width:0; padding-top:8px; border-top:3px solid #1d3549; color:var(--dim); font-size:14px; overflow-wrap:anywhere; }
+  .ms-steps li.done { border-color:var(--green); color:var(--green); } .ms-steps li.cur { border-color:var(--cyan); color:var(--text); } .ms-steps li.fail { border-color:var(--red); color:var(--red); }
+  @container (max-width:640px) { .ms-steps { flex-direction:column; gap:10px; } .ms-steps li { flex:none; padding:2px 0 2px 10px; border-top:0; border-left:3px solid #1d3549; } .ms-title { font-size:23px; } }
+  .ms-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .ms-now { margin-top:12px; font-size:17px; overflow-wrap:anywhere; }
+  .ms-meta { margin-top:8px; color:var(--dim); font-size:13px; }
+  .ms-row { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:6px 4px; border:0; border-top:1px solid #14293a; background:none; color:var(--text); font:inherit; font-size:16px; text-align:left; cursor:pointer; touch-action:manipulation; }
+  .ms-row::before { content:"\25B8"; flex:none; width:14px; color:var(--cyan); } .ms-row[aria-expanded="true"]::before { content:"\25BE"; }
+  .ms-row span { flex:1; min-width:0; overflow-wrap:anywhere; } .ms-row b { flex:none; min-width:4.5em; color:var(--dim); font-weight:400; font-size:14px; text-align:right; font-variant-numeric:tabular-nums; }
+  .ms-body { padding:0 4px 14px 30px; } .ms-body[hidden] { display:none; }
+  /* Activity: the deaths fold, then the log */
+  #v-log details.fold { margin-top:0; } .dclr { min-height:44px; margin-top:10px; padding:4px 16px; } .dclr:hover:not(:disabled) { color:var(--red); border-color:var(--red); } .dclr:disabled { opacity:.4; cursor:default; }
   /* Hangar: a slim ship list on the left, the chosen ship on the right. Lines, no cards. */
   #hg-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:2px 0 10px; } #hg-head select { min-height:44px; } #hg-count { color:var(--dim); font-size:13px; margin-left:auto; }
   #hg-body { display:grid; grid-template-columns:280px minmax(0,1fr); gap:0 28px; align-items:start; }
@@ -307,7 +347,7 @@
   .sv-verdict.ok { color:var(--green); border-color:#4be3a066; background:#4be3a012; }
   .sv-verdict.warn { color:var(--amber); border-color:#ffb54a88; background:#ffb54a14; }
   #srvchip.warn { color:var(--amber); }
-  .sv-recent .wr { padding:5px 0; font-size:13px; } .sv-recent .nm small { color:var(--dim); margin-left:8px; }
+  .sv-recent .wr { min-height:44px; padding:5px 0; font-size:13px; } .sv-recent .nm small { color:var(--dim); margin-left:8px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   .card .chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:8px; }
   .card .chips .chip { padding:10px 12px; border-radius:10px; font-size:13px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
@@ -527,20 +567,13 @@
   /* the old Flight tile grid (kept for the .g-flight rules below; the Flight tab itself is the pilot visor) */
   .g-flight { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(79px,auto); }
   .g-flight > .tl { grid-column:span 2; grid-row:span 2; }
-  .g-log { grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
-  .g-log .c-deaths { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-deaths .card-b { flex:1; min-height:0; overflow:auto; }
-  @container (max-width:560px) { .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(240px,1fr) minmax(220px,auto); } }          /* both drawers open on a small tablet */
   .dth { padding:8px 0; border-bottom:1px solid var(--line); } .dth:last-child { border-bottom:0; }
   .dth b { font-size:14px; } .dth.died b { color:var(--red); } .dth.downed b { color:var(--amber); }
   .dth .dw, .dth .dr { font-size:12px; color:var(--dim); margin-top:2px; } .dth .dr { color:var(--text); opacity:.85; }
   .dthnote { font-size:12px; color:var(--dim); margin-top:8px; }
-   .g-log .c-log { min-height:0; overflow:hidden; display:flex; flex-direction:column; } .g-log .c-log .card-b { flex:1; min-height:0; overflow:auto; }
   .g-flight .w2, .g-flight .wide { grid-column:1 / -1; }
   .g-flight > .card { grid-row:span 2; } .g-flight #c-power, .g-flight #c-ifcs, .g-flight #c-weapons { grid-row:span 3; }
-  .g-missions { grid-template-columns:minmax(0,1fr); }
-  .g-missions .card { min-height:240px; }
   @container (min-width:620px) { .g-flight { grid-template-columns:repeat(8,minmax(0,1fr)); } .g-flight .w2, .g-flight .wide { grid-column:span 4; } .g-flight .c-weapons { grid-column:1 / -1; } }
-  @container (min-width:800px) { .g-missions { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(240px,1fr); } }
   .g-flight #c-def { grid-column:1 / -1; grid-row:span 2; } .g-flight #c-cm, .g-flight #c-ctl { grid-row:span 2; }
   @container (min-width:1000px) { .g-flight #c-def { grid-column:span 6; } .g-flight #c-cm, .g-flight #c-ctl { grid-column:span 3; } }
   @container (min-width:1000px) { .g-flight { grid-template-columns:repeat(12,minmax(0,1fr)); } .g-flight .c-weapons { grid-column:span 4; } }
@@ -651,8 +684,6 @@
     #bottom #annun { order:2; flex:0 0 100%; flex-wrap:wrap; gap:4px; } #bottom #annun span { padding:2px 3px; letter-spacing:0; }
     body.tabbed #silence { bottom:76px; }
     body.tabbed #os-head, body.tabbed #kb-head { top:-12px; }
-    .g-log .c-log { min-height:70vh; }
-    .g-log { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; } .g-log .c-deaths { min-height:40vh; }
   }
 
   /* MFD tab: panels that reflow with the room they get (auto-fit columns), each card sizes its own contents by its width (container queries) */
@@ -871,7 +902,7 @@
   @media (max-width:1100px) { body.tabbed:not(.bare):not([data-tab="flight"]):not([data-tab="foot"]) #center { padding:14px 12px; } body.tabbed #os-head, body.tabbed #kb-head { top:-14px; } }
   #rows td { overflow-wrap:anywhere; }
   body.tabbed:is([data-tab="mfd"],[data-tab="missions"],[data-tab="log"]) #center > .view { flex:1 0 auto; min-height:0; }
-  :where(#center) :is(.card, .tl, .ind-card, .osgrid, .kbgrid), #dbg-raw { border:1px solid var(--rim); border-radius:12px; background:linear-gradient(180deg, #0d1c2a, #07111a);
+  :where(#center) :is(.card, .tl, .osgrid, .kbgrid), #dbg-raw { border:1px solid var(--rim); border-radius:12px; background:linear-gradient(180deg, #0d1c2a, #07111a);
     box-shadow:inset 0 1px 0 rgba(150,215,255,.07), inset 0 0 18px #0006; }
   :where(#center) .hbtn { border-radius:8px; }
   #os-subbar button { font-size:12px; letter-spacing:.1em; }
@@ -902,7 +933,13 @@
   .lg .t { font-variant-numeric:tabular-nums; letter-spacing:.04em; }
   /* Ops > Server */
   body.tabbed #srvv { display:none; } body.tabbed[data-tab="server"] #srvv { display:block; }
-  #srvv .card { overflow:visible; } #srvv .card-b { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,380px),1fr)); gap:0 36px; align-content:start; } #srvv .card-b > .sv-verdict, #srvv .card-b > .sv-recent { grid-column:1 / -1; }
+  .sv-head { display:flex; justify-content:space-between; gap:12px; } .sv-head .pg-h { margin-top:2px; } .sv-head b { font-variant-numeric:tabular-nums; }
+  .sv-big { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 20px; margin:4px 0 16px; }
+  .sv-big div { min-width:0; } .sv-big small { display:block; color:var(--dim); font-size:11px; letter-spacing:.18em; text-transform:uppercase; }
+  .sv-big b { display:block; font:600 36px/1.3 var(--num); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sv-big b.ok { color:var(--green); } .sv-big b.warn { color:var(--amber); } .sv-big b.crit { color:var(--red); }
+  @container (max-width:640px) { .sv-big { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .sv-rows { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,380px),1fr)); gap:0 36px; align-content:start; }
+  #srvv .kv b { min-width:0; overflow-wrap:anywhere; } #srvv .kv b[role="button"] { display:flex; align-items:center; min-height:44px; }
   #srvv .kv b.ok { color:var(--green); } #srvv .kv b.warn, #srvv .kv b.crit { padding:0 8px; border-radius:6px; }
   #srvv .kv b.warn { color:var(--amber); background:#ffb54a1f; } #srvv .kv b.crit { color:var(--red); background:#ff5c5c26; }
   /* ===== Loadout (owner, 2026-12-20): the drawer that replaced the Vehicle panel, and the same tiles in the middle of the On foot visor ===== */
@@ -925,8 +962,6 @@
   .vz-lo { position:relative; align-self:center; width:min(100%,640px); padding:10px 34px 12px 14px; border:1px solid var(--edge); border-radius:14px; background:#05101ab3; text-align:left; min-width:0; }
   .vz-loh { text-align:center; font-size:10px; font-weight:600; letter-spacing:.3em; text-transform:uppercase; color:color-mix(in srgb, var(--cyan) 85%, #fff); margin-bottom:8px; }
   .vz-lo .empty { text-align:center; } .vz-lo .vz-note { padding:8px 0 0; }
-    /* Activity: Clear all */
-  .card-h .dclr { margin-left:12px; padding:1px 10px; font-size:10px; letter-spacing:.14em; } .card-h .dclr:hover:not(:disabled) { color:var(--red); border-color:var(--red); } .card-h .dclr:disabled { opacity:.4; cursor:default; }
 
   /* ===== Visor shell (owner, 2026-12-20): the whole dashboard looks out through the visor: a glass vignette with faint scanlines, corner brackets on the window,
      a lit header, chamfered tabs with a glowing underline, a sub-tab strip, glass dialogs and footer ===== */
@@ -1296,8 +1331,8 @@
     <section class="view" data-view="flight"><div class="visor fv" id="v-flight"></div></section>
     <section class="view" data-view="foot"><div class="visor" id="v-foot"></div></section>
     <section class="view" data-view="mfd"><div class="vnote">Not in a vehicle</div><div class="mfdbar" id="mfdbar"></div><div class="grid g-mfd" id="v-mfd"></div></section>
-    <section class="view" data-view="missions"><div class="grid g-missions" id="v-missions"></div></section>
-    <section class="view" data-view="log"><div class="grid g-log" id="v-log"></div></section>
+    <section class="view" data-view="missions"><div id="v-missions"></div></section>
+    <section class="view" data-view="log"><div id="v-log"></div></section>
 <section id="srvv"><div id="dbg-srv"></div></section>
 
 <details id="dbg" open>
@@ -1330,16 +1365,18 @@
     <div class="ind-ctl" id="ind-pctl"></div>
     <div id="ind-pout"></div>
     <div class="ind-line">Odds come from the game files, not from your scanner.</div>
-    <details class="ind-card" id="ind-refining" hidden><summary>Refining methods</summary><div id="ind-methods"></div></details>
+    <details class="fold" id="ind-refining" hidden><summary>Refining methods</summary><div id="ind-methods"></div></details>
   </div>
   <div id="ind-refinery">
     <div id="ind-done" class="ind-line"></div>
+    <div class="rf-axis" id="ind-axis" aria-hidden="true" hidden><div class="rf-ticks"></div></div>
     <div id="ind-orders"></div>
-    <form class="ind-ctl" id="ind-add" style="margin-top:12px" autocomplete="off">
+    <button class="hbtn ind-act" type="button" id="ind-open" aria-expanded="false" aria-controls="ind-add">Add order</button>
+    <form class="ind-ctl" id="ind-add" autocomplete="off" hidden>
       <input class="ind-in ind-name" id="ind-name" maxlength="40" placeholder="Order name" aria-label="Order name" required>
       <input class="ind-in ind-place" id="ind-place" maxlength="60" placeholder="Place" aria-label="Place">
       <input class="ind-in ind-min" id="ind-min" type="number" min="0" max="10000" step="1" placeholder="Minutes" aria-label="Minutes (empty for no timer)">
-      <button class="hbtn" type="submit">Add order</button>
+      <button class="hbtn" type="submit">Add</button>
     </form>
     <div id="ind-rnote" class="ind-line bad" role="status"></div>
   </div>
@@ -2802,11 +2839,13 @@ function hitTrack(s) {
     else { ht.rises.push([now, d]); while (ht.rises.length && now - ht.rises[0][0] > 3000) ht.rises.shift(); }
   }
 }
-const VLOG = $("v-log"), lLog = mkCard(VLOG, "log", "Activity", "c-log");      // the Activity tab: one big card, so a long log never pushes other cards down
-lLog.body.classList.add("logsink");
-const lDeaths = mkCard(VLOG, "deaths", "Deaths", "c-deaths");
+const VLOG = $("v-log");                                                     // the Activity tab: the deaths behind one folded line, then the log at full width
+const lDeaths = { c: el("details", "fold"), r: el("summary", "", "Deaths"), body: el("div") };
+const lLog = { body: el("div", "logsink") };
 const LOCO = { 1: "On foot", 2: "In space (EVA)", 3: "Seated" };
-const dClr = el("button", "hbtn dclr", "Clear all"); lDeaths.c.querySelector(".card-h").append(dClr); let dCount = 0;
+const dClr = el("button", "hbtn dclr", "Clear all"); dClr.type = "button"; let dCount = 0;
+lDeaths.c.append(lDeaths.r, lDeaths.body, dClr);
+const lHead = el("h2", "pg-h", "Activity"); VLOG.append(lDeaths.c, lHead, lLog.body);
 dClr.title = "Forget every recorded death (asks first)"; dClr.onclick = () => { $("clrmsg").className = "note"; $("clrmsg").textContent = "This removes all " + dCount + " recorded death" + (dCount === 1 ? "" : "s") + " from the list. It cannot be undone."; $("clrgo").disabled = false; $("clrdlg").showModal(); };
 $("clrno").onclick = () => $("clrdlg").close();
 $("clrgo").onclick = async () => {
@@ -2821,7 +2860,7 @@ $("clrgo").onclick = async () => {
 };
 function updateDeaths(d) {                 // the death log (cockpit/deaths.py): what the telemetry read just before, never a guessed cause
   d = d || {}; const list = d.recent || [], k = JSON.stringify(list.map(r => [r.id, r.kind, r.back_at, Math.floor(Date.now() / 60000)]));
-  if (lDeaths.body.dataset.k === k) return; lDeaths.body.dataset.k = k; lDeaths.body.textContent = ""; lDeaths.r.textContent = d.count ? String(d.count) : ""; dCount = d.count || 0; dClr.disabled = !dCount;
+  if (lDeaths.body.dataset.k === k) return; lDeaths.body.dataset.k = k; lDeaths.body.textContent = ""; lDeaths.r.textContent = "Deaths, " + (d.count || 0); dCount = d.count || 0; dClr.disabled = !dCount;
   if (!list.length) { lDeaths.body.append(el("div", "empty", "No deaths recorded yet")); }
   for (const r of list) {
     const b = r.before || {}, row = el("div", "dth " + (r.kind === "health zero" ? "" : r.kind));
@@ -3859,15 +3898,115 @@ function updateMfdPanels(ship, v, on) {
 
 // ---- Missions tab and contracts rail (from Game.log)
 const VM = $("v-missions");
-const mActive = mkCard(VM, "active", "Active contracts", "c-active"), mDone = mkCard(VM, "done", "Finished");
+const msTrk = el("section", "ms-trk"), msHead = el("h2", "pg-h"), msEmpty = el("div", "pg-empty"), msList = el("div");
+const msFin = el("details", "fold"), msFinSum = el("summary", "", "Finished"), msFinBody = el("div");
+msFin.append(msFinSum, msFinBody); VM.append(msTrk, msHead, msEmpty, msList, msFin);
+const msRows = new Map();                       // mission id: its row, kept so an open row, the focus and a press survive new data
+const msKeyed = (box, key) => { if (box.dataset.k === key) return false; box.dataset.k = key; box.textContent = ""; return true; };
+function msSteps(m) {                                                        // the objectives Game.log lists; the game can list one twice: shown once, open if any copy is open
+  const byText = new Map();
+  for (const o of ((m && m.objectives) || []).filter(o => o.text && !o.hidden)) { const p = byText.get(o.text); if (!p || (p.state === "completed" && o.state !== "completed")) byText.set(o.text, o); }
+  return [...byText.values()];
+}
+function msNotes(box, m) {                                                   // the range line from the game's own files, then reward level and accept time
+  const inf = m.title ? ctInfo.get(m.title) : null, line = inf ? ctInfoLine(inf) : "";
+  if (line) { const r = el("div", "ct-r", line); r.title = ctInfoTitle(inf); box.append(r); }
+  const meta = el("div", "ms-meta", [m.rep, m.accepted_at ? "Accepted " + ago(m.accepted_at) : ""].filter(Boolean).join("  \u00B7  "));
+  if ((m.flags || []).includes("BP")) { const bp = el("span", "", "  BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; meta.append(bp); }
+  if (meta.textContent) box.append(meta);
+}
+const msNoteKey = m => m ? [m.title, m.rep, m.flags, ctInfo.get(m.title), m.accepted_at ? ago(m.accepted_at) : ""] : null;
+function msTracked(c, m) {                                                   // the contract the player tracks, as the game reports it; m: the same contract in Game.log, or null
+  msTrk.hidden = !c;
+  if (!c) { msKeyed(msTrk, ""); return; }
+  const steps = msSteps(m), now = c.objective || "";
+  if (msKeyed(msTrk, JSON.stringify([c.title, c.giver, now, c.done, c.total, c.details, steps, msNoteKey(m)]))) {
+    const sub = el("div", "ms-sub"), time = el("span", "ms-time");
+    sub.append(el("span", "", c.giver ? "From " + c.giver : ""), time);
+    msTrk.append(el("h2", "pg-h", "Tracked contract"), el("div", "ms-title", c.title || (c.details ? "(no title)" : "Waiting for the game to send the details\u2026")), sub);
+    if (now && !steps.some(o => o.text === now)) msTrk.append(el("div", "ms-now", now));
+    if (steps.length) {
+      const open = steps.filter(o => o.state !== "completed" && o.state !== "failed"), cur = now ? open.find(o => o.text === now) : open[0], ol = el("ol", "ms-steps");
+      for (const o of steps) {
+        const kind = o.state === "completed" ? "done" : o.state === "failed" ? "fail" : o === cur ? "cur" : "later", li = el("li", kind);
+        li.append(el("span", "ms-sr", { done: "Done: ", fail: "Failed: ", cur: "Now: ", later: "Later: " }[kind]), document.createTextNode(o.text));
+        if (kind === "cur") li.setAttribute("aria-current", "step");
+        ol.append(li);
+      }
+      msTrk.append(ol);
+    } else if (c.total) msTrk.append(ctBar(c.done || 0, c.total));
+    const done = steps.filter(o => o.state === "completed").length;
+    if (c.total || steps.length) msTrk.append(el("div", "ms-meta", c.total ? (c.done || 0) + " of " + c.total + " objectives" : done + " of " + steps.length + " done"));
+    if (m) msNotes(msTrk, m);
+  }
+  const time = msTrk.querySelector(".ms-time"), left = ctLeft(c);
+  setT(time, left && left[0].toUpperCase() + left.slice(1));
+  setC(time, "ms-time" + (left && c.ends_ms - Date.now() <= 600000 ? " short" : ""));          // amber in the last ten minutes
+}
+function msRow() {
+  const wrap = el("div"), btn = el("button", "ms-row"), name = el("span"), count = el("b"), body = el("div", "ms-body");
+  btn.type = "button"; btn.setAttribute("aria-expanded", "false"); btn.append(name, count); body.hidden = true;
+  btn.onclick = () => { body.hidden = !body.hidden; btn.setAttribute("aria-expanded", !body.hidden); };
+  wrap.append(btn, body);
+  return { wrap, name, count, body };
+}
+function msPage(g, trk, act, fin, none) {
+  const c = trk && (trk.revision || trk.title) ? trk : null;
+  let mine = null;
+  if (c) {
+    const same = act.filter(m => m.title && m.title === c.title);
+    mine = act.find(m => c.id && m.id === c.id) || (same.length === 1 ? same[0] : null);        // two contracts with one title: neither is taken for the tracked one
+  }
+  msTracked(c, mine);
+  const rest = act.filter(m => m !== mine), ids = rest.map((m, i) => m.id || (m.title || "") + "|" + (m.accepted_at || i));
+  setT(msHead, c ? "Other active contracts" : "Active contracts"); msHead.hidden = !!c && !rest.length;
+  setT(msEmpty, none); msEmpty.hidden = !!(c || act.length);
+  for (const [id, r] of msRows) if (!ids.includes(id)) { r.wrap.remove(); msRows.delete(id); }
+  rest.forEach((m, i) => {
+    let r = msRows.get(ids[i]);
+    if (!r) { r = msRow(); msRows.set(ids[i], r); }
+    const steps = msSteps(m), done = steps.filter(o => o.state === "completed").length;
+    setT(r.name, m.title || "(title unknown)"); setT(r.count, steps.length ? done + " of " + steps.length : "");
+    if (msKeyed(r.body, JSON.stringify([steps, msNoteKey(m)]))) {
+      for (const o of steps) r.body.append(el("div", "ct-o" + (o.state === "completed" ? " done" : o.state === "failed" ? " fail" : ""), o.text));
+      if (!steps.length) r.body.append(el("div", "ms-meta", "Game.log lists no objectives for this contract."));
+      msNotes(r.body, m);
+    }
+    if (msList.children[i] !== r.wrap) msList.insertBefore(r.wrap, msList.children[i] || null);
+  });
+  const sm = g.summary || {}, counts = ["completed", "failed", "abandoned"].filter(k => sm[k]).map(k => sm[k] + " " + k).join(" \u00B7 ");
+  setT(msFinSum, "Finished, " + g.finished);
+  if (!msKeyed(msFinBody, JSON.stringify([counts, fin]))) return;
+  if (counts) msFinBody.append(el("div", "ms-meta", counts));
+  if (!fin.length) msFinBody.append(el("div", "pg-empty", "Nothing finished yet"));
+  for (const m of fin) {
+    const raw = m.status === "ended_unverified" && m.end_raw ? " (" + m.end_raw.completion + ")" : "";
+    const r = el("div", "fin"); r.append(el("span", "sw " + m.status, (MSTATUS[m.status] || m.status) + raw), el("span", "t", m.title || "(title unknown)")); msFinBody.append(r);
+  }
+}
 // ---- server card (Ops > Server) and status-strip chip: everything comes from Game.log. The 5.0 stream also has ping, packet loss, server fps and the shard (game.debug, only with Game Telemetry Debug Info on) and is shown here when present. Player counts are never sent.
-const mSrv = mkCard($("dbg-srv"), "server", "Server", "c-server");       // the Ops > Server sub-tab
-const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; mSrv.body.append(srvVerdict);
-const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; mSrv.body.append(srvHint);
-const srvKV = Object.fromEntries([["region", "Region"], ["shard", "Shard"], ["build", "Build"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["fps", "Client fps (past connections)"], ["ping", "Ping now"], ["loss", "Packet loss"], ["inb", "Data in"], ["outb", "Data out"], ["sfps", "Server fps now"], ["sft", "Server frame time (min to max)"], ["shit", "Server hitches"],
-  ["cfps", "Your fps now"], ["cft", "Your frame time"], ["cthr", "Main thread, render thread"], ["cgpu", "GPU time"], ["vram", "Video memory"], ["gst", "Game state"], ["gmode", "Game mode"], ["utime", "Universe time"], ["built", "Build date"], ["envs", "Session environment"]]
-  .map(([k, l]) => [k, mkKV(mSrv.body, l)]));
-const srvRecent = el("div", "sv-recent"); mSrv.body.append(srvRecent);
+const srvBox = $("dbg-srv"), srvNum = el("b");                              // the Ops > Server sub-tab
+const srvHead = el("div", "sv-head"); srvHead.append(el("h2", "pg-h", "Server"), srvNum); srvBox.append(srvHead);
+const srvVerdict = el("div", "sv-verdict"); srvVerdict.style.display = "none"; srvBox.append(srvVerdict);
+const srvHint = el("div", "sv-verdict"); srvHint.style.display = "none"; srvBox.append(srvHint);
+// four figures large on top; then a row for each main fact that has a value; every other row, and any without a value, waits under More details
+const srvBig = el("div", "sv-big"), srvMain = el("div", "sv-rows"), srvRest = el("div", "sv-rows"), srvMore = el("details", "fold");
+const SV_MAIN = ["region", "shard", "up", "addr", "last", "drop"];
+const SV_ROWS = [["region", "Region"], ["shard", "Shard"], ["up", "Connected for"], ["addr", "Address"], ["last", "Last disconnect"], ["drop", "Last drop"], ["build", "Build"], ["fps", "Client fps (past connections)"], ["inb", "Data in"], ["outb", "Data out"], ["sft", "Server frame time (min to max)"], ["shit", "Server hitches"],
+  ["cft", "Your frame time"], ["cthr", "Main thread, render thread"], ["cgpu", "GPU time"], ["vram", "Video memory"], ["gst", "Game state"], ["gmode", "Game mode"], ["utime", "Universe time"], ["built", "Build date"], ["envs", "Session environment"]];
+const srvKV = Object.fromEntries([...[["ping", "Ping"], ["loss", "Packet loss"], ["sfps", "Server fps"], ["cfps", "Your fps"]].map(([k, l]) => { const d = el("div"), v = el("b", "", "--"); d.append(el("small", "", l), v); srvBig.append(d); return [k, v]; }),
+  ...SV_ROWS.map(([k, l]) => [k, mkKV(srvRest, l)])]);
+const srvRecent = el("div", "sv-recent");
+srvMore.append(el("summary", "", "More details"), srvRest, srvRecent); srvBox.append(srvBig, srvMain, srvMore);
+srvMore.open = lget("svmore", false); srvMore.ontoggle = () => lset("svmore", srvMore.open);
+function srvPlace() {                                                        // a row moves only when its value comes or goes; the order stays
+  SV_ROWS.forEach(([k], i) => {
+    const v = srvKV[k], row = v.parentNode, box = SV_MAIN.includes(k) && v.textContent !== "--" ? srvMain : srvRest;
+    if (row.parentNode === box) return;
+    const next = SV_ROWS.slice(i + 1).map(([j]) => srvKV[j].parentNode).find(r => r.parentNode === box), focused = document.activeElement === v;
+    box.insertBefore(row, next || null); if (focused) v.focus();
+  });
+}
 let showIp = lget("ip", false);
 srvKV.addr.style.cursor = "pointer"; srvKV.addr.classList.add("cue"); srvKV.addr.style.paddingRight = "12px"; srvKV.addr.title = "Click to show or hide the server address (hide it when streaming)";
 asButton(srvKV.addr).onclick = () => { showIp = !showIp; lset("ip", showIp); if (lastGame) updateServer(lastGame); };
@@ -3890,7 +4029,7 @@ function updateLive() {
   const net = Object.keys(fields).some(k => k.startsWith("9.5.7.")), srv = Object.keys(fields).some(k => k.startsWith("9.5.8."));
   setT(srvKV.ping, net ? Math.round(fields["9.5.7.1"] ?? 0) + " ms" : "--");
   setT(srvKV.loss, net ? Number(fields["9.5.7.2"] ?? 0).toFixed(1) + " %" : "--");
-  setT(srvKV.sfps, srv ? Math.round(fields["9.5.8.1"] ?? 0) + (fields["9.5.8.4"] ? "  (" + fields["9.5.8.4"] + " hitches)" : "") : "--");
+  setT(srvKV.sfps, srv ? String(Math.round(fields["9.5.8.1"] ?? 0)) : "--");
   if (fields["9.5.11"]) setT(srvKV.shard, shardLabel(lastGame && lastGame.server));
   const n = (p, d, u) => has(fields[p]) ? Number(fields[p]).toFixed(d) + (u || "") : "--", rate = p => has(fields[p]) ? (fields[p] >= 1e6 ? (fields[p] / 1e6).toFixed(2) + " Mbit/s" : (fields[p] / 1e3).toFixed(1) + " kbit/s") : "--";
   const dbg = Object.keys(fields).some(k => k.startsWith("9.5."));
@@ -3907,6 +4046,7 @@ function updateLive() {
   mark("vram", fields["9.5.6.2"] > 0 ? lvl("9.5.6.1", v => vramCls(v / fields["9.5.6.2"])) : "");
   setT(srvKV.gst, { 1: "Main menu", 2: "Loading", 3: "In game" }[fields["9.1"]] || "--" ); setT(srvKV.gmode, fields["9.3"] ? String(fields["9.3"]) : "--");
   setT(srvKV.utime, has(fields["9.5.9"]) && fields["9.5.9"] > 0 ? new Date(Number(fields["9.5.9"])).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "--");
+  srvPlace();
 }
 function updateServer(g) {
   lastGame = g; const sv = (g && g.server) || {};
@@ -3920,8 +4060,9 @@ function updateServer(g) {
   setT(srvKV.last, last ? (last.reason || "disconnected") + (last.cause ? " (" + last.cause + ")" : "") + ", " + ago(last.t) : "--");
   const fps = (sv.disconnects || []).filter(x => x.avg_fps).map(x => Math.round(x.avg_fps) + (x.gamerules === "SC_Frontend" ? " (menu)" : ""));
   setT(srvKV.fps, fps.length ? fps.join(", ") : "--");
-  setT(mSrv.r, sv.shard ? srvShort(sv) : "");
+  setT(srvNum, sv.shard ? srvShort(sv) : "");
   updateShards((g && g.shards) || {});
+  srvPlace();
 }
 // ---- shard history (shards.json on this PC, from Game.log and logbackups): the server of your last drop, and whether you are on it now
 const endText = r => r.kind !== "lost" ? (r.reason || "disconnected") : r.menu ? "sent back to the menu, no disconnect in the log (a kick or an error screen?)" : "game closed or crashed (no disconnect in the log)";
@@ -3986,62 +4127,40 @@ function ctInfoLine(s) {
   if (s.rank && s.rank.length) p.push("rank " + s.rank.join(" / ") + "+");
   return p.join("  \u00B7  ");
 }
+const ctInfoTitle = inf => (inf.n > 1 ? "A range over the " + inf.n + " contracts that share this title" + (inf.reps > 1 ? " (" + inf.reps + " different reward levels)" : "") + ": the game log does not say which one you were given. " : "The only contract with this title. ") + (inf.factions && inf.factions.length ? "Pays: " + inf.factions.join(", ") + ". " : "") + "From your own game files.";
 function ctBar(done, total) {                                             // one segment per objective, lit for the ones done (up to 12 segments; more show as one bar)
   const b = el("div", "ct-bar"), n = Math.min(total, 12);
   const lit = Math.round(n * done / total);
   for (let i = 0; i < n; i++) b.append(el("i", i < lit ? "on" : ""));
   return b;
 }
-function contractCard(m, i, full) {
+function contractCard(m, i) {
   const c = el("div", "ct"), k = el("div", "ct-k", String(i + 1).padStart(2, "0") + (m.rep ? "  ·  " + m.rep : ""));
   if ((m.flags || []).includes("BP")) { const bp = el("span", "bp", "  BP?"); bp.title = "[BP] tag from the notification; meaning unconfirmed"; k.append(bp); }
   c.append(k, el("div", "ct-t", m.title || "(title unknown)"));
   const inf = m.title ? ctInfo.get(m.title) : null, line = inf ? ctInfoLine(inf) : "";
-  if (line) { const r = el("div", "ct-r", line); r.title = (inf.n > 1 ? "A range over the " + inf.n + " contracts that share this title" + (inf.reps > 1 ? " (" + inf.reps + " different reward levels)" : "") + ": the game log does not say which one you were given. " : "The only contract with this title. ") + (inf.factions && inf.factions.length ? "Pays: " + inf.factions.join(", ") + ". " : "") + "From your own game files."; c.append(r); }
+  if (line) { const r = el("div", "ct-r", line); r.title = ctInfoTitle(inf); c.append(r); }
   const byText = new Map();                       // the game can list the same objective twice; show it once, open if any copy is open
   for (const o of (m.objectives || []).filter(o => o.text && !o.hidden)) { const p = byText.get(o.text); if (!p || (p.state === "completed" && o.state !== "completed")) byText.set(o.text, o); }
   const obs = [...byText.values()], done = obs.filter(o => o.state === "completed").length;
-  for (const o of obs) if (full || o.state !== "completed") c.append(el("div", "ct-o" + (o.state === "completed" ? " done" : o.state === "failed" ? " fail" : ""), o.text));
+  for (const o of obs) if (o.state !== "completed") c.append(el("div", "ct-o" + (o.state === "failed" ? " fail" : ""), o.text));
   if (obs.length) c.append(ctBar(done, obs.length));
   const f = el("div", "ct-f"); f.append(el("span", "", obs.length ? done + " of " + obs.length + " done" : ""), el("span", "", m.accepted_at ? "Accepted " + ago(m.accepted_at) : ""));
   c.append(f); return c;
-}
-// the contract the player tracks, as the game itself reports it (actor.state.tracked_contract; the page gets it from the server, which keeps the details between frames)
-function trackedCard(c) {
-  if (!c || !c.revision && !c.title) return null;
-  const k = el("div", "ct-k", "TRACKED  \u00B7  from the game"), d = el("div", "ct");
-  d.append(k, el("div", "ct-t", c.title || (c.details ? "(no title)" : "Waiting for the game to send the details\u2026")));
-  if (c.giver) d.append(el("div", "ct-o", "From " + c.giver));
-  if (c.objective) d.append(el("div", "ct-o", c.objective));
-  const left = ctLeft(c);
-  if (c.total) d.append(ctBar(c.done || 0, c.total));
-  const f = el("div", "ct-f"); d.append(f);
-  f.append(el("span", "", c.total ? (c.done || 0) + " of " + c.total + " objectives" : ""), el("span", "", left && left[0].toUpperCase() + left.slice(1)));
-  return d;
 }
 let dashMKey = "";
 function updateContracts(g, trk) {
   g = g || {};
   const ms = g.missions || [], key = JSON.stringify([ms, g.summary, g.status, trk]) + "|" + Math.floor(Date.now() / 30000);
   if (key === dashMKey) return; dashMKey = key;
-  const act = ms.filter(m => m.status === "active"), fin = ms.filter(m => m.status !== "active").slice(0, 15);
+  const act = ms.filter(m => m.status === "active"), over = ms.filter(m => m.status !== "active"), fin = over.slice(0, 15);
   ctRedraw = () => updateContracts(g, trk); ctWant(act.map(m => m.title));
   $("c-count").textContent = act.length;
   const L = $("c-list"); L.textContent = "";
   const none = g.status && !/^reading/.test(g.status) ? g.status : "No active contracts";
   if (!act.length) L.append(el("div", "empty", none));
-  act.forEach((m, i) => L.append(contractCard(m, i, false)));
-  mActive.body.textContent = ""; mActive.r.textContent = act.length ? act.length + " active" : "";
-  const tc = trackedCard(trk); if (tc) mActive.body.append(tc);
-  if (!act.length && !tc) mActive.body.append(el("div", "empty", none));
-  act.forEach((m, i) => mActive.body.append(contractCard(m, i, true)));
-  const sm = g.summary || {}; mDone.r.textContent = ["completed", "failed", "abandoned"].filter(k => sm[k]).map(k => sm[k] + " " + k).join(" · ");
-  mDone.body.textContent = "";
-  if (!fin.length) mDone.body.append(el("div", "empty", "Nothing finished yet"));
-  for (const m of fin) {
-    const raw = m.status === "ended_unverified" && m.end_raw ? " (" + m.end_raw.completion + ")" : "";
-    const r = el("div", "fin"); r.append(el("span", "sw " + m.status, (MSTATUS[m.status] || m.status) + raw), el("span", "t", m.title || "(title unknown)")); mDone.body.append(r);
-  }
+  act.forEach((m, i) => L.append(contractCard(m, i)));
+  msPage({ summary: g.summary, finished: over.length }, trk, act, fin, none);
 }
 
 // ---- status strip and floating alert
@@ -4114,16 +4233,16 @@ const HELP_TAB = {
   flight: "The view through a pilot's visor. In the middle, your ship in 3D when the app can read it from your game files (a note shows while it is being built): drag to turn it, tap it or the Shields & hull card for the shield and hull settings; the shield arcs turn with it. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. In the middle, you: the armor you wear, slot by slot (without any, the game's standard male body), with injured parts filled red or amber (drag to turn it; its shapes are made from your own game files, so after a game update a short note stands there for a few seconds and each piece appears when it is ready); under it oxygen, water, health, food and heart rate (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm). Tap a reading, the figure (armor), the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. Left edge, the surroundings: air, pressure, outside temperature (with the range your armor takes) and body temperature, radiation, gravity. Right edge: your tracked contract, your kit (weapons with spare magazines, gear and supplies) and the last events. Under the surroundings: intoxication while you are not sober; and, while you are hurt or were hit lately, a damage readout (the last three hits, the past 10 seconds, recovery) worked out from the health gauge, since the game does not report damage, with a button that clears the injuries. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode and connection figures when the game sends them. Bottom: aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). Above the figure a big word appears only when something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. Armor, injuries and the combat kit come from Game.log and the game's files; tap damage, Injury alerts, the kit or the objective chip to set their alerts (no ammo count or stamina is sent). The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship systems, one page at a time: Flight, Power, Weapons, Gear and doors (each window remembers its page). The strip on top shows gear, lights and the ten status lamps; faults turn amber or red. Right-click a panel, or press New MFD window, to open panels in their own window (up to four). In such a window all its panels show at once: drag a panel's title to move it, the dots button (top right) has Size, Columns, Reset order, the choice of panels and Tile all.",
-  missions: "Active and finished contracts with every objective, this session's counts.",
-  haul: "One card for each destination of your unfinished hauling deliveries, with what is delivered and the SCU left; the one you are at comes first, marked HERE. Its arrival warning is on the HUD Manager (Hauling drop-off).",
+  missions: "The contract you track is across the top: title, giver, time left (amber in the last ten minutes) and its objectives as steps (done green, current lit, later dim); where the game log lists no steps, the current objective and a progress bar. Your other active contracts are slim rows: tap one to see its objectives and what it can pay. Finished contracts and this session's counts are under Finished.",
+  haul: "A route line with one stop for each destination of your unfinished hauling deliveries, and under it each item with what is delivered (no travel order is implied). The stop you are at is lit, says You are here and comes first; the others show the SCU left. Its arrival warning is on the HUD Manager (Hauling drop-off).",
   prospect: "Ship, vehicle or FPS mining is chosen from where you are (a ship seat, a ground vehicle, on foot); tap another to look at it. Pick an ore to see where to find it, best first, or a place to see what is there; your current location is picked when it matches. The odds come from the game files, not from your scanner: the game sends nothing about the rock in front of you.",
-  refinery: "Your refinery work orders. Add one with a name, place and minutes (leave the minutes empty for no timer); the game's completion notice marks matching orders ready. The game sends nothing about an order's contents or time.",
+  refinery: "Your refinery work orders on one clock: each bar is the time left, and Ready to collect shows when it is done. Press Add order to enter a name, place and minutes (leave the minutes empty for no timer); Remove takes an order off; the game's completion notice marks matching orders ready. The game sends nothing about an order's contents or time.",
   earnings: "Every change of your aUEC while telemetry is connected, newest first, with the net and the rate per hour (shown after 10 minutes). Named from the game log where it can be, otherwise Other. Kept in memory only; Reset starts again.",
   hudm: "Every warning and popup window the app has, a sub-tab for each group, each with a switch and what it reads now (nothing when there is no reading). The last sub-tab lists all that are switched on; the search looks through every group. Switched off, a HUD shows and sounds nothing; switched on again, it does what it did before. The switch on a group cuts everything under it; Mute everything at the top cuts them all, critical warnings too, and an amber banner with Turn back on stays until you press it. Both give everything back as it was; the bottom bar says what is off or muted. The readouts on the tabs always stay. Setup opens the same window you get by tapping a readout: alerts, HUD line, overlay (only on alerts, or always while the game is open), sound and limits. Arrange overlays lets you drag and resize all that are switched on, or reset their places.",
-  log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths lists each time you died or were downed, with the last readings before it and how long until you were back. The game never says why you died, so none is guessed.",
+  log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths is the folded line at the top: open it for each time you died or were downed, with the last readings before it and how long until you were back, and Clear all. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Ships are listed on the left (a star marks a pinned one, now the one you are piloting); tap one to see it on the right. Until you tap, the ship you are piloting is shown, else the first; after that your choice is remembered. A ship is titled with the game's own name for it (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), with its role and career and the maker's colours. It shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. Pin puts a ship at the top; filter by maker above the list; Remove takes a ship off the list and it returns only if you pilot it again (Pin, notes and Remove work on the PC that runs mobiCockpit).",
   opts: "The game's own Options menu, with the same six sub-tabs. Game Settings: the options you chose, in the game's own order (or grouped); switches flip at once, sliders save when you let go or when you type an exact value and press Enter. Changing needs the switch in Settings and only works while Star Citizen is closed; a dated backup is made first and Restore undoes the last change. Passwords, tokens and account ids are never shown. Keybindings: every game action with its default keys (dashed) and your own changes (solid), read-only; click a heading to fold it, search by action, key or device. Graphics, Audio, Controls and Comms, FOIP, VR & Head Tracking are not in the app yet.",
-  server: "Everything the game tells us about the server you are on: region, shard and build (from Game.log), the connection (ping, packet loss, data rates), the server's frame rate and hitches, your own frame rate, frame times and video memory (the game sends these only while Game Telemetry Debug Info is on), the game state and mode, the last drops and the servers you have used. Figures turn amber when poor and red when bad; green is fine. The game never says how many players are on a server.",
+  server: "The server you are on. Ping, packet loss, server fps and your fps are large on top (the game sends them only while Game Telemetry Debug Info is on); below them a row for each of region, shard, time connected, address (tap to show or hide it), last disconnect and last drop that has a value. More details holds the rest: build, data rates, frame times, video memory, game state and mode, anything with no value yet and the servers you have used. A notice about your last drop's server stays on top. Figures turn amber when poor and red when bad; green is fine. The game never says how many players are on a server.",
   debug: "Connection status (connecting, streaming, no telemetry, fps) and the raw stream. Pin a field to watch it. Useful when something looks wrong.",
 };
 const HELP_SECTIONS = [
@@ -4512,15 +4631,15 @@ function indHaul(game) {
   const list = (game && game.industry && game.industry.haul) || [], where = zoneNow(game).where, box = $("ind-haul");
   if (!indKeyed(box, JSON.stringify([list, where]))) return;
   if (!list.length) { box.append(el("div", "ind-empty", "No deliveries to make. Accept a hauling contract and each drop-off shows here.")); return; }
-  const grid = el("div", "ind-grid"), cards = list.map(d => ({ d, here: indHere(d.dest, where) })).sort((a, b) => b.here - a.here);
-  for (const { d, here } of cards) {
-    const c = el("div", "ind-card" + (here ? " here" : "")), h = el("h3"); h.append(el("span", "", d.dest));
-    if (here) h.append(el("b", "", "HERE"));
-    h.append(el("small", "", indNum(d.left || 0) + " SCU left")); c.append(h);
-    for (const i of d.items || []) c.append(indRow(i.what, "", el("span", "ind-num", indNum(i.done || 0) + "/" + indNum(i.total || 0) + " SCU")));
-    grid.append(c);
+  for (const { d, here } of list.map(d => ({ d, here: indHere(d.dest, where) })).sort((a, b) => b.here - a.here)) {
+    const stop = el("div", "hl-stop" + (here ? " here" : "")), hd = el("div", "hl-hd");
+    hd.append(el("h3", "", d.dest), el("span", "", here ? "You are here" : indNum(d.left || 0) + " SCU left")); stop.append(hd);
+    for (const i of d.items || []) {
+      const row = el("div", "hl-item", i.what + ", " + indNum(i.done || 0) + " of " + indNum(i.total || 0) + " SCU"), bar = el("span", "hl-bar"), fill = el("i");
+      fill.style.width = (i.total ? Math.min(100, (i.done || 0) / i.total * 100) : 0) + "%"; bar.append(fill); row.append(bar); stop.append(row);
+    }
+    box.append(stop);
   }
-  box.append(grid);
 }
 function indLoadMining() {
   const state = indMine && indMine.state, age = Date.now() - indMineAt;
@@ -4554,13 +4673,16 @@ function indProspect(game) {
   $("ind-refining").hidden = !(ready && (d.refining || []).length);
   if (indKeyed($("ind-methods"), JSON.stringify(ready ? d.refining || [] : [])) && ready)
     for (const m of d.refining || []) $("ind-methods").append(indRow(m.name, [m.speed && "Speed: " + m.speed, m.cost && "Cost: " + m.cost, m.yield && "Yield: " + m.yield].filter(Boolean).join(" \u00B7 ")));
+  if (out.dataset.kind !== indKind) { if (ctl.contains(document.activeElement) && document.activeElement.tagName === "SELECT") document.activeElement.blur(); out.dataset.kind = indKind; }      // another kind of mining: an ore list left focused must not hold the old one
+  if (ctl.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;          // an open list must not be rebuilt under the finger
   if (!indKeyed(out, key)) return;
+  const had = ctl.contains(document.activeElement) ? document.activeElement.textContent : "";               // the chip with the keyboard focus keeps it
   ctl.textContent = "";
   if (!ready) {
     out.append(el("div", "ind-empty", d.state === "loading" ? "Reading the game files. The ores show here in a moment." : d.state === "offline" ? "The dashboard did not answer." : "The ore list needs the game's files. Set the game folder in Settings on the PC."));
     return;
   }
-  const chip = (text, on, set) => { const b = onOff(el("button", "hbtn", text), on); b.type = "button"; b.onclick = () => { set(); indProspect(lastState && lastState.game); }; ctl.append(b); };
+  const chip = (text, on, set) => { const b = onOff(el("button", "hbtn", text), on); b.type = "button"; b.onclick = () => { set(); indProspect(lastState && lastState.game); }; ctl.append(b); if (text === had) queueMicrotask(() => b.focus()); };
   for (const [id, text] of [["ship", "Ship"], ["vehicle", "Vehicle"], ["fps", "FPS"]]) chip(text, indKind === id, () => { indPick = { ctx: indContext(), kind: id }; });
   ctl.append(el("span", "gap"));
   chip("By ore", mode === "ore", () => { indMode = "ore"; }); chip("By place", mode === "place", () => { indMode = "place"; });
@@ -4571,7 +4693,7 @@ function indProspect(game) {
   sel.value = cur; sel.onchange = () => { if (mode === "ore") indOre = sel.value; else indPlace = sel.value; sel.blur(); indProspect(lastState && lastState.game); }; ctl.append(sel);
   const rows = mode === "ore" ? (ore.places || []).map(p => [p.place, p.chance]) : place.ores.filter(o => o.kind === indKind).map(o => [o.name, o.chance]);
   rows.sort((a, b) => b[1] - a[1]);
-  const card = el("div", "ind-card"), top = Math.max(.0001, ...rows.map(r => r[1])), h = el("h3"); h.append(el("span", "", cur)); card.append(h);
+  const card = el("div", "mn"), top = Math.max(.0001, ...rows.map(r => r[1])), h = el("h3"); h.append(el("span", "", cur)); card.append(h);
   if (mode === "ore") {
     const facts = [["Instability", ore.instability], ["Resistance", ore.resistance]].filter(f => has(f[1]) && f[1] !== null).map(f => f[0] + " " + f[1]).join(" \u00B7 ");
     if (facts) h.append(el("small", "", facts));
@@ -4584,9 +4706,22 @@ function indProspect(game) {
   out.append(card);
 }
 const indLeft = due => { const s = Math.max(0, Math.round(due - Date.now() / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " h " + String(m).padStart(2, "0") + " min" : m ? m + " min " + String(s % 60).padStart(2, "0") + " s" : s + " s"; };
-function indCount(n) {                                                     // one order's countdown; redrawn every second
-  const due = +n.dataset.due, ready = n.dataset.done === "1" || (due > 0 && due * 1000 <= Date.now()), text = ready ? "Ready" : due ? indLeft(due) : "No timer";
-  if (n.textContent !== text) n.textContent = text; n.classList.toggle("up", ready);
+const IND_SPANS = [[1, .25], [2, .5], [3, 1], [4, 1], [6, 2], [8, 2], [12, 3], [16, 4], [24, 6], [36, 12], [48, 12], [72, 24], [96, 24], [192, 48]];   // hours on the axis, hours between ticks
+const indOrders = new Map();                                                // order id: its row, kept so a press or the focus survives new data
+function indTick() {                                                        // the clock: one axis, long enough for the longest order; redrawn every second
+  const rows = [...indOrders.values()], now = Date.now() / 1000, axis = $("ind-axis");
+  const over = r => r.o.done || (r.o.due > 0 && r.o.due <= now);
+  const longest = Math.max(0, ...rows.filter(r => !over(r) && r.o.due).map(r => r.o.due - now));
+  const [hours, step] = IND_SPANS.find(s => s[0] * 3600 >= longest) || IND_SPANS[IND_SPANS.length - 1];
+  axis.hidden = !rows.length;
+  if (axis.dataset.k !== String(hours)) {
+    axis.dataset.k = hours; const box = axis.firstElementChild; box.textContent = "";
+    for (let h = 0; h <= hours; h += step) { const s = el("span", "", !h ? "Now" : h < 1 ? Math.round(h * 60) + " min" : h + " h"); s.style.left = (h / hours * 100) + "%"; box.append(s); }
+  }
+  for (const r of rows) {
+    const ready = over(r), text = ready ? "Ready to collect" : r.o.due ? indLeft(r.o.due) : "No timer", width = ready || !r.o.due ? "" : Math.min(100, (r.o.due - now) / (hours * 3600) * 100) + "%";
+    setT(r.time, text); r.row.classList.toggle("up", !!ready); if (r.fill.style.width !== width) r.fill.style.width = width;
+  }
 }
 async function indPost(body) {                                             // then read the state once, so the change shows without waiting for the next frame
   try {
@@ -4602,17 +4737,28 @@ function indRefinery(game) {
   if ($("ind-done").textContent !== note) $("ind-done").textContent = note;
   const place = $("ind-place");
   if (!place.dataset.typed && document.activeElement !== place) place.value = zoneNow(game).place.slice(0, 60);
-  if (!indKeyed(box, JSON.stringify(orders))) return;
-  if (!orders.length) { box.append(el("div", "ind-empty", "No work orders. Add one below when you start a refinery job and its countdown shows here.")); return; }
-  const card = el("div", "ind-card");
-  for (const o of orders) {
-    const count = el("span", "ind-num"); count.dataset.due = o.due || 0; count.dataset.done = o.done ? "1" : ""; indCount(count);
-    const x = el("button", "hbtn ind-act", "Remove"); x.type = "button";
-    x.onclick = async () => { $("ind-rnote").textContent = (await indPost({ remove_order: o.id })) ? "" : "The order could not be removed."; };
-    card.append(indRow(o.name, o.place, count, x));
-  }
-  box.append(card);
+  const keep = new Set(orders.map(o => o.id));
+  for (const [id, r] of indOrders) if (!keep.has(id)) { r.row.remove(); indOrders.delete(id); }
+  let empty = box.querySelector(".ind-empty");
+  if (!orders.length && !empty) box.append(el("div", "ind-empty", "No work orders. Add one below when you start a refinery job and its countdown shows here."));
+  if (orders.length && empty) empty.remove();
+  orders.forEach((o, n) => {
+    let r = indOrders.get(o.id);
+    if (!r) {
+      const row = el("div", "rf-row"), name = el("div", "rf-name"), track = el("div", "rf-track"), fill = el("i"), time = el("span", "rf-time"), x = el("button", "hbtn ind-act rf-x", "Remove");
+      track.append(fill); x.type = "button";
+      x.onclick = async () => { $("ind-rnote").textContent = (await indPost({ remove_order: o.id })) ? "" : "The order could not be removed."; };
+      row.append(name, track, time, x); r = { row, name, fill, time, x, o }; indOrders.set(o.id, r);
+    }
+    r.o = o;
+    const k = JSON.stringify([o.name, o.place]);
+    if (r.name.dataset.k !== k) { r.name.dataset.k = k; r.name.textContent = o.name; if (o.place) r.name.append(el("small", "", o.place)); r.x.setAttribute("aria-label", "Remove " + o.name); }
+    if (box.children[n] !== r.row) box.insertBefore(r.row, box.children[n] || null);
+  });
+  indTick();
 }
+const indAddShow = on => { $("ind-add").hidden = !on; $("ind-open").setAttribute("aria-expanded", on); };
+$("ind-open").onclick = () => { const on = $("ind-add").hidden; indAddShow(on); if (on) $("ind-name").focus(); };
 $("ind-place").oninput = e => { e.target.dataset.typed = e.target.value ? "1" : ""; };
 $("ind-add").onsubmit = async e => {
   e.preventDefault();
@@ -4620,27 +4766,31 @@ $("ind-add").onsubmit = async e => {
   if (!name) return;
   const ok = await indPost({ add_order: { name, place: $("ind-place").value.trim(), minutes } });
   $("ind-rnote").textContent = ok ? "" : "The order could not be added (at most 20).";
-  if (ok) { $("ind-name").value = ""; $("ind-min").value = ""; $("ind-place").dataset.typed = ""; document.activeElement.blur(); if (lastState) updateIndustry(lastState.game); }
+  if (ok) { $("ind-name").value = ""; $("ind-min").value = ""; $("ind-place").dataset.typed = ""; document.activeElement.blur(); indAddShow(false); if (lastState) updateIndustry(lastState.game); }
 };
 const indRate = l => (has(l.per_hour) && l.per_hour !== null ? (l.per_hour > 0 ? "+" : "") + indNum(l.per_hour) : "--");
 const IND_KINDS = { contract: "Contract", fine: "Fine", shop: "Shop", sold: "Sold", bought: "Bought", other: "Other" };
-function indEarnings(game) {
-  const l = (game && game.industry && game.industry.ledger) || {}, rows = l.rows || [], box = $("ind-earnings");
-  if (!indKeyed(box, JSON.stringify([l.since, l.net, rows.length, rows[0]]))) { const b = box.querySelector(".ind-rate"); if (b) b.textContent = indRate(l); return; }          // the rate creeps: redrawing for it would swallow taps
-  const signed = n => (n > 0 ? "+" : "") + indNum(n || 0);
-  const big = el("div", "ind-big"), fig = (label, text, cls) => { const d = el("div"), b = el("b", "ind-num " + (cls || ""), text); d.append(el("small", "", label), b); big.append(d); };
-  fig("Net aUEC" + (l.since ? " since " + indClock(l.since) : ""), signed(l.net), l.net > 0 ? "up" : l.net < 0 ? "down" : "");
-  fig("Per hour", indRate(l), "ind-rate");
-  const reset = el("button", "hbtn ind-act", "Reset"); reset.title = "Start the list and the totals again";
+let indEarn = null;                                                         // built once, then only the texts and the rows change, so Reset is never swapped under a finger
+function indEarnBuild() {
+  const box = $("ind-earnings"), big = el("div", "ind-big"), empty = el("div", "ind-empty", "No money changes yet. With telemetry connected, every change of your aUEC shows here; the hourly rate appears after 10 minutes."), list = el("div");
+  const fig = cls => { const d = el("div"), label = el("small"), b = el("b", "ind-num " + cls); d.append(label, b); big.append(d); return { label, b }; };
+  const net = fig(""), rate = fig("ind-rate"); rate.label.textContent = "Per hour";
+  const reset = el("button", "hbtn ind-act", "Reset"); reset.type = "button"; reset.title = "Start the list and the totals again";
   reset.onclick = async () => {                                                // two taps: one stray touch must not wipe the session
     if (Date.now() - indArm > 3000) { indArm = Date.now(); reset.textContent = "Tap again to reset"; setTimeout(() => { reset.textContent = "Reset"; }, 3000); return; }
     indArm = 0; reset.textContent = (await indPost({ reset: "ledger" })) ? "Reset" : "Could not reset";
   };
-  big.append(reset); box.append(big);
-  if (!rows.length) { box.append(el("div", "ind-empty", "No money changes yet. With telemetry connected, every change of your aUEC shows here; the hourly rate appears after 10 minutes.")); return; }
-  const card = el("div", "ind-card");
-  for (const r of rows) card.append(indRow(r.what || IND_KINDS[r.kind] || "Other", indClock(r.t) + " \u00B7 " + (IND_KINDS[r.kind] || "Other"), el("span", "ind-num " + (r.amount > 0 ? "up" : "down"), signed(r.amount))));
-  box.append(card);
+  big.append(reset); box.append(big, empty, list);
+  return { net, rate, empty, list };
+}
+function indEarnings(game) {
+  const l = (game && game.industry && game.industry.ledger) || {}, rows = l.rows || [], v = indEarn || (indEarn = indEarnBuild());
+  const signed = n => (n > 0 ? "+" : "") + indNum(n || 0);
+  setT(v.net.label, "Net aUEC" + (l.since ? " since " + indClock(l.since) : "")); setT(v.net.b, signed(l.net));
+  setC(v.net.b, "ind-num " + (l.net > 0 ? "up" : l.net < 0 ? "down" : "")); setT(v.rate.b, indRate(l));
+  v.empty.hidden = !!rows.length;
+  if (!indKeyed(v.list, JSON.stringify(rows))) return;
+  for (const r of rows) v.list.append(indRow(r.what || IND_KINDS[r.kind] || "Other", indClock(r.t) + " \u00B7 " + (IND_KINDS[r.kind] || "Other"), el("span", "ind-num " + (r.amount > 0 ? "up" : "down"), signed(r.amount))));
 }
 function updateIndustry(game) {
   const ctx = indContext();
@@ -4653,7 +4803,7 @@ function updateIndustry(game) {
 setInterval(() => {
   if (grpOf(curTab)[0] !== "industry") return;
   $("ind-off").hidden = pageUp;
-  if (curTab === "refinery") for (const n of $("ind-orders").querySelectorAll("[data-due]")) indCount(n);
+  if (curTab === "refinery") indTick();
   if (curTab === "prospect" && (!indMine || indMine.state !== "ready")) indLoadMining();
 }, 1000);
 // ---- Options tab (read-only; /api/gamesettings = the game's options and defaults from Data.p4k, your attributes.xml and user.cfg, see cockpit/gamesettings.py)

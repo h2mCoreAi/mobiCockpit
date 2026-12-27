@@ -48,7 +48,7 @@ Known limit: with monitors at different display scaling, overlays use the primar
 
 - Every tab is three columns in `#dash`: the Loadout drawer (`#rail`), the centre (`#center`) and the Contracts drawer (`#contracts`). Under 900 px they stack, centre first. Drawers are open or folded the same way on every tab. Detached windows show the content only.
 - A new tab puts its body **inside `#center`** and only switches its own `display`. No margins, scrolling, width cap or frame of its own: the centre pane provides them. Flight and On foot fill the centre with their visor instead.
-- Panels in the centre use one of the card classes listed at the "Page frame" rule in `index.html` (`.card`, `.tl`, `.ind-card`, ...); add a new kind to that list. Buttons are `.hbtn`; the selected one takes `.on`.
+- No cards for new content in the centre (owner, 2026-12-27, item 24): headings, thin divider lines, label left and value right, folds for the extras, as on the HUD Manager, MFD, Hangar and Missions tabs. One fixed width per tab, so nothing jumps. Buttons are `.hbtn`; the selected one takes `.on`.
 - Do not repeat the tab's name as a heading: the tab bar says it.
 
 ## Reference build: the altitude warning

@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add Mute everything, a paged MFD and a Hangar list." (not pushed; 0.7.10 is the latest release)
+- **Last commit:** "Take the cards out of the remaining tabs." (not pushed; 0.7.10 is the latest release)
 - **Working tree:** clean on `main`.
-- **Just completed:** steps 1 and 2 of `docs/UI_REVAMP_PLAN.md`: the HUD Manager breaker panel with a sub-tab per group, Mute everything, the overlay "Show" choice; MFD one page at a time; Hangar as a list and a detail. Also: tests only for code changes, subagents at medium effort.
-- **Verified / Not verified:** verified: the full test suite; layout of the three tabs; page, ship, mute and note taps in the browser on the mock; one popped-out MFD view in the browser. Not verified: the live game, a real MFD window in the app, a real tablet, pin and remove on a saved ship.
-- **Next up:** the owner looks at MFD, Hangar and the mute button in the real app; then step 3 of the plan. Also with the owner: `local/audit/OWNER_STEPS.md`.
+- **Just completed:** all three steps of `docs/UI_REVAMP_PLAN.md`: the HUD Manager breaker panel with Mute everything, the paged MFD, the Hangar list, and now Haul, Missions, Refinery, Earnings, Mining, Server and Activity without cards.
+- **Verified / Not verified:** verified: the full test suite; layout of every tab at four sizes; the new tabs operated in the browser with made-up contracts, orders and deaths. Not verified: the live game, a real MFD window, a real tablet, the drop-server notice, removing a ship, Clear all.
+- **Next up:** the owner looks at the new tabs in the real app; then a release on their word (new README pictures first). Also with the owner: `local/audit/OWNER_STEPS.md`.
 
 ## Status
 
@@ -48,14 +48,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start", "continue" or "continue from progress": steps 1 and 2 of `docs/UI_REVAMP_PLAN.md` are built; ask how they looked. When the owner is happy, build step 3. Do not ask again what that file already settles.
+2. If it is only "start", "continue" or "continue from progress": the UI revamp is built; ask how the new tabs looked, then pick from Open work.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes if code changed; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-- **Agreed with the owner 2026-12-27: `docs/UI_REVAMP_PLAN.md`.** Steps 1 and 2 are built and wait for the owner's look; step 3 takes the cards out of the other tabs. The README picture `docs/img/hudmanager.png` still shows the old cards: take new pictures before the release.
+- **UI revamp (`docs/UI_REVAMP_PLAN.md`): all steps built**, waiting for the owner's look; its "Offered, not decided" list is still open. The README pictures in `docs/img/` still show the old cards: take new ones before the release.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).

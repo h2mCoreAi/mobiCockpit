@@ -783,3 +783,7 @@ Owner: run tests only on code changes to the app. "Code" is the pre-commit hook'
 ## 2026-12-27: Mute everything, paged MFD, Hangar list (step 2 of the revamp)
 
 Owner approved a sketch of all three. All HUDs became a button plus an amber banner (the three-state switch was not intuitive); the key `breakers.all` is unchanged. The MFD tab shows one page at a time, so drag-to-reorder and Size/Columns live only in popped-out MFD windows. The Hangar is list and detail; its Size/Columns are gone.
+
+## 2026-12-27: the remaining tabs without cards (step 3 of the revamp)
+
+Owner approved the sketch "all as drawn". Haul stops are not in travel order (the game gives no distances). Contract steps are named only when Game.log lists them; the tracked contract is matched to Game.log by id, else by a title that only one active contract has. Server shows four large numbers and the main facts; everything else is under More details, except the drop-server notice. Deaths is a fold above the activity log, so a long log never buries it.

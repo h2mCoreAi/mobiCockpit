@@ -6,6 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - **Changed:** the MFD shows one page at a time (Flight, Power, Weapons, Gear and doors) with the status lamps on top, in lines instead of cards. Popped-out MFD windows work as before.
+- **Changed:** Missions, Haul, Mining, Refinery, Earnings, Server and Activity are drawn in lines instead of cards: the tracked contract with its steps on top, haul stops as a route, refinery orders on one clock, the key server numbers large, and the rest folded away.
 - **Changed:** the Hangar is a list of your ships with the chosen one large beside it.
 - **New:** the HUD Manager is now a breaker panel: every HUD has a switch, its live value and a Setup button, with a sub-tab for each group. Each group has a main switch, and Mute everything cuts under it and gives it back as it was. All HUDs off also silences critical warnings; the bottom bar shows what is off.
 - **New:** an overlay can come up only on alerts, or stay up with the live value while the game is open (for example your aUEC balance). Overlays you already use stay as they were.
