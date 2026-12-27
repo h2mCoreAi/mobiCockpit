@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** the setup guide now says that the game's telemetry must be switched on once (Options, Comms, FOIP, VR & Head Tracking, Game Telemetry: Yes). It is off by default, and without it the app waited forever. If the game runs and sends nothing for a minute, a banner says where the switch is.
+
 ## [0.7.13] - 2026-12-27
 
 - **Changed:** the in-game contracts drawer works on its own: it shows and opens with its hotkey also while the In-game HUD is off. A hotkey group hides it only when you put it in that group. If your HUD is off now, the drawer starts switched off; turn it on in the HUD Manager.

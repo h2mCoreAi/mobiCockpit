@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add the rule that decisions are logical and checked." (docs only; the last release is `v0.7.13`, DELIVERED)
+- **Last commit:** "Tell new players to switch on the game's telemetry." (not released; the last release is `v0.7.13`, DELIVERED)
 - **Working tree:** clean on `main`.
-- **Just completed:** the owner's rule that every decision and recommendation is logical and checked before it is final (handbook section 12, `CLAUDE.md`). Code signing: the owner keeps the app unsigned, SignPath later (paid options were priced and declined).
-- **Verified / Not verified:** docs only, no test run. For v0.7.13 the owner tried the test build and said "Works, release it"; not reported separately: which steps they tried, the group switch on a tablet.
-- **Next up:** nothing ordered. With the owner: `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
+- **Just completed:** first-run check as a new player. The game's telemetry is off by default and nothing said so: the setup guide, a banner (game running, port closed for a minute), README and START-HERE now do. Code signing: unsigned, SignPath later (owner).
+- **Verified / Not verified:** full tests, `look`, and the guide and banner in the browser with a faked offline state (1280 and 390 wide). Not tried: the real game with Game Telemetry set to No.
+- **Next up:** the owner tries it with Game Telemetry off, then a release on their word. Then a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 

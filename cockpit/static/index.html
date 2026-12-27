@@ -1799,11 +1799,25 @@ function alertTick() {                    // runs on every state and on a timer,
 setInterval(alertTick, 200);
 
 let setupWas = null;
+// The game's telemetry is off until the player switches it on (CIG's telemetry-service page). The game runs and its port stays closed for a minute: say where the switch is.
+// Only the PC knows whether the game runs (launchInfo, not asked again while the page is hidden); a tablet gets the steps in the setup guide.
+const TEL_STEPS = ["In the game open Options, Comms, FOIP, VR & Head Tracking", "Scroll to the end and set Game Telemetry to Yes", "Click Game Telemetry Passphrase: that copies it"];
+let telSince = 0, telOff = false;
+function telWatch(s, now) {
+  const shut = /^no telemetry server/.test(s.status || ""), trying = /^connecting/.test(s.status || "");
+  if (document.hidden || s.connected || (s.auth && s.auth.state) || !(launchInfo && launchInfo.running) || !(shut || trying)) telSince = 0;
+  else if (shut && !telSince) telSince = now;
+  telOff = !!telSince && now - telSince >= 60000;
+}
 // the game (5.0.205 and later) refuses the telemetry stream without the player's passphrase: ask for it here (only on the PC itself; the answer never comes back to the page)
 function updateAuth(a, connected) {
-  const box = $("authbar"), st = !connected && a && a.state || "";
+  const box = $("authbar"), st = !connected && (a && a.state || (telOff && qp.get("bare") !== "1" ? "off" : "")) || "";
   box.style.display = st ? "block" : "none"; box.classList.toggle("err", st === "refused");
   if (!st) return;
+  if (st === "off") {
+    $("authmsg").textContent = "Star Citizen is running but sends no data. If you are past its loading screen, open Options, Comms, FOIP, VR & Head Tracking in the game, scroll to the end and set Game Telemetry to Yes.";
+    $("authform").style.display = "none"; $("authnote").textContent = ""; return;
+  }
   const local = !appInfo || appInfo.local !== false;
   $("authmsg").textContent = st === "refused"
     ? "The game refused the telemetry passphrase" + (a.source === "user.cfg" ? " that is set in user.cfg. Change that line, or remove it and copy the game's own passphrase here." : ". Copy it again from the game (a new passphrase replaces the old one).")
@@ -2471,7 +2485,7 @@ function part(name, fn) {
 function onState(s) {
   const fresh = s.seq !== lastSeq; lastSeq = s.seq; lastState = s;      // the server repeats a frame as a keep-alive
   if (s.version && !onState.v) { onState.v = s.version; document.getElementById("ver").textContent = "v" + s.version; }
-  window.lastSetup = s.setup; part("setup", () => { updateSetup(s.setup); updateAuth(s.auth, s.connected); });
+  window.lastSetup = s.setup; part("setup", () => { updateSetup(s.setup); telWatch(s, Date.now()); updateAuth(s.auth, s.connected); });
   fields = s.fields; listMemo = {}; alStates = s.alerts || {};
   const vis = !document.hidden;
   $("conn").className = "pill " + (s.connected ? "ok" : "bad"); $("connt").textContent = s.connected ? "live" : "offline";
@@ -5205,12 +5219,13 @@ const ONB_STEPS = [
   { t: "Connect to the game", done: onbConnected, body: b => {
       const auth = onbAuth(), a = (lastState && lastState.auth) || {};
       if (onbConnected()) { b.append(onbCheck("ok", "Connected", "Live data is arriving.")); return; }
-      if (!auth) { b.append(onbCheck("wait", "Waiting for Star Citizen", "Start the game. This updates by itself."));
+      if (!auth) { b.append(telOff ? onbCheck("bad", "Star Citizen is running but sends no data", "If you are past its loading screen, its telemetry is probably still off.") : onbCheck("wait", "Waiting for Star Citizen", "Start the game. This updates by itself."));
+        b.append(el("div", "note", "First time? The game's telemetry is off until you switch it on, once:"), onbSteps(TEL_STEPS), el("div", "note", onbLocal() ? "This card then asks for the passphrase." : "The PC that runs mobiCockpit then asks for the passphrase."));
         if (!$("launchbtn").hidden) b.append(onbBtn("Launch game", () => $("launchbtn").click(), true));
         b.append(el("div", "note", "No time now? Press Skip step: it connects whenever the game is up.")); return; }
       b.append(auth === "refused" ? onbCheck("bad", "The game refused the passphrase", a.source === "user.cfg" ? "It is set in user.cfg: change that line, or remove it and paste the game's own passphrase here." : "Copy it again: a new passphrase replaces the old one.")
                                   : onbCheck("", "The game needs its passphrase", "Asked once. It stays on this PC."));
-      b.append(onbSteps(["In the game open Options, Comms, FOIP, VR & Head Tracking", "Copy the Game Telemetry Passphrase", "Paste it here"]));
+      b.append(onbSteps([TEL_STEPS[0], TEL_STEPS[2], "Paste it here"]));
       if (!onbLocal()) b.append(el("div", "note", "Enter it on the PC that runs mobiCockpit. This ticks by itself."));
       else if (a.source !== "user.cfg") onbForm(b, "password", "Telemetry passphrase", "Use this passphrase", "/api/passphrase", "passphrase"); } },
   { t: ONB_TABLET, done: onbTablet, body: b => {
@@ -5266,7 +5281,7 @@ function onbPaint(force) {
     if (r.top < 0 || r.bottom > innerHeight * .45 || r.left < 0 || r.right > innerWidth) spots[0].scrollIntoView({ block: s.tab ? "start" : "nearest", inline: "center" });
     force = true;                                    // dock on the other side of where it now is
   }
-  const sig = JSON.stringify([s.t, onb.tour, onb.tried, onbFolder(), lastState && lastState.setup && lastState.setup.message, onbConnected(), onbAuth(), appInfo.lan, appInfo.lan_urls, pairInfo && pairInfo.code, appInfo.tablet_seen, soundOn, $("launchbtn").hidden]);
+  const sig = JSON.stringify([s.t, onb.tour, onb.tried, onbFolder(), lastState && lastState.setup && lastState.setup.message, onbConnected(), onbAuth(), telOff, appInfo.lan, appInfo.lan_urls, pairInfo && pairInfo.code, appInfo.tablet_seen, soundOn, $("launchbtn").hidden]);
   if (!force && sig === onb.sig) return;            // only redraw on a change, so typing is never wiped
   onb.sig = sig;
   const was = box.dataset.step === s.t ? box.querySelector("input") : null, typed = was && was.value, focused = was && document.activeElement === was;

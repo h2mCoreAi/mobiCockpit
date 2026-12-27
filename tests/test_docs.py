@@ -225,6 +225,12 @@ def test_both_agent_folders_hold_the_same_roles():
             assert a == b, (role, what, a, b)
 
 
+def test_the_telemetry_switch_is_explained():
+    """The game's telemetry is off by default: a new player who is not told so never sees any data."""
+    for name in ("README.md", "tools/START-HERE.txt", "cockpit/static/index.html"):
+        assert "Game Telemetry to Yes" in (ROOT / name).read_text(encoding="utf-8").replace("*", ""), name + " must say where the game's telemetry is switched on"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
