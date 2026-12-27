@@ -802,7 +802,7 @@ def test_throttle_settings_page_is_wired_to_the_hooks():
     import pathlib
     root = pathlib.Path(__file__).resolve().parent.parent
     html = (root / "cockpit" / "static" / "index.html").read_text(encoding="utf-8")
-    app = (root / "cockpit" / "app.py").read_text(encoding="utf-8")
+    app = (root / "cockpit" / "host.py").read_text(encoding="utf-8")
     for needle in ('id="setthrsec"', 'id="setthr"', 'id="thrdlg"', "buildThrottleSettings", "openThrGuide"):
         assert needle in html, needle
     for kind in ("preview", "scan", "detect"):                                 # every request the page makes is one the app accepts

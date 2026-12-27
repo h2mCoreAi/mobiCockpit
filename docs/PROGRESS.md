@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** Release 0.7.9: a copy from the downloaded zip opened in the browser (Windows marks unzipped files; .NET refused pythonnet), fixed by `tools/mobiCockpit.exe.config`. Installed copies were never affected.
-- **Working tree:** clean on `main`.
-- **Just completed:** J: one log writer (`store.append`), `cockpit/layered.py` (window code shared by the start picture and the HUD), a sign-out of Windows closes and saves, the HUD thread rests when all is off, `user.cfg` is backed up before the language line, bounded archive readers, one `api()` in the page, Display Size on a PC, ruff in the tests, tag check first in the release build, handbook rules 1, 2 and 8 rewritten, "A bad release" in 3b.
-- **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, the window self-test from source, the new page parts in the built-in browser on the mock, a simulated sign-out sent to a test copy (with a pop-out open). Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
-- **Next up:** the owner has a prompt for the remaining audit work (4-08, 5b-09, 3-06). With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update. The Feedback Worker with batch J's change was deployed on 2026-12-26 through the Cloudflare API (live checks: 405, 400, 403; no test report sent).
+- **Last commit:** "Move the testable parts of the window host out of app.main" (audit 4-08, 6-09).
+- **Working tree:** clean on `main`, not pushed.
+- **Just completed:** `cockpit/host.py` (window settings, MFD slots, LAN switch, the handlers behind `/api/window`, `/api/hud`, `/api/textpack`, `/api/update`, `/api/launch`) with `tests/test_host.py`; no behavior change.
+- **Verified / Not verified:** verified: the full test suite, the window self-test from source and from a zip whose files were marked as downloaded (own window), a simulated sign-out with a pop-out open. Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
+- **Next up:** the owner's prompt goes on with audit 5b-09, then 3-06. With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update.
 
 ## Status
 
@@ -53,7 +53,7 @@ Acceptance for any task: `tools/dev.py test` passes; what is visible was seen in
 
 ## Open work (nothing started; the owner picks)
 
-0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 3-06, 4-08, 5b-10).
+0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 3-06, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.

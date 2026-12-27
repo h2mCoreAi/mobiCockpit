@@ -30,7 +30,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = None
 
-from . import BRAND, __version__, alerts, applog, brand, chirp, elevated, gamefiles, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from . import BRAND, __version__, alerts, applog, brand, chirp, elevated, gamefiles, host, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
 from .settings import WindowSettings  # noqa: E402
 from .web import make_server  # noqa: E402
 
@@ -130,7 +130,6 @@ def main():
                     "mobiCockpit with --port and another number." % (a.port, e), {"port_error": str(e)})
     _splash.status("Opening the window...")
     settings, rstate, rsetup = info["settings"], info["state"], info["setup"]
-    holder, lan = {"srv": srv}, {"on": info["lan"]}
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     t_server = time.perf_counter() - T0
 
@@ -149,23 +148,7 @@ def main():
     sp = settings_path(a.settings_dir)
     bounds = desktop_bounds()
 
-    def clean(raw):
-        out = runner.clean_window(raw, bounds)                         # never off-screen, minimised or tiny
-        out.update(runner.clean_popouts(raw, bounds))                  # same rules for each pop-out window
-        out["mfd"] = runner.clean_mfd(raw)                             # which panels each MFD window (mfd1..mfd4) shows
-        out["hud"] = hud.clean_config(raw.get("hud"))                  # the HUD (hud.py): layers, drawer, position
-        out["textpack"] = textapply.clean_store(raw.get("textpack"))        # our own text pack (rule 13a): off unless the player turns it on
-        out["update"] = updater.clean_store(raw.get("update"))             # in-app updater (rule 14): the auto-check tick and a skipped version
-        return out
-
-    def new_pop(tab):
-        return runner.clean_window({}, None, *runner.pop_size(tab))
-
-    def seed(before, now):                                             # a pop-out first moved while window.json could not be read: only what changed counts
-        for tab in set(now["pop"]) - set(before["pop"]):
-            before["pop"][tab] = new_pop(tab)
-
-    windows = WindowSettings(sp, clean, parts=("textpack", "update"), seed=seed)
+    windows = WindowSettings(sp, lambda raw: host.clean_settings(raw, bounds), parts=("textpack", "update"), seed=host.seed)
     st = windows.data                                                  # read it anywhere; change it only through `remember`, which holds the lock
     remember = windows.change
     state = {"quitting": False, "t_loaded": None, "hidden": False}     # hidden is runtime only, never saved
@@ -178,40 +161,20 @@ def main():
             return "127.0.0.2" if on else "127.0.0.1"
         return "0.0.0.0" if on else "127.0.0.1"
 
-    def rebind(on):
-        old = holder["srv"]
-        old.shutdown()
-        old.server_close()
-        rstate.nudge()                                             # a tablet's open stream ends now, not at the next change
-        new = make_server(bind_host(on), a.port, rstate, settings, rsetup, hooks)
-        holder["srv"] = new
-        threading.Thread(target=new.serve_forever, daemon=True).start()
-
+    lan = host.Lan(srv, info["lan"], lambda on: make_server(bind_host(on), a.port, rstate, settings, rsetup, hooks), rstate.nudge, settings)
     no_lan = elevated.is_admin() and not a.selftest                # running as administrator: nothing on the network may reach this copy
 
     def toggle_lan(icon=None, item=None):
         if no_lan:
             return
-        new = not lan["on"]
-        try:
-            rebind(new)
-        except OSError as e:
-            log.exception("tablet access could not be changed")
-            try:
-                rebind(lan["on"])
-            except OSError:
-                log.exception("the page could not be served again after that")
+        e = lan.toggle()
+        if e:
             if icon:
                 icon.notify("Could not change tablet access: %s" % e, BRAND)
             return
-        lan["on"] = new
-        try:
-            settings.update({"lan": new}, trusted=True)
-        except (OSError, ValueError):                      # it is on for this run even if it could not be saved
-            pass
         if icon:
             icon.update_menu()
-        if new and not a.selftest and not hooks["pairing"].listed():
+        if lan.on and not a.selftest and not hooks["pairing"].listed():
             show_pair()                                    # nothing can connect before it is paired
 
     def show_pair(icon=None, item=None):
@@ -228,10 +191,6 @@ def main():
 
     def open_browser(icon=None, item=None):
         webbrowser.open(url)
-
-    def windows_ends(args):
-        """A native FormClosing or FormClosed event because of a sign-out or shutdown, not because someone closed the window."""
-        return str(args.CloseReason) == "WindowsShutDown"
 
     def save_all():
         windows.close()                          # a move in the last half second: write it now
@@ -285,7 +244,7 @@ def main():
         state["hidden"] = False
 
     hooks["show"] = show
-    hooks["lan_on"] = lambda: lan["on"]
+    hooks["lan_on"] = lambda: lan.on
 
     # ---- pop-out windows (M8a): one tab per window, each with its own remembered geometry
     pops, pop_lock = {}, threading.Lock()              # tab -> open pywebview window
@@ -293,26 +252,15 @@ def main():
     pop_label.update({i: "MFD" for i in runner.MFD_IDS})
     ghost = {"on": False}                              # pop-outs ignore the mouse (runtime only, never saved)
 
-    def geo(wid):
-        """The saved settings of one window: "main" or a pop-out tab."""
-        if wid == "main":
-            return st
-        return st["pop"].get(wid) or dict(new_pop(wid), top=st["pop_top"])
-
     def fx(w, wid):
         """Title bar in the dashboard's colours, the saved opacity, and click-through for ghosted pop-outs."""
         h = winfx.hwnd_of(w)
         if not h:
             return False
         winfx.style_titlebar(h)
-        op = geo(wid).get("opacity", 1.0)
+        op = host.geo(st, wid).get("opacity", 1.0)
         winfx.set_click_through(h, ghost["on"] and wid != "main", op)       # off also clears a leftover click-through
         return True
-
-    def pop_url(tab):
-        if tab in runner.MFD_IDS:                  # an MFD window: the instance id and its panels (names from a fixed list)
-            return url + "?tab=mfd&inst=%s&panel=%s&bare=1&pop=1" % (tab, ",".join(runner.clean_panels(st["mfd"].get(tab))))
-        return url + "?tab=%s&bare=1&pop=1" % tab
 
     def pop_title(tab):
         if tab in runner.MFD_IDS:
@@ -320,38 +268,27 @@ def main():
         return BRAND + " - " + pop_label[tab]
 
     def remember_pop(tab, **kw):
-        def put(d):
-            g = dict(d["pop"].get(tab) or new_pop(tab), **kw)
-            d["pop"] = dict(d["pop"], **{tab: g})
-        remember(put)
+        remember(lambda d: host.put_pop(d, tab, kw))
 
     def remember_mfd(inst, panels):
-        remember(lambda d: d.update(mfd=dict(d["mfd"], **{inst: runner.clean_panels(panels)})))
+        remember(lambda d: host.put_mfd(d, inst, panels))
 
     def pop_changed():
         """The set of open pop-outs changed: remember it (they reopen next start) and refresh the tray ticks."""
         if state["quitting"]:
             return                                 # Quit closes them all: keep the list as it was
-        remember(pop_open=[t for t in [t for t, _ in runner.POP_TABS] + list(runner.MFD_IDS) if t in pops])
+        remember(pop_open=host.open_tabs(pops))
         try:
             tray.update_menu()
         except Exception:
             pass
-
-    def mfd_slot(panels):
-        """Which MFD window id a request for `panels` means: a window already showing exactly those panels, else the first free id, else None (all four are open)."""
-        want = runner.clean_panels(panels)
-        for i in runner.MFD_IDS:
-            if i in pops and runner.clean_panels(st["mfd"].get(i)) == want:
-                return i
-        return next((i for i in runner.MFD_IDS if i not in pops), None)
 
     def pop_open(tab, panels=None):
         """Open (or bring forward) the pop-out for one tab. Returns True when a window is showing it.
         tab "mfd" (from the page) opens an MFD window for `panels` in the first free slot (at most four); an id mfd1..mfd4 reopens that slot."""
         with pop_lock:                             # from choosing the slot until its window is listed: two requests at once must not take the same one
             if tab == "mfd":
-                tab = mfd_slot(panels)
+                tab = host.mfd_slot(panels, pops, st["mfd"])
                 if tab is None:
                     return False                   # four MFD windows are open: the cap
                 if tab not in pops:
@@ -359,7 +296,7 @@ def main():
             if tab not in pop_label or state["quitting"]:
                 return False
             if not use_window:                     # browser mode: a tab of its own is the nearest thing
-                webbrowser.open(pop_url(tab))
+                webbrowser.open(host.pop_url(url, tab, st["mfd"]))
                 return True
             w = pops.get(tab)
             if w is not None:
@@ -369,8 +306,8 @@ def main():
                 except Exception:
                     log.exception("a pop-out window could not be brought forward")
                 return True
-            g = geo(tab)
-            w = webview.create_window(pop_title(tab), pop_url(tab), width=g["w"], height=g["h"],
+            g = host.geo(st, tab)
+            w = webview.create_window(pop_title(tab), host.pop_url(url, tab, st["mfd"]), width=g["w"], height=g["h"],
                                       x=g.get("x"), y=g.get("y"), on_top=bool(g.get("top")), background_color="#04070b",
                                       min_size=runner.pop_size(tab)[1])
             pops[tab] = w
@@ -402,7 +339,7 @@ def main():
             pop_changed()
 
         def native_closing(sender, args):
-            live["ending"] = windows_ends(args)
+            live["ending"] = host.windows_ends(args)
 
         def watch_shutdown():
             if w.native is not None and "ending" not in live:
@@ -462,27 +399,8 @@ def main():
     hooks["mfd_tile"] = mfd_tile
     hooks["mfd_set"] = mfd_set
 
-    def window_hook(wid, want):
-        """GET/POST /api/window: read or change one window's opacity and always-on-top. None = no such window."""
-        w = win if wid == "main" else pops.get(wid)
-        if w is None:
-            return None
-        if want:
-            def keep(**kw):
-                remember(**kw) if wid == "main" else remember_pop(wid, **kw)
-            if "opacity" in want:
-                keep(opacity=winfx.clamp_opacity(want["opacity"], geo(wid).get("opacity", 1.0)))
-            if "top" in want:
-                keep(top=bool(want["top"]))
-                try:
-                    w.on_top = bool(want["top"])
-                except Exception:
-                    log.exception("always on top could not be changed")
-            fx(w, wid)
-        g = geo(wid)
-        return {"opacity": g.get("opacity", 1.0), "top": bool(g.get("top")), "min": winfx.OPACITY_MIN,
-                "click_through": bool(ghost["on"] and wid != "main")}
-
+    window_hook = host.window_hook(st, lambda wid: win if wid == "main" else pops.get(wid),
+                                   lambda wid, **kw: remember(**kw) if wid == "main" else remember_pop(wid, **kw), fx, ghost)
     hooks["window"] = window_hook
 
     # ---- HUD: drawn by hudwin.Hud on its own thread; this is its configuration and the page's handle on it
@@ -518,23 +436,7 @@ def main():
 
     tp_pack = textapply.TextPack(lambda: rsetup.game_dir, st["textpack"], remember)
 
-    def textpack_hook(want):
-        """GET/POST /api/textpack (rule 13a): our own text pack. `action` preview / apply / restore / remove runs on a background thread; `options`,
-        `keep` (rebuild after a game update) and `language` are saved settings."""
-        if want:
-            for k in ("keep", "language"):
-                if k in want:
-                    st["textpack"][k] = want[k] is True
-            if any(k in want for k in ("keep", "language")):
-                remember()
-            if want.get("action"):
-                tp_pack.start(want["action"], want.get("options"))
-            elif "options" in want:
-                st["textpack"]["options"] = textapply.clean_options(want["options"])
-                remember()
-        return tp_pack.snapshot()
-
-    hooks["textpack"] = textpack_hook
+    hooks["textpack"] = host.textpack_hook(st, remember, tp_pack)
 
     if not a.selftest:                                           # the selftest must not touch the game folder
         t1 = threading.Timer(30.0, tp_pack.refresh_if_stale)          # our own pack: rebuilt after a game update when "keep it current" is ticked (never while the game runs)
@@ -545,30 +447,10 @@ def main():
     app_up = updater.Updater(st["update"], remember, quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"), restart_args=sys.argv[1:], running=gamefiles.game_running,
                              packages_dir=os.path.join(iroot, "packages") if iroot else None)
 
-    def update_hook(want):
-        """GET/POST /api/update (rule 14, loopback only): the updater's status; `action` check / install (the player's click) / skip, `auto` is the option."""
-        out = None
-        if want:
-            if "auto" in want:
-                out = app_up.set_auto(want["auto"])
-            act = want.get("action")
-            if act == "check":
-                out = app_up.check()
-            elif act == "install":
-                out = app_up.install()
-            elif act == "skip":
-                out = app_up.skip(want.get("version"))
-        return out if out is not None else app_up.snapshot()
-
-    hooks["update"] = update_hook
+    hooks["update"] = host.update_hook(app_up)
 
     game_launch = launcher.Launcher(lambda: rsetup.game_dir)
-
-    def launch_hook(want):
-        """GET/POST /api/launch (rule 15, loopback only): whether the game is running and the launcher found; `action: launch` starts the RSI Launcher."""
-        return game_launch.launch() if want and want.get("action") == "launch" else game_launch.snapshot()
-
-    hooks["launch"] = launch_hook
+    hooks["launch"] = host.launch_hook(game_launch)
 
     def up_auto():
         """Check for a newer version 5 seconds after start, then every hour (on unless the player switched it off). A check only reads the release list.
@@ -586,34 +468,7 @@ def main():
         t1.daemon = True
         t1.start()
 
-    def hud_hook(want):
-        """GET/POST /api/hud: read or change the HUD settings; drawer_open opens or closes the contracts drawer."""
-        if want:
-            if "drawer_open" in want:
-                hud_ctl.toggle_drawer(bool(want["drawer_open"]))
-            if "overlay_move" in want:                       # an alert's dialog is open (asked again every second), "*" arranging, or closed
-                hud_ctl.place_overlay(want["overlay_move"])
-            if "overlay_reset" in want:                      # forget the saved place and size
-                hud_ctl.reset_overlay(want["overlay_reset"])
-            if want.get("restart_admin"):
-                return {"restart_admin": restart_elevated(), **dict(st["hud"]), **hud_ctl.info}
-            if isinstance(want.get("throttle_save"), int) and not isinstance(want.get("throttle_save"), bool):   # remember where the bar is now
-                hud_ctl.save_throttle_spot(want["throttle_save"])
-            if want.get("throttle_ask") in ("preview", "scan", "detect"):      # the settings page: keep reading, refresh the list, find the axis
-                throttle_svc.engine.ask(want["throttle_ask"])
-            if want.get("throttle_test") in ("home", "detent", "lost"):     # the page's Test buttons: play it once, as it would sound
-                chirp.play(want["throttle_test"], st["hud"]["throttle"]["chirp_count"] if want["throttle_test"] == "home" else 1)
-            if "throttle_goto" in want:                       # jump to saved spot 1 or 2 (null = the other one)
-                g = want["throttle_goto"]
-                hud_ctl.toggle_throttle_spot(g if g in (1, 2) else None)
-            if "hotkey_pause" in want:                       # the page is recording a new combination: let go of the old one
-                hud_ctl.hotkey_paused = bool(want["hotkey_pause"])
-            hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test", "overlay_move", "overlay_reset")})
-        out = dict(st["hud"])
-        out.update(hud_ctl.info, throttle_status=dict(throttle_svc.engine.detail(), error=throttle_svc.error), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
-                   values_floor=hud.VALUES_FLOOR)
-        return out
-
+    hud_hook = host.hud_hook(st, hud_ctl, throttle_svc, hud_set, restart_elevated, chirp.play)
     hooks["hud"] = hud_hook
     hud_ctl.start()
 
@@ -663,10 +518,10 @@ def main():
         items += [pystray.MenuItem("Show / hide", toggle, default=True),
                   pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")))]
     items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
-              pystray.MenuItem("Tablet access (LAN)", toggle_lan, checked=lambda item: lan["on"], enabled=not no_lan),
+              pystray.MenuItem("Tablet access (LAN)", toggle_lan, checked=lambda item: lan.on, enabled=not no_lan),
               pystray.MenuItem("Off while running as administrator", None, enabled=False, visible=no_lan),
-              pystray.MenuItem("Pair a tablet...", show_pair, visible=lambda item: lan["on"]),
-              pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan["on"])]
+              pystray.MenuItem("Pair a tablet...", show_pair, visible=lambda item: lan.on),
+              pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan.on)]
     pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
     if use_window:
         pop_items += [pystray.Menu.SEPARATOR,
@@ -803,11 +658,11 @@ def main():
             win.events.closing += closing
 
             def native_closing(sender, args):  # after pywebview's own: `closing` keeps the app for the tray, but a sign-out or shutdown must not wait for us
-                if windows_ends(args):
+                if host.windows_ends(args):
                     args.Cancel = False
 
             def native_closed(sender, args):   # Windows may end the process as soon as this returns: save here, not after the window loop
-                if windows_ends(args):
+                if host.windows_ends(args):
                     state["quitting"] = True
                     save_all()
 
@@ -1007,7 +862,7 @@ def main():
         quit_evt.wait()
 
     save_all()
-    holder["srv"].shutdown()
+    lan.srv.shutdown()
     tray.thread.join(3)                      # let it take its icon away
 
 
