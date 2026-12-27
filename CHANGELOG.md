@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.12] - 2026-12-27
+
 - **New:** three hotkey groups on the HUD Manager (Hotkeys): pick any HUDs for a group, record a key, and that key hides and shows them together. Each group also has a switch. A HUD in two groups shows while either is on.
 - **Changed:** the in-game contracts drawer never takes a click: the mouse always goes to the game, and only its hotkey opens and closes it. It no longer closes by itself. Without a hotkey it stays closed.
 - **Changed:** the contracts drawer has its own Setup window on the HUD Manager, with its switch, hotkey and place. It was part of the In-game HUD window.
@@ -512,6 +514,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.12]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.12
 [0.7.11]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.11
 [0.7.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.10
 [0.7.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.9

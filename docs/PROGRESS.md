@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Hotkey-only contracts drawer and three hotkey groups." (not pushed; `v0.7.11` is the latest release)
+- **Last commit:** "Release 0.7.12." (tagged `v0.7.12` and pushed; `tools/verify_release.py v0.7.12` says whether it is DELIVERED)
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** the in-game contracts drawer is always click-through, only its hotkey opens and closes it (no auto-close), and it has its own Setup window on the HUD Manager. Three hotkey groups (HUD Manager, Hotkeys): the player picks HUDs, one key hides and shows them. Before that: `tools/build.ps1` changes nothing while a file of the old build is in use.
-- **Verified / Not verified:** verified: the full test suite; layout of the HUD Manager at four sizes; both windows, recording, the duplicate warning and hiding by a group operated in the browser on a mock with made-up HUD settings; click-through and the group command on a real hidden HUD thread. Not verified: a real key press, anything in the live game, a tablet, a packaged build.
-- **Next up:** a test build for the owner (with the app closed) to try the keys in game. Open question to the owner: should the drawer also show while the In-game HUD is off? It needs that HUD on. Then `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
+- **Just completed:** released v0.7.12: the in-game contracts drawer is always click-through, only its hotkey opens and closes it, and it has its own Setup window; three hotkey groups on the HUD Manager.
+- **Verified / Not verified:** the owner tried the test build and said "Works, release it"; the full test suite; layout and both windows in the browser. Not reported separately: which steps the owner tried, the group switch on a tablet.
+- **Next up:** nothing ordered. Open question to the owner: should the drawer also show while the In-game HUD is off? Then `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
 
 ## Status
 
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.11` is released; the drawer and hotkey groups change is committed after it, unreleased and not tried in game. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.12` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -33,6 +33,8 @@ and fit. Not reported separately: which steps the owner tried, the tablet, the D
 
 **Released in v0.7.11 (2026-12-27; the owner tried each test build and said "Good, release it"):** the UI revamp: HUD Manager breaker panel, overlay "Show" choice, paged MFD, Hangar list, the other tabs without cards (`CHANGELOG.md`). A scrollbar fix (an empty strip at the right edge) came after the owner's test and was seen only in the browser.
 
+**Released in v0.7.12 (2026-12-27; the owner tried the test build and said "Works, release it"):** hotkey-only contracts drawer with its own Setup window, three hotkey groups (`CHANGELOG.md`, `docs/DECISIONS.md`).
+
 **Project moved (2026-12-24)** to a new folder; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
 
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
@@ -41,7 +43,7 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-26):** `v0.7.11` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2026-12-27):** `v0.7.12` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for
