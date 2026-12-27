@@ -1283,7 +1283,7 @@
     <div id="sethud"></div></section>
   <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
 <dialog id="drwdlg" class="setlike"><h3>Contracts drawer</h3>
-  <section><div class="hudhint help">A slim tab at the screen edge, over the game, with the number of active contracts. Its hotkey slides it out to show them with their objectives. The mouse always goes through it to the game. It takes its size and fade from the In-game HUD.</div>
+  <section><div class="hudhint help">A slim tab at the screen edge, over the game, with the number of active contracts. Its hotkey slides it out to show them with their objectives. The mouse always goes through it to the game. It works with the In-game HUD off too, and hides with a hotkey group only when you put it in one. Size, fade and monitor are those of the In-game HUD.</div>
     <div id="setdrw"></div></section>
   <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
 <dialog id="hgdlg" class="setlike"><h3>Hotkey group</h3>
@@ -1981,11 +1981,10 @@ function buildDrawerSettings() {
   const box = $("setdrw"), live = []; box.textContent = ""; if (!hudState) return;
   powRow(box, "Contracts drawer", () => !!hudState.drawer, v => hudPost({ drawer: v }), ["The drawer is on", "The drawer is off"]);
   box.append(hmCutNote("general", "drawer"));
-  if (!hudState.enabled) box.append(el("div", "note", "It shows only while the In-game HUD is on."));
   keyRow(box, "Open or close", "hotkey", () => hudState.hotkey, v => hudPost({ hotkey: v }), () => {
     const h = hudState, n = h.hotkey_presses || 0, front = (h.hotkey_last || {}).front;
     if (!h.hotkey) return ["Without a hotkey the drawer stays closed.", false];
-    const [t, bad] = keyStatus(h.hotkey, { error: h.hotkey_error, active: h.hotkey_active, presses: n }, "Active while the HUD shows.");
+    const [t, bad] = keyStatus(h.hotkey, { error: h.hotkey_error, active: h.hotkey_active, presses: n }, "Active while the drawer shows.");
     return [t + (n && !bad && front ? " Last while \"" + front + "\" was in front." : ""), bad];
   }, live, buildDrawerSettings);
   hudSelect(box, "Screen edge", [["right", "Right"], ["left", "Left"]], () => hudState.drawer_edge, v => hudPost({ drawer_edge: v }));
@@ -3385,7 +3384,7 @@ function hmGroups() {
 function hmHidden(b) {                    // id -> the name of the group that hides it now
   const g = hmGroups(), out = new Map(), on = new Set(HM_GROUPS.filter(k => b[k]).flatMap(k => g[k].ids));
   for (const k of HM_GROUPS) if (!b[k]) for (const id of g[k].ids) if (!on.has(id)) out.set(id, g[k].name);
-  if (out.has("enabled")) for (const id of ["clock", "place", "drawer", "combat_line", "ship_combat_line"]) if (!out.has(id)) out.set(id, out.get("enabled"));      // parts of the In-game HUD go with it
+  if (out.has("enabled")) for (const id of ["clock", "place", "combat_line", "ship_combat_line"]) if (!out.has(id)) out.set(id, out.get("enabled"));      // parts of the In-game HUD go with it
   return out;
 }
 async function hgWrite(gid, change) {
@@ -3450,7 +3449,7 @@ function hmLive(id) {                     // [what it reads now ("" when nothing
 function hmPartLive(key) {
   const t = (lastState && lastState.throttle) || {};
   if (key === "throttle") return t.enabled && t.connected ? Math.round(t.value * 100) + "%" : "";
-  if (key !== "enabled" && !(hudState || {}).enabled) return "Needs the In-game HUD";
+  if (key !== "enabled" && key !== "drawer" && !(hudState || {}).enabled) return "Needs the In-game HUD";
   return key === "drawer" ? (hudState || {}).hotkey || "Needs a hotkey" : "";
 }
 function hmPaint() {

@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Changed:** the in-game contracts drawer works on its own: it shows and opens with its hotkey also while the In-game HUD is off. A hotkey group hides it only when you put it in that group. If your HUD is off now, the drawer starts switched off; turn it on in the HUD Manager.
+
 ## [0.7.12] - 2026-12-27
 
 - **New:** three hotkey groups on the HUD Manager (Hotkeys): pick any HUDs for a group, record a key, and that key hides and shows them together. Each group also has a switch. A HUD in two groups shows while either is on.

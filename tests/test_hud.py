@@ -80,7 +80,7 @@ def test_the_page_and_the_hud_share_one_manufacturer_table():
 
 def test_config_is_made_safe():
     d = hud.clean_config({})
-    assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and d["drawer"] and d["mode"] == "auto"
+    assert d["enabled"] is False and d["locked"] is True and d["edit"] is False and not d["drawer"] and d["mode"] == "auto"
     c = hud.clean_config({"enabled": 1, "edit": True, "mode": "evil", "drawer_edge": "top", "scale": 99, "idle": 0,
                           "drawer_y": 5, "smonitor": -2, "sx": 10, "sy": None,
                           "layers": {"panel": 7, "frame": -1, "labels": "x", "values": 0.0, "bogus": 1}})
@@ -807,6 +807,46 @@ def test_throttle_hotkeys_follow_the_feature_and_act():
     finally:
         h.thr.destroy()
         assert not h.thr.extra
+
+
+def test_the_drawer_from_before_it_stood_alone_looks_the_same():
+    was = lambda **raw: hud.clean_config(raw)["drawer"]                                             # noqa: E731
+    assert was(enabled=True) and was(enabled=True, drawer=True) and not was(enabled=True, drawer=False)
+    assert not was(enabled=False, drawer=True) and not was()                                        # it was "on" but never seen: no tab out of nowhere
+    now = hud.merge_config(hud.clean_config({}), {"drawer": True})
+    assert now["drawer"] and not now["enabled"] and hud.clean_config(now)["drawer"]                 # its own switch from here on
+
+
+def test_the_drawer_shows_and_opens_with_the_hud_off():
+    if sys.platform != "win32":
+        print("skipped: needs Windows")
+        return
+    import time
+    from cockpit import alerts, hudwin
+    mine = hud.merge_config(CFG, {"enabled": False, "drawer": True, "hotkey": "F9"})
+    groups = {"hud_groups": {"g1": {"ids": ["enabled"]}, "g2": {"ids": ["drawer"]}}}
+    box = {"cfg": mine}
+    h = hudwin.Hud(lambda: {}, lambda: box["cfg"], lambda p: None)
+
+    def until(check):
+        end = time.monotonic() + 5
+        while not check() and time.monotonic() < end:
+            time.sleep(0.02)
+        assert check(), h.info
+    h.start()
+    try:
+        until(lambda: h.info["running"] and h.drawer.shown and h.info["hotkey_active"])
+        assert not h.main.shown and not h.info["visible"]
+        h._hotkey_fired()
+        until(lambda: h.info.get("drawer_open") and h.openness > 0.99)
+        box["cfg"] = alerts.cut_config(dict(mine, enabled=True), dict(groups, breakers={"g1": False}))      # a group without it hides the HUD only
+        time.sleep(0.3)
+        assert h.drawer.shown and h.drawer_open and not h.main.shown
+        box["cfg"] = alerts.cut_config(mine, dict(groups, breakers={"g2": False}))                          # its own group hides it
+        until(lambda: not h.drawer.shown and not h.info["hotkey_active"])
+        assert h.info["error"] is None
+    finally:
+        h.stop()
 
 
 def test_group_hotkeys_work_while_nothing_shows():

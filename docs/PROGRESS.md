@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.12." (tagged `v0.7.12` and pushed; `tools/verify_release.py v0.7.12` says whether it is DELIVERED)
+- **Last commit:** "Let the contracts drawer work without the In-game HUD." (not pushed; `v0.7.12` is the latest release, DELIVERED)
 - **Working tree:** clean on `main`.
-- **Just completed:** released v0.7.12: the in-game contracts drawer is always click-through, only its hotkey opens and closes it, and it has its own Setup window; three hotkey groups on the HUD Manager.
-- **Verified / Not verified:** the owner tried the test build and said "Works, release it"; the full test suite; layout and both windows in the browser. Not reported separately: which steps the owner tried, the group switch on a tablet.
-- **Next up:** nothing ordered. With the owner: `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
+- **Just completed (owner's request, after v0.7.12):** the in-game contracts drawer works with the In-game HUD off; only its own switch, a main switch or a hotkey group it is in hides it. Settings from before keep looking the same (`drawer_own`).
+- **Verified / Not verified:** verified: the full test suite, with the real HUD thread (shown with the HUD off, opened by the hotkey's code path, hidden by its own group only). Not verified: a real key press, the live game, a packaged build.
+- **Next up:** a test build for the owner, then a release on their word. After that `local/audit/OWNER_STEPS.md` and the "Offered, not decided" list in `docs/UI_REVAMP_PLAN.md`.
 
 ## Status
 
@@ -15,7 +15,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.12` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.12` is released; the drawer that works without the HUD is committed after it, unreleased. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

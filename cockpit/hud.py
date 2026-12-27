@@ -47,7 +47,8 @@ DEFAULTS = {
     "place": True,                                    # the location window to the right of the strip
     "combat_line": True,                              # on foot outside armistice zones the strip shows combat readings
     "ship_combat_line": True,                         # in a ship in a fight (or armed, outside armistice) the flight strip shows combat readings
-    "drawer": True,
+    "drawer": False,                                  # the contracts drawer: its own switch, it shows with the HUD off too
+    "drawer_own": True,                               # saved since the drawer stands alone (0.7.13); see clean_config
     "drawer_edge": "right",
     "drawer_y": 0.30,                                 # fraction of the monitor height
     "game_running": False,                            # with game_only: keep showing while the game is running, even when another window (a screenshot tool) is in front
@@ -135,8 +136,10 @@ def clean_config(raw):
            "combat_line": bool(raw.get("combat_line", d["combat_line"])),
            "ship_combat_line": bool(raw.get("ship_combat_line", d["ship_combat_line"])),
            "clock24": bool(raw.get("clock24", d["clock24"])), "snap_bottom": raw.get("snap_bottom") is not False,
-           "drawer": bool(raw.get("drawer", d["drawer"])), "game_only": bool(raw.get("game_only", d["game_only"])),
+           "drawer": bool(raw.get("drawer", d["drawer"])), "drawer_own": True, "game_only": bool(raw.get("game_only", d["game_only"])),
            "game_running": bool(raw.get("game_running", d["game_running"]))}
+    if "drawer_own" not in raw:                                   # up to 0.7.12 it was on by default and showed only with the HUD: keep it as it looked
+        out["drawer"] = out["enabled"] and bool(raw.get("drawer", True))
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
     for k in ("hotkey",) + GROUP_HOTKEYS:                         # bare keys are kept; the standard method refuses them at registration

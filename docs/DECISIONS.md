@@ -794,3 +794,8 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - A group is a breaker: it cuts and gives back, and never writes a HUD's own switch. Its state is in `breakers` (so the page, a tablet and the app agree), its members in `hud_groups`, its key in window.json (PC only).
 - A HUD in two groups shows while either is on. Rejected: off in any group hides it, because two groups used as two sets could then not share a HUD.
 - Group keys are watched also while nothing shows; otherwise a group with the In-game HUD in it could not bring it back.
+
+## 2026-12-27: the contracts drawer stands alone (replaces "still needs the In-game HUD" above)
+
+- Owner: "make the drawer work on its own unless it is assigned to one of the HUD groups." It shows with the In-game HUD off; a group that hides the In-game HUD leaves the drawer alone unless the drawer is in it too.
+- The old default was on, seen only with the HUD. `drawer_own` in window.json marks settings saved since the change: older ones keep the drawer only where the HUD was on, and a new install starts with it off, so that no tab appears by itself.

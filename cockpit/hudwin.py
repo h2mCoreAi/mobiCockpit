@@ -513,7 +513,7 @@ class Hud:
         self.drawer_open, self.openness, self.fade = False, 0.0, 1.0
         self._dr, self._dr_t = None, time.monotonic()                    # the last drawer frame's inputs, and when it last moved
         self.hotkey_paused = False                      # True while the page records a new combination
-        self.info = {"running": False, "visible": False, "context": None, "monitors": 1, "error": None,
+        self.info = {"running": False, "visible": False, "drawer_open": False, "context": None, "monitors": 1, "error": None,
                      "hotkey_active": False, "hotkey_error": None, "hotkey_presses": 0, "hotkey_last": None, "admin": is_admin()}
         self.poller = None
         self._thr_ctx, self._thr_sig = None, None        # monitors and scale of the last full frame; what the bar last drew
@@ -619,7 +619,7 @@ class Hud:
         self._cmd.append(("hotkey", None))
 
     def _sync_hotkey(self, cfg):
-        """Register the drawer hotkey only while the HUD is showing (and not while the page is recording a new one), so
+        """Register the drawer hotkey only while the drawer is showing (and not while the page is recording a new one), so
         the combination is never taken from other programs when it has no use."""
         want = hud.parse_hotkey(cfg["hotkey"], bare=True) if cfg and cfg.get("hotkey") else None
         have = self.main.hotkey
@@ -709,14 +709,11 @@ class Hud:
 
     def _nothing_on(self, cfg, states):
         """The HUD, the throttle bar and every overlay are off, or cannot come up because no game is connected: the thread may look less often."""
-        if cfg["enabled"] or cfg["edit"] or cfg["throttle"]["enabled"] or self._cmd or any(t > time.monotonic() for t in self.leases.values()) or self.poller or self.thr_pollers or self.group_pollers:
+        if cfg["enabled"] or cfg["drawer"] or cfg["edit"] or cfg["throttle"]["enabled"] or self._cmd or any(t > time.monotonic() for t in self.leases.values()) or self.poller or self.thr_pollers or self.group_pollers:
             return False
         if any(o.shown for o in self.overlays.values()):
             return False
         return not self.get_snapshot().get("connected") or not any((s.get("cfg") or {}).get("overlay") for s in states.values())
-
-    def _visible(self, cfg):
-        return bool(cfg["enabled"]) and self._front_ok(cfg)
 
     # ---- throttle bar
     def _thr_spot(self, tcfg, mons):
@@ -892,6 +889,19 @@ class Hud:
                     self._lock(o)
                     o.hide()
 
+    def _ease(self, cfg, calm):
+        self.fade += ((cfg["idle"] if calm else 1.0) - self.fade) * 0.18
+
+    def _drawer_frame(self, cfg, now, mons, k, front):
+        """The contracts drawer, on its own switch (cfg is already cut by the main switches and the hotkey groups), on the HUD's monitor."""
+        if not cfg["drawer"]:
+            self.drawer_open = False
+        if cfg["drawer"] and front:
+            self._drawer_step(now, self.get_snapshot(), cfg, k, mons[min(hud.position_of(cfg)["monitor"], len(mons) - 1)])
+        else:
+            self.drawer.hide()
+        self.info["drawer_open"] = self.drawer_open
+
     def _drawer_step(self, now, snap, cfg, k, mon):
         """Move the drawer toward open or shut by the real time since its last step, draw it, and remember what is needed to draw it
         again between the HUD's frames (`_drawer_fast`). Eased, so it starts and ends gently."""
@@ -934,7 +944,7 @@ class Hud:
         cfg = self.get_cfg()
         for kind, arg in self._cmd[:]:
             self._cmd.remove((kind, arg))
-            if kind == "drawer" or (kind == "hotkey" and cfg["drawer"] and self.info["visible"]):
+            if kind == "drawer" or (kind == "hotkey" and cfg["drawer"]):
                 self.drawer_open = (not self.drawer_open) if arg is None else bool(arg)
             elif kind == "group":
                 self.flip_group(arg)
@@ -959,14 +969,16 @@ class Hud:
         self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
         self._rrr_sound(states)                             # nor does the reminder's sound need the panel
         self._idle = self._nothing_on(cfg, states)
-        visible = self._visible(cfg)
-        self._sync_hotkey(cfg if visible and cfg["drawer"] and not self.hotkey_paused else None)
+        front = self._front_ok(cfg)
+        visible = bool(cfg["enabled"]) and front
+        self._sync_hotkey(cfg if front and cfg["drawer"] and not self.hotkey_paused else None)
+        self._drawer_frame(cfg, now, mons, k, front)        # the drawer needs no HUD panel either
         if not visible:
             self.main.hide()
             self.clk.hide()
             self.loc.hide()
-            self.drawer.hide()
-            self.info["visible"] = False
+            self._ease(cfg, not self.drawer_open)
+            self.info.update(visible=False, fade=round(self.fade, 2))
             return
         pos = hud.position_of(cfg)
         mon = mons[min(pos["monitor"], len(mons) - 1)]
@@ -1010,15 +1022,7 @@ class Hud:
         else:
             self.loc.hide()
 
-        # drawer
-        if cfg["drawer"]:
-            self._drawer_step(now, snap, cfg, k, mon)
-        else:
-            self.drawer.hide()
-            self.drawer_open = False
-
         # calm fade: everything eases to the idle level unless something needs you or the pointer is here
         calm = not al and not over_main and not cfg["edit"] and not self.drawer_open
-        target = cfg["idle"] if calm else 1.0
-        self.fade += (target - self.fade) * 0.18
-        self.info.update(visible=True, context=ctx, monitors=len(mons), drawer_open=self.drawer_open, fade=round(self.fade, 2))
+        self._ease(cfg, calm)
+        self.info.update(visible=True, context=ctx, monitors=len(mons), fade=round(self.fade, 2))

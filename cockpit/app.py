@@ -707,7 +707,7 @@ def main():
             def hud_selftest():
                 out = {}
                 before = dict(st["hud"])
-                hud_hook({"enabled": True, "locked": True, "edit": False, "game_only": False, "mode": "auto"})
+                hud_hook({"enabled": True, "locked": True, "edit": False, "game_only": False, "mode": "auto", "drawer": True})
                 time.sleep(2.0)
                 i = hud_hook(None)
                 out["hud_running"] = bool(i["running"] and i["visible"] and not i["error"])

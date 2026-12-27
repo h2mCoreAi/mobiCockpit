@@ -94,7 +94,7 @@ independent fading of backdrop, outline, labels and values, real click-through, 
 The location window (setting `place`) is the same box against the strip's right edge: only the last part of the location, in a fixed width, the name shrinking to fit.
 2. **Contracts drawer** at a screen edge: a slim tab (count badge). Its hotkey, and nothing else, slides it out to list
    every active contract with its open objectives, and closes it again. Always click-through (owner, 2026-12-27; before that a click opened it).
-   Its settings are its own window on the HUD Manager (`#drwdlg`); it still shows only while the main HUD is on, with that HUD's size and fade.
+   Its settings are its own window on the HUD Manager (`#drwdlg`); since 2026-12-27 it needs no main HUD (`_drawer_frame`), and only its own switch, a main switch or a hotkey group it is in hides it. Size, fade, monitor and "hide unless Star Citizen is in front" are the main HUD's.
 
 **Four independent layers**, each 0 to 100 %: Backdrop, Outline, Labels, Values (text and bars). Alerts ignore all of them.
 **Hotkey groups** (owner, 2026-12-27): `hotkey_g1` to `hotkey_g3` each hide or show the HUDs the player put in that group. They are watched also while nothing shows, or a hidden HUD could not come back. State and members: `docs/ALERTS_CONTRACT.md`.
