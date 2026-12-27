@@ -6,7 +6,7 @@
 - **Working tree:** clean on `main`.
 - **Just completed:** J: one log writer (`store.append`), `cockpit/layered.py` (window code shared by the start picture and the HUD), a sign-out of Windows closes and saves, the HUD thread rests when all is off, `user.cfg` is backed up before the language line, bounded archive readers, one `api()` in the page, Display Size on a PC, ruff in the tests, tag check first in the release build, handbook rules 1, 2 and 8 rewritten, "A bad release" in 3b.
 - **Verified / Not verified:** verified: the full test suite, `tools/dev.py look`, the window self-test from source, the new page parts in the built-in browser on the mock, a simulated sign-out sent to a test copy (with a pop-out open). Not verified: a real sign-out, the live game (telemetry client, text pack write), the changed GitHub workflows, the deployed Feedback Worker, a real screen reader, a real tablet, monitors with different scaling, a copy that runs as administrator.
-- **Next up:** the owner has a prompt for the remaining audit work (4-08, 5b-09, 3-06). With the owner: `local/audit/OWNER_STEPS.md` (deploy the Feedback Worker, GitHub security settings, a real sign-out). Watch for players whose new zip does not update.
+- **Next up:** the owner has a prompt for the remaining audit work (4-08, 5b-09, 3-06). With the owner: `local/audit/OWNER_STEPS.md` (a real sign-out; the two GitHub security settings are optional and off). Watch for players whose new zip does not update. The Feedback Worker with batch J's change was deployed on 2026-12-26 through the Cloudflare API (live checks: 405, 400, 403; no test report sent).
 
 ## Status
 
