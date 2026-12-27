@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-26
+
 - **Fixed:** the colors of your vitals, shields, hull, hydrogen, G-load, radiation, ping, packet loss and server fps now change at the limits you set for their alerts, also the ones set for one ship. Until now they used fixed limits, so a value could look fine while its alert warned.
 
 ## [0.7.9] - 2026-12-26
@@ -496,6 +498,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.10]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.10
 [0.7.9]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.9
 [0.7.8]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.8
 [0.7.7]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.7
