@@ -3,6 +3,7 @@ name: implementer
 description: Writes one mobiCockpit change in a fresh context. Use when the change needs more than about ten edit or test steps, or files the Director has not read. The prompt must give the goal, acceptance criteria, files owned and where to look (line ranges).
 tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell
 model: sonnet
+effort: medium
 maxTurns: 60
 omitClaudeMd: true
 ---

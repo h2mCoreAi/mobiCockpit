@@ -3,6 +3,7 @@ name: Explore
 description: Read-only search in the mobiCockpit repo, its docs, the SDK protos or logs. Use it as soon as an answer needs more than about three searches or long output and only the conclusion matters, for example every use of a name, where a behaviour comes from, or which docs mention something. For one known symbol, grep directly; for tracing game data, use researcher.
 tools: Read, Grep, Glob, Bash
 model: haiku
+effort: medium
 maxTurns: 20
 omitClaudeMd: true
 ---

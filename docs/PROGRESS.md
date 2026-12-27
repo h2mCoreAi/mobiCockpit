@@ -2,9 +2,9 @@
 
 ## Current Handoff
 
-- **Last commit:** "Keep the HUD Manager one width on every sub-tab." (not pushed; 0.7.10 is the latest release)
+- **Last commit:** "Run all subagents at medium effort." (not pushed; 0.7.10 is the latest release)
 - **Working tree:** clean on `main`.
-- **Just completed:** step 1 of `docs/UI_REVAMP_PLAN.md`: a switch, live value and Setup button on every HUD, main switches per group and for all, a sub-tab per group (the owner found all groups at once messy), one fixed width on every sub-tab (it jumped with the longest line), the overlay "Show" choice (only on alerts, or always). New settings: `power` and `always` per alert, and the key `breakers`. How and why: `docs/DECISIONS.md`, 2026-12-27.
+- **Just completed:** all subagents set to medium effort (`.claude/agents/`, `CLAUDE.md`; not yet seen on a running agent). Before that, step 1 of `docs/UI_REVAMP_PLAN.md`: a switch, live value and Setup button on every HUD, main switches per group and for all, a sub-tab per group (the owner found all groups at once messy), one fixed width on every sub-tab (it jumped with the longest line), the overlay "Show" choice (only on alerts, or always). New settings: `power` and `always` per alert, and the key `breakers`. How and why: `docs/DECISIONS.md`, 2026-12-27.
 - **Verified / Not verified:** verified: the full test suite; layout on every tab at four sizes; every kind of switch operated in the browser on the mock (cut, give back, fast taps, slow app answers); the app's own window self-test with the Flight group cut. Not verified: the live game, a real overlay with "Always" on screen, a real tablet, a player's own 0.7.10 settings file.
 - **Next up:** the owner looks at the panel in the real app. Only after their OK: step 2 of the plan (MFD and Hangar without cards). Also with the owner: `local/audit/OWNER_STEPS.md` (a restart with the app open counts for the sign-out check).
 

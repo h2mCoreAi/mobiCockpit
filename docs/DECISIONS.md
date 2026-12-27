@@ -771,3 +771,7 @@ Owner: the card look is overdone; every HUD needs a switch and a config button i
 ## 2026-12-27: the HUD Manager shows one group at a time
 
 Owner, on the first build with five columns: "looks really messy", and asked for sub-tabs. Now one sub-tab per group with its count ("6/7", or "off"), a last one with everything switched on, and a search through all. One list with a column for the live value; no "No reading" or "Waiting" filler. Lesson for steps 2 and 3: show less at once, not everything without boxes.
+
+## 2026-12-27: subagents run at medium effort
+
+Owner: all subagents at medium effort; they plan to run the Director on Opus at low effort. Set as `effort:` in each file in `.claude/agents/`, and passed on the call for the built-in agents. Models unchanged. `.cursor/agents/` (Grok Build) left as it is: this is a Claude Code setting.

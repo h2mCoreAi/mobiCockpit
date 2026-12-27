@@ -3,6 +3,7 @@ name: verifier
 description: Checks a visible mobiCockpit page change against the mock on port 8751 - the layout with tools/dev.py look, then the behaviour and the look in the built-in browser. Use when the page changed in a way that has to be operated or judged by eye; for layout alone the Director runs look. The prompt lists what should be seen, the tabs and the mock scene; nobody edits the page meanwhile.
 tools: Read, Grep, Glob, Bash, mcp__Claude_Browser__browser_batch, mcp__Claude_Browser__navigate, mcp__Claude_Browser__resize_window, mcp__Claude_Browser__get_page_text, mcp__Claude_Browser__read_page, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__computer, mcp__Claude_Browser__read_console_messages, mcp__Claude_Browser__preview_start
 model: sonnet
+effort: medium
 maxTurns: 25
 omitClaudeMd: true
 ---

@@ -3,6 +3,7 @@ name: researcher
 description: Traces one hard question about data to its source for mobiCockpit - what the game's files, telemetry, protos or logs really contain, and whether a feature is possible with them. Use instead of general-purpose for research that needs real tracing or a throwaway script; for "where is X in the repo" use Explore, for one web page use web-fetch.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: medium
 maxTurns: 30
 omitClaudeMd: true
 ---

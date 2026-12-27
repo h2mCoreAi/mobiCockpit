@@ -3,6 +3,7 @@ name: reviewer
 description: Read-only review of the uncommitted mobiCockpit diff for bugs, hard rules, guidelines and privacy. Use once per Standard or Full change, when the diff is finished. The prompt says what the change should do and names the risky parts.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: medium
 maxTurns: 20
 omitClaudeMd: true
 ---
