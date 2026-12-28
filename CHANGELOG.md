@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.16] - 2026-12-27
+
 - **Changed:** tablet access is switched on and off in Settings (and in the setup guide), on the PC only.
 - **Removed:** from the tray menu: Open in browser, Tablet access, Pair a tablet, Pop out and HUD. Pop-outs open with a right-click on a tab, the HUD is in HUD Manager. Click-through for pop-out windows is gone.
 
@@ -530,6 +532,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.16]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.16
 [0.7.15]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.15
 [0.7.14]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.14
 [0.7.13]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.13
