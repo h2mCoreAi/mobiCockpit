@@ -21,7 +21,7 @@ Ids, rule, thresholds (defaults). Defaults: hud and overlay false, except as not
 | `shields` | lowest shield face / whole, and hull | shield_warn 30, shield_crit 15, hull_warn 50, hull_crit 25 (%) | `bars` = faces then hull; `ring` true when faces exist |
 | `countermeasures` | decoy or noise count low (only types the ship reports) | decoys 6, noise 4 | |
 | `threat` | missile lamp (3 and 4 warn, 5 and up critical) | none | hud true; `big` true (large banner card) |
-| `hit` | hit lamp, same levels | none | as `threat`; one alert with it up to 0.7.16, `settings.split_hit` carries old settings over once |
+| `hit` | hit lamp, same levels | none | as `threat`, but off for new players; one alert with it up to 0.7.16, `settings.split_hit` carries old settings over once |
 | `oxygen`, `health`, `food`, `water` | suit gauges | warn 35, critical 15 (%) | hud true (critical lines were already on the HUD) |
 | `surroundings` | radiation or external temperature outside limits (check units in the page code) | radiation, temp_low, temp_high | on false |
 | `gload` | current G over limit | limit 6 | on false; `sub` shows peak since boarding |

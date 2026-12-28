@@ -52,7 +52,7 @@ def test_shapes_and_defaults():
         assert d["defaults"]["hud"] is (d["id"] in ("threat", "hit", "oxygen", "health", "food", "water", "rrr",
                                                     "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs",
                                                     "target", "shipcheck", "haul", "refinery"))
-        assert d["defaults"]["power"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime", "kit"))
+        assert d["defaults"]["power"] is (d["id"] not in ("hit", "surroundings", "gload", "quantum", "zones", "contract", "money", "playtime", "kit"))
         for p in d["params"]:
             assert set(p) == {"key", "label", "unit", "min", "max", "step", "default"}
     for fields, connected in (({}, True), (ship(), True), (ship(), False)):
@@ -159,10 +159,24 @@ def test_settings_of_the_joint_missile_and_hit_alert_go_to_both():
         p.write_text(json.dumps({"alerts": {"threat": {"power": False, "sound": "low"}}, "hud_groups": {"g1": {"name": "A", "ids": ["threat", "fuel"]}}}))
         s = Settings(d)
         got = s.get()
-        assert got["alerts"]["hit"] == got["alerts"]["threat"] and got["hud_groups"]["g1"]["ids"] == ["threat", "fuel", "hit"]
+        assert got["alerts"]["hit"] == dict(got["alerts"]["threat"], on=True) and got["hud_groups"]["g1"]["ids"] == ["threat", "fuel", "hit"]
         s.update({"alerts": {"threat": {"sound": "high"}}, "hud_groups": {"g1": {"name": "A", "ids": ["threat"]}}})
         got = Settings(d).get()                                                                      # once only: later choices stay
         assert "hit" not in got["alerts"] and got["hud_groups"]["g1"]["ids"] == ["threat"] and "hit_split" not in got
+
+
+def test_only_new_players_start_with_the_hit_warning_off():
+    power = lambda s: alerts.settings_for(s.get(), "hit")["power"]                                   # noqa: E731
+    with tempfile.TemporaryDirectory() as d:
+        s = Settings(d)
+        assert not power(s) and alerts.settings_for(s.get(), "threat")["power"]
+        s.update({"sound": True})
+        assert not power(Settings(d))                                                                # and after a restart
+        for old in ({"sound": True}, {"alerts": {"threat": {"sound": "low"}}}, {"alerts": {"threat": {"power": True}}}):
+            s.path.write_text(json.dumps(old))
+            assert power(Settings(d)), old
+        s.path.write_text(json.dumps({"alerts": {"threat": {"on": False}}}))                         # it was off: it stays off
+        assert not power(Settings(d))
 
 
 def test_suit_gauges():

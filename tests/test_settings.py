@@ -74,12 +74,12 @@ def test_a_wrong_value_in_the_file_is_ignored_and_the_rest_stays():
         p = pathlib.Path(d) / "settings.json"
         for k, values in WRONG.items():
             for v in values:
-                p.write_text(json.dumps(dict(V076, **{k: v})), encoding="utf-8")
+                p.write_text(json.dumps(dict(V076, hit_split=True, **{k: v})), encoding="utf-8")
                 got = Settings(d).get()
                 assert {a: b for a, b in got.items() if a != k} == {a: b for a, b in V076.items() if a != k}, (k, v)
                 assert k not in got or (got[k] != v and type(got[k]) is type(V076[k])), (k, v)
                 json.dumps(got, allow_nan=False)
-        p.write_text(json.dumps({"pins": ["a", 5, "b"], "alerts": {"fuel": 5, "oxygen": {"on": True}}}), encoding="utf-8")
+        p.write_text(json.dumps({"hit_split": True, "pins": ["a", 5, "b"], "alerts": {"fuel": 5, "oxygen": {"on": True}}}), encoding="utf-8")
         assert Settings(d).get() == {"pins": ["a", "b"], "alerts": {"oxygen": {"on": True}}}      # only the odd entry goes
 
 
@@ -115,7 +115,7 @@ def test_corrupt_file_ignored():
     with tempfile.TemporaryDirectory() as d:
         (pathlib.Path(d) / "settings.json").write_text("{not json", encoding="utf-8")
         assert Settings(d).get() == {}
-        (pathlib.Path(d) / "settings.json").write_text(json.dumps({"pins": ["1"], "junk": 2}), encoding="utf-8")
+        (pathlib.Path(d) / "settings.json").write_text(json.dumps({"pins": ["1"], "junk": 2, "hit_split": True}), encoding="utf-8")
         assert Settings(d).get() == {"pins": ["1"]}
 
 

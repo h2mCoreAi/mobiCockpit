@@ -5,7 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
-- **Changed:** the missile and hit warning is now two, Missile warning and Hit warning, each with its own switch, sound, HUD line and overlay. In a long fight you can switch the hit warning off and keep the missile warning. What you had set applies to both at first.
+- **Changed:** the missile and hit warning is now two, Missile warning and Hit warning, each with its own switch, sound, HUD line and overlay. In a long fight you can switch the hit warning off and keep the missile warning. What you had set applies to both at first; for new players the hit warning starts switched off.
 - **New:** the 3D figure on On foot shows the weapons and tools you carry, where the game puts them: on your back or backpack and at your thighs.
 - **Changed:** the figure stands with its arms at its sides, and the backpack sits where the game has it. The 3D shapes are made again once, which takes a little longer than before.
 

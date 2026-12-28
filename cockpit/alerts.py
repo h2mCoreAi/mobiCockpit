@@ -91,7 +91,7 @@ REGISTRY = [
     _d("countermeasures", "Countermeasures", "ship", "Warns when decoys or noise run low.",
        [_p("decoys", "Decoys below", "", 0, 200, 1, 6), _p("noise", "Noise below", "", 0, 200, 1, 4)]),
     _d("threat", "Missile warning", "ship", "The ship's missile warning lamp.", hud=True, sound="high"),
-    _d("hit", "Hit warning", "ship", "The ship's hit warning lamp. It can stay on for most of a fight.", hud=True, sound="high"),
+    _d("hit", "Hit warning", "ship", "The ship's hit warning lamp. It can stay on for most of a fight.", on=False, hud=True, sound="high"),
     _vital("oxygen", "Oxygen"), _vital("health", "Health"), _vital("food", "Food"), _vital("water", "Water"),
     _d("surroundings", "Surroundings", "suit", "Warns about radiation or extreme temperature around you.",
        [_p("radiation", "Radiation above", "", 0, 1000, 0.01, 0.0), _p("temp_low", "Temperature below", "\u00b0C", -270, 100, 5, -40),

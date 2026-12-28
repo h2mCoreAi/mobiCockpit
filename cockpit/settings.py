@@ -92,12 +92,14 @@ def readable(saved):
 
 def split_hit(saved):
     """A file from before the missile and hit alert became two (0.7.16 and older; ours carry "hit_split"): the hit alert starts with what
-    was set for both, and is in the same hotkey groups. `saved` is not changed."""
+    was set for both (on, when nothing was: only new players start with it off), and is in the same hotkey groups. `saved` is not changed."""
     if saved.get("hit_split"):
         return saved
     out, al, groups = dict(saved), saved.get("alerts"), saved.get("hud_groups")
-    if isinstance(al, dict) and "threat" in al and "hit" not in al:
-        out["alerts"] = dict(al, hit=copy.deepcopy(al["threat"]))
+    al = al if isinstance(al, dict) else {}
+    if "hit" not in al:
+        both = al.get("threat")
+        out["alerts"] = dict(al, hit=dict({"on": True}, **copy.deepcopy(both if isinstance(both, dict) else {})))
     if isinstance(groups, dict):
         out["hud_groups"] = {k: dict(g, ids=g["ids"] + ["hit"]) if isinstance(g, dict) and isinstance(g.get("ids"), list)
                              and "threat" in g["ids"] and "hit" not in g["ids"] else g for k, g in groups.items()}

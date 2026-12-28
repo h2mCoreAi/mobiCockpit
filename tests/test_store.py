@@ -79,6 +79,7 @@ OLD = {
     "loadout.json": {"weapons": [{"cls": "c", "name": "n", "mags": 2}], "medpens": 1, "oxypens": 0, "grenades": 0, "t": 5.0},
     "telemetry.json": {"passphrase": "made-up"},
 }
+LOADED = dict(OLD["settings.json"], alerts=dict(OLD["settings.json"]["alerts"], hit={"on": True}))      # what is read of it: settings.split_hit
 
 
 def old_file(d, name):
@@ -123,7 +124,7 @@ def test_files_from_v076_load_and_are_not_touched_by_loading():
         p = old_file(d, name)
         before = p.read_bytes()
         got = kept_by(d, name)[0]()
-        want = {"settings.json": OLD[name], "hangar.json": {"AEGS_Gladius": SHIP}, "deaths.json": OLD["deaths.json"]["deaths"], "shards.json": OLD["shards.json"]["connections"],
+        want = {"settings.json": LOADED, "hangar.json": {"AEGS_Gladius": SHIP}, "deaths.json": OLD["deaths.json"]["deaths"], "shards.json": OLD["shards.json"]["connections"],
                 "refinery.json": OLD["refinery.json"]["orders"], "loadout.json": OLD[name], "telemetry.json": "made-up"}[name]
         assert got == want, name
         assert p.read_bytes() == before and names(d) == [name]
@@ -230,7 +231,7 @@ def test_a_crash_halfway_through_a_save_keeps_the_old_file():
     assert subprocess.run([sys.executable, "-c", code, ROOT, str(d)], timeout=60).returncode == 7
     assert p.read_bytes() == before and names(d) == ["settings.json", "settings.json.tmp"]
     s = Settings(d)
-    assert s.get() == OLD["settings.json"] and s.update({"sound": True}) == 1 and names(d) == ["settings.json"]
+    assert s.get() == LOADED and s.update({"sound": True}) == 1 and names(d) == ["settings.json"]
 
 
 def test_the_new_content_is_flushed_before_the_old_file_goes():
@@ -265,7 +266,7 @@ def test_the_page_is_not_told_that_unreadable_settings_are_empty():
             srv.server_close()
             raise
     try:
-        assert json.loads(urllib.request.urlopen(url, timeout=5).read()) == OLD["settings.json"]
+        assert json.loads(urllib.request.urlopen(url, timeout=5).read()) == LOADED
     finally:
         srv.shutdown()
         srv.server_close()
@@ -274,7 +275,7 @@ def test_the_page_is_not_told_that_unreadable_settings_are_empty():
 def test_settings_are_in_place_before_the_file_counts_as_readable():
     s, seen = Settings(folder()), []
     s.file.blocked, s.data = True, {}
-    s.path.write_text('{"pins": ["a"]}', encoding="utf-8")
+    s.path.write_text('{"pins": ["a"], "hit_split": true}', encoding="utf-8")
     real = s.file.parse
     s.file.parse = lambda d: seen.append(s.file.blocked) or real(d)
     take = s.file.on_open
