@@ -14,7 +14,7 @@ import urllib.request
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from cockpit import armormesh, mock  # noqa: E402
+from cockpit import armormesh, mock, shipmesh, wornmesh  # noqa: E402
 from cockpit.state import State  # noqa: E402
 from cockpit.web import make_server  # noqa: E402
 
@@ -22,13 +22,38 @@ PTS = [(0.0, 0.1, 1.7), (-0.1, 0.0, 1.6), (0.1, 0.0, 1.6)]
 BOX = (-0.2, -0.3, 0.0, 0.2, 0.3, 0.2)                       # centre (0, 0, 0.1)
 
 
-def ivo(kind="skin", pts=PTS, idx=(0, 1, 2), box=BOX, version=0x900, chunk=armormesh.MESH_CHUNK, nv=None, ni=None):
+TURN = (0.0, 0.0, 0.0, 1.0)
+
+
+def bone_file(bones):
+    """A `.skin`'s bone list: (name, parent, position), none of them turned."""
+    body = struct.pack("<I", len(bones)) + b"".join(struct.pack("<IIi7f7f", 0, 0, up, *TURN, 0, 0, 0, *TURN, *at) for _, up, at in bones)
+    body += b"\0".join(name.encode() for name, _, _ in bones) + b"\0"
+    return b"#ivo" + struct.pack("<III", 0x900, 1, 16) + struct.pack("<IIQ", shipmesh.BONE_CHUNK, 0x900, 32) + body
+
+
+def node_file(nodes):
+    """A `.cga`'s node list: (name, position), all without a parent, none turned."""
+    names = b"\0".join(n.encode() for n, _ in nodes) + b"\0"
+    body = struct.pack("<6i8x", 32, len(nodes), 0, 0, 0, len(names))
+    for _, (x, y, z) in nodes:
+        body += bytes(80) + struct.pack("<12f", 1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z) + bytes(20) + struct.pack("<H", 0xFFFF) + bytes(58)
+    return b"#ivo" + struct.pack("<III", 0x900, 1, 16) + struct.pack("<IIQ", shipmesh.NODE_CHUNK, 0x900, 32) + body + bytes(32) + names
+
+
+SKIN = bone_file([("world", -1, (0, 0, 0)), ("head", 0, (0, 0, 1.6)), ("leftarm", 0, wornmesh.SHOULDER), ("leftforearm", 2, wornmesh.ELBOW),
+                  ("LeftHand", 3, wornmesh.WRIST), ("wep_sidearm_attach_override", 0, (0.2, 0.0, 0.9)), ("mobiglas_attach", 4, wornmesh.WRIST)])
+PACK = node_file([("root", (0, 0, 0)), ("backpack_attach_1_loc", (0, 0, 0.1)), ("wep_stocked_attach_2_override", (0.1, 0.2, 0.3))])
+
+
+def ivo(kind="skin", pts=PTS, idx=(0, 1, 2), box=BOX, version=0x900, chunk=armormesh.MESH_CHUNK, nv=None, ni=None, hung=1):
     """A small #ivo file: header, a chunk table with one mesh chunk, its counts and boxes, then the index and point streams."""
     nv, ni = len(pts) if nv is None else nv, len(idx) if ni is None else ni
     mesh = struct.pack("<IIIIII", 0, 4, nv, ni, 1, 0) + struct.pack("<6f", -9, -9, -9, 9, 9, 9) + struct.pack("<6f", *box)
     mesh += struct.pack("<II", *armormesh.INDEX_STREAM) + struct.pack("<%dH" % len(idx), *idx)
     if kind == "skin":
         mesh += struct.pack("<II", *armormesh.SKIN_STREAM) + b"".join(struct.pack("<3f8x", *p) for p in pts)
+        mesh += struct.pack("<II", 0x677C7B23, 12) + struct.pack("<4H4B", hung, 0, 0, 0, 255, 0, 0, 0) * len(pts)
     else:
         mesh += struct.pack("<II", *armormesh.CGA_STREAM) + b"".join(struct.pack("<4h8x", *p, 32767) for p in pts)
     head = b"#ivo" + struct.pack("<III", version, 1, 16)
@@ -36,11 +61,21 @@ def ivo(kind="skin", pts=PTS, idx=(0, 1, 2), box=BOX, version=0x900, chunk=armor
 
 
 def read_mesh(blob):
-    assert blob[:4] == b"MCM1"
+    assert armormesh._valid(blob) and blob[:4] == b"MCM2"
     nv, ni = struct.unpack_from("<II", blob, 4)
-    assert ni % 3 == 0 and len(blob) == 12 + 12 * nv + 2 * ni
     pos = [struct.unpack_from("<3f", blob, 12 + 12 * i) for i in range(nv)]
     return pos, list(struct.unpack_from("<%dH" % ni, blob, 12 + 12 * nv))
+
+
+def extra(blob):
+    """(the body part of each point, the places)"""
+    nv, ni = struct.unpack_from("<II", blob, 4)
+    end = 12 + 12 * nv + 2 * ni
+    return list(blob[end:end + nv]), json.loads(blob[end + nv:])
+
+
+def convert(data, kind="skin", ports=None):
+    return armormesh.convert(data, kind, PACK if kind == "cga" else SKIN, ports)
 
 
 def close(a, b):
@@ -49,23 +84,49 @@ def close(a, b):
 
 def refused(data, kind="skin"):
     try:
-        armormesh.convert(data, kind)
+        convert(data, kind)
     except (ValueError, struct.error):
         return True
     return False
 
 
 def test_a_skin_file_keeps_its_points_and_triangles():
-    pos, idx = read_mesh(armormesh.convert(ivo(), "skin"))
+    pos, idx = read_mesh(convert(ivo()))
     assert close(pos, PTS) and idx == [0, 1, 2]
 
 
-def test_the_backpack_is_an_offset_from_the_second_box_and_placed_on_the_back():
+def test_the_arms_hang_down_and_what_hangs_on_them_follows():
+    pos, _ = read_mesh(convert(ivo(pts=[wornmesh.SHOULDER, wornmesh.ELBOW, wornmesh.WRIST], hung=4)))
+    parts, _ = extra(convert(ivo(pts=[wornmesh.SHOULDER, wornmesh.ELBOW, wornmesh.WRIST], hung=4)))
+    assert parts == [2, 2, 2]                                                             # the left arm, also below the hips
+    hand = pos[2]
+    assert hand[2] < 1.0 and -0.35 < hand[0] < -0.2                                       # beside the hip; the model holds it at 1.24, 0.6 out
+    for m in wornmesh.ARMS.values():                                                      # a turn, never a stretch
+        assert all(abs(sum(m[4 * r + a] * m[4 * r + b] for r in range(3)) - (a == b)) < 1e-6 for a in range(3) for b in range(3))
+    left, right = wornmesh.ARMS["leftforearm"], wornmesh.ARMS["rightforearm"]
+    a, b = wornmesh._apply(left, wornmesh.WRIST), wornmesh._apply(right, (-wornmesh.WRIST[0], *wornmesh.WRIST[1:]))
+    assert close([a], [(-b[0], b[1], b[2])])                                              # both sides alike
+    elbow = wornmesh._apply(left, wornmesh.ELBOW), wornmesh._apply(wornmesh.ARMS["leftarm"], wornmesh.ELBOW)
+    assert close([elbow[0]], [elbow[1]])                                                  # the arm does not come apart at the elbow
+    assert extra(convert(ivo(hung=0)))[0] == [1, 1, 1] and extra(convert(ivo()))[0] == [0, 0, 0]
+    assert refused(ivo(hung=7))                                                           # a bone the file does not have
+
+
+def test_a_piece_says_where_things_are_carried():
+    ports = {"wep_sidearm": ("wep_sidearm_attach_override", [0, 0, 0.1], "attach_offset_left_01"), "wep_stocked_2": ("not_there", [0, 0, 0], "")}
+    at = extra(convert(ivo(), ports=ports))[1]["at"]
+    assert at == {"wep_sidearm": ["attach_offset_left_01", [1, 0, 0, 0.2, 0, 1, 0, 0, 0, 0, 1, 1.0]]}
+    got = extra(convert(ivo("cga", pts=[(0, 0, 0)] * 3), "cga", {"wep_stocked_2": ("wep_stocked_attach_2_override", [0, 0, 0], "")}))[1]
+    assert got["at"]["wep_stocked_2"][1][3::4] == [0.1, 0.2, 0.3] and list(got["own"]) == ["backpack_attach_1_loc"]
+    m = (0, -1, 0, 0.3, 1, 0, 0, -0.2, 0, 0, 1, 0.5)
+    assert close([wornmesh._apply(wornmesh._inverse(m), wornmesh._apply(m, (1, 2, 3)))], [(1, 2, 3)])
+
+
+def test_the_backpack_is_an_offset_from_the_second_box_in_its_own_space():
     q = [(0, 0, 0), (3277, 6553, -1638), (-3277, 0, 0)]                                  # metres * 32767 from the box centre
-    pos, _ = read_mesh(armormesh.convert(ivo("cga", pts=q), "cga"))
+    pos, _ = read_mesh(convert(ivo("cga", pts=q), "cga"))
     local = [(x / 32767, y / 32767, 0.1 + z / 32767) for x, y, z in q]
-    assert close(pos, [(x, -0.11 - z, 1.33 + y) for x, y, z in local])
-    assert abs(pos[0][1] + 0.21) < 1e-4 and abs(pos[0][2] - 1.33) < 1e-4            # behind the character, between the shoulders
+    assert close(pos, local)
 
 
 def test_bad_input_is_refused_not_crashed_on():
@@ -100,7 +161,7 @@ def game(files):
     return root
 
 
-FILES = {"Data/m/a.skinm": ivo(), "Data/m/bad.skinm": b"#ivo broken", "Data/m/b.cgam": ivo("cga", pts=[(0, 0, 0)] * 3)}
+FILES = {"Data/m/a.skin": SKIN, "Data/m/bad.skin": SKIN, "Data/m/b.cga": PACK, "Data/m/a.skinm": ivo(), "Data/m/bad.skinm": b"#ivo broken", "Data/m/b.cgam": ivo("cga", pts=[(0, 0, 0)] * 3)}
 INDEX = {"helm_a": ["Data/m/a.skinm", "skin"], "helm_bad": ["Data/m/bad.skinm", "skin"], "helm_gone": ["Data/m/gone.skinm", "skin"], "pack_b": ["Data/m/b.cgam", "cga"]}
 
 
@@ -170,6 +231,8 @@ def test_the_mock_loadout_has_solids_in_the_right_places():
     assert found["Armor_Helmet"][2][0] > 1.5 and found["Armor_Torso"][2][1] < 1.65
     assert found["Armor_Arms"][0][0] < -0.3 and found["Armor_Arms"][0][1] > 0.3         # both sides, for the left/right colours
     assert found["backpack"][1][1] < 0 and abs(found["Armor_Undersuit"][2][0]) < 0.1
+    places = extra(armormesh.mock_lookup("demo_backpack_01")[1])[1]["at"]
+    assert {"wep_stocked_2", "wep_stocked_3"} <= set(places) and {"wep_sidearm", "wep_stocked_2"} <= set(found)
     assert armormesh.mock_lookup("demo_legs_01")[0] == "ready"
     for other in ("rrs_specialist_heavy_core_01", "demo_thing", "demo_core\n", None):
         assert armormesh.mock_lookup(other) == ("none", None), other

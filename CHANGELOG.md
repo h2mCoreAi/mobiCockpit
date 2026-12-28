@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** the 3D figure on On foot shows the weapons and tools you carry, where the game puts them: on your back or backpack and at your thighs.
+- **Changed:** the figure stands with its arms at its sides, and the backpack sits where the game has it. The 3D shapes are made again once, which takes a little longer than before.
+
 ## [0.7.16] - 2026-12-27
 
 - **Changed:** tablet access is switched on and off in Settings (and in the setup guide), on the PC only.

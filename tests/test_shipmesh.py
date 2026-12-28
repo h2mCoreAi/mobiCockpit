@@ -1,4 +1,5 @@
 """cockpit/shipmesh.py on small made-up files (no game data)."""
+import json
 import pathlib
 import struct
 import sys
@@ -218,6 +219,55 @@ def test_a_ship_with_parts_reads_their_models_from_the_archive():
         assert ni == 9, ni                                       # the hull, the pod and the skinned arm
     finally:
         p4k.find_entries, p4k.read_entry = real
+
+
+def test_a_weapon_goes_from_the_database_to_a_mesh_with_its_own_bones():
+    def port(name, helper, own=""):
+        return ptr("Port", Name=name, AttachmentImplementation=ptr("Bone", Helper={"Helper": {"Name": helper, "ItemOffsetHelperName": own}}))
+    gun = item("WeaponPersonal", "g.cdf")
+    gun.append(ptr("SItemPortContainerComponentParams", Ports=[port("magazine_attach", "MagAttach", "Clip"), port("optics", "sight")]))
+    gun.append(ptr("SEntityComponentDefaultLoadoutParams", loadout=loadout(("magazine_attach", "Mag", None), ("optics", "Sight", None), ("nowhere", "Mag", None))))
+    legs = item("Char_Armor_Legs")
+    legs.append(ptr("SAttachable", model="h/male_v7/legs.skin"))
+    legs.append(ptr("SItemPortContainerComponentParams", Ports=[port("wep_sidearm", "wep_sidearm_attach_override", "attach_offset_left_01"), port("medPen_attach_1", "x")]))
+    core = Core([("Gun", gun), ("Mag", item("WeaponAttachment", "mag.cgf")), ("Sight", item("WeaponAttachment", "gone.cgf")), ("Legs", legs)])
+    core.struct_index = lambda name: 0
+    index = json.loads(json.dumps(armormesh.model_index(core)))                      # as it comes back from the saved file
+    assert index["gun"] == ["Data/g.cdf", "gun", [["magattach", [0.0, 0.0, 0.0], "clip", "Data/mag.cgf"], ["sight", [0.0, 0.0, 0.0], "", "Data/gone.cgf"]]], index["gun"]
+    assert index["legs"][2] == {"wep_sidearm": ["wep_sidearm_attach_override", [0.0, 0.0, 0.0], "attach_offset_left_01"]}, index["legs"]
+    listed = """<CharacterDefinition><Model File="%s"/><AttachmentList><Attachment Type="CA_SKIN" Binding="parts.skin"/>
+        <Attachment Type="CA_BONE" Binding="body.cgf" BoneName="Root"/><Attachment Type="CA_BONE" Binding="broken.cgf" BoneName="Root"/>
+        <Attachment Type="CA_BONE" Binding="x/ammo/b.cgf" BoneName="Root"/></AttachmentList></CharacterDefinition>"""
+    small = [(0, 0, 0), (0.02, 0, 0), (0, 0.02, 0)]                                      # in units of 10 m
+    bones = [("root", (0, 1, 0)), ("magattach", (0, 0, 2)), ("attach_offset_left_01", (0.1, 0, 0)), ("sight", (0, 0, 0))]
+    files = {"Data/g.cdf": (listed % "g.chr").encode(), "Data/g.chr": chr_file(bones), "Data/parts.skinm": cgam([(0, small)]),
+             "Data/body.cgf": cga([("bracket", 0xFFFF, I)]), "Data/body.cgfm": cgam([(0, small)]), "Data/broken.cgf": b"junk", "Data/broken.cgfm": b"junk",
+             "Data/mag.cgf": cga([("mag", 0xFFFF, I), ("clip", 0, at(0, 0, 0.5))]), "Data/mag.cgfm": cgam([(0, small)]),
+             "Data/h.cdf": (listed % "h.cga").encode(), "Data/h.cga": cga([("root", 0xFFFF, at(0, 0, 3))]), "Data/h.cgam": cgam([(0, small)])}
+    asked, real = [], (p4k.find_entries, p4k.read_entry)
+
+    def find(path, names):
+        asked.extend(names)
+        return {n: {"name": n, "usize": len(files[n])} for n in names if n in files}
+    p4k.find_entries, p4k.read_entry = find, lambda path, e, limit=0: files[e["name"]]
+    try:
+        m = armormesh.ArmorMesh(lambda: None, None)
+        m._fp, m._pending = [1], {"gun": 1, "body_gun": 1, "lost": 1}
+        m._make([1], None, {**index, "body_gun": ["Data/h.cdf", "gun", []], "lost": ["Data/lost.cdf", "gun", []]}, list(m._pending))
+    finally:
+        p4k.find_entries, p4k.read_entry = real
+    assert "Data/g.chrm" not in asked                                                    # there is none, and looking for it reads the whole list
+    assert m._mem["lost"] == b"" and not m._pending
+
+    def lows(blob):
+        assert armormesh._valid(blob)
+        nv, ni = struct.unpack_from("<II", blob, 4)
+        points = [struct.unpack_from("<3f", blob, 12 + 12 * i) for i in range(nv)]
+        return ni // 3, {(round(y), round(z, 1)) for _, y, z in points}, json.loads(blob[12 + 13 * nv + 2 * ni:])
+    count, places, extra = lows(m._mem["gun"])
+    assert count == 3 and places == {(0, 0.0), (1, 0.0), (0, 1.5)}, places            # the skin, the body on its bone, the magazine by its own bone (2 - 0.5)
+    assert extra == {"at": {}, "own": {"attach_offset_left_01": [1, 0, 0, 0.1, 0, 1, 0, 0, 0, 0, 1, 0]}}, extra
+    assert lows(m._mem["body_gun"])[1] == {(0, 0.0), (0, 3.0)}                            # a body with nodes in place of a skeleton is drawn itself
 
 
 def test_parent_loop_does_not_hang():

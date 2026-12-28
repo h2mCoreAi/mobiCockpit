@@ -2657,17 +2657,37 @@ vFigS.style.display = "contents";
 const vFigT = FIG_LABELS.map(([, lab, side, y]) => { const d = vz(side === "l" ? vFigL : vFigR, "div", "lb"); d.style.top = y + "%"; vz(d, "small", "", lab); return { d, b: vz(d, "b", "", "--") }; });
 // ---- the figure, in 3D only (docs/ARMOR3D_CONTRACT.md): the worn armor's meshes from /api/mesh in a hand-written WebGL2 renderer. Body space: metres, z up, the character faces +y,
 // -x is their left; angle 0 looks from behind. No animation loop (the game is running on this PC): it draws on a change, a resize (which covers showing the tab) and a drag.
-const M3_PORTS = ["Armor_Undersuit", "Armor_Torso", "Armor_Legs", "Armor_Arms", "Armor_Helmet", "backpack", "Head", "Body"];     // "Head" and "Body" are the game's standard ones, drawn when no helmet or no undersuit is worn
+const M3_GUNS = ["wep_stocked_2", "wep_stocked_3", "wep_sidearm", "utility_attach_1", "utility_attach_2"];      // carried: on the back (or the backpack), and at the thighs
+const M3_PORTS = ["Armor_Undersuit", "Armor_Torso", "Armor_Legs", "Armor_Arms", "Armor_Helmet", "backpack", ...M3_GUNS, "Head", "Body"];     // "Head" and "Body" are the game's standard ones, drawn when no helmet or no undersuit is worn
+const M3_PACK = [1, 0, 0, 0, 0, 0, -1, -0.19, 0, 1, 0, 1.4];      // where a backpack sits when the core does not say (its own y is up)
 const m3C = new Map();                               // item class -> { state: "wait" | "ok" | "none", mesh }
 const m3Box = vz(vFigS, "div", "vz-gl"), m3Cv = vz(m3Box, "canvas"), m3Note = vz(m3Box, "div", "vz-gln");
-m3Cv.setAttribute("role", "img"); m3Cv.setAttribute("aria-label", "You in 3D: the armor you wear and injured body parts. Drag sideways to turn it.");
+m3Cv.setAttribute("role", "img"); m3Cv.setAttribute("aria-label", "You in 3D: the armor you wear, the weapons you carry and injured body parts. Drag sideways to turn it.");
 let m3Gl = null, m3P = null, m3Dead = false, m3Lost = false, m3Meshes = [], m3Geo = "", m3Look = "", m3Col = [], m3Last = null, m3Raf = 0, m3A = Math.PI /* starts facing you; a model faces +y */, m3R = 0.82, m3Top = 2, m3Bot = -0.03, m3Unseen = true;
-function m3Parse(buf, far = 10) {                    // untrusted bytes: "MCM1", u32 points, u32 indices, float32 xyz, uint16 indices; anything off is no mesh
+const m3Mat = m => Array.isArray(m) && m.length === 12 && m.every(v => Number.isFinite(v) && Math.abs(v) < 10);      // 3 rows of 4: a turn and a place
+const m3Mul = (q, m) => Array.from({ length: 12 }, (_, i) => { const r = i - i % 4, c = i % 4; return q[r] * m[c] + q[r + 1] * m[4 + c] + q[r + 2] * m[8 + c] + (c === 3 ? q[r + 3] : 0); });
+const m3Inv = m => [0, 1, 2].flatMap(c => [m[c], m[4 + c], m[8 + c], -(m[c] * m[3] + m[4 + c] * m[7] + m[8 + c] * m[11])]);
+// where a carried thing goes: its port's place on the first of `on` that has one (the backpack covers the core's), hung there by the thing's own bone. null: nowhere
+function m3Place(port, own, on) {
+  for (const { mesh, m } of on) { const at = mesh.at[port]; if (at) { const p = m ? m3Mul(m, at[1]) : at[1], o = own[at[0]]; return o ? m3Mul(p, m3Inv(o)) : p; } }
+  return null;
+}
+function m3Parse(buf, far = 10) {                    // untrusted bytes: "MCM1", u32 points, u32 indices, float32 xyz, uint16 indices ("MCM2": then a body part per point and a JSON text); anything off is no mesh
   if (buf.byteLength < 12) return null;
   const d = new DataView(buf), nv = d.getUint32(4, true), ni = d.getUint32(8, true);
-  if (d.getUint32(0, false) !== 0x4d434d31 || !nv || nv > 65536 || !ni || ni % 3 || buf.byteLength !== 12 + nv * 12 + ni * 2) return null;
+  const two = d.getUint32(0, false) === 0x4d434d32, end = 12 + nv * 12 + ni * 2;
+  if (!two && d.getUint32(0, false) !== 0x4d434d31 || !nv || nv > 65536 || !ni || ni % 3 || (two ? buf.byteLength <= end + nv : buf.byteLength !== end)) return null;
   const pos = new Float32Array(buf, 12, nv * 3), idx = new Uint16Array(buf, 12 + nv * 12, ni);
-  return pos.every(v => Math.abs(v) < far) && idx.every(i => i < nv) ? { pos, idx } : null;
+  if (!pos.every(v => Math.abs(v) < far) || !idx.every(i => i < nv)) return null;
+  const mesh = { pos, idx, part: null, at: {}, own: {} };
+  if (two) try {
+    const part = new Uint8Array(buf, end, nv), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, end + nv)));
+    if (!part.every(v => v < 6)) return null;
+    for (const [k, v] of Object.entries(j.at)) if (Array.isArray(v) && m3Mat(v[1])) mesh.at[k] = v;
+    for (const [k, v] of Object.entries(j.own)) if (m3Mat(v)) mesh.own[k] = v;
+    mesh.part = part;
+  } catch (e) { return null; }
+  return mesh;
 }
 function m3Fetch(cls) {                              // once per class; 202 (still being made) asks again after 2.5 s, "no mesh" after 2 min (it may have been a passing failure)
   const was = m3C.get(cls); if (was && !was.retry) return;
@@ -2684,7 +2704,7 @@ function m3Fetch(cls) {                              // once per class; 202 (sti
 function m3Prog(gl, vs, fs) {                        // shared with the ship viewer: a linked program with "p" at attribute 0, or null
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
-  gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
+  gl.bindAttribLocation(p, 0, "p"); gl.bindAttribLocation(p, 1, "q"); gl.linkProgram(p);
   return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
 }
 const m3Rgb = (hex, k) => { const v = parseInt(hex.trim().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3").slice(1), 16) || 0; return [(v >> 16) * k / 255, (v >> 8 & 255) * k / 255, (v & 255) * k / 255]; };
@@ -2716,33 +2736,36 @@ function m3Init() {                                  // the context and the shad
   const gl = m3Gl = m3Gl || m3Cv.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!gl) { m3Dead = true; return false; }
   const p = m3Prog(gl, `#version 300 es
-in vec3 p; uniform float a; uniform vec3 f; out vec3 v; out vec3 m;
-void main() { vec2 r = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); m = p; v = vec3(r.x, p.z, -r.y); gl_Position = vec4(r.x * f.x, (p.z - f.z) * f.y, r.y / 4.0, 1.0); }`,
+in vec3 p; in float q; uniform float a; uniform vec3 f; out vec3 v; out vec3 m; flat out float part;
+void main() { vec2 r = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); m = p; part = q; v = vec3(r.x, p.z, -r.y); gl_Position = vec4(r.x * f.x, (p.z - f.z) * f.y, r.y / 4.0, 1.0); }`,
     `#version 300 es
-precision highp float; in vec3 v; in vec3 m; uniform vec3 c[6]; uniform int split; out vec4 o;      // split: 0 a whole suit, 1 one piece (left and right), 2 the bare body, whose shorts are darker
+precision highp float; in vec3 v; in vec3 m; flat in float part; uniform vec3 c[6]; uniform int split; out vec4 o;      // split: 0 a whole suit, 1 one piece (left and right), 2 the bare body, whose shorts are darker
 void main() {
   vec3 n = normalize(cross(dFdx(v), dFdy(v)));
   float d = max(dot(n, normalize(vec3(-0.35, 0.45, 0.82))), 0.0);
-  int i = split == 1 ? (m.x < 0.0 ? 0 : 1) : m.z > 1.58 && abs(m.x) < 0.2 ? 0 : abs(m.x) > 0.23 && m.z > 0.7 ? (m.x < 0.0 ? 2 : 3) : m.z < 0.95 ? (m.x < 0.0 ? 4 : 5) : 1;
-  bool shorts = split == 2 && m.z > 0.81 && m.z < 1.12 && abs(m.x) < 0.3;
+  int i = split == 1 ? (m.x < 0.0 ? 0 : 1) : int(part + 0.5);      // the arms hang beside the hips: only the bones can tell them apart
+  bool shorts = split == 2 && m.z > 0.81 && m.z < 1.12 && i != 2 && i != 3;
   o = vec4(c[i] * (shorts ? 0.3 : 0.22 + 0.78 * d), 1.0);
 }`);
   if (!p) { m3Dead = !gl.isContextLost(); return false; }
   m3P = { p, a: gl.getUniformLocation(p, "a"), f: gl.getUniformLocation(p, "f"), c: gl.getUniformLocation(p, "c[0]"), split: gl.getUniformLocation(p, "split") };
   return true;
 }
-function m3Upload(list) {                            // list: [port, mesh] of what is worn; only called when the loadout changed
+function m3Upload(list) {                            // list: [port, mesh, its place or null] of what is worn and carried; only called when the loadout changed
   const gl = m3Gl;
-  for (const o of m3Meshes) { gl.deleteVertexArray(o.vao); gl.deleteBuffer(o.vb); gl.deleteBuffer(o.ib); }
+  for (const o of m3Meshes) { gl.deleteVertexArray(o.vao); gl.deleteBuffer(o.vb); gl.deleteBuffer(o.pb); gl.deleteBuffer(o.ib); }
   m3R = 0.82; m3Top = 2; m3Bot = -0.03;
-  m3Meshes = list.map(([port, { pos, idx }]) => {
+  m3Meshes = list.map(([port, { pos: raw, idx, part }, m]) => {
+    const pos = m ? new Float32Array(raw.length) : raw;
+    if (m) for (let i = 0; i < raw.length; i += 3) for (let r = 0; r < 3; r++) pos[i + r] = m[4 * r] * raw[i] + m[4 * r + 1] * raw[i + 1] + m[4 * r + 2] * raw[i + 2] + m[4 * r + 3];
     for (let i = 0; i < pos.length; i += 3) { m3R = Math.max(m3R, Math.hypot(pos[i], pos[i + 1])); m3Top = Math.max(m3Top, pos[i + 2]); m3Bot = Math.min(m3Bot, pos[i + 2]); }
-    const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer();
+    const vao = gl.createVertexArray(), vb = gl.createBuffer(), pb = gl.createBuffer(), ib = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, part || new Uint8Array(pos.length / 3).fill(1), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.UNSIGNED_BYTE, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { port, vao, vb, ib, n: idx.length };
+    return { port, vao, vb, pb, ib, n: idx.length };
   });
 }
 function m3Draw() {
@@ -2771,14 +2794,17 @@ function m3Refresh() {                               // what is ready of the fig
   const ok = p => state(by[p]) === "ok", none = state("_body") === "none", on = (ok("Armor_Undersuit") || ok("Body") || none && ok("Armor_Torso")) && m3Init();
   vFig.classList.toggle("d3", on); m3Unseen = !on;   // no figure: the big word tells the injuries
   if (!on) { setT(m3Note, m3Dead || m3Lost ? "No 3D figure: this browser cannot draw it" : none ? "No 3D figure: the game's model could not be read" : "Building your 3D figure\u2026"); return; }
-  const have = M3_PORTS.filter(ok), geo = have.map(p => p + ":" + by[p]).join(",");
-  if (geo !== m3Geo) { m3Geo = geo; m3Look = ""; m3Upload(have.map(p => [p, m3C.get(by[p]).mesh])); }
+  const mesh = p => m3C.get(by[p]).mesh, hold = ps => ps.filter(ok).map(p => ({ mesh: mesh(p), m: p === "backpack" ? pack : null }));
+  const pack = ok("backpack") ? m3Place("backpack", mesh("backpack").own, hold(["Armor_Torso", "Armor_Undersuit"])) || (state(by.Armor_Torso) === "wait" ? null : M3_PACK) : null;
+  const place = p => p === "backpack" ? pack : M3_GUNS.includes(p) ? m3Place(p, mesh(p).own, hold([...(pack ? ["backpack"] : []), "Armor_Torso", "Armor_Legs", "Armor_Undersuit"])) : null;
+  const have = M3_PORTS.filter(p => ok(p) && (p !== "backpack" && !M3_GUNS.includes(p) || place(p))), geo = have.map(p => p + ":" + by[p]).join(",");      // no place to hang it (yet): not drawn
+  if (geo !== m3Geo) { m3Geo = geo; m3Look = ""; m3Upload(have.map(p => [p, mesh(p), place(p)])); }
   const css = getComputedStyle(vFig), rgb = (name, k) => m3Rgb(css.getPropertyValue(name), k);
   const hits = FIG_PARTS.map(([part]) => inj.filter(i => String(i.part).toLowerCase() === part.toLowerCase()).sort((a, b) => (a.tier || 9) - (b.tier || 9))[0]);
   const paint = (n, k) => hits[n] ? rgb(hits[n].tier === 1 ? "--red" : "--amber", 1) : rgb("--cyan", k);
   const col = have.map(p => {
     const sides = { Head: [0, 0], Armor_Helmet: [0, 0], Armor_Torso: [1, 1], Armor_Arms: [2, 3], Armor_Legs: [4, 5] }[p];
-    const six = p === "Armor_Undersuit" || p === "Body" ? [0, 1, 2, 3, 4, 5].map(n => paint(n, p === "Body" ? 0.65 : 0.45)) : sides ? [0, 1, 2, 3, 4, 5].map(n => paint(sides[n % 2], p === "Head" ? 0.65 : 1)) : [0, 1, 2, 3, 4, 5].map(() => rgb("--cyan", 0.8));
+    const six = p === "Armor_Undersuit" || p === "Body" ? [0, 1, 2, 3, 4, 5].map(n => paint(n, p === "Body" ? 0.65 : 0.45)) : sides ? [0, 1, 2, 3, 4, 5].map(n => paint(sides[n % 2], p === "Head" ? 0.65 : 1)) : [0, 1, 2, 3, 4, 5].map(() => M3_GUNS.includes(p) ? rgb("--cyan", 0.75).map(v => v + 0.25) : rgb("--cyan", 0.8));      // weapons paler, so they stand out from the armor
     return six.flat();
   });
   const suit = ok("Armor_Undersuit") || ok("Body");

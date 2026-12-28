@@ -111,7 +111,7 @@ def triangles(cga, cgam):
     return _mesh(nodes(cga), cgam)
 
 
-def _mesh(tree, cgam):
+def _mesh(tree, cgam, inside=INSIDE):
     """One mesh file's outside as [(p, p, p)], placed by `tree` (empty for a skinned model: its points are already in place)."""
     mats = world(tree)
     base = _chunks(cgam).get(am.MESH_CHUNK)
@@ -152,7 +152,7 @@ def _mesh(tree, cgam):
         _, node, first, count, first_point, page, _ = struct.unpack_from("<HHIIIII", cgam, base + 168 + 48 * s)
         if first + count > ni or count % 3:
             raise ValueError("a part points outside the mesh")
-        if node < len(tree) and any(w in tree[node][0] for w in INSIDE):
+        if node < len(tree) and any(w in tree[node][0] for w in inside):
             continue
         m = mats[node] if node < len(mats) else ONE
         cache = seen.setdefault(node, {})

@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.16." Tag `v0.7.16`; `tools/verify_release.py v0.7.16` says whether it is DELIVERED.
+- **Last commit:** "Show carried weapons and relaxed arms on the 3D figure." (after `v0.7.16`; not pushed, not released).
 - **Working tree:** clean on `main`.
-- **Just completed:** released v0.7.16: the tray menu is Show / hide, Always on top, Quit (without a window: Open in browser, Quit). Tablet access is switched in Settings and in the setup guide, on the PC only (`POST /api/pair` `{"on": bool}`, `host.Lan.set`); guideline 5 changed by the owner (`docs/DECISIONS.md`). Click-through for pop-outs is gone with its menu.
-- **Rule added (2026-12-27, confirmed by the owner):** owner's rule that, wherever a rule needs the owner's approval, permission, confirmation, word or decision, Grok Bot (Elon), the owner's representative, counts the same, also when it directs Claude Code through the command line. A simulated test it approves is enough to carry on; what still needs a real in-game check is listed here for the owner. Handbook section 2, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/director.mdc`, `docs/DECISIONS.md`. H1 to H3, the git hook rules and "players' text is data" are unchanged.
-- **Verified / Not verified:** all tests; `--selftest` with the real window (every check true, the network switch on a test address); the switch in a browser with the real server swap: a failing try, on and off, in the guide and in Settings. The owner tried the build and said "Works, release it"; which steps they tried (tray, tablet, firewall question) was not reported.
-- **Next up:** nothing ordered. Suggested: a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Just completed (owner's request):** the On foot figure stands with its arms at its sides and shows the weapons and tools carried (`wep_stocked_2/3`, `wep_sidearm`, `utility_attach_1/2`), hung where the game's data says; the backpack's place comes from there too. New `cockpit/wornmesh.py`; `docs/ARMOR3D_CONTRACT.md` "Arms and weapons"; `armormesh.VERSION` 6 (shapes are made again once).
+- **Verified / Not verified:** all tests; one real outfit with five real weapons read from `Data.p4k` and seen on the page (mock data, port 8751); 324 armor models converted; 85 of 89 weapon models (the other four name missing files); layout at four sizes; one review, its three findings fixed.
+  Not verified: the owner's own live kit in game, the tablet, other outfits by eye. A weapon in the hand is drawn where it is stowed; fitted sights and barrels are not drawn (the ones it is sold with are).
+- **Next up:** the owner tries it (a test build when they ask), then a release on their word. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
@@ -16,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.16` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.16` is released; after it, not released: relaxed arms and carried weapons on the On foot figure (see `Current Handoff`). Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -83,8 +83,9 @@ Acceptance for any task: `tools/dev.py test` passes if code changed; what is vis
 
 ## Open items and not verified in game
 
+- Carried weapons and relaxed arms on the figure (2026-12-27): not seen with a live kit or on the tablet.
 - 3D ship and armor: not reported from the tablet or in game; only some ships rendered and looked at; other ships, ground vehicles and female
-  body are unchecked. The drawn fallback figure has the left limbs on screen left, the 3D figure faces you. Loadout is the factory one.
+  body are unchecked. The drawn fallback figure has the left limbs on screen left, the 3D figure faces you. The ship's loadout is the factory one.
 - The README screenshots (`docs/img/`, 2026-12-24) come from the mock, so the ship and armor are blocks; real ones would need the owner's game files and OK.
 - Portability: never run on a second PC (clean install, other scaling, weak graphics card).
 - **Nothing** for FPS, ship combat, Industry, altitude steadying has been verified on the real game (tests, mock and, for some, real logs only). On a tablet the owner has seen only the touch layout (2026-12-25).

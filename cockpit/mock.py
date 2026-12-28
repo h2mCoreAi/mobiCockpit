@@ -52,7 +52,8 @@ class FakeFps:
         if self.bare:
             return []
         worn = (("Armor_Helmet", "demo_heavy_helmet_01"), ("Armor_Torso", "demo_heavy_core_01"), ("Armor_Arms", "demo_heavy_arms_01"),
-                ("Armor_Undersuit", "demo_undersuit_01"), ("backpack", "demo_backpack_01"))          # no legs: an empty slot to see
+                ("Armor_Undersuit", "demo_undersuit_01"), ("backpack", "demo_backpack_01"),
+                ("wep_sidearm", "demo_pistol_01"), ("wep_stocked_2", "demo_rifle_01"), ("wep_stocked_3", "demo_rifle_02"))          # no legs: an empty slot to see
         return [{"port": p, "cls": c, "id": str(n)} for n, (p, c) in enumerate(worn)]
 
     def view(self):

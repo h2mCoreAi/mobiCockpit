@@ -6,7 +6,7 @@ meshes are made on the player's PC and kept in `meshes/` next to settings.json (
 `Data/Game2.dcb` names each armor item's model file; `meshes/index.json` keeps that list (class -> entry) so the database is read once per game update.
 A model is a `#ivo` file: a chunk table, one mesh chunk (point count, index count, two bounding boxes) and streams found by their id and element size.
   * `.skinm` (worn on the body): points are floats already in body space;
-  * `.cgam` (the backpack): points are int16 offsets from the bounding box's centre in the pack's own frame, so it is placed on the back here.
+  * `.cgam` (the backpack): points are int16 offsets from the bounding box's centre in the pack's own frame, so the page places it on the back.
 The layout is not documented by CIG, so every offset and count is checked and anything unexpected gives "no mesh".
 
 The answer (`MCM1`, u32 points, u32 indices, float32 positions, u16 indices) is body space in metres: z up, +y the way the character faces, -x its left.
@@ -26,8 +26,10 @@ from . import cryxml, dcb, keydefaults, p4k, shipnames
 
 DIR_NAME = "meshes"
 INDEX_NAME = "index.json"
-VERSION = 5                                   # bump when the index or the mesh bytes change
+VERSION = 6                                   # bump when the index or the mesh bytes change
 MAGIC = b"MCM1"
+MAGIC2 = b"MCM2"                              # MCM1 and then: a byte per point (its body part) and a JSON text (places to carry things)
+MAX_EXTRA = 1 << 16
 CLASS_RE = re.compile(r"[A-Za-z0-9_]{1,96}")     # always used with fullmatch: the class becomes a file name
 TYPE_PREFIX = "Char_Armor_"                   # the worn armor pieces and the backpack
 MAX_MODEL = 32 * 1024 * 1024
@@ -43,7 +45,6 @@ MESH_CHUNK = 0xB8757777
 INDEX_STREAM = (0xEECDC168, 2)                # (stream id, bytes per element)
 SKIN_STREAM = (0x91329AE9, 20)                # 3 floats first
 CGA_STREAM = (0xB3A70D5E, 16)                 # int16 x, y, z, w
-PACK_Y, PACK_Z = -0.11, 1.33                  # where the backpack's own origin sits on the body
 HEAD_CLASS = "_head"                          # not an item: the game's standard male head, drawn when no helmet is worn
 HEAD_MODEL = ["Data/objects/characters/human/heads/male/npc/male01/male01_t2_head_lod1.skinm", "skin"]
 BODY_CLASS = "_body"                          # nor is this: the game's standard male body (in shorts), drawn when no undersuit is worn
@@ -57,11 +58,19 @@ def pack(positions, indices):
     return MAGIC + struct.pack("<II", len(positions), len(indices)) + struct.pack("<%df" % len(flat), *flat) + struct.pack("<%dH" % len(indices), *indices)
 
 
+def pack2(positions, indices, parts, at, own):
+    """`pack` with what a worn or carried thing adds: the body part of each point, `at` {port: [own bone, matrix]} and `own` {own bone: matrix}."""
+    return MAGIC2 + pack(positions, indices)[4:] + parts + json.dumps({"at": at, "own": own}, separators=(",", ":")).encode("utf-8")
+
+
 def _valid(blob):
-    if len(blob) < 12 or blob[:4] != MAGIC:
+    if len(blob) < 12 or blob[:4] not in (MAGIC, MAGIC2):
         return False
     nv, ni = struct.unpack_from("<II", blob, 4)
-    return 0 < nv <= MAX_POINTS and 0 < ni <= MAX_INDICES and ni % 3 == 0 and len(blob) == 12 + 12 * nv + 2 * ni
+    size = 12 + 12 * nv + 2 * ni
+    if not (0 < nv <= MAX_POINTS and 0 < ni <= MAX_INDICES and ni % 3 == 0):
+        return False
+    return len(blob) == size if blob[:4] == MAGIC else size + nv < len(blob) <= size + nv + MAX_EXTRA
 
 
 def _stream(data, base, stream, count):
@@ -73,8 +82,9 @@ def _stream(data, base, stream, count):
     return at + 8
 
 
-def convert(data, kind):
-    """`#ivo` bytes of a `.skinm` (kind "skin") or `.cgam` (kind "cga") -> the mesh bytes. ValueError for anything unexpected."""
+def convert(data, kind, frame, ports=None):
+    """`#ivo` bytes of a `.skinm` (kind "skin") or `.cgam` (kind "cga") -> the mesh bytes. `frame`: the `.skin` or `.cga` beside it, which has the bones or
+    nodes; `ports`: what can be carried on it (`wornmesh.ports`). ValueError for anything unexpected."""
     n = len(data)
     if n < 16 or data[:4] != b"#ivo":
         raise ValueError("not an #ivo file")
@@ -108,12 +118,20 @@ def convert(data, kind):
         for i in range(nv):
             q = struct.unpack_from("<3h", data, at + CGA_STREAM[1] * i)
             x, y, z = (mid[k] + q[k] / 32767 for k in range(3))              # an offset from the centre in metres, not scaled by the box
-            pos.append((x, PACK_Y - z, PACK_Z + y))
+            pos.append((x, y, z))
     else:
         raise ValueError("unknown kind of model")
     if not all(math.isfinite(v) and abs(v) <= MAX_COORD for p in pos for v in p):
         raise ValueError("a point is not a sensible position")
-    return pack(pos, idx)
+    from . import wornmesh
+    if kind == "skin":
+        tree = wornmesh.bones(frame)
+        pos, parts = wornmesh.pose(data, base, pos, tree)
+        named, own = wornmesh.skin_places(tree), {}
+    else:
+        named = wornmesh.node_places(frame)
+        parts, own = bytes([1]) * nv, wornmesh.own_places(named)
+    return pack2(pos, idx, parts, wornmesh.mounts(named, ports or {}), own)
 
 
 def pick_model(paths):
@@ -157,7 +175,7 @@ def model_index(core):
     ecd = core.struct_index("EntityClassDefinition")
     if ecd is None:
         raise dcb.DcbError("DataCore has no EntityClassDefinition")
-    from . import shipmesh
+    from . import shipmesh, wornmesh
     out = {k: list(v) for k, v in BUILT_IN.items()}
     items = None
     for i, si in enumerate(core.record_structs()):
@@ -165,21 +183,39 @@ def model_index(core):
             continue
         rec = core.record(i)
         comps = core.field(ecd, core.inst_off(ecd, rec["inst"]), "Components") or ()
-        armor = ship = False
+        armor = ship = gun = False
+        ports = {}
         for c in comps:
             if core.pointed(c) == "VehicleComponentParams":
                 ship = True
             if core.pointed(c) == "SAttachableComponentParams":
                 got = core.follow(c)
-                armor = bool(got) and str((got[1].get("AttachDef") or {}).get("Type")).replace("enum:", "").startswith(TYPE_PREFIX)
-        if not (armor or ship):
+                kind = str((got[1].get("AttachDef") or {}).get("Type")).replace("enum:", "") if got else ""
+                armor, gun = kind.startswith(TYPE_PREFIX), kind.lower() == wornmesh.GUN_TYPE
+        if not (armor or ship or gun):
+            continue
+        if gun:
+            try:
+                items = items or shipmesh._Items(core, ecd)
+                path = shipmesh._model_path(core, items.get(i)["geo"], "")
+                if path:
+                    out[rec["name"].split(".", 1)[-1].lower()] = [path, "gun", wornmesh.gun_parts(items, i)]
+            except Exception:
+                pass                                             # an odd weapon: the figure without it
             continue
         paths = []
         for c in comps:
             kind = core.pointed(c) or ""
+            if armor and kind == "SItemPortContainerComponentParams":
+                try:
+                    ports = wornmesh.ports(core, c)
+                except Exception:
+                    pass                                         # odd ports: the piece alone
             if "Geometry" in kind or "Attachable" in kind:
                 _strings(core, c, paths)
         model = pick_hull(paths) if ship else pick_model(paths)
+        if model and ports:
+            model = (*model, ports)
         if model and ship:
             items = items or shipmesh._Items(core, ecd)
             try:
@@ -335,14 +371,15 @@ class ArmorMesh:
                 self._write(INDEX_NAME, json.dumps({"fp": fp, "models": models}).encode("utf-8"))
 
     def _make(self, fp, archive, index, keys):
+        from . import wornmesh
         # armor first, and one ship at a time: a hull takes seconds, and a change of armor must not wait behind several
-        worn = [k for k in keys if k in index and index[k][1] != "ship"]
+        worn = sorted((k for k in keys if k in index and index[k][1] != "ship"), key=lambda k: index[k][1] == "gun")      # the weapons last: slower, and nothing without the armor
         want = {k: index[k] for k in (worn or [k for k in keys if k in index][:1])}
         with self._lock:
             for k in keys:
                 if k not in index:
                     self._pending.pop(k, None)
-        names = [m[0] for m in want.values()] + [m[0] + "m" for m in want.values() if m[1] == "ship"]
+        names = [n for m in want.values() if m[1] != "gun" for n in (m[0], m[0] + "m" if m[1] == "ship" else m[0][:-1])]
         try:
             found = p4k.find_entries(archive, names)     # one pass over the archive's list for all of them
         except Exception:
@@ -350,11 +387,16 @@ class ArmorMesh:
         for key, entry in want.items():
             name, kind = entry[:2]
             try:
-                parts = [n for n in (name, name + "m" if kind == "ship" else name) if n in found]
+                if kind == "gun":
+                    pos, idx, own = wornmesh.gun(archive, name, entry[2] if len(entry) > 2 else [])
+                    self._keep(fp, key, pack2(pos, idx, bytes([1]) * len(pos), {}, own))
+                    continue
+                parts = [n for n in (name, name + "m" if kind == "ship" else name[:-1]) if n in found]
                 if any(found[n]["usize"] > ((MAX_HULL if n.endswith("m") else MAX_SHIP_NODES) if kind == "ship" else MAX_MODEL) for n in parts):
                     blob = b""                                   # too big: the same next time
                 elif kind != "ship":
-                    blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind) if name in found else b""
+                    blob = convert(p4k.read_entry(archive, found[name], limit=MAX_MODEL), kind, p4k.read_entry(archive, found[name[:-1]], limit=MAX_MODEL),
+                                   entry[2] if len(entry) > 2 else None) if len(parts) == 2 else b""
                 elif name in found and name + "m" in found:
                     from . import shipmesh
                     parts = entry[2] if len(entry) > 2 else []
@@ -438,7 +480,20 @@ MOCK_SOLIDS = {                                                  # (x0, x1, y0, 
                   (-0.34, -0.23, -0.05, 0.05, 0.78, 1.48), (0.23, 0.34, -0.05, 0.05, 0.78, 1.48),
                   (-0.17, -0.05, -0.07, 0.07, 0.02, 0.95), (0.05, 0.17, -0.07, 0.07, 0.02, 0.95)),
     "backpack": ((-0.17, 0.17, -0.38, -0.13, 1.05, 1.62),),
+    "rifle": ((-0.03, 0.03, -0.06, 0.06, -0.45, 0.45), (-0.02, 0.02, -0.16, -0.06, 0.05, 0.13)),
+    "pistol": ((-0.02, 0.02, -0.03, 0.03, -0.12, 0.10), (-0.02, 0.02, -0.12, -0.03, 0.04, 0.10)),
 }
+MOCK_PLACES = {                                                  # where the solids above carry things: {port: place}, no turn
+    "core": {"backpack": (0, 0, 0), "wep_stocked_2": (-0.10, -0.20, 1.3), "wep_stocked_3": (0.10, -0.20, 1.3)},
+    "backpack": {"wep_stocked_2": (-0.12, -0.46, 1.35), "wep_stocked_3": (0.12, -0.46, 1.35)},
+    "undersuit": {"wep_sidearm": (0.21, 0.0, 0.70)},
+}
+
+
+def _mock_part(b):
+    """The body part of a box, by where it is."""
+    x, z = (b[0] + b[1]) / 2, (b[4] + b[5]) / 2
+    return (2 if x < 0 else 3) if abs(x) > 0.22 else 0 if z > 1.57 else 1 if z > 0.95 else 4 if x < 0 else 5
 
 
 MOCK_SHIPS = ("AEGS_", "ANVL_", "DRAK_", "MISC_", "ORIG_", "RSI_")
@@ -449,10 +504,14 @@ def mock_lookup(cls):
     if isinstance(cls, str) and CLASS_RE.fullmatch(cls) and (cls in BUILT_IN or cls.lower().startswith("demo_") or cls.upper().startswith(MOCK_SHIPS)):
         for word, boxes in MOCK_SOLIDS.items():
             if word in cls.lower() or word == "ship" and cls.upper().startswith(MOCK_SHIPS):
-                pts, idx = [], []
+                pts, idx, parts = [], [], b""
                 for b in boxes:
                     p, i = _box(*b)
                     idx += [len(pts) + k for k in i]
                     pts += p
-                return "ready", pack(pts, idx)
+                    parts += bytes([_mock_part(b)]) * len(p)
+                if word == "ship":
+                    return "ready", pack(pts, idx)
+                at = {port: ["", [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z]] for port, (x, y, z) in MOCK_PLACES.get(word, {}).items()}
+                return "ready", pack2(pts, idx, parts, at, {})
     return "none", None

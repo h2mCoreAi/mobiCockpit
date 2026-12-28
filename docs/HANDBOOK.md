@@ -95,8 +95,8 @@ the specification of what was approved, to be followed unless the owner (or Grok
    - Never: a keyboard hook (H2), memory access or injection (H1), any other input to the game.
 2. **Never open or scan the running game process (hard, H1).** Guideline, files on disk only:
    - **Read, never written:** `StarCitizen.exe` in chunks (schema, `cockpit/schema.py`), `build_manifest.id` (version), `Game.log` / `logbackups` (shared access; never uploaded or pasted: they hold the player
-     handle and item ids), and from `Data.p4k` the default keybinds and options, the English text, the game database `Data/Game2.dcb` (ship, item, mining and contract facts) and the 3D models of the ship and
-     armor in use (`docs/ARMOR3D_CONTRACT.md`). What is made from them stays on the player's PC. Keybinds tab: `keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`.
+     handle and item ids), and from `Data.p4k` the default keybinds and options, the English text, the game database `Data/Game2.dcb` (ship, item, mining and contract facts) and the 3D models of the ship,
+     armor and carried weapons in use (`docs/ARMOR3D_CONTRACT.md`). What is made from them stays on the player's PC. Keybinds tab: `keybinds.py`, `keydefaults.py`, `p4k.py`, `cryxml.py`.
    - **The player's own config files may be edited** (owner, 2026-12-21): `attributes.xml` and `user.cfg`, built (Options tab: `cockpit/gamesettings.py` reads, `cockpit/optionedit.py` is the one writer,
      `/api/optionedit`); `actionmaps.xml`, approved, NOT BUILT. All required: opt-in and off by default (`options_edit`), loopback only; refused while `StarCitizen.exe` is in the process list (a read-only
      look, again right before the write); only the entry the player just changed, never any other line; a dated backup before every write and a one-click restore; the file checked before and after; an atomic
@@ -243,7 +243,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | Flight visor + ship buttons | Ship buttons and the cockpit were released in 0.6.7 (2026-12-19). The cockpit card grid was replaced on 2026-12-20 by a pilot-visor layout (released in 0.6.8; mock `docs/mockups/flight-visor.html`): link readout (ping, loss, server fps), tapes, one word that matters, weapons and countermeasures, 54 tap-only flight actions in a pinned set plus seven tabbed groups (rule 1 exception). Never pressed against the real game yet; see `docs/PROGRESS.md` "Flight visor" |
 | Native window + tray | Done (pywebview/WebView2 + pystray). Falls back to the default browser if WebView2 is missing |
 | Tablet / LAN | Done, opt-in (switch in Settings), each device paired once with a code (Settings, setup guide, QR; not tried on a real tablet); off while the app runs as administrator. Settings shows the router-facing address only. Host check; setup, pop-outs, updates, Launch Game and the hotkeys stay on the PC; a tablet may change alerts, HUD and overlay settings (2026-12-23). Touch sizing and hold-for-tooltip not tried on the real tablet |
-| 3D ship and armor (v0.7.1 to v0.7.2) | `/api/mesh?c=<class>`, `cockpit/armormesh.py` + `shipmesh.py`, cache `%APPDATA%\mobiCockpit\meshes\`; contract `docs/ARMOR3D_CONTRACT.md`. Seen with real game files in test copies; not reported from a tablet or in game. CIG has not been asked (`docs/DECISIONS.md`) |
+| 3D ship and armor (v0.7.1 to v0.7.2) | `/api/mesh?c=<class>`, `cockpit/armormesh.py` + `shipmesh.py` + `wornmesh.py` (arms and weapons), cache `%APPDATA%\mobiCockpit\meshes\`; contract `docs/ARMOR3D_CONTRACT.md`. Seen with real game files in test copies; not reported from a tablet or in game. CIG has not been asked (`docs/DECISIONS.md`) |
 | Other PCs (v0.7.3) | `tests/test_portability.py` (other Windows languages and user names, text-encoding guard scans). Not tried on a second PC |
 | Added in v0.7.0 | One page frame on every tab (drawer, centre, drawer; `docs/UI_STANDARD.md`), a rewritten README with new screenshots. Mock only; `CHANGELOG.md` `[0.7.0]` |
 | Added in v0.6.13 | Ship combat (HUD line, shield callout, kill tally, ship check, debrief), the Industry tab, HUD Manager filters, tablet touch, HUD from a tablet, altitude steadying. Tests and mock only; `CHANGELOG.md` `[0.6.13]` |
@@ -351,7 +351,7 @@ simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is
 speed and altitude tapes (drag turns it, tap opens the Shields settings, the four shield arcs turn with it, maker and model below,
 "Building 3D model…" / "No 3D model for this ship" while there is none, the small drawn ship as fallback), a thin compass with the
 heading at the top, "Shields & hull" and fuel left, weapons and countermeasures right, buttons below (`fvShip`, `sg*` functions).
-On foot is a helmet visor with the armor in 3D in the middle (`m3*` functions; starts facing the player, drag turns it; the bare body first, each piece when its mesh is ready;
+On foot is a helmet visor with the armor and the carried weapons in 3D in the middle (`m3*` functions; starts facing the player, drag turns it; the bare body first, each piece when its mesh is ready;
 a short note while there is nothing, **never a drawn figure again** (owner, 2026-12-24)), vitals under it, surroundings left (with the drug level and damage cards under them when they matter), tracked contract and the kit list right.
 
 Single file; one global `fields` (latest frame); `onState()` runs on every update and calls the `update*`

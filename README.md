@@ -14,7 +14,7 @@ A companion app for **Star Citizen** (built on LIVE 4.10, telemetry also checked
 second screen, a floating window or a tablet, warns you when something needs attention, and can draw a see-through HUD
 over the game. It works from the game's own local telemetry stream, `Game.log` and the game files on your PC.
 
-- **Cockpit and helmet visor:** flight data, shields, fuel and weapons in a ship; vitals, suit and surroundings on foot. It switches by itself. Your ship and the armor you wear show in 3D, made on your PC from your own game files; drag them to turn them.
+- **Cockpit and helmet visor:** flight data, shields, fuel and weapons in a ship; vitals, suit and surroundings on foot. It switches by itself. Your ship, the armor you wear and the weapons you carry show in 3D, made on your PC from your own game files; drag them to turn them.
 - **Alerts you set by tapping:** altitude, fuel, shields, missiles, oxygen, health and more, each with its own sound, HUD line and overlay window.
 - **Contracts and industry:** objectives, hauling drop-offs, where to mine each ore, refinery timers and your aUEC per hour.
 - **In-game HUD:** a see-through panel, contracts drawer and warning overlays (game windowed or borderless).
@@ -51,7 +51,7 @@ lights, zone and clock.
 |---|---|
 | **Flight**: Cockpit | The view through a pilot's visor, with your ship in 3D in the middle (drag to turn it, tap it for the shield and hull settings) and its shields around it; location, ping and server fps, master mode and status lamps, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. |
 | **Flight**: MFD | Ship systems for a second screen, one page at a time (Flight, Power, Weapons, Gear and doors) with the status lamps on top; open up to four windows of panels, where you choose size and columns and drag to rearrange. |
-| **On foot** | The view through a helmet visor: the armor you wear in 3D with any injuries lit up (drag to turn it), your kit list, vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
+| **On foot** | The view through a helmet visor: the armor you wear and the weapons you carry in 3D with any injuries lit up (drag to turn it), your kit list, vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
 | **Missions** | Active contracts with every objective, finished contracts and this session's counts. |
 | **Industry**: Haul | Deliveries grouped by destination, with the SCU left. |
 | **Industry**: Mining | Where an ore is found, or what a place holds, with odds from the game files. Ship, vehicle or FPS mining follows where you are. |

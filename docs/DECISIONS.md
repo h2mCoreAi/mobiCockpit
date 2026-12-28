@@ -818,3 +818,11 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - Tablet access had no other switch, because guideline 5 said the page cannot change `lan` (2026-12-01, when there was no pairing). Asked; the owner chose a switch in Settings. It works only for a loopback client with the same origin, stays off by default, does not exist while running as administrator, and a device on the network still has to be paired. `/api/settings` still refuses `lan`.
 - Gone with the menus, with no other place: click-through for pop-outs, "Pop-outs always on top" for all at once (each has its Pin), "Close all MFD windows".
 - Rejected: removing the tray switch alone (tablet access could then only be turned on with `--lan`).
+
+## 2026-12-27: arms at the sides and carried weapons on the 3D figure
+
+- Owner: the On foot figure should stand with its arms at its sides and show the equipped weapons, as another dashboard does (idea only, guideline 9; nothing was read or taken from it).
+- Weapon models are one more kind of read from `Data.p4k` (guideline 2, files on disk only). Places come from the game's own data (port, bone, the item's own bone), none set by hand; the backpack's hand-set place is now only the fallback.
+- The pose is two fixed turns per arm, not a game animation: enough for a standing figure, and no new file format.
+- The page puts the weapons in place, not the server: a weapon's shape is then made once, whatever armor carries it.
+- Not drawn: grenades, pens and magazines on the armor (tiny), and what the player fitted to a weapon (sights, barrels).
