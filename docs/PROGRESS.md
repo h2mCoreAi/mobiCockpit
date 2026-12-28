@@ -2,13 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add an alarm and a timer to the clock window." (after `v0.7.16`; not pushed, not released).
+- **Last commit:** "Release 0.7.17." (tag `v0.7.17`, pushed).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** the HUD's clock window has one alarm and one timer with notes and a sound, in its own Setup window on the HUD Manager (`cockpit/clocktimer.py`, `docs/HUD.md`, `docs/DECISIONS.md`).
-- **Verified / Not verified:** all tests; the Setup window operated in the browser (set, cancel, due) at 1024 and 390 px against the real settings code, and a change from a second device showing there; the clock window and the line above the HUD seen as rendered pictures; one review, its two findings fixed.
-  Not verified: the HUD on screen over the game, the sound by ear, a real tablet.
-- **Before it, also not released:** missile and hit warnings split (not verified: a real fight, the overlays on screen, the tablet); relaxed arms and carried weapons on the On foot figure (`docs/ARMOR3D_CONTRACT.md`; not verified: the owner's own live kit, the tablet, other outfits by eye).
-- **Next up:** the owner tries all three (a test build when they ask), then a release on their word. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Just completed (owner's request):** `v0.7.17` released: alarm and timer in the clock window, missile and hit warnings split, relaxed arms and carried weapons on the On foot figure.
+- **Verified / Not verified:** all tests; the owner tried the test build and said "Works, release it".
+  Not separately reported: which parts the owner tried, a real fight with the split warnings, the tablet, other outfits on the 3D figure.
+- **Next up:** nothing ordered; ask which item of Open work the owner wants. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
@@ -17,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.16` is released; after it, not released: the clock window's alarm and timer, the split missile and hit warnings, relaxed arms and carried weapons on the On foot figure (see `Current Handoff`). Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.17` is released; nothing waits for a release. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
@@ -45,6 +44,8 @@ and fit. Not reported separately: which steps the owner tried, the tablet, the D
 
 **Released in v0.7.16 (2026-12-27; the owner tried the test build and said "Works, release it"):** short tray menu, tablet access switched in Settings (`CHANGELOG.md`, `docs/DECISIONS.md`).
 
+**Released in v0.7.17 (2026-12-28; the owner tried the test build and said "Works, release it"):** alarm and timer in the clock window, missile and hit warnings split, relaxed arms and carried weapons on the 3D figure (`CHANGELOG.md`, `docs/DECISIONS.md`).
+
 **Project moved (2026-12-24)** to a new folder; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
 
 **Tooling since v0.7.4 (not for players; details in the archive and `docs/DECISIONS.md`):** documentation review with guidelines 3 to 12 restored; `tools/dev.py look`; the `researcher` agent. Next session: check whether `Explore` gets used,
@@ -53,7 +54,7 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-27):** `v0.7.16` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2026-12-28):** `v0.7.17` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for

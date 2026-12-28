@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.17] - 2026-12-28
+
 - **New:** the HUD's clock window has an alarm (a time of day) and a timer, each with a note of your own, for a break or the end of the evening. The PC plays a sound three times, and the HUD shows it for a minute. Set them in HUD Manager, General, Clock window, Setup, also from a tablet. The clock format moved there too.
 - **Changed:** the missile and hit warning is now two, Missile warning and Hit warning, each with its own switch, sound, HUD line and overlay. In a long fight you can switch the hit warning off and keep the missile warning. What you had set applies to both at first; for new players the hit warning starts switched off.
 - **New:** the 3D figure on On foot shows the weapons and tools you carry, where the game puts them: on your back or backpack and at your thighs.
@@ -537,6 +539,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.17]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.17
 [0.7.16]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.16
 [0.7.15]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.15
 [0.7.14]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.14
