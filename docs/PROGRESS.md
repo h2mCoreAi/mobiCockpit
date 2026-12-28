@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** "Start new players with the hit warning off." (after `v0.7.16`; not pushed, not released).
+- **Last commit:** "Start new players with the hit warning off." (after `v0.7.16`; pushed, not released).
 - **Working tree:** clean on `main`.
 - **Just completed (owner's request):** Missile warning (`threat`) and Hit warning (`hit`, new) are two alerts, each with its own switch, sound, HUD line and overlay, so the hit one can be off in NPC fights. Settings and hotkey groups of the joint alert carry over once (`settings.split_hit`); only new players start with hit off.
 - **Verified / Not verified:** all tests; on the page (mock scene `alerts`, port 8751) hit switched off alone while the missile warning went on; the HUD strip's lines; layout of HUD Manager, Flight and On foot at four sizes; one review, nothing to fix.
