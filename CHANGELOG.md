@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Changed:** tablet access is switched on and off in Settings (and in the setup guide), on the PC only.
+- **Removed:** from the tray menu: Open in browser, Tablet access, Pair a tablet, Pop out and HUD. Pop-outs open with a right-click on a tab, the HUD is in HUD Manager. Click-through for pop-out windows is gone.
+
 ## [0.7.15] - 2026-12-27
 
 - **Fixed:** on a tablet, switching between Power, Computer, Ship, Sensors, Aim, Travel and Seat on the Flight tab no longer resizes the page.

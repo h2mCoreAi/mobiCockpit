@@ -28,7 +28,7 @@ what you typed is sent when you press Send, and an approved report is listed in 
   - Updater messages in `updater.log` next to your settings.
 - Your aUEC changes and hauling list (Industry tab) and ship kill tally are held in memory only and end when the app closes.
 - There are no accounts, no analytics, no usage statistics and no automatic crash reports.
-- The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (tray menu or `--lan`),
+- The dashboard is served on `127.0.0.1` (this PC only). Tablet/LAN access is **off by default**; if you switch it on (in Settings on the PC, or `--lan`),
   a device on your own network can open the dashboard after you pair it once with a code that only the PC shows. Other devices see a page that asks for the code. Paired devices see what the dashboard shows (including your aUEC and, after you lose a ship, the name of the player who
   destroyed it) and can change alerts, pins, labels, sound and the in-game HUD and overlay windows, silence an alarm, and change the saved kit, injuries, refinery orders and the earnings list.
   If you also allow ship buttons on tablets in Settings (off by default), a paired device can press them, and that acts in the game.

@@ -134,8 +134,8 @@ class Net:
         self.state.set_setup({"state": "ok", "message": "", "game_dir": FOLDER})
         self.state.set_game({"path": FOLDER + r"\Game.log", "status": "reading"})
         self.on = True
-        self.srv = web.make_server("127.0.0.1", 0, self.state, self.settings, hooks={
-            "pairing": self.pairs, "lan_on": lambda: self.on, "lan_urls": lambda: ["http://192.168.1.40:8750/"]})
+        self.hooks = {"pairing": self.pairs, "lan_on": lambda: self.on, "lan_urls": lambda: ["http://192.168.1.40:8750/"]}
+        self.srv = web.make_server("127.0.0.1", 0, self.state, self.settings, hooks=self.hooks)
         self.base, self.real = "http://127.0.0.1:%d" % self.srv.server_address[1], web.is_loopback
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
@@ -166,6 +166,26 @@ class Net:
         got = self.ask("/api/pair", {"code": code})
         assert got[0] == 200, got
         return got[2]["Set-Cookie"].split(";")[0]
+
+
+def test_only_the_pc_switches_tablet_access():
+    with tempfile.TemporaryDirectory() as tmp, Net(tmp) as net:
+        assert net.ask("/api/pair", {"on": False}, lan=False)[0] == 400                                  # started without the window host: no switch
+        assert json.loads(net.ask("/api/app", lan=False)[1])["lan_switch"] is False
+    with tempfile.TemporaryDirectory() as tmp, Net(tmp) as net:
+        asked = []
+        net.hooks["lan_set"] = asked.append
+        cookie = net.pair()
+        for lan in (True, False):
+            assert json.loads(net.ask("/api/app", cookie=cookie, lan=lan)[1])["lan_switch"] is not lan
+        assert net.ask("/api/pair", {"on": False})[0] in (400, 403) and net.ask("/api/pair", {"on": False}, cookie=cookie)[0] == 400       # a device, paired or not
+        assert net.ask("/api/pair", {"on": False}, lan=False, Origin="http://evil.example")[0] == 403      # another website on this PC
+        for bad in ({"on": 1}, {"on": "yes"}, {"on": True, "forget": "x"}):
+            assert net.ask("/api/pair", bad, lan=False)[0] == 400, bad
+        assert asked == []
+        code, said, _ = net.ask("/api/pair", {"on": False}, lan=False)
+        assert code == 200 and asked == [False] and json.loads(said)["error"] is None
+        assert net.ask("/api/settings", {"lan": True}, cookie=cookie)[0] == 400                            # and not through the settings either
 
 
 def test_an_unpaired_device_sees_only_the_pairing_page():
@@ -233,7 +253,7 @@ def test_no_code_while_tablet_access_is_off():
     with tempfile.TemporaryDirectory() as tmp, Net(tmp) as net:
         net.on = False
         got = json.loads(net.ask("/api/pair", lan=False)[1])
-        assert got == {"on": False, "code": None, "left": 0, "url": None, "qr": None, "devices": []} and net.pairs.code is None
+        assert got == {"on": False, "code": None, "left": 0, "url": None, "qr": None, "devices": [], "error": None} and net.pairs.code is None
 
 
 def test_an_open_stream_ends_when_tablet_access_is_switched_off():

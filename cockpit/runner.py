@@ -242,7 +242,7 @@ def start(a, hooks=None):
     lan = wanted and not elevated.is_admin()    # the saved choice stays: tablet access is back at the next normal start
     if hooks is not None:
         hooks.setdefault("lan_urls", lambda: lan_urls(a.port))      # shown read-only in the Settings dialog
-        hooks.setdefault("lan_on", lambda: lan)                     # the window host replaces it (tray toggle)
+        hooks.setdefault("lan_on", lambda: lan)                     # the window host replaces it (the switch in Settings)
     ships = hangar.Hangar((pathlib.Path(a.settings_dir) if a.settings_dir else default_dir()) / "hangar.json", lambda: state.set_hangar(ships.view()))
     state.set_hangar(ships.view())
     hooks = hooks if hooks is not None else {}

@@ -811,3 +811,10 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - Owner: a rule that says when to start a new session, based on context length. Limits: 250k tokens (suggest it at the end of the task) and 400k (no new task); text in handbook section 12.
 - Measured on the last eight sessions: a new one starts at about 88k tokens and is at 116k to 255k by its tenth step, after reading in. The old limit of 200k was often reached before the work began. The largest reached 563k.
 - Rejected: a lower limit (a new session has to read everything in again, which costs more than a few more steps here); switching in the middle of a task (the new session would have to find out again what this one knows).
+
+## 2026-12-27: short tray menu; tablet access is switched in Settings
+
+- Owner: remove Open in browser, Tablet access (LAN), Pair a tablet, the Pop out menu and the HUD menu from the tray. Left: Show / hide, Always on top, Quit. Without a window (no WebView2, `--browser`) the icon keeps Open in browser, as the only way back to the page.
+- Tablet access had no other switch, because guideline 5 said the page cannot change `lan` (2026-12-01, when there was no pairing). Asked; the owner chose a switch in Settings. It works only for a loopback client with the same origin, stays off by default, does not exist while running as administrator, and a device on the network still has to be paired. `/api/settings` still refuses `lan`.
+- Gone with the menus, with no other place: click-through for pop-outs, "Pop-outs always on top" for all at once (each has its Pin), "Close all MFD windows".
+- Rejected: removing the tray switch alone (tablet access could then only be turned on with `--lan`).

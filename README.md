@@ -90,7 +90,7 @@ The HUD is opt-in and **needs the game windowed or borderless**: no overlay can 
 - **Main panel** that follows you between ship and suit, a **contracts drawer** at the screen edge (opened and closed only by its hotkey; the mouse goes through it), and optional clock and location boxes.
 - **Hotkey groups:** pick any HUDs for up to three groups and hide or show each group with its own key (HUD Manager, Hotkeys).
 - **Fade** backdrop, outline, labels and values separately; click-through by default; move and resize the pieces to taste.
-- **Pop-out windows:** right-click Flight, On foot or Missions (or use the tray menu) to put it on another monitor, with opacity, always on top and click-through.
+- **Pop-out windows:** right-click Flight, On foot or Missions to put it on another monitor, with opacity and always on top.
 - **Throttle bar** (opt-in): shows where your joystick throttle is, read from the controller only.
 - **Safety:** the HUD draws its own window and never touches the game process or its renderer. CIG has published no overlay policy, so it is unofficial and at your own risk; see [`docs/HUD.md`](docs/HUD.md).
 
@@ -170,7 +170,7 @@ already uses the port, the app says so; start it with `--port N`.
 
 ## On a tablet
 
-Tray menu, **Tablet access (LAN)**. Settings then shows a QR code: scan it with a tablet on the same Wi-Fi, or open
+On the PC: Settings, **Turn on tablet access**. It then shows a QR code: scan it with a tablet on the same Wi-Fi, or open
 the address (like `http://192.168.1.40:8750/`) and type the code. You do this once per tablet; Settings lists the paired
 devices and can forget them. An unpaired device sees nothing. Traffic is not encrypted, so use it only on a
 network you trust; it only answers devices on private networks. If the PC gets another address, pair again. Windows may ask to allow the app on

@@ -79,6 +79,7 @@ class Lan:
 
     def __init__(self, srv, on, make, nudge, settings):
         self.srv, self.on, self.make, self.nudge, self.settings = srv, on, make, nudge, settings
+        self.lock, self.error = threading.Lock(), None             # error: why the last change failed, for the page
 
     def rebind(self, on):
         old = self.srv
@@ -89,9 +90,14 @@ class Lan:
         self.srv = new
         threading.Thread(target=new.serve_forever, daemon=True).start()
 
-    def toggle(self):
-        """Switch it over and save that. Returns the error when it could not be changed (then it serves as before, if it can)."""
-        new = not self.on
+    def set(self, new):
+        """Switch it on or off and save that. Returns the error when it could not be changed (then it serves as before, if it can)."""
+        with self.lock:
+            return self._set(new)
+
+    def _set(self, new):
+        if new == self.on:
+            return None
         try:
             self.rebind(new)
         except OSError as e:
@@ -100,6 +106,7 @@ class Lan:
                 self.rebind(self.on)
             except OSError:
                 log.exception("the page could not be served again after that")
+            self.error = "Tablet access could not be changed: %s" % (e.strerror or e)
             return e
         self.on = new
         try:
@@ -110,8 +117,8 @@ class Lan:
 
 
 # ---- the handlers behind the page's requests. Each returns the function that web.py calls with the request's body (None = only read)
-def window_hook(st, window_of, keep, fx, ghost):
-    """window_of(wid): the open window or None. keep(wid, **kw) saves. fx(w, wid) applies the looks. ghost["on"]: pop-outs ignore the mouse."""
+def window_hook(st, window_of, keep, fx):
+    """window_of(wid): the open window or None. keep(wid, **kw) saves. fx(w, wid) applies the looks."""
     def hook(wid, want):
         """GET/POST /api/window: read or change one window's opacity and always-on-top. None = no such window."""
         w = window_of(wid)
@@ -128,8 +135,7 @@ def window_hook(st, window_of, keep, fx, ghost):
                     log.exception("always on top could not be changed")
             fx(w, wid)
         g = geo(st, wid)
-        return {"opacity": g.get("opacity", 1.0), "top": bool(g.get("top")), "min": winfx.OPACITY_MIN,
-                "click_through": bool(ghost["on"] and wid != "main")}
+        return {"opacity": g.get("opacity", 1.0), "top": bool(g.get("top")), "min": winfx.OPACITY_MIN}
     return hook
 
 

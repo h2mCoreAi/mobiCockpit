@@ -1257,7 +1257,7 @@
     <div id="setdirbox" hidden><label for="setdir" class="note help">The LIVE folder, the one that contains Bin64</label>
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></div></section>
-  <section><div id="setlan" class="note"></div><div id="setpair"></div></section>
+  <section><div id="setlan" class="note"></div><div id="setpair" style="margin-top:8px"></div></section>
   <section><div class="row"><button id="setdsp" class="hbtn" title="Layout and size of this screen">Display&hellip;</button></div></section>
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
@@ -2386,7 +2386,8 @@ $("setbtn").onclick = async () => {
     const shown = appInfo.local && appInfo.lan_urls.length === 1;                      // the pairing card below has the only address
     lan.append(shown ? "Tablet access on." : "Tablet access on: ");
     if (shown) { /* nothing to add */ } else if (appInfo.lan_urls.length) for (const u of appInfo.lan_urls) lan.append(el("code", "", u), " "); else lan.append("(no private network address found)");
-  } else lan.append(appInfo.lan === false ? "Tablet access off (turn it on from the tray icon)." : "Tablet access is switched from the tray icon.");
+  } else lan.append(appInfo.lan_switch ? "Tablet access off. Not encrypted: use it only on a network you trust." : "Tablet access off. Start mobiCockpit with --lan to use a tablet.");
+  if (appInfo.lan_switch) lan.append(lanButton("setlansw"));
   await loadPair(); paintPair();
   if (!$("setdlg").open) $("setdlg").showModal();
 };
@@ -2398,6 +2399,23 @@ async function loadPair(change) {
     const r = await api("/api/pair", change);
     if (r.ok) pairInfo = await r.json(); else return await r.text();
   } catch (e) { return "The dashboard is not answering. Is mobiCockpit still running?"; }
+}
+async function lanSwitch(on) {                      // the PC answers first and swaps its server a moment later: ask until it shows. Returns what went wrong
+  let err = await loadPair({ on });
+  for (let i = 0; !err && pairInfo.on !== on; i++) {
+    if (pairInfo.error) err = pairInfo.error;
+    else if (i > 25) err = "Tablet access did not change. Try again.";
+    else { await new Promise(r => setTimeout(r, 300)); await loadPair(); }
+  }
+  await loadAppInfo(); return err;
+}
+function lanButton(id) {
+  const on = appInfo.lan === true, row = el("div", "row"), b = el("button", "hbtn", on ? "Turn off tablet access" : "Turn on tablet access"), n = el("span", "note err"); b.type = "button"; b.id = id; n.setAttribute("role", "alert");
+  b.onclick = async () => {
+    b.disabled = true; n.textContent = ""; const err = await lanSwitch(!on); b.disabled = false;
+    if (err) n.textContent = err; else if ($("setdlg").open) { await $("setbtn").onclick(); if ($(id)) $(id).focus(); }
+  };
+  row.append(b, n); return row;
 }
 const pairCode = p => p.code.slice(0, 4) + " " + p.code.slice(4);
 function pairCard(p) {                              // the QR code holds the address and the code
@@ -2415,18 +2433,15 @@ function paintPair(err) {
   }
   if (err) { const n = el("div", "note err", err); n.setAttribute("role", "alert"); box.append(n); }
 }
-setInterval(async () => {                           // a new code, a device that was just paired, or tablet access switched in the tray
+setInterval(async () => {                           // a new code, a device that was just paired, or tablet access switched in another window
   if (!$("setdlg").open || !appInfo.local || !pairInfo) return;
   const now = () => JSON.stringify([pairInfo.code, pairInfo.devices]), was = now(), on = pairInfo.on;
   await loadPair();
   if (!$("setdlg").open) return;
   if (on !== pairInfo.on) $("setbtn").click(); else if (was !== now()) paintPair();
 }, 3000);
-function pairAsked() {                              // the tray's "Pair a tablet" opens this page with #pair; a scanned address can still hold its code
-  if (!location.hash.startsWith("#pair")) return;
-  const ask = location.hash === "#pair"; history.replaceState(null, "", location.pathname + location.search);
-  if (!ask || WIN !== "main" || !appInfo.local) return;
-  if (onb.open) onbAsk().then(() => onbGo(onbList().findIndex(s => s.t === ONB_TABLET))); else $("setbtn").click();
+function pairAsked() {                              // a scanned address can still hold its code: take it out of the address bar
+  if (location.hash.startsWith("#pair")) history.replaceState(null, "", location.pathname + location.search);
 }
 window.addEventListener("hashchange", pairAsked);
 $("setdirshow").onclick = () => { $("setdirbox").hidden = !$("setdirbox").hidden; };
@@ -4335,7 +4350,7 @@ const HELP_TAB = {
 const HELP_SECTIONS = [
   ["Header buttons", [
     ["Auto", "switches Flight and On foot by itself when you board or leave a ship."],
-    ["Own windows", "right-click a tab, or use the tray icon, to open it in its own window."],
+    ["Own windows", "right-click a tab to open it in its own window."],
     ["Hints", "puts a small corner mark on everything that does something when tapped."],
     ["Feedback", "the red button: report a bug or suggest something. It goes over the internet to the developer only when you press Send; approved reports are listed in public with the handle you gave. No account needed."],
     ["Lock", "blocks stray touches: tap to lock, hold about a second to unlock."],
@@ -4347,8 +4362,8 @@ const HELP_SECTIONS = [
     ["Run setup again", "the button below: the first-run guide, step by step, with a live check on each."]]],
   ["Windows and tablet", [
     ["Tabs", "Flight holds the cockpit view and the MFD panels as two sub-tabs. Industry holds Haul, Mining, Refinery and Earnings. Ops holds Activity, Hangar, Server, Options and Debug."],
-    ["Pop-outs", "right-click a tab (or use the tray icon) to open it in its own window, for example on a second monitor. Each remembers its place."],
-    ["Tablet", "tray icon, Tablet access, then open the address it shows on a tablet on the same Wi-Fi. It asks once for the code that Settings shows on the PC. Not encrypted: use it only on a network you trust. A touch screen at least tablet size, held either way, gets the touch layout: Hints, Help, Settings and Display are in the menu button, the alert, link and aUEC have their own lines, and Loadout and All contracts are buttons. A short, wide screen such as a Xeneon Edge gets it too, with the tabs down the left side; Sound, Auto and Lock are then in the menu as well."]]],
+    ["Pop-outs", "right-click a tab to open it in its own window, for example on a second monitor. Each remembers its place."],
+    ["Tablet", "Settings, Turn on tablet access, then scan the code or open the address it shows on a tablet on the same Wi-Fi. It asks once for the code that Settings shows on the PC. Not encrypted: use it only on a network you trust. A touch screen at least tablet size, held either way, gets the touch layout: Hints, Help, Settings and Display are in the menu button, the alert, link and aUEC have their own lines, and Loadout and All contracts are buttons. A short, wide screen such as a Xeneon Edge gets it too, with the tabs down the left side; Sound, Auto and Lock are then in the menu as well."]]],
   ["If something is wrong", [
     ["No data", "start Star Citizen; the Debug tab says whether the telemetry is connecting or streaming. If the game folder was not found, Settings asks for the LIVE folder."],
     ["HUD hotkey", "works on the desktop but not in the game? HUD Manager, Contracts drawer, Setup, Hotkey method: choose Compatibility."],
@@ -5235,7 +5250,7 @@ const ONB_STEPS = [
       if (!onbLocal()) { b.append(onbCheck("ok", "This tablet is connected", "Nothing else to do on the PC."), el("div", "note", "Tip: your browser's menu can add this page to the home screen, so it opens like an app. It may ask for a code once more there.")); return; }
       const urls = appInfo.lan_urls || [];
       if (appInfo.admin) { b.append(onbCheck("", "Tablet access is off", "mobiCockpit is running as administrator. Quit it and start it normally to use a tablet.")); return; }
-      if (appInfo.lan !== true) { b.append(onbCheck("", "Tablet access is off", appInfo.window ? "Optional. Right-click the mobiCockpit icon by the clock and tick Tablet access (LAN). This ticks by itself." : "Optional. Use the mobiCockpit app's tray icon, or start the server with \u2011\u2011lan."),
+      if (appInfo.lan !== true) { b.append(onbCheck("", "Tablet access is off", appInfo.lan_switch ? "Optional. You can change it any time in Settings." : "Optional. Start the server with \u2011\u2011lan."), ...(appInfo.lan_switch ? [lanButton("onblansw")] : []),
         el("div", "note", "Each tablet is paired once with a code. Not encrypted: use it only on a home network you trust.")); return; }
       if (!urls.length) { b.append(onbCheck("bad", "No home network address found", "Connect this PC to your router or Wi-Fi.")); return; }
       if (pairInfo && pairInfo.code) b.append(pairCard(pairInfo));

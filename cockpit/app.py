@@ -164,30 +164,12 @@ def main():
     lan = host.Lan(srv, info["lan"], lambda on: make_server(bind_host(on), a.port, rstate, settings, rsetup, hooks), rstate.nudge, settings)
     no_lan = elevated.is_admin() and not a.selftest                # running as administrator: nothing on the network may reach this copy
 
-    def toggle_lan(icon=None, item=None):
-        if no_lan:
-            return
-        e = lan.toggle()
-        if e:
-            if icon:
-                icon.notify("Could not change tablet access: %s" % e, BRAND)
-            return
-        if icon:
-            icon.update_menu()
-        if lan.on and not a.selftest and not hooks["pairing"].listed():
-            show_pair()                                    # nothing can connect before it is paired
-
-    def show_pair(icon=None, item=None):
-        """Bring up Settings with the pairing code (the page listens for #pair)."""
-        if win is None:
-            webbrowser.open(url + "#pair")
-            return
-        show()
-        threading.Thread(target=lambda: win.run_js("location.hash = 'pair'"), daemon=True).start()
-
-    def lan_text(item):
-        urls = runner.lan_urls(a.port)
-        return "Tablet address: " + (", ".join(urls) if urls else "no private network address found")
+    def set_lan(on):
+        """The switch in Settings (this PC only, web.py). It runs apart and a moment later: the server that has to answer the click is the one being replaced."""
+        lan.error = None
+        t = threading.Timer(0.3, lan.set, args=(on,))
+        t.daemon = True
+        t.start()
 
     def open_browser(icon=None, item=None):
         webbrowser.open(url)
@@ -245,21 +227,23 @@ def main():
 
     hooks["show"] = show
     hooks["lan_on"] = lambda: lan.on
+    hooks["lan_error"] = lambda: lan.error
+    if not no_lan:
+        hooks["lan_set"] = set_lan
 
     # ---- pop-out windows (M8a): one tab per window, each with its own remembered geometry
     pops, pop_lock = {}, threading.Lock()              # tab -> open pywebview window
     pop_label = dict(runner.POP_TABS)
     pop_label.update({i: "MFD" for i in runner.MFD_IDS})
-    ghost = {"on": False}                              # pop-outs ignore the mouse (runtime only, never saved)
 
     def fx(w, wid):
-        """Title bar in the dashboard's colours, the saved opacity, and click-through for ghosted pop-outs."""
+        """Title bar in the dashboard's colours, and the saved opacity."""
         h = winfx.hwnd_of(w)
         if not h:
             return False
         winfx.style_titlebar(h)
         op = host.geo(st, wid).get("opacity", 1.0)
-        winfx.set_click_through(h, ghost["on"] and wid != "main", op)       # off also clears a leftover click-through
+        winfx.set_click_through(h, False, op)
         return True
 
     def pop_title(tab):
@@ -274,14 +258,10 @@ def main():
         remember(lambda d: host.put_mfd(d, inst, panels))
 
     def pop_changed():
-        """The set of open pop-outs changed: remember it (they reopen next start) and refresh the tray ticks."""
+        """The set of open pop-outs changed: remember it (they reopen next start)."""
         if state["quitting"]:
             return                                 # Quit closes them all: keep the list as it was
         remember(pop_open=host.open_tabs(pops))
-        try:
-            tray.update_menu()
-        except Exception:
-            pass
 
     def pop_open(tab, panels=None):
         """Open (or bring forward) the pop-out for one tab. Returns True when a window is showing it.
@@ -400,7 +380,7 @@ def main():
     hooks["mfd_set"] = mfd_set
 
     window_hook = host.window_hook(st, lambda wid: win if wid == "main" else pops.get(wid),
-                                   lambda wid, **kw: remember(**kw) if wid == "main" else remember_pop(wid, **kw), fx, ghost)
+                                   lambda wid, **kw: remember(**kw) if wid == "main" else remember_pop(wid, **kw), fx)
     hooks["window"] = window_hook
 
     # ---- HUD: drawn by hudwin.Hud on its own thread; this is its configuration and the page's handle on it
@@ -480,77 +460,16 @@ def main():
     hooks["hud"] = hud_hook
     hud_ctl.start()
 
-    def hud_item(label, key):
-        def act(icon, item):
-            remember(lambda d: d.update(hud=hud.merge_config(d["hud"], {key: not d["hud"][key]})))
-            try:
-                tray.update_menu()
-            except Exception:
-                pass
-        return pystray.MenuItem(label, act, checked=lambda item: bool(st["hud"][key]))
-
-    def pop_item(tab):
-        def act(icon, item):
-            pop_close(tab) if tab in pops else pop_open(tab)
-
-        def ticked(item):
-            return tab in pops
-        return pystray.MenuItem(pop_label[tab], act, checked=ticked)
-
-    def pops_on_top(icon, item):
-        remember(lambda d: d.update(pop_top=not d["pop_top"]))
-        for tab, w in list(pops.items()):
-            try:
-                w.on_top = st["pop_top"]
-            except Exception:
-                pass
-            remember_pop(tab, top=st["pop_top"])
-
-    def pops_ghost(icon=None, item=None):
-        """Click-through: the pop-outs become a see-through overlay the mouse passes through. Undo it here."""
-        ghost["on"] = not ghost["on"]
-        for tab, w in list(pops.items()):
-            fx(w, tab)
-        try:
-            tray.update_menu()
-        except Exception:
-            pass
-
     def on_top(icon, item):
         remember(lambda d: d.update(top=not d.get("top")))
         if win is not None:
             win.on_top = bool(st["top"])
 
-    items = []
-    if use_window:
-        items += [pystray.MenuItem("Show / hide", toggle, default=True),
-                  pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")))]
-    items += [pystray.MenuItem("Open in browser", open_browser, default=not use_window),
-              pystray.MenuItem("Tablet access (LAN)", toggle_lan, checked=lambda item: lan.on, enabled=not no_lan),
-              pystray.MenuItem("Off while running as administrator", None, enabled=False, visible=no_lan),
-              pystray.MenuItem("Pair a tablet...", show_pair, visible=lambda item: lan.on),
-              pystray.MenuItem(lan_text, None, enabled=False, visible=lambda item: lan.on)]
-    pop_items = [pop_item(t) for t, _ in runner.POP_TABS]
-    if use_window:
-        pop_items += [pystray.Menu.SEPARATOR,
-                      pystray.MenuItem("New MFD window (all panels)", lambda icon, item: pop_open("mfd", list(runner.MFD_PANELS))),
-                      pystray.MenuItem("Tile MFD windows on their monitor", lambda icon, item: mfd_tile(), enabled=lambda item: len(mfd_open_ids()) > 1),
-                      pystray.MenuItem("Close all MFD windows", lambda icon, item: mfd_close_all(), enabled=lambda item: bool(mfd_open_ids())),
-                      pystray.Menu.SEPARATOR,
-                      pystray.MenuItem("Pop-outs always on top", pops_on_top, checked=lambda item: st["pop_top"]),
-                      pystray.MenuItem("Click-through (mouse passes through)", pops_ghost, checked=lambda item: ghost["on"])]
-    items += [pystray.MenuItem("Pop out", pystray.Menu(*pop_items))]
-    items += [pystray.MenuItem("HUD", pystray.Menu(
-        hud_item("Show HUD", "enabled"), hud_item("Edit position (drag it)", "edit"),
-        hud_item("Clock window (left of the HUD)", "clock"), hud_item("24-hour clock (off: 12-hour)", "clock24"),
-        hud_item("Location window (right of the HUD)", "place"),
-        hud_item("Combat line outside armistice zones", "combat_line"),
-        hud_item("Combat line in your ship during a fight", "ship_combat_line"),
-        hud_item("Click-through (mouse passes to the game)", "locked"), hud_item("Contracts drawer", "drawer"),
-        hud_item("Hide unless Star Citizen is in front", "game_only"),
-        hud_item("...but keep showing while the game is running", "game_running"),
-        pystray.MenuItem("Restart as administrator (if the hotkey fails in the game)", restart_elevated, visible=lambda item: not hudwin.is_admin())))]
-    items += [pystray.MenuItem("Quit", quit_all)]
+    items = [pystray.MenuItem("Show / hide", toggle, default=lambda item: use_window, visible=lambda item: use_window),
+             pystray.MenuItem("Always on top", on_top, checked=lambda item: bool(st.get("top")), visible=lambda item: use_window),
+             pystray.MenuItem("Open in browser", open_browser, default=lambda item: not use_window, visible=lambda item: not use_window),      # no window: the icon is the only way back to the page
+             pystray.MenuItem("Quit", quit_all)]
+
     class Tray(pystray.Icon):
         """The tray icon with a DPI-aware message thread. pystray starts that thread before the window toolkit sets the
         process DPI mode, so on a scaled display (125 %) its menu popped up far from the cursor: GetCursorPos returned real
@@ -615,10 +534,16 @@ def main():
 
     def lan_selftest():
         out = {}
-        toggle_lan()                                       # on: bound to the test address, no longer to 127.0.0.1
+        def switch(on):                                    # as the page asks for it
+            hooks["lan_set"](on)
+            until = time.monotonic() + 8
+            while lan.on != on and time.monotonic() < until:
+                time.sleep(0.1)
+
+        switch(True)                                       # on: bound to the test address, no longer to 127.0.0.1
         out["lan_on_reachable"] = reachable("127.0.0.2") and not reachable("127.0.0.1")
         out["lan_saved"] = bool(settings.get().get("lan"))
-        toggle_lan()                                       # off again
+        switch(False)                                      # off again
         out["lan_off_reachable"] = reachable("127.0.0.1") and not reachable("127.0.0.2")
         out["lan_off_saved"] = not settings.get().get("lan")
         return out
@@ -795,10 +720,7 @@ def main():
                 out["fx_saved"] = st["pop"]["missions"]["opacity"] == 0.6 and st["pop"]["missions"]["top"] is True
                 window_hook("missions", {"opacity": 0.1})          # below the minimum: clamped, never invisible
                 out["fx_clamped"] = abs((winfx.get_opacity(h) or 0) - winfx.OPACITY_MIN) < 0.02
-                pops_ghost()
-                out["fx_ghost_on"] = winfx.is_click_through(h) is True
-                pops_ghost()
-                out["fx_ghost_off"] = winfx.is_click_through(h) is False and ghost["on"] is False
+                out["fx_clickable"] = winfx.is_click_through(h) is False
                 hm = winfx.hwnd_of(win)
                 window_hook("main", {"opacity": 0.8})
                 out["fx_main_opacity"] = abs((winfx.get_opacity(hm) or 0) - 0.8) < 0.02 and st["opacity"] == 0.8
@@ -853,6 +775,7 @@ def main():
                 reason = "window failed: %s" % e
                 log.exception("the window failed, the app goes on in the browser")
                 use_window, win = False, None
+            tray.update_menu()                                     # Open in browser instead of the window's items
 
     _splash.close()
     if not use_window and not state["quitting"]:

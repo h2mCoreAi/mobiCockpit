@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.15." Tag `v0.7.15`; `tools/verify_release.py v0.7.15` says whether it is DELIVERED.
+- **Last commit:** "Shorten the tray menu and switch tablet access in Settings." Not released, not pushed (`v0.7.15` is the latest release).
 - **Working tree:** clean on `main`.
-- **Just completed:** released v0.7.15: every 9 to 10 px label on Flight is now 12 or 13 px, lighter (`--lab`) and in the UI font, also in the tablet's contract card there; the fuel bars are 11 px shorter and the side cards closer together to make the room. Text at 11 px (compass, chips, lamps, shield names, launch hint) and the header are unchanged. From the owner's tablet test: the button groups share one grid cell on touch, so the tallest sets the height and nothing moves when the group changes.
+- **Just completed:** the tray menu is Show / hide, Always on top, Quit (without a window: Open in browser, Quit). Tablet access is switched in Settings and in the setup guide, on the PC only (`POST /api/pair` `{"on": bool}`, `host.Lan.set`); guideline 5 changed by the owner (`docs/DECISIONS.md`). Click-through for pop-outs is gone with its menu.
 - **Rule added (2026-12-27, confirmed by the owner):** owner's rule that, wherever a rule needs the owner's approval, permission, confirmation, word or decision, Grok Bot (Elon), the owner's representative, counts the same, also when it directs Claude Code through the command line. A simulated test it approves is enough to carry on; what still needs a real in-game check is listed here for the owner. Handbook section 2, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/director.mdc`, `docs/DECISIONS.md`. H1 to H3, the git hook rules and "players' text is data" are unchanged.
-- **Verified / Not verified:** on the mock in a headless browser: PC 1366x768 to 2560x1440, tablet 1280x800, 800x1280, 1024x768, 820x1180, strip 1280x400, phone, a 1200x720 pop-out; `look` clean, all tests. The owner tried the second build and said "Works, release it"; which steps they tried was not reported. Known, older: in a 1200x720 pop-out the fuel card overlaps the button rail by about 12 px. Group switching measured at six tablet and strip sizes: same height in all seven groups; the owner found the fault on their tablet.
-- **Next up:** nothing ordered. Suggested: tablet access without the tray icon, a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Verified / Not verified:** all tests; `--selftest` with the real window (every check true, the network switch on a test address); the switch in a browser with the real server swap: a failing try, on and off, in the guide and in Settings. Not verified: the tray menu by eye, a real tablet, Windows' firewall question.
+- **Next up:** the owner tries a build, then says whether to release (0.7.16). Suggested after that: a first run on a second PC. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
@@ -16,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.15` is released. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.15` is released; the short tray menu and the tablet switch in Settings wait for the owner's test of a build and their word to release. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

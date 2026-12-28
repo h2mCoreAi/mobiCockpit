@@ -54,7 +54,7 @@ Taps do nothing while Lock is on.
 Pop-outs and the HUD
 --------------------
 Right-click the Flight, On foot or Missions tab to open it in its own window (opacity slider and Pin under the title
-bar). The HUD is a see-through overlay for the game: start it with the HUD button or the tray's HUD menu. The game must
+bar). The HUD is a see-through overlay for the game: start it with the HUD button. The game must
 run windowed or borderless. HUD Manager, In-game HUD, lets you fade backdrop, outline, labels and values separately. HUD Manager,
 Contracts drawer, Setup records the hotkey that opens and closes the drawer. HUD Manager, Hotkeys makes groups of HUDs
 that a key hides and shows. If a hotkey works on the desktop but not in the game, use the Compatibility method.
@@ -62,7 +62,7 @@ The HUD never touches the game or sends input; it is unofficial and at your own 
 
 Tablet
 ------
-Tray icon, "Tablet access (LAN)". Settings then shows a QR code: scan it with a tablet on the same Wi-Fi,
+On the PC: Settings, "Turn on tablet access". It then shows a QR code: scan it with a tablet on the same Wi-Fi,
 or open the address (like http://192.168.1.40:8750/) and type the code. Once per tablet; Settings can forget
 a device. Traffic is not encrypted: use it only on a network you trust. It answers private-network devices only. Windows may ask to allow the app on
 private networks the first time. Controls are finger sized; hold a finger on anything to read what it does.

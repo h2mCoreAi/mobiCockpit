@@ -345,7 +345,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
 
         def _pair_state(self):
             """What the PC shows: the code while tablet access is on, and the paired devices."""
-            out = {"on": bool(hooks.get("lan_on", lambda: False)()), "code": None, "left": 0, "url": None, "qr": None, "devices": pairs.listed()}
+            out = {"on": bool(hooks.get("lan_on", lambda: False)()), "code": None, "left": 0, "url": None, "qr": None, "devices": pairs.listed(),
+                   "error": hooks.get("lan_error", lambda: None)()}
             urls = list(hooks.get("lan_urls", list)()) if out["on"] else []
             if urls:
                 out["code"], out["left"] = pairs.show()
@@ -353,11 +354,14 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             return json.dumps(out).encode()
 
         def _post_pair(self):
-            """A device on the network sends the code; the PC forgets devices."""
+            """A device on the network sends the code; the PC forgets devices and switches tablet access on or off."""
             here = is_loopback(self.client_address[0])
             if not 0 < self._unread <= 1024:
                 raise errors.Refused("bad length")
             want = self._body(self._unread)
+            if here and "lan_set" in hooks and isinstance(want, dict) and set(want) == {"on"} and isinstance(want["on"], bool):
+                hooks["lan_set"](want["on"])                   # happens after this answer: the page asks again until it shows
+                return self._send(200, "application/json", self._pair_state())
             key = "forget" if here else "code"
             if not (isinstance(want, dict) and set(want) == {key} and isinstance(want[key], str) and len(want[key]) <= 32):
                 raise errors.Refused("expected {\"%s\": text}" % key)
@@ -669,7 +673,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 info = {"version": __version__, "local": local, "popout": local and "popout" in hooks, "window": local and "window" in hooks, "hud": "hud" in hooks,
                         "textpack": local and "textpack" in hooks, "update": local and "update" in hooks,
                         "launch": local and "launch" in hooks, "keybinds": "keybinds" in hooks, "gamesettings": "gamesettings" in hooks, "optionedit": local and "optionedit" in hooks,
-                        "admin": local and elevated.is_admin(),
+                        "admin": local and elevated.is_admin(), "lan_switch": local and "lan_set" in hooks,
                         "lan": None, "lan_urls": [], "tablet_seen": False}
                 try:
                     if "lan_on" in hooks:

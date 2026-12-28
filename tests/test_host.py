@@ -106,16 +106,17 @@ def lan(fail=()):
 def test_tablet_access_swaps_the_server_and_is_saved():
     x, made, saved = lan()
     old = x.srv
-    assert x.toggle() is None
+    assert x.set(True) is None
     assert x.on is True and x.srv.on is True and x.srv.served.wait(5) and old.log == ["shutdown", "close"]
     assert saved.calls == ["nudge", ("update", {"lan": True}, ("trusted", True))]
-    assert x.toggle() is None and x.on is False and x.srv.on is False
+    assert x.set(True) is None and made == [True]                             # a double click changes nothing more
+    assert x.set(False) is None and x.on is False and x.srv.on is False
 
 
 def test_tablet_access_that_cannot_open_serves_locally_again():
     x, made, saved = lan(fail=(True,))
-    e = x.toggle()
-    assert isinstance(e, OSError) and made == [True, False]
+    e = x.set(True)
+    assert isinstance(e, OSError) and made == [True, False] and "port busy" in x.error
     assert x.on is False and x.srv.on is False and x.srv.served.wait(5)
     assert not [c for c in saved.calls if c != "nudge"]                       # nothing saved
 
@@ -129,7 +130,7 @@ def test_a_server_that_cannot_come_back_is_logged():
     host.log.addHandler(h)
     host.log.propagate = False
     try:
-        assert isinstance(x.toggle(), OSError)
+        assert isinstance(x.set(True), OSError)
     finally:
         host.log.removeHandler(h)
         host.log.propagate = True
@@ -137,12 +138,11 @@ def test_a_server_that_cannot_come_back_is_logged():
 
 
 def test_window_request():
-    st, ghost, looks, saved = settings(), {"on": True}, [], []
+    st, looks, saved = settings(), [], []
     pops = {"foot": type("W", (), {})(), "main": type("W", (), {})()}
-    hook = host.window_hook(st, pops.get, lambda wid, **kw: (saved.append(kw), host.put_pop(st, wid, kw)), lambda w, wid: looks.append(wid), ghost)
+    hook = host.window_hook(st, pops.get, lambda wid, **kw: (saved.append(kw), host.put_pop(st, wid, kw)), lambda w, wid: looks.append(wid))
     assert hook("flight", {"top": True}) is None and not saved                # not open
-    assert hook("foot", None)["click_through"] is True and not looks          # only read
-    assert hook("main", None)["click_through"] is False                       # the mouse never passes through the main window
+    assert hook("foot", None)["top"] is not None and not looks                # only read
     got = hook("foot", {"opacity": 0.01, "top": True})
     assert got["opacity"] == winfx.OPACITY_MIN and got["top"] is True and pops["foot"].on_top is True and looks == ["foot"]
 

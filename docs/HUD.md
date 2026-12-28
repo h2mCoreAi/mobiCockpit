@@ -60,7 +60,7 @@ Spectrum threads on overlays/companion apps, GameGlass/Titan ACS reviews.
 | Auto context (foot/flight) | Existed in the dashboard (auto-tab), not in a HUD |
 | Contracts at a glance | A rail/tab in the dashboard; no edge drawer |
 | Window opacity | One whole-window slider: fades text with the background (the owner's complaint) |
-| Click-through | Tray toggle for pop-outs only; all-or-nothing |
+| Click-through | Tray toggle for pop-outs only; all-or-nothing (removed 2026-12-27) |
 | Fade idle, alerts full | Missing |
 | Remembered position, edit/lock | Pop-outs yes; no HUD |
 | Hide when game not focused | Missing |
@@ -90,7 +90,7 @@ independent fading of backdrop, outline, labels and values, real click-through, 
    A reserved alert strip above it shows warnings at full strength, flashing. Click-through when locked.
    **Colour:** every HUD piece takes the manufacturer's colour while you are in a ship (`hud.accent_for`, the same table as the dashboard, `cockpit/makers.py`; manufacturers the dashboard leaves at its default keep the HUD's own light blue; on foot it is the default). The throttle bar keeps its own look.
    **Drawer animation:** the HUD loop runs at 15 fps, but while the drawer slides only the drawer is redrawn, about 60 times a second, eased (`_drawer_fast`).
-   A **clock window** sits directly to its left (same look: clock icon, the PC's local time, LOCAL TIME below). Settings `clock` (on by default) and `clock24` (24-hour by default; off gives 12-hour with AM/PM), in Settings and the tray. It reads the PC's clock, nothing from the game.
+   A **clock window** sits directly to its left (same look: clock icon, the PC's local time, LOCAL TIME below). Settings `clock` (on by default) and `clock24` (24-hour by default; off gives 12-hour with AM/PM), in the In-game HUD settings. It reads the PC's clock, nothing from the game.
 The location window (setting `place`) is the same box against the strip's right edge: only the last part of the location, in a fixed width, the name shrinking to fit.
 2. **Contracts drawer** at a screen edge: a slim tab (count badge). Its hotkey, and nothing else, slides it out to list
    every active contract with its open objectives, and closes it again. Always click-through (owner, 2026-12-27; before that a click opened it).
@@ -102,7 +102,7 @@ The hotkeys (drawer, groups, throttle bar) share one method: *Compatibility* (de
 at once on an alert or pointer. No layer can go fully invisible by accident (minimum 0 % allowed per layer on purpose,
 because "text only" is a real preference, but Values has a 30 % floor and alerts are never faded).
 
-**Start it**: header *HUD* button, right-click a tab, tray menu, Settings. Everything is configured from Settings (HUD
+**Start it**: header *HUD* button, right-click a tab, HUD Manager. Everything is configured from Settings (HUD
 section) and remembered: layers, size, drawer edge and height, monitor, auto/flight/foot, hide when the game is not in
 the foreground, edit (drag to move) and lock.
 
