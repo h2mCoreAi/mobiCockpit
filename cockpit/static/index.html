@@ -1754,9 +1754,9 @@ syncSound();
 
 // ---- the rules and thresholds live in the app (cockpit/alerts.py): each state arrives with `alerts`, and this page only shows and sounds it.
 const VITAL_IDS = ["health", "oxygen", "food", "water"];
-const urgent = id => id === "altitude" || id === "threat";           // these two repeat faster
+const urgent = id => id === "altitude" || id === "threat" || id === "hit";           // these repeat faster
 const INFO_IDS = ["quantum", "zones", "contract", "money", "playtime", "rrr", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "debrief", "haul", "refinery"];
-const ALERT_ORDER = ["altitude", "threat", "damage", "gearup", "shields", "health", "injury", "drugs", "oxygen", "fuel", "countermeasures", "shipcheck", "food", "water", "surroundings", "gload", "link", "target"].concat(INFO_IDS);
+const ALERT_ORDER = ["altitude", "threat", "hit", "damage", "gearup", "shields", "health", "injury", "drugs", "oxygen", "fuel", "countermeasures", "shipcheck", "food", "water", "surroundings", "gload", "link", "target"].concat(INFO_IDS);
 let alStates = {}, alAt = 0;      // alAt: when the last state arrived from the server (it sends one at least every 15 s)
 const alLive = () => pageUp && !!(lastState && lastState.connected) && Date.now() - alAt < 20000;
 const aLv = id => alLive() && alStates[id] ? alStates[id].level || 0 : 0;
@@ -3374,7 +3374,7 @@ function alPaint() {
   }
   const tail = el("div", "note", (def.note ? def.note + " " : "") + (appInfo.hud ? "While this window is open you can drag the overlay, and resize it by its bottom right corner." : ""));
   tail.style.marginTop = "8px"; box.append(tail);
-  if (id === "countermeasures") { const b = el("button", "hbtn", "Missile and hit warning settings"); b.type = "button"; b.onclick = () => openAlert("threat"); const r = el("div", "row"); r.append(b); box.append(r); }
+  if (id === "countermeasures") { const r = el("div", "row"); for (const [to, name] of [["threat", "Missile warning settings"], ["hit", "Hit warning settings"]]) { const b = el("button", "hbtn", name); b.type = "button"; b.onclick = () => openAlert(to); r.append(b); } box.append(r); }
 }
 async function alHudState() {
   await loadAppInfo();
@@ -3428,7 +3428,7 @@ function fightBox(box) {
 // HUD Manager tab: a breaker panel, one group at a time (owner, 2026-12-27: all 40 in columns was a mess). Every HUD has a switch and a Setup button, every group and all of them together a main switch.
 // The groups are the app's own (alerts.CATS and alerts.PARTS): the app does the cutting, so a tablet and the PC agree (tests/test_alerts.py)
 const HM_CATS = [["flight", "Flight", ["altitude", "gearup", "fuel", "gload", "quantum", "rrr"]],
-  ["combat", "Ship combat", ["threat", "shields", "countermeasures", "target", "shipcheck", "debrief"]],
+  ["combat", "Ship combat", ["threat", "hit", "shields", "countermeasures", "target", "shipcheck", "debrief"]],
   ["foot", "On foot", ["oxygen", "health", "food", "water", "surroundings", "damage", "injury", "drugs", "kit", "kitcheck", "armor", "combat", "recap"]],
   ["industry", "Industry", ["haul", "refinery", "money"]],
   ["general", "General", ["link", "zones", "contract", "playtime", "trespass"]]];
@@ -4306,8 +4306,8 @@ function updateBottom(s) {
   o.className = top ? "l" + top.level : ""; $("overalltxt").textContent = top ? top.text : (inShip ? "Ship systems nominal" : "Suit systems nominal");
   const say = top && top.level > 0 ? top.id + top.level : "";                // read aloud once when the first alert changes, not at every new number in it
   if (say !== sayKey) { sayKey = say; $("say").textContent = say ? top.text : ""; }
-  const ban = al.filter(a => a.id === "threat" || a.id === "air");           // the others are color-coded and sounded, no popup
-  const fl = curTab === "flight" ? ban.filter(a => a.id !== "threat") : curTab === "foot" || curTab === "hudm" ? [] : ban, ft = fl[0];      // Flight says threats itself, On foot both, the HUD Manager on its rows: no banner over their controls
+  const ban = al.filter(a => a.id === "threat" || a.id === "hit" || a.id === "air");           // the others are color-coded and sounded, no popup
+  const fl = curTab === "flight" ? ban.filter(a => a.id === "air") : curTab === "foot" || curTab === "hudm" ? [] : ban, ft = fl[0];      // Flight says threats itself, On foot both, the HUD Manager on its rows: no banner over their controls
   const af = $("alertfloat"); af.className = ft ? "show lv" + ft.level : ""; af.textContent = fl.map(a => a.text).join("  ·  ");
   if (ft) { const head = document.querySelector("header"), sub = $("subtabs"); const bottom = Math.max(head.getBoundingClientRect().bottom, sub && !sub.hidden ? sub.getBoundingClientRect().bottom : 0); af.style.top = Math.round(bottom + 8) + "px"; }
   if (inShip) ANNUN.forEach(([, n], i) => { const st = fields["3.2.7." + n] ?? 0; annun[i].className = st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit"; annun[i].title = enumName("3.2.7.1", st); lampSay(annun[i], st); });

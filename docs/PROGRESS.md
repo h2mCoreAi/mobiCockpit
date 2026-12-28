@@ -2,12 +2,13 @@
 
 ## Current Handoff
 
-- **Last commit:** "Show carried weapons and relaxed arms on the 3D figure." (after `v0.7.16`; not pushed, not released).
+- **Last commit:** "Split the missile and hit warning into two alerts." (after `v0.7.16`; not pushed, not released).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** the On foot figure stands with its arms at its sides and shows the weapons and tools carried (`wep_stocked_2/3`, `wep_sidearm`, `utility_attach_1/2`), hung where the game's data says; the backpack's place comes from there too. New `cockpit/wornmesh.py`; `docs/ARMOR3D_CONTRACT.md` "Arms and weapons"; `armormesh.VERSION` 6 (shapes are made again once).
-- **Verified / Not verified:** all tests; one real outfit with five real weapons read from `Data.p4k` and seen on the page (mock data, port 8751); 324 armor models converted; 85 of 89 weapon models (the other four name missing files); layout at four sizes; one review, its three findings fixed.
-  Not verified: the owner's own live kit in game, the tablet, other outfits by eye. A weapon in the hand is drawn where it is stowed; fitted sights and barrels are not drawn (the ones it is sold with are).
-- **Next up:** the owner tries it (a test build when they ask), then a release on their word. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Just completed (owner's request):** Missile warning (`threat`) and Hit warning (`hit`, new) are two alerts, each with its own switch, sound, HUD line and overlay, so the hit one can be off in NPC fights. Settings and hotkey groups of the joint alert carry over once (`settings.split_hit`).
+- **Verified / Not verified:** all tests; on the page (mock scene `alerts`, port 8751) hit switched off alone while the missile warning went on; the HUD strip's lines; layout of HUD Manager, Flight and On foot at four sizes; one review, nothing to fix.
+  Not verified: a real fight, the overlay windows on screen, the tablet. The hit overlay starts at its default place and size, under the missile one.
+- **Before it, also not released:** relaxed arms and carried weapons on the On foot figure (`docs/ARMOR3D_CONTRACT.md` "Arms and weapons"). Not verified: the owner's own live kit in game, the tablet, other outfits by eye.
+- **Next up:** the owner tries both (a test build when they ask), then a release on their word. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
@@ -16,7 +17,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.16` is released; after it, not released: relaxed arms and carried weapons on the On foot figure (see `Current Handoff`). Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.16` is released; after it, not released: the split missile and hit warnings, relaxed arms and carried weapons on the On foot figure (see `Current Handoff`). Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

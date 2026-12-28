@@ -106,13 +106,13 @@ def test_default_places_do_not_overlap():
         for aid, (x, y) in places.items():
             if aid == "altitude":
                 w, h = hud.altitude_size(k)
-            elif aid == "threat":
+            elif aid in ("threat", "hit"):
                 w, h = hud.card_size({"big": True}, k)
             else:
                 w, h = int(190 * k), int(hudwin.PLACE_HEIGHT.get(aid, 130) * k)
             assert work[0] <= x and x + w <= work[2] and work[1] <= y and y + h <= work[3], (aid, work, k)
             for other, r in rects:
-                if aid in ("recap", "target", "shipcheck", "debrief", "haul", "refinery", "extra") and k == 1.5:     # full screen: the last cards (overlays are off by default) stack in the corner
+                if aid in ("drugs", "recap", "target", "shipcheck", "debrief", "haul", "refinery", "extra") and k == 1.5:     # full screen: the last cards (overlays are off by default) stack in the corner
                     break
                 assert not (x < r[2] and x + w > r[0] and y < r[3] and y + h > r[1]), (aid, other, work, k)
             rects.append((aid, (x, y, x + w, y + h)))

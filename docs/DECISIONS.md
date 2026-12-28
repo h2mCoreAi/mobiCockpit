@@ -826,3 +826,10 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - The pose is two fixed turns per arm, not a game animation: enough for a standing figure, and no new file format.
 - The page puts the weapons in place, not the server: a weapon's shape is then made once, whatever armor carries it.
 - Not drawn: grenades, pens and magazines on the armor (tiny), and what the player fitted to a weapon (sights, barrels).
+
+## 2026-12-27: missile and hit warnings are two alerts
+
+- Owner: against NPCs the hit warning is on all the time; it must be possible to switch it off and keep the missile warning.
+- `threat` stays the missile alert (its saved settings, place and size keep working); `hit` is new. A settings file from 0.7.16 or older gives `hit` a copy of the settings of `threat` and its hotkey groups, once (`settings.split_hit`; the file then carries `hit_split`). The hit overlay's place is not copied, or it would lie on top of the missile one.
+- The hit warning stays on by default, as before: only the owner's own choice switches it off.
+- In the HUD strip, which shows the two worst, hit comes after missile and NO BREATHABLE AIR.

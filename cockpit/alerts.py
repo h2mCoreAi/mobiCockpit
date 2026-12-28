@@ -42,7 +42,7 @@ _SHIP_KEY = re.compile(r"^[A-Za-z0-9_]{1,80}$")
 
 # The HUD Manager's groups and what is in each: every id of REGISTRY once. A group is also a breaker (settings key "breakers").
 CATS = (("flight", "Flight", ("altitude", "gearup", "fuel", "gload", "quantum", "rrr")),
-        ("combat", "Ship combat", ("threat", "shields", "countermeasures", "target", "shipcheck", "debrief")),
+        ("combat", "Ship combat", ("threat", "hit", "shields", "countermeasures", "target", "shipcheck", "debrief")),
         ("foot", "On foot", ("oxygen", "health", "food", "water", "surroundings", "damage", "injury", "drugs", "kit", "kitcheck", "armor", "combat", "recap")),
         ("industry", "Industry", ("haul", "refinery", "money")),
         ("general", "General", ("link", "zones", "contract", "playtime", "trespass")))
@@ -53,9 +53,9 @@ PARTS = {"enabled": "general", "clock": "general", "place": "general", "drawer":
 GROUP_IDS = ("g1", "g2", "g3")              # the player's own hotkey groups: any HUDs, hidden and shown together by a key (names and members: settings key "hud_groups")
 CARDS = ("contract", "kit")                 # they never alert: their overlay is all there is
 # alerts about a value that is there all the time: their overlay can stay up ("always"), or come only with the alert
-LIVE = ("altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload", "link",
+LIVE = ("altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "hit", "oxygen", "health", "food", "water", "surroundings", "gload", "link",
         "money", "playtime", "armor")
-_STOOD = tuple(i for i in LIVE if i not in ("threat", "money"))       # up to 0.7.10 the overlay of these was always up
+_STOOD = tuple(i for i in LIVE if i not in ("threat", "hit", "money"))       # up to 0.7.10 the overlay of these was always up
 
 
 def _p(key, label, unit, lo, hi, step, default):
@@ -90,7 +90,8 @@ REGISTRY = [
         _pct("hull_warn", "Hull warning below", 50), _pct("hull_crit", "Hull critical below", 25)], sound="low"),
     _d("countermeasures", "Countermeasures", "ship", "Warns when decoys or noise run low.",
        [_p("decoys", "Decoys below", "", 0, 200, 1, 6), _p("noise", "Noise below", "", 0, 200, 1, 4)]),
-    _d("threat", "Missile and hit", "ship", "The ship's missile and hit warning lamps.", hud=True, sound="high"),
+    _d("threat", "Missile warning", "ship", "The ship's missile warning lamp.", hud=True, sound="high"),
+    _d("hit", "Hit warning", "ship", "The ship's hit warning lamp. It can stay on for most of a fight.", hud=True, sound="high"),
     _vital("oxygen", "Oxygen"), _vital("health", "Health"), _vital("food", "Food"), _vital("water", "Water"),
     _d("surroundings", "Surroundings", "suit", "Warns about radiation or extreme temperature around you.",
        [_p("radiation", "Radiation above", "", 0, 1000, 0.01, 0.0), _p("temp_low", "Temperature below", "\u00b0C", -270, 100, 5, -40),
@@ -852,22 +853,16 @@ class Engine:
                                            " / ".join(str(have[k]) for k in ("decoys", "noise") if k in have),
                                            " / ".join(k for k in ("decoys", "noise") if k in have), show=True)
 
-        # ---- missile and hit lamps
-        lit = []
-        if ship:
-            for p, name in (("3.2.7.10", "MISSILE"), ("3.2.7.9", "HIT")):
-                s = f.get(p, 0)
-                if isinstance(s, int) and s >= 3:
-                    lit.append((2 if s >= 5 else 1, name))
-        lit.sort(key=lambda a: -a[0])                              # stable: the missile first among equals
-        if lit:
-            lv, name = lit[0]
-            sub = " and ".join(n.lower() for _, n in lit) + " warning lamp"
-            if "decoys" in have and any(n == "MISSILE" for _, n in lit):
-                sub += ", " + _plural(have["decoys"], "decoy")
-            st["threat"] = _state(lv, " + ".join(n for _, n in lit) + " WARNING", name, name, sub, big=True, show=True)
-        else:
-            st["threat"] = _state(value="CLEAR" if ship else "--", big=True, show=ship)
+        # ---- missile and hit lamps: two alerts, so that the one that is on all the time in a fight can be switched off alone
+        for ident, p, name in (("threat", "3.2.7.10", "MISSILE"), ("hit", "3.2.7.9", "HIT")):
+            s = f.get(p, 0) if ship else 0
+            if isinstance(s, int) and s >= 3:
+                sub = name.lower() + " warning lamp"
+                if ident == "threat" and "decoys" in have:
+                    sub += ", " + _plural(have["decoys"], "decoy")
+                st[ident] = _state(2 if s >= 5 else 1, name + " WARNING", name, name, sub, big=True, show=True)
+            else:
+                st[ident] = _state(value="CLEAR" if ship else "--", big=True, show=ship)
 
         # ---- ship fight: target down, ship lost, debrief
         fighting = connected and self._ship_fight(f, _dict(snap.get("game")).get("fight"), ship,
@@ -1219,7 +1214,7 @@ class Engine:
         # ---- on/off, the counters and what goes with every state
         for d in REGISTRY:
             ident, s, c = d["id"], st[d["id"]], cfg[d["id"]]
-            raised = s["level"] and (c["on"] or ident == "threat")          # the lamp's overlay came up without its alerts too, as a plain readout
+            raised = s["level"] and (c["on"] or ident in ("threat", "hit"))          # a lamp's overlay came up without its alerts too, as a plain readout
             if not c["on"] or (not connected and ident != "refinery"):
                 s.update(level=0, text="", word="")
             if not c["power"] or (not connected and ident != "refinery") or (d["live"] and not raised and not c["always"]):

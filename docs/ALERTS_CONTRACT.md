@@ -20,7 +20,8 @@ Ids, rule, thresholds (defaults). Defaults: hud and overlay false, except as not
 | `fuel` | hydrogen fraction | warn 25, critical 10 (%) | |
 | `shields` | lowest shield face / whole, and hull | shield_warn 30, shield_crit 15, hull_warn 50, hull_crit 25 (%) | `bars` = faces then hull; `ring` true when faces exist |
 | `countermeasures` | decoy or noise count low (only types the ship reports) | decoys 6, noise 4 | |
-| `threat` | missile / hit lamp (same levels as `hud.alerts` today) | none | hud true; `big` true (large banner card) |
+| `threat` | missile lamp (3 and 4 warn, 5 and up critical) | none | hud true; `big` true (large banner card) |
+| `hit` | hit lamp, same levels | none | as `threat`; one alert with it up to 0.7.16, `settings.split_hit` carries old settings over once |
 | `oxygen`, `health`, `food`, `water` | suit gauges | warn 35, critical 15 (%) | hud true (critical lines were already on the HUD) |
 | `surroundings` | radiation or external temperature outside limits (check units in the page code) | radiation, temp_low, temp_high | on false |
 | `gload` | current G over limit | limit 6 | on false; `sub` shows peak since boarding |
@@ -52,8 +53,8 @@ The page writes through `POST /api/settings` with `{"alerts": {...}}` or `{"alti
 ## Page (lane C: `static/index.html`, `README.md`, `tools/START-HERE.txt`)
 
 - Delete the page's own altitude rule (`altCfg`, `altState`, ...) and its built-in thresholds for hull, shields, vitals and link: the centre word, lamps/gauge alarms and sounds come from `s.alerts` in each state.
-- Sound, on every tab, respecting the Sound button: when `seq` rises at level 1, the alert's sound once; level 2 repeats: altitude and threat about every 1.6 s, every other alert every 8 s. The "Silence alarm" button quiets whatever is critical now (`POST /api/silence`, any allowed client; states carry `muted`) until it ends. Nothing when disconnected or the page stops getting states.
-- Tap targets (keyboard reachable, off while Lock is on): Altitude box→altitude, Speed box→gearup, Fuel & load card→fuel, G-load figure→gload, Shields card→shields, Countermeasures card→countermeasures (and threat via a link inside that dialog; its tap-to-stop-flashing keeps working while flashing),
+- Sound, on every tab, respecting the Sound button: when `seq` rises at level 1, the alert's sound once; level 2 repeats: altitude, threat and hit about every 1.6 s, every other alert every 8 s. The "Silence alarm" button quiets whatever is critical now (`POST /api/silence`, any allowed client; states carry `muted`) until it ends. Nothing when disconnected or the page stops getting states.
+- Tap targets (keyboard reachable, off while Lock is on): Altitude box→altitude, Speed box→gearup, Fuel & load card→fuel, G-load figure→gload, Shields card→shields, Countermeasures card→countermeasures (and threat and hit via buttons inside that dialog; its tap-to-stop-flashing keeps working while flashing),
   each On foot gauge→oxygen/health/food/water, surroundings block→surroundings, contract chip→contract, ping/server chips→link, QDRV lamp→quantum, armistice/monitored/CrimeStat chips→zones, aUEC→money, clock→playtime.
 - **One dialog** built from `/api/alerts` defs, replacing `#altdlg`, in the standard's order: alerts on, HUD, overlay, opacity, sound (with Test), thresholds, "Separate values for this ship (<class>)" (only when a ship is known and the alert is a ship one). It asks `overlay_move: id` every second while open and visible, and releases on close (as the altitude dialog does now).
 - Settings gets an **Alerts** tab: every alert with its on/off and an "Open" button, "Arrange overlays" (asks `overlay_move: "*"` until pressed again or the dialog closes), "Reset overlay positions". HUD and overlay controls only in the app on the PC, as now.

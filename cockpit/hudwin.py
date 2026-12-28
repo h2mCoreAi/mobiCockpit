@@ -332,7 +332,7 @@ def overlay_position(spot, mons, default, size):
 
 
 # The alerts in the order their default places are handed out, and the logical height each card may need (130 unless listed).
-PLACE_ORDER = ("altitude", "threat", "shields", "gearup", "fuel", "countermeasures", "oxygen", "health", "food", "water",
+PLACE_ORDER = ("altitude", "threat", "hit", "shields", "gearup", "fuel", "countermeasures", "oxygen", "health", "food", "water",
                "surroundings", "gload", "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
                "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "drugs", "recap",
                "target", "shipcheck", "debrief", "haul", "refinery")
@@ -362,8 +362,8 @@ def moved_to_screen(spot, saved, screens):
 
 
 def default_places(work, k, ids=()):
-    """{id: (x, y)} on the primary monitor's work area, none overlapping: altitude centred about 15% down (as ever), the threat banner under
-    it, the rest in columns filled from both sides inward so the middle of the view stays clear. (A screen too small for all of them
+    """{id: (x, y)} on the primary monitor's work area, none overlapping: altitude centred about 15% down (as ever), the missile and hit banners
+    under it, the rest in columns filled from both sides inward so the middle of the view stays clear. (A screen too small for all of them
     at this scale stacks the rest in the corner.)"""
     wl, wt, wr, wb = work
     g, w = int(8 * k), int(hud.CARD_SIZE[0] * k)
@@ -371,12 +371,13 @@ def default_places(work, k, ids=()):
     bw, bh = hud.card_size({"big": True}, k)
     ax, ay = wl + (wr - wl - aw) // 2, wt + int((wb - wt) * 0.15)
     bx, by = wl + (wr - wl - bw) // 2, ay + ah + g
-    out = {"altitude": (ax, ay), "threat": (bx, by)}
-    taken = [(ax, ay, ax + aw, ay + ah), (bx, by, bx + bw, by + bh)]
+    hy = by + bh + g
+    out = {"altitude": (ax, ay), "threat": (bx, by), "hit": (bx, hy)}
+    taken = [(ax, ay, ax + aw, ay + ah), (bx, by, bx + bw, by + bh), (bx, hy, bx + bw, hy + bh)]
     cols = max(1, (wr - wl - g) // (w + g))
     xs = [wl + g + (i // 2) * (w + g) if i % 2 == 0 else wr - (i // 2 + 1) * (w + g) for i in range(cols)]
     ys = [wt + g] * cols
-    for aid in list(PLACE_ORDER[2:]) + [i for i in ids if i not in PLACE_ORDER]:
+    for aid in list(PLACE_ORDER[3:]) + [i for i in ids if i not in PLACE_ORDER]:
         h = int(PLACE_HEIGHT.get(aid, 130) * k)
         out[aid] = (wl + g, wt + g)
         for c, x in enumerate(xs):

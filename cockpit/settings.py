@@ -4,6 +4,7 @@ Replaces browser localStorage so they follow the user into the native window. On
 keys is accepted, each with its own kind of value (`KINDS`): anything else is refused when it is sent and ignored when it is read. `WindowSettings` does the same job for window.json (windows, pop-outs, HUD). Both read and write through `store.JsonFile`:
 an unreadable file is never written over, a damaged one is kept.
 """
+import copy
 import json
 import logging
 import math
@@ -89,6 +90,20 @@ def readable(saved):
     return out
 
 
+def split_hit(saved):
+    """A file from before the missile and hit alert became two (0.7.16 and older; ours carry "hit_split"): the hit alert starts with what
+    was set for both, and is in the same hotkey groups. `saved` is not changed."""
+    if saved.get("hit_split"):
+        return saved
+    out, al, groups = dict(saved), saved.get("alerts"), saved.get("hud_groups")
+    if isinstance(al, dict) and "threat" in al and "hit" not in al:
+        out["alerts"] = dict(al, hit=copy.deepcopy(al["threat"]))
+    if isinstance(groups, dict):
+        out["hud_groups"] = {k: dict(g, ids=g["ids"] + ["hit"]) if isinstance(g, dict) and isinstance(g.get("ids"), list)
+                             and "threat" in g["ids"] and "hit" not in g["ids"] else g for k, g in groups.items()}
+    return out
+
+
 def default_dir():
     return pathlib.Path(os.environ.get("APPDATA", pathlib.Path.home())) / "mobiCockpit"
 
@@ -110,7 +125,7 @@ class Settings:
 
     def _take(self, got):
         if got is not None:
-            self.data = readable(got)
+            self.data = readable(split_hit(got))
 
     def ready(self):
         """False while the saved file cannot be read: what get() returns is then not what the player saved. Tries again first."""
@@ -148,7 +163,7 @@ class Settings:
             blob = json.dumps(new, indent=1)
             if len(blob) > MAX_BYTES:
                 raise Refused("settings too large")
-            self.file.save(new)
+            self.file.save(dict(new, hit_split=True))      # in the file only (see split_hit)
             self.data = new
         return len(changes)
 

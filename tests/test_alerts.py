@@ -17,7 +17,7 @@ from cockpit.state import State  # noqa: E402
 
 LABELS = {"3.2.8.1.2": {"enum": {"0": "G_UNSPECIFIED", "1": "G_RETRACTED", "2": "G_DEPLOYING", "3": "G_DEPLOYED", "4": "G_RETRACTING"}},
           "3.2.13.1": {"enum": {"0": "Q_UNSPECIFIED", "1": "Q_OFF", "2": "Q_IDLE", "3": "Q_ALIGNING", "4": "Q_TRAVELING", "5": "Q_COOLDOWN"}}}
-IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "oxygen", "health", "food", "water", "surroundings", "gload",
+IDS = ["altitude", "gearup", "fuel", "shields", "countermeasures", "threat", "hit", "oxygen", "health", "food", "water", "surroundings", "gload",
        "link", "quantum", "zones", "contract", "money", "playtime", "rrr",
        "damage", "injury", "kit", "kitcheck", "trespass", "armor", "combat", "recap", "drugs",
        "target", "shipcheck", "debrief", "haul", "refinery"]
@@ -49,7 +49,7 @@ def test_shapes_and_defaults():
     for d in alerts.REGISTRY:
         assert set(d) == {"id", "title", "group", "note", "params", "defaults", "live"} and d["group"] in ("ship", "suit", "info")
         assert d["defaults"]["sound"] in alerts.SOUNDS and d["defaults"]["overlay"] is (d["id"] in alerts.CARDS) and d["defaults"]["on"] and not d["defaults"]["always"] and d["defaults"]["opacity"] == 100
-        assert d["defaults"]["hud"] is (d["id"] in ("threat", "oxygen", "health", "food", "water", "rrr",
+        assert d["defaults"]["hud"] is (d["id"] in ("threat", "hit", "oxygen", "health", "food", "water", "rrr",
                                                     "damage", "injury", "kitcheck", "trespass", "armor", "combat", "drugs",
                                                     "target", "shipcheck", "haul", "refinery"))
         assert d["defaults"]["power"] is (d["id"] not in ("surroundings", "gload", "quantum", "zones", "contract", "money", "playtime", "kit"))
@@ -135,11 +135,34 @@ def test_shields_stay_quiet_while_charging_after_boarding():
 def test_threat():
     a = run(ship())["threat"]
     assert a["level"] == 0 and a["value"] == "CLEAR" and a["show"] and not run(ship(), {})["threat"]["show"] and not run(actor())["threat"]["show"]
-    a = run(ship(_3_2_7_9=3, _3_2_7_10=5))["threat"]
-    assert a["level"] == 2 and a["text"] == "MISSILE + HIT WARNING" and a["big"] and a["show"] and a["cfg"]["hud"]
-    assert run(ship(_3_2_7_9=4))["threat"]["text"] == "HIT WARNING"
-    assert run(ship(_3_2_7_9=5, _3_2_7_10=3))["threat"]["text"] == "HIT + MISSILE WARNING"
-    assert run(actor(_3_2_7_10=5))["threat"]["level"] == 0
+    got = run(ship(_3_2_7_9=3, _3_2_7_10=5))
+    for ident, lv, text in (("threat", 2, "MISSILE WARNING"), ("hit", 1, "HIT WARNING")):
+        a = got[ident]
+        assert a["level"] == lv and a["text"] == text and a["big"] and a["show"] and a["cfg"]["hud"]
+    got = run(ship(_3_2_7_9=5))
+    assert got["hit"]["level"] == 2 and got["threat"]["level"] == 0 and got["threat"]["value"] == "CLEAR"
+    assert run(actor(_3_2_7_10=5, _3_2_7_9=5))["threat"]["level"] == 0 and run(actor(_3_2_7_9=5))["hit"]["level"] == 0
+
+
+def test_the_hit_warning_goes_off_without_the_missile_warning():
+    off = {"alerts": {"hit": dict(ALWAYS, power=False)}}
+    e = alerts.Engine()
+    a = run(ship(_3_2_7_9=5), off, e, 1.0)
+    assert a["hit"]["level"] == 0 and not a["hit"]["show"] and a["threat"]["seq"] == 0
+    b = run(ship(_3_2_7_9=5, _3_2_7_10=5), off, e, 2.0)                                              # a missile while being hit is news
+    assert b["threat"]["level"] == 2 and b["threat"]["seq"] == 1 and b["hit"]["level"] == 0
+
+
+def test_settings_of_the_joint_missile_and_hit_alert_go_to_both():
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d) / "settings.json"
+        p.write_text(json.dumps({"alerts": {"threat": {"power": False, "sound": "low"}}, "hud_groups": {"g1": {"name": "A", "ids": ["threat", "fuel"]}}}))
+        s = Settings(d)
+        got = s.get()
+        assert got["alerts"]["hit"] == got["alerts"]["threat"] and got["hud_groups"]["g1"]["ids"] == ["threat", "fuel", "hit"]
+        s.update({"alerts": {"threat": {"sound": "high"}}, "hud_groups": {"g1": {"name": "A", "ids": ["threat"]}}})
+        got = Settings(d).get()                                                                      # once only: later choices stay
+        assert "hit" not in got["alerts"] and got["hud_groups"]["g1"]["ids"] == ["threat"] and "hit_split" not in got
 
 
 def test_suit_gauges():
@@ -294,7 +317,7 @@ def test_a_device_on_the_network_is_restricted():
 def test_the_mock_alert_scene_raises_alerts():
     fields = wire.flatten(mock.frame(5.0, "alerts"))
     got = run(fields)
-    for ident in ("fuel", "shields", "countermeasures", "threat", "oxygen"):
+    for ident in ("fuel", "shields", "countermeasures", "threat", "hit", "oxygen"):
         assert got[ident]["level"] > 0, ident
 
 
@@ -828,7 +851,7 @@ def test_shield_face_callout():
 
 def test_missile_warning_says_the_decoys_left():
     assert run(combat(_3_2_7_10=5))["threat"]["sub"] == "missile warning lamp, 20 decoys"
-    assert run(combat(_3_2_7_9=3))["threat"]["sub"] == "hit warning lamp"
+    assert run(combat(_3_2_7_9=3))["hit"]["sub"] == "hit warning lamp"
     assert run(ship(_3_2_7_10=5))["threat"]["sub"] == "missile warning lamp"
 
 
