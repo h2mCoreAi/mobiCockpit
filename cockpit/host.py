@@ -5,6 +5,7 @@ handlers behind /api/window, /api/hud, /api/textpack, /api/update and /api/launc
 """
 import logging
 import threading
+import time
 
 from . import hud, runner, textapply, updater, winfx
 
@@ -209,6 +210,6 @@ def hud_hook(st, hud_ctl, throttle_svc, hud_set, restart_elevated, play):
             hud_set({k: v for k, v in want.items() if k not in ("drawer_open", "hotkey_pause", "restart_admin", "throttle_save", "throttle_goto", "throttle_ask", "throttle_test", "overlay_move", "overlay_reset")})
         out = dict(st["hud"])
         out.update(hud_ctl.info, throttle_status=dict(throttle_svc.engine.detail(), error=throttle_svc.error), titles=hud.LAYER_TITLES, scale_range=hud.SCALE_RANGE, idle_range=hud.IDLE_RANGE,
-                   values_floor=hud.VALUES_FLOOR)
+                   values_floor=hud.VALUES_FLOOR, now=time.time())          # now: the page counts the clock window's timer by this PC's clock
         return out
     return hook

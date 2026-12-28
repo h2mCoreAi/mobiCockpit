@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** the HUD's clock window has an alarm (a time of day) and a timer, each with a note of your own, for a break or the end of the evening. The PC plays a sound three times, and the HUD shows it for a minute. Set them in HUD Manager, General, Clock window, Setup, also from a tablet. The clock format moved there too.
 - **Changed:** the missile and hit warning is now two, Missile warning and Hit warning, each with its own switch, sound, HUD line and overlay. In a long fight you can switch the hit warning off and keep the missile warning. What you had set applies to both at first; for new players the hit warning starts switched off.
 - **New:** the 3D figure on On foot shows the weapons and tools you carry, where the game puts them: on your back or backpack and at your thighs.
 - **Changed:** the figure stands with its arms at its sides, and the backpack sits where the game has it. The 3D shapes are made again once, which takes a little longer than before.

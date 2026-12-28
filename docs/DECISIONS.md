@@ -833,3 +833,11 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - `threat` stays the missile alert (its saved settings, place and size keep working); `hit` is new. A settings file from 0.7.16 or older gives `hit` a copy of the settings of `threat` and its hotkey groups, once (`settings.split_hit`; the file then carries `hit_split`). The hit overlay's place is not copied, or it would lie on top of the missile one.
 - The hit warning is off for new players (owner, 2026-12-27). Anyone with a settings file from before keeps it as they had it, on if they never touched it.
 - In the HUD strip, which shows the two worst, hit comes after missile and NO BREATHABLE AIR.
+
+## 2026-12-27: alarm and timer in the clock window
+
+- Owner: an alarm for a time of day, or a timer, in the Clock window's setup, as a heads-up to stop playing or take a break.
+- One alarm and one timer, each once, with an optional note. They live with the HUD settings as the moment they are due, so a restart keeps them; one missed while the app was closed stays quiet.
+- The app works out the moment and plays the sound, not the page: a tablet's clock may be wrong, and it needs no open page. Three sounds, not an alarm until dismissed: the HUD is click-through, so nobody could stop it in a fight.
+- They go with the clock window's switch, main switch and hotkey group (UI standard item 2: off means no sound). With only the In-game HUD off the sound still plays, and the setup window says so.
+- Not built: a daily repeat, snooze, a banner on the dashboard page.

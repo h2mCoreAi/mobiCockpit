@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 
-from . import BRAND, altitude, errors, hud, layered
+from . import BRAND, altitude, clocktimer, errors, hud, layered
 from .elevated import is_admin
 
 log = logging.getLogger(__name__)
@@ -500,6 +500,7 @@ class Hud:
                  get_alerts=lambda: {}, get_spot=lambda aid: (None, 1.0), set_spot=lambda aid, x=None, y=None, size=None: None,
                  reset_spots=lambda aid: None, ring=lambda kind: None, flip_group=lambda gid: None):
         self.ring, self._rrr_on = ring, False
+        self._bell = clocktimer.Bell()
         self.flip_group = flip_group                        # hide or show a hotkey group (alerts.GROUP_IDS)
         self.get_snapshot, self.get_cfg, self.set_cfg, self.get_labels = get_snapshot, get_cfg, set_cfg, get_labels
         self.get_throttle = get_throttle                # the joy.Engine (value read directly: smoother than the 10 Hz stream)
@@ -940,6 +941,11 @@ class Hud:
             self.ring(sound)
         self._rrr_on = on
 
+    def _clock_sound(self, cfg, now):
+        """The clock window's alarm and timer. Like the reminder's it needs no HUD on screen, only the clock window's own switch."""
+        if cfg["clock"] and self._bell.due(cfg, now):
+            self.ring(cfg["clock_sound"])
+
     def _frame(self, now, dt):
         self._lock_expired()
         cfg = self.get_cfg()
@@ -969,6 +975,7 @@ class Hud:
             log.exception("the alerts for the overlays failed")
         self._overlay_frame(cfg, now, mons, k, states)      # and so are the alert overlays
         self._rrr_sound(states)                             # nor does the reminder's sound need the panel
+        self._clock_sound(cfg, time.time())
         self._idle = self._nothing_on(cfg, states)
         front = self._front_ok(cfg)
         visible = bool(cfg["enabled"]) and front

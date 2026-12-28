@@ -2,13 +2,13 @@
 
 ## Current Handoff
 
-- **Last commit:** "Start new players with the hit warning off." (after `v0.7.16`; pushed, not released).
+- **Last commit:** "Add an alarm and a timer to the clock window." (after `v0.7.16`; not pushed, not released).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** Missile warning (`threat`) and Hit warning (`hit`, new) are two alerts, each with its own switch, sound, HUD line and overlay, so the hit one can be off in NPC fights. Settings and hotkey groups of the joint alert carry over once (`settings.split_hit`); only new players start with hit off.
-- **Verified / Not verified:** all tests; on the page (mock scene `alerts`, port 8751) hit switched off alone while the missile warning went on; the HUD strip's lines; layout of HUD Manager, Flight and On foot at four sizes; one review, nothing to fix.
-  Not verified: a real fight, the overlay windows on screen, the tablet. The hit overlay starts at its default place and size, under the missile one.
-- **Before it, also not released:** relaxed arms and carried weapons on the On foot figure (`docs/ARMOR3D_CONTRACT.md` "Arms and weapons"). Not verified: the owner's own live kit in game, the tablet, other outfits by eye.
-- **Next up:** the owner tries both (a test build when they ask), then a release on their word. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Just completed (owner's request):** the HUD's clock window has one alarm and one timer with notes and a sound, in its own Setup window on the HUD Manager (`cockpit/clocktimer.py`, `docs/HUD.md`, `docs/DECISIONS.md`).
+- **Verified / Not verified:** all tests; the Setup window operated in the browser (set, cancel, due) at 1024 and 390 px against the real settings code, and a change from a second device showing there; the clock window and the line above the HUD seen as rendered pictures; one review, its two findings fixed.
+  Not verified: the HUD on screen over the game, the sound by ear, a real tablet.
+- **Before it, also not released:** missile and hit warnings split (not verified: a real fight, the overlays on screen, the tablet); relaxed arms and carried weapons on the On foot figure (`docs/ARMOR3D_CONTRACT.md`; not verified: the owner's own live kit, the tablet, other outfits by eye).
+- **Next up:** the owner tries all three (a test build when they ask), then a release on their word. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
 
 ## Status
 
@@ -17,7 +17,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.16` is released; after it, not released: the split missile and hit warnings, relaxed arms and carried weapons on the On foot figure (see `Current Handoff`). Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.16` is released; after it, not released: the clock window's alarm and timer, the split missile and hit warnings, relaxed arms and carried weapons on the On foot figure (see `Current Handoff`). Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

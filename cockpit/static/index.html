@@ -314,6 +314,9 @@
   .setlike details { border-top:1px solid var(--edge); padding:2px 0; } .setlike details > summary { cursor:pointer; padding:7px 0; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
   #hgdlg label.chk { display:flex; gap:10px; align-items:center; min-height:44px; cursor:pointer; } #hgdlg summary { min-height:44px; box-sizing:border-box; padding:13px 0; } #hgdlg summary small { margin-left:10px; color:var(--cyan); text-transform:none; letter-spacing:0; } #hgdlg .chk small { color:var(--dim); }
   .hudrow input[type=text] { grid-column:2 / 4; min-width:0; min-height:36px; background:#050b12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  .clk-h { margin:12px 0 0; padding-top:10px; border-top:1px solid var(--edge); font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  .clk-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; } .clk-row[hidden] { display:none; } .clk-row .hbtn { min-height:44px; min-width:64px; } .clk-row > b { flex:1 1 160px; font-variant-numeric:tabular-nums; } .clk-row > b.due { color:var(--amber); }
+  .clk-row input, .clk-row select { min-height:44px; width:120px; background:#050b12; color:var(--text); color-scheme:dark; border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; } .clk-row input[type=text] { flex:1 1 180px; min-width:0; }
   .setlike details[open] > summary { color:var(--cyan); } .setlike details .grp { padding:0 0 8px 2px; }
   .hudhint { font-size:11px; color:var(--dim); margin:2px 0 8px; line-height:1.4; }
   /* pop-out bar: sits directly under the native title bar, same colour, so the two read as one header.
@@ -1284,6 +1287,10 @@
   <section id="sethudsec"><div class="hudhint help">A see-through overlay for the game: the current panel (flight or on foot), a clock and your location. Each part fades on its own; alerts never fade. The game must run windowed or borderless.</div>
     <div id="sethud"></div></section>
   <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
+<dialog id="clkdlg" class="setlike"><h3>Clock window</h3>
+  <section><div class="hudhint help">The PC's local time beside the In-game HUD, with an alarm for a time of day and a timer. When one is due its sound plays three times, and for a minute the clock window blinks and the line above the HUD says so. The sound comes from the PC, also while the HUD is hidden, as long as mobiCockpit runs. Both work once; the time and minutes stay for next time.</div>
+    <div id="setclk"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
 <dialog id="drwdlg" class="setlike"><h3>Contracts drawer</h3>
   <section><div class="hudhint help">A slim tab at the screen edge, over the game, with the number of active contracts. Its hotkey slides it out to show them with their objectives. The mouse always goes through it to the game. It works with the In-game HUD off too, and hides with a hotkey group only when you put it in one. Size, fade and monitor are those of the In-game HUD.</div>
     <div id="setdrw"></div></section>
@@ -1872,6 +1879,7 @@ $("setop").oninput = e => winPost({ opacity: e.target.value / 100 });
 $("pb-pin").onclick = $("setpin").onclick = () => winPost({ top: !(winState && winState.top) });
 // ---- HUD: settings live in the app (window.json); the HUD itself is drawn by the app, not by this page
 let hudState = null, hudPend = null, hudT = null;
+const hudRead = async r => { const j = await r.json(); j.skew = (j.now || Date.now() / 1000) - Date.now() / 1000; return j; };      // skew: a tablet's clock may differ from the PC's
 function hudPost(change) {
   if (!hudState) return;
   const layers = Object.assign({}, hudState.layers, change.layers || {});
@@ -1882,14 +1890,14 @@ function hudPost(change) {
   if (!hudT) hudT = setTimeout(() => {
     const body = hudPend; hudPend = null; hudT = null;
     api("/api/hud", body)
-      .then(r => r.ok ? r.json() : null).then(j => { if (j) { if (hudPend) { j.throttle = Object.assign({}, j.throttle, hudPend.throttle || {}); } hudState = j; paintHudBtn(); } }).catch(() => {});
+      .then(r => r.ok ? hudRead(r) : null).then(j => { if (j) { if (hudPend) { j.throttle = Object.assign({}, j.throttle, hudPend.throttle || {}); } hudState = j; paintHudBtn(); } }).catch(() => {});
   }, 120);
   paintHudBtn();
 }
 function paintHudBtn() { if (!hudState) return; $("hudbtn").classList.toggle("on", !!hudState.enabled); $("hudbtn").textContent = hudState.enabled ? "HUD on" : "HUD"; }
 async function initHud() {
   if (!appInfo.hud) return;
-  try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {}
+  try { const r = await api("/api/hud"); if (r.ok) hudState = await hudRead(r); } catch (e) {}
   if (!hudState) return;
   $("hudbtn").hidden = false; paintHudBtn();
 }
@@ -2008,6 +2016,65 @@ function buildDrawerSettings() {
   keyMethod(group(box, "Hotkey method"), buildDrawerSettings);
   keyPoll("drwdlg", live);
 }
+// ---- the clock window's alarm and timer: kept and rung by the app (cockpit/clocktimer.py); the page sets, ends and shows them
+const CLK_RING = 60;                                     // clocktimer.RING_SECONDS
+let clkTick = null;
+function clkLeft(kind) {                                 // seconds until it is due; 0 or less while it goes off; null when not set or over
+  const at = (hudState || {})[kind + "_at"] || 0, s = at - Date.now() / 1000 - ((hudState || {}).skew || 0);
+  return at && s > -CLK_RING ? s : null;
+}
+const clkSpan = s => { s = Math.max(0, Math.ceil(s)); const p = n => String(n).padStart(2, "0"), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? h + ":" + p(m) + ":" + p(s % 60) : m + ":" + p(s % 60); };
+function clkTime(t) {                                    // "21:30" in the clock window's format
+  const [h, m] = String(t).split(":"); return hudState.clock24 === false ? (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM") : t;
+}
+function clkLive() {                                     // the HUD Manager's row: the next one
+  const n = ["alarm", "timer"].map(k => [clkLeft(k), k]).filter(x => x[0] !== null).sort((a, b) => a[0] - b[0])[0];
+  return !n ? "" : n[0] <= 0 ? (n[1] === "alarm" ? "Alarm" : "Timer done") : n[1] === "alarm" ? "Alarm " + clkTime(hudState.alarm_time) : "Timer " + clkSpan(n[0]);
+}
+setInterval(async () => {                                // another device may have set or ended one
+  if (!hudState || document.visibilityState !== "visible" || !($("clkdlg").open || curTab === "hudm")) return;
+  const was = hudState;
+  try {
+    const r = await api("/api/hud"), j = r.ok ? await hudRead(r) : null;
+    if (j && hudState === was && !hudPend) for (const k of ["alarm_time", "alarm_at", "timer_at", "skew"]) hudState[k] = j[k];      // not over a change made here meanwhile
+  } catch (e) {}
+}, 3000);
+function buildClockSettings() {
+  const box = $("setclk"), paints = []; box.textContent = ""; if (!hudState) return;
+  const paint = () => { for (const f of paints) f(); }, post = c => { hudPost(c); setTimeout(paint, 300); };
+  const btn = (text, fn, label) => { const b = el("button", "hbtn", text); b.type = "button"; if (label) b.setAttribute("aria-label", label); b.onclick = fn; return b; };
+  const row = (...n) => { const r = el("div", "clk-row"); r.append(...n); box.append(r); return r; };
+  const field = (type, label, value) => { const i = el("input"); i.type = type; i.value = value; i.setAttribute("aria-label", label); return i; };
+  powRow(box, "Clock window", () => !!hudState.clock, v => { hudPost({ clock: v }); paint(); }, ["The clock window is on", "The clock window is off: the alarm and timer stay quiet too"]);
+  box.append(hmCutNote("general", "clock"));
+  const hudOff = el("div", "note", "The In-game HUD is off: you will hear the alarm and timer, but not see them over the game."); box.append(hudOff);
+  paints.push(() => { hudOff.hidden = !!hudState.enabled || !hudState.clock; });
+  hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (hudState.clock24 === false ? "12" : "24"), v => post({ clock24: v === "24" }));
+  const part = (kind, title, setRows, done, going) => {  // what sets it, or while it runs what is left and the button that ends it
+    const say = el("b"), stop = btn("Cancel", () => post({ [kind + "_on"]: false })), run = row(say, stop);
+    paints.push(() => {
+      const s = clkLeft(kind); run.hidden = s === null; for (const r of setRows) r.hidden = s !== null;
+      if (s !== null) { setT(say, s <= 0 ? done : going(s)); say.classList.toggle("due", s <= 0); setT(stop, s <= 0 ? "Stop" : "Cancel"); stop.setAttribute("aria-label", stop.textContent + " the " + kind); }
+    });
+    const note = field("text", title + " note", hudState[kind + "_note"] || ""); note.maxLength = 32; note.placeholder = "Note, for example: Take a break";
+    note.onchange = () => post({ [kind + "_note"]: note.value.trim() }); row(note);
+  };
+  box.append(el("h4", "clk-h", "Alarm"));
+  const at = field("time", "Alarm time", hudState.alarm_time), setA = row(at, btn("Set alarm", () => { if (/^\d\d:\d\d/.test(at.value)) post({ alarm_time: at.value.slice(0, 5), alarm_on: true }); else at.focus(); }));
+  part("alarm", "Alarm", [setA], "Alarm!", s => clkTime(hudState.alarm_time) + ", in " + clkSpan(s));
+  box.append(el("h4", "clk-h", "Timer"));
+  const start = m => post({ timer_min: m, timer_on: true }), min = field("number", "Timer minutes", hudState.timer_min); min.min = 1; min.max = 1440; min.step = 1; min.inputMode = "numeric";
+  const quick = row(...[[15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]].map(([m, t]) => btn(t, () => { min.value = m; start(m); }, "Start a timer of " + t)));
+  const own = row(min, "minutes", btn("Start", () => { const m = Math.round(Number(min.value)); if (m >= 1) { min.value = Math.min(1440, m); start(+min.value); } else min.focus(); }, "Start the timer"));
+  part("timer", "Timer", [quick, own], "Time is up", s => clkSpan(s) + " left");
+  box.append(el("h4", "clk-h", "Sound"));
+  const sel = el("select"); sel.setAttribute("aria-label", "Sound"); for (const s of ["none", "soft", "chirp", "triple", "low", "high"]) { const o = el("option", "", s); o.value = s; sel.append(o); }
+  sel.value = hudState.clock_sound || "triple"; sel.onchange = () => post({ clock_sound: sel.value });
+  row(sel, btn("Test", () => { unlockAudio(); if (SOUNDS[sel.value]) SOUNDS[sel.value](); }, "Test the sound"));
+  if (!soundOn) box.append(el("div", "note", "Sound is off (the header button), so nothing is heard."));
+  paint(); clearInterval(clkTick); clkTick = setInterval(paint, 500);
+}
+$("clkdlg").addEventListener("close", () => { clearInterval(clkTick); if ($("huddlg").open) buildHudSettings(); });
 const grpOpen = new Set();                               // which groups the person opened: kept across rebuilds
 function group(box, title) {
   const d = el("details"), b = el("div", "grp"); d.append(el("summary", "", title), b); d.open = grpOpen.has(title);
@@ -2020,10 +2087,10 @@ for (const d of document.querySelectorAll("dialog:not([aria-labelledby])")) { co
 for (const b of document.querySelectorAll("dialog.setlike .dlgx")) b.onclick = () => b.closest("dialog").close();
 async function openHudDlg(id) {                    // the HUD's, the drawer's and the throttle bar's own windows, opened from the HUD Manager
   await loadAppInfo();
-  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await hudRead(r); } catch (e) {} }
   if (!(appInfo.hud && hudState)) return;
   if (!$(id).open) $(id).showModal();
-  ({ huddlg: buildHudSettings, drwdlg: buildDrawerSettings, thrsetdlg: buildThrottleSettings })[id]();
+  ({ huddlg: buildHudSettings, drwdlg: buildDrawerSettings, clkdlg: buildClockSettings, thrsetdlg: buildThrottleSettings })[id]();
   paintHudBtn();
 }
 if (lsGet("sethelp")) paintSetHelp(true);
@@ -2042,7 +2109,7 @@ function buildHudSettings() {
   hudSelect(box, "Shows", [["auto", "Auto: flight or on foot"], ["flight", "Always flight"], ["foot", "Always on foot"]], () => h.mode, v => hudPost({ mode: v }));
   const sr = h.scale_range || [.7, 1.8]; hudSlider(box, "Size", () => h.scale, v => hudPost({ scale: v }), Math.round(sr[0] * 100), Math.round(sr[1] * 100), 5);
   hudCheck(box, "Clock window: local time to the left of the HUD", "clock");
-  hudSelect(box, "Clock format", [["24", "24-hour (21:47)"], ["12", "12-hour (9:47 PM)"]], () => (h.clock24 === false ? "12" : "24"), v => hudPost({ clock24: v === "24" }));
+  { const r = el("div", "clk-row"), b = el("button", "hbtn", "Clock, alarm and timer"); b.type = "button"; b.onclick = () => openHudDlg("clkdlg"); r.append(b); box.append(r); }
   hudCheck(box, "Location window: where you are, to the right of the HUD", "place");
   hudCheck(box, "Combat line outside armistice zones", "combat_line");
   hudCheck(box, "Combat line in your ship during a fight", "ship_combat_line");
@@ -2376,7 +2443,7 @@ $("setbtn").onclick = async () => {
   $("setdirstate").textContent = (found ? "Game folder found" : "Game folder not found") + (appInfo.local ? "" : ". It is set on the PC.");
   $("setdirshow").hidden = !found || !appInfo.local; $("setdirbox").hidden = found || !appInfo.local;
   $("setwinsec").hidden = !(appInfo.window && winState); paintWin();
-  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await hudRead(r); } catch (e) {} }
   $("setactsec").hidden = !appInfo.local; if (!$("setactsec").hidden) buildActions();
   $("settpbtnsec").hidden = !(appInfo.textpack && appInfo.local);
   $("setupdsec").hidden = !(appInfo.update && appInfo.local); if (!$("setupdsec").hidden) buildUpdates();
@@ -3378,7 +3445,7 @@ function alPaint() {
 }
 async function alHudState() {
   await loadAppInfo();
-  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await r.json(); } catch (e) {} }
+  if (appInfo.hud) { try { const r = await api("/api/hud"); if (r.ok) hudState = await hudRead(r); } catch (e) {} }
   alHud = !!(hudState && hudState.enabled);
 }
 async function openAlert(id) {
@@ -3480,7 +3547,7 @@ function buildGroupSettings() {
 const hmPartOn = key => !!(key === "throttle" ? (hudState.throttle || {}).enabled : hudState[key]);
 // the pieces that are not alerts: the HUD setting, name, what it is, group, its window
 const HM_PARTS = [["throttle", "Throttle bar", "Over the game", "flight", "thrsetdlg"], ["ship_combat_line", "Ship combat HUD line", "In a fight", "combat", "huddlg"],
-  ["combat_line", "Combat HUD line", "Outside armistice", "foot", "huddlg"], ["enabled", "In-game HUD", "Over the game", "general", "huddlg"], ["clock", "Clock window", "Left of the HUD", "general", "huddlg"],
+  ["combat_line", "Combat HUD line", "Outside armistice", "foot", "huddlg"], ["enabled", "In-game HUD", "Over the game", "general", "huddlg"], ["clock", "Clock window", "Left of the HUD, with alarm and timer", "general", "clkdlg"],
   ["place", "Location window", "Right of the HUD", "general", "huddlg"], ["drawer", "Contracts drawer", "At the screen edge", "general", "drwdlg"]];
 let hmTab = lget("hmtab", "flight"), hmFind = "", hmTabs = [], hmCols = [], hmKeys = null, hmMain = null, hmWrote = 0;      // hmWrote: when a main switch was changed here and the app has not said so yet
 const hmSw = (role, name, fn) => { const b = el("button", "bsw"); b.type = "button"; b.setAttribute("role", role); b.setAttribute("aria-label", name); b.onclick = () => { if (!locked) fn(); }; return b; };
@@ -3507,6 +3574,7 @@ function hmLive(id) {                     // [what it reads now ("" when nothing
 function hmPartLive(key) {
   const t = (lastState && lastState.throttle) || {};
   if (key === "throttle") return t.enabled && t.connected ? Math.round(t.value * 100) + "%" : "";
+  if (key === "clock" && hmPartOn(key) && clkLive()) return clkLive();
   if (key !== "enabled" && key !== "drawer" && !(hudState || {}).enabled) return "Needs the In-game HUD";
   return key === "drawer" ? (hudState || {}).hotkey || "Needs a hotkey" : "";
 }
@@ -3581,7 +3649,7 @@ async function buildHudManager() {
   hmMain = main; hmPaint();
 }
 $("aldlg").addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });
-for (const id of ["huddlg", "drwdlg", "hgdlg", "thrsetdlg"]) $(id).addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });   // their switches are on the cards too
+for (const id of ["huddlg", "clkdlg", "drwdlg", "hgdlg", "thrsetdlg"]) $(id).addEventListener("close", () => { if (curTab === "hudm") setTimeout(buildHudManager, 300); });   // their switches are on the cards too
 $("al-close").onclick = () => $("aldlg").close();
 $("aldlg").addEventListener("close", () => alPlace(false));
 const stopArrange = () => { if (arranging) { arranging = false; alPlace(false); } };
@@ -4366,7 +4434,7 @@ const HELP_TAB = {
   prospect: "Ship, vehicle or FPS mining is chosen from where you are (a ship seat, a ground vehicle, on foot); tap another to look at it. Pick an ore to see where to find it, best first, or a place to see what is there; your current location is picked when it matches. The odds come from the game files, not from your scanner: the game sends nothing about the rock in front of you.",
   refinery: "Your refinery work orders on one clock: each bar is the time left, and Ready to collect shows when it is done. Press Add order to enter a name, place and minutes (leave the minutes empty for no timer); Remove takes an order off; the game's completion notice marks matching orders ready. The game sends nothing about an order's contents or time.",
   earnings: "Every change of your aUEC while telemetry is connected, newest first, with the net and the rate per hour (shown after 10 minutes). Named from the game log where it can be, otherwise Other. Kept in memory only; Reset starts again.",
-  hudm: "Every warning and popup window the app has, a sub-tab for each group, each with a switch and what it reads now (nothing when there is no reading). The last sub-tab lists all that are switched on; the search looks through every group. Switched off, a HUD shows and sounds nothing; switched on again, it does what it did before. The switch on a group cuts everything under it; Mute everything at the top cuts them all, critical warnings too, and an amber banner with Turn back on stays until you press it. Both give everything back as it was; the bottom bar says what is off or muted. The readouts on the tabs always stay. Hotkeys has three groups of your own: pick any HUDs for a group and record a key, and that key (or the switch) hides and shows them together. The Contracts drawer has its own key, the only thing that opens and closes it. Setup opens the same window you get by tapping a readout: alerts, HUD line, overlay (only on alerts, or always while the game is open), sound and limits. Arrange overlays lets you drag and resize all that are switched on, or reset their places.",
+  hudm: "Every warning and popup window the app has, a sub-tab for each group, each with a switch and what it reads now (nothing when there is no reading). The last sub-tab lists all that are switched on; the search looks through every group. Switched off, a HUD shows and sounds nothing; switched on again, it does what it did before. The switch on a group cuts everything under it; Mute everything at the top cuts them all, critical warnings too, and an amber banner with Turn back on stays until you press it. Both give everything back as it was; the bottom bar says what is off or muted. The readouts on the tabs always stay. Hotkeys has three groups of your own: pick any HUDs for a group and record a key, and that key (or the switch) hides and shows them together. The Contracts drawer has its own key, the only thing that opens and closes it. The Clock window's Setup also has an alarm and a timer, for a break or the end of the evening: the PC plays the sound and the HUD shows it. Setup opens the same window you get by tapping a readout: alerts, HUD line, overlay (only on alerts, or always while the game is open), sound and limits. Arrange overlays lets you drag and resize all that are switched on, or reset their places.",
   log: "Activity is a live feed of what changed (boarding, gear, warnings, contracts). Deaths is the folded line at the top: open it for each time you died or were downed, with the last readings before it and how long until you were back, and Clear all. The game never says why you died, so none is guessed.",
   hangar: "The ships you have piloted, newest first, counted when you sit in the pilot seat (passenger, co-pilot and turret seats do not count; the game has no list of the ships you own, so history starts when this app first logged your flights). Ships are listed on the left (a star marks a pinned one, now the one you are piloting); tap one to see it on the right. Until you tap, the ship you are piloting is shown, else the first; after that your choice is remembered. A ship is titled with the game's own name for it (\u2248 means the closest name the game has, used only when its database cannot be read; the class stays below it), with its role and career and the maker's colours. It shows time piloted and the longest sitting, the top speed and peak G the telemetry showed while you piloted (not the ship's real limits), and a note you can type. Pin puts a ship at the top; filter by maker above the list; Remove takes a ship off the list and it returns only if you pilot it again (Pin, notes and Remove work on the PC that runs mobiCockpit).",
   opts: "The game's own Options menu, with the same six sub-tabs. Game Settings: the options you chose, in the game's own order (or grouped); switches flip at once, sliders save when you let go or when you type an exact value and press Enter. Changing needs the switch in Settings and only works while Star Citizen is closed; a dated backup is made first and Restore undoes the last change. Passwords, tokens and account ids are never shown. Keybindings: every game action with its default keys (dashed) and your own changes (solid), read-only; click a heading to fold it, search by action, key or device. Graphics, Audio, Controls and Comms, FOIP, VR & Head Tracking are not in the app yet.",

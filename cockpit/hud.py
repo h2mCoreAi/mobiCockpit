@@ -17,7 +17,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import altitude, gamelog, joy, makers
+from . import altitude, clocktimer, gamelog, joy, makers
 from .alerts import DEFS, ENGINE, GROUP_IDS, _countermeasures, _faces
 from .facts import RRR_TEXT, VITALS, RrrReminder, context, enum_name, fmt_dur, in_ship, val, vital_frac  # noqa: F401  (the HUD's own names for them)
 
@@ -44,6 +44,7 @@ DEFAULTS = {
     "snap_bottom": True,                               # the HUD (flight or foot) always sits at the bottom middle of its monitor, whatever its size
     "clock": True,                                    # the local-time window to the left of the strip
     "clock24": True,                                  # 24-hour display (False: 12-hour with AM/PM)
+    **clocktimer.DEFAULTS,                            # the clock window's alarm and timer
     "place": True,                                    # the location window to the right of the strip
     "combat_line": True,                              # on foot outside armistice zones the strip shows combat readings
     "ship_combat_line": True,                         # in a ship in a fight (or armed, outside armistice) the flight strip shows combat readings
@@ -140,6 +141,7 @@ def clean_config(raw):
            "game_running": bool(raw.get("game_running", d["game_running"]))}
     if "drawer_own" not in raw:                                   # up to 0.7.12 it was on by default and showed only with the HUD: keep it as it looked
         out["drawer"] = out["enabled"] and bool(raw.get("drawer", True))
+    out.update(clocktimer.clean(raw))
     out["mode"] = raw.get("mode") if raw.get("mode") in MODES else d["mode"]
     out["hotkey_mode"] = raw.get("hotkey_mode") if raw.get("hotkey_mode") in HOTKEY_MODES else d["hotkey_mode"]
     for k in ("hotkey",) + GROUP_HOTKEYS:                         # bare keys are kept; the standard method refuses them at registration
@@ -192,12 +194,15 @@ def merge_config(cur, want):
             new["throttle"] = joy.merge_config(cur.get("throttle", {}), v)
         elif k == "throttle":
             continue                                          # not a settings object: ignore it, never wipe what is saved
+        elif k in clocktimer.AT_KEYS:
+            continue                                          # worked out from alarm_on and timer_on below, never taken from outside
         elif k in DEFAULTS:
             new[k] = v
     if "edit" in want:
         new["edit"] = bool(want["edit"])
     keep_edit = new.get("edit", False)
     new = clean_config(new)
+    new.update(clocktimer.command(new, want))
     new["edit"] = bool(keep_edit)                     # runtime flag survives a merge, never a save
     return new
 
@@ -258,10 +263,10 @@ def altitude_level(snap, acfg, labels=None):
 STRIP_FIRST = ("altitude", "threat")                     # first among the alerts of their level
 
 
-def alerts(snap, cfg=None):
+def alerts(snap, cfg=None, now=None):
     """[(level, text)] worst first. Level 2 = flashing red, 1 = amber (the RRR reminder is drawn blue).
     The alerts themselves are the engine's (alerts.py): every state in cfg["alerts"] ({id: state}) with its HUD toggle on and a level above 0.
-    Only NO BREATHABLE AIR is decided here."""
+    Only NO BREATHABLE AIR and the clock window's alarm and timer (first of the amber ones) are decided here."""
     f = snap.get("fields") or {}
     states = (cfg or {}).get("alerts") or {}
     first, rest = [], []
@@ -274,6 +279,8 @@ def alerts(snap, cfg=None):
     if air.get("power", True) and f.get("6.2.1") in (1, 2) and "6.1.1.1" in f and not f.get("6.3.3"):
         out.append((2, "NO BREATHABLE AIR"))
     out += rest
+    if (cfg or {}).get("clock"):                                         # they go with the clock window's switch
+        out = [(1, t) for t in clocktimer.strip_lines(cfg, time.time() if now is None else now)] + out
     return sorted(out, key=lambda a: -a[0])
 
 
@@ -849,7 +856,8 @@ def clock_size(ctx, k):
 
 
 def render_clock(now, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
-    """The clock window left of the strip: a clock icon, the PC's local time in white, LOCAL TIME in grey below it."""
+    """The clock window left of the strip: a clock icon, the PC's local time in white, below it LOCAL TIME in grey, or the next alarm or the
+    timer's countdown; one that goes off is amber and blinks."""
     W, H = clock_size(ctx, k)
     u = lambda v: int(round(v * k))                                      # noqa: E731
     top = u(ALERT_H)
@@ -858,9 +866,13 @@ def render_clock(now, cfg, k, fade, ctx, accent=ACCENT, accent2=ACCENT2):
     cv.im["values"] = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(cv.im["values"])
     mid = top + (H - top) // 2
-    _icon(vd, "clock", u(24), mid, u(15), accent2)                       # the secondary colour (owner, 2026-12-19)
-    _text(vd, (u(42), mid - u(7)), clock_text(now, cfg.get("clock24", True)), "num", u(12), WHITE, "lm")
-    _text(vd, (u(42), mid + u(9)), "LOCAL TIME", "ui", u(9), DIM, "lm")
+    h24, t = cfg.get("clock24", True), now.timestamp()
+    line, rings = clocktimer.window_line(cfg, t, lambda d: clock_text(d, h24))
+    _icon(vd, "clock", u(24), mid, u(15), AMBER if rings else accent2)   # the secondary colour (owner, 2026-12-19)
+    _text(vd, (u(42), mid - u(7)), clock_text(now, h24), "num", u(12), WHITE, "lm")
+    if not rings or int(t * 2) % 2 == 0:
+        line, px = fit_text(line, "ui", 9, W - u(42) - u(8), k)
+        _text(vd, (u(42), mid + u(9)), line, "ui", px, AMBER if rings else DIM, "lm")
     return cv.compose(cfg.get("layers", {}), fade)
 
 

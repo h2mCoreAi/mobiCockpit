@@ -88,6 +88,7 @@ Critical warnings repeat until they clear; **Silence alarm** quiets the current 
 The HUD is opt-in and **needs the game windowed or borderless**: no overlay can show over exclusive fullscreen.
 
 - **Main panel** that follows you between ship and suit, a **contracts drawer** at the screen edge (opened and closed only by its hotkey; the mouse goes through it), and optional clock and location boxes.
+- **Alarm and timer** in the clock window: set a time of day or some minutes, with a note if you like ("Take a break"). The PC plays the sound and the HUD shows it (HUD Manager, General, Clock window, Setup).
 - **Hotkey groups:** pick any HUDs for up to three groups and hide or show each group with its own key (HUD Manager, Hotkeys).
 - **Fade** backdrop, outline, labels and values separately; click-through by default; move and resize the pieces to taste.
 - **Pop-out windows:** right-click Flight, On foot or Missions to put it on another monitor, with opacity and always on top.
