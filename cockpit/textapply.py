@@ -4,7 +4,8 @@ The one game text write: `Data\Localization\english\global.ini` under the LIVE /
 "keep it current" and the game has been updated), never while StarCitizen.exe is running, with the file that was there backed up once
 (`global.ini.mobicockpit-backup`). A small note next to it (`global.ini.mobicockpit-pack.json`: a hash of what we wrote, when, with which options) lets us tell
 our file from anyone else's, so Restore only ever removes a file that is ours. The note is written before the swap, so a crash at any point leaves a file we recognize. `set_aside` (the player's "use the game's own text") renames whatever file is
-there, ours or not, and deletes nothing. `user.cfg` gets the single `g_language = english` line if there is none. No network is used.
+there, ours or not, and deletes nothing. `user.cfg` gets the single `g_language = english` line if there is none. The only network use is
+`starstrings.py`, when StarStrings is ticked as the base.
 A file left by the old StarStrings updater (versions before 0.6.13, or another tool) is never kept as "the original" and never restored: it goes out of date with
 every game update and shows broken text. It is renamed aside, not deleted.
 Everything that touches the clock, the process list or the archive is injectable, so the tests need none of them.
@@ -24,8 +25,9 @@ log = logging.getLogger(__name__)
 
 NOTE_SUFFIX = ".mobicockpit-pack.json"
 MAX_TEXT = 64 * 1024 * 1024
+CHECK_EVERY = 6 * 3600                                    # seconds between looks for a newer StarStrings
 REMOVED_SUFFIX = ".mobicockpit-removed"
-STARSTRINGS_MARKS = (b"StarStrings", b"MrKraken")        # both are in its login screen text; our own pack is built from Data.p4k and has neither
+STARSTRINGS_MARKS = (b"StarStrings", b"MrKraken")        # both are in its login screen text. A pack of ours based on it has them too: ask whose file it is (`_look`) first
 
 
 class TextPackError(errors.OwnWords):
@@ -61,7 +63,16 @@ def is_starstrings(path):
     return any(mark in data for mark in STARSTRINGS_MARKS)
 
 
-def write_pack(root, text, options, report, stamp, now=time.time, running=lambda: False):
+def game_build(root):
+    """(branch, change number) of the installed game from its `build_manifest.id`, or None."""
+    try:
+        d = json.loads((pathlib.Path(root) / "build_manifest.id").read_text(encoding="utf-8"))["Data"]
+        return str(d["Branch"]), str(d["RequestedP4ChangeNum"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def write_pack(root, text, options, report, stamp, now=time.time, running=lambda: False, starstrings=None):
     """Write the pack into `root`: backup once, temp file, note, then the swap. Returns the note.
 
     A crash at any point leaves one of these, and each is recognized the next time: the old file with the old note; the old file with the new note (which
@@ -90,7 +101,7 @@ def write_pack(root, text, options, report, stamp, now=time.time, running=lambda
         store.copy_file(dest, copy)
     note_path = dest.with_name(dest.name + NOTE_SUFFIX)
     old_note = _patiently(note_path.read_bytes) if note_path.exists() else None
-    note = {"sha256": _sha(data), "at": now(), "stamp": stamp, "options": options, "report": report}
+    note = {"sha256": _sha(data), "at": now(), "stamp": stamp, "options": options, "report": report, "starstrings": starstrings}
 
     def ready():                                          # the pack is safely on the disk beside the old file
         if running():
@@ -222,9 +233,12 @@ def set_aside(root, now=time.time):
 
 
 def clean_store(raw):
-    """The saved state made safe: 'keep' (rebuild after a game update), 'language' (add the user.cfg line), the rule ticks."""
+    """The saved state made safe: 'keep' (rebuild after a game update), 'language' (add the user.cfg line), 'starstrings' (use it as the base), the rule ticks.
+    StarStrings is ticked at first (nothing is fetched before Apply or Preview), except for a player whose pack was already kept current without it: the app
+    must not start downloading for them unasked."""
     raw = raw if isinstance(raw, dict) else {}
     out = {"keep": raw.get("keep") is True, "language": raw.get("language") is not False, "options": clean_options(raw.get("options"))}
+    out["starstrings"] = raw["starstrings"] is True if "starstrings" in raw else not out["keep"]
     return out
 
 
@@ -236,9 +250,10 @@ def clean_options(raw):
 class TextPack:
     """Builds and applies the pack on a background thread and keeps the status the page reads. `store` is the dict the caller saves."""
 
-    def __init__(self, get_game_dir, store, save, running=gamefiles.game_running_strict, builder=None):
+    def __init__(self, get_game_dir, store, save, running=gamefiles.game_running_strict, builder=None, source=None, now=time.time):
         self.get_game_dir, self.store, self.save, self.running = get_game_dir, store, save, running
         self.builder = builder or textpack.build
+        self.source, self.now, self.looked, self.tried = source, now, None, None              # source: starstrings.StarStrings, or None for no StarStrings at all
         self.lock = threading.Lock()
         self.status = {"state": "idle", "message": "", "report": None, "at": None}
 
@@ -250,7 +265,7 @@ class TextPack:
             s = dict(self.status)
         s["game_running"] = gamefiles.running_shown(self.running)
         s["keep"], s["language"] = self.store.get("keep") is True, self.store.get("language") is not False
-        s["options"] = dict(self.store.get("options") or {})
+        s["options"], s["starstrings"] = dict(self.store.get("options") or {}), self._wants_starstrings()
         ch = {}
         for name, root in self._roots():
             state, arch = file_state(root, cached=True), keydefaults.p4k_path(root)
@@ -265,6 +280,9 @@ class TextPack:
             ch[name] = {"file": state, "stale": stale, "at": note.get("at") if note else None, "report": note.get("report") if note else None}
         s["channels"] = ch
         return s
+
+    def _wants_starstrings(self):
+        return self.source is not None and self.store.get("starstrings") is True
 
     def _set(self, **kw):
         with self.lock:
@@ -297,7 +315,7 @@ class TextPack:
         if not roots:
             return self._set(state="refused", message="Set the game folder first (General, Game folder).", report=None)
         self._set(state="running", message={"preview": "Building a preview...", "apply": "Building the text pack...", "restore": "Restoring...", "remove": "Removing..."}.get(action, "Working..."), report=None)
-        threading.Thread(target=self._run, args=(action, roots), daemon=True, name="textpack").start()
+        threading.Thread(target=self._run, args=(action, roots, only_ours), daemon=True, name="textpack").start()
         return None
 
     def _still_closed(self):
@@ -305,7 +323,7 @@ class TextPack:
         if self.running():
             raise TextPackError("Star Citizen started; nothing was changed")
 
-    def _one(self, action, root, opts):
+    def _one(self, action, name, root, opts, only_ours=False):
         """One channel. Returns what to show for it, or None when the folder holds no game."""
         if action == "restore":
             self._still_closed()
@@ -317,10 +335,23 @@ class TextPack:
         if arch is None:
             return None
         stamp = archive_stamp(arch)                            # before the build: a game update during it leaves the pack marked old
-        text, report = self.builder(arch, opts)
+        extra, version, note = {}, None, ""
+        if self._wants_starstrings():
+            base, version, note = self.source.get(name)
+            if base is None and only_ours and (read_note(root) or {}).get("starstrings"):      # nobody asked for this run: keep the fuller pack that is there
+                raise TextPackError("StarStrings could not be downloaded; the text pack was left as it is")
+            if base is not None:
+                extra = {"base": base, "game_build": game_build(root)}
+        text, report = self.builder(arch, opts, **extra)
+        if extra and not report.get("starstrings"):
+            note = "The StarStrings file does not fit this game version, so only mobiCockpit's own changes are in."
+        elif extra and not report.get("same_build"):
+            note = (note + " StarStrings is for another game version: only its texts that still fit were used.").strip()
+        if note:
+            report["note"] = note
         if action == "apply":
             self._still_closed()                               # the build takes a while
-            write_pack(root, text, opts, report, stamp, running=self.running)
+            write_pack(root, text, opts, report, stamp, running=self.running, starstrings=version)
             if self.store.get("language", True):
                 try:
                     optionedit.ensure_language_line(root, self.running)
@@ -328,13 +359,13 @@ class TextPack:
                     log.exception("the language line could not be added to user.cfg")
         return report
 
-    def _run(self, action, roots):
+    def _run(self, action, roots, only_ours=False):
         try:
             opts = dict(self.store.get("options") or {})
             done, failed = {}, {}
             for name, root in roots:                           # one channel's failure must not stop the other
                 try:
-                    got = self._one(action, root, opts)
+                    got = self._one(action, name, root, opts, only_ours)
                     if got is not None:
                         done[name] = got
                 except Exception as e:
@@ -354,6 +385,9 @@ class TextPack:
                         lang = gamefiles.language_of(root) if name in done else "english"
                         if lang != "english":
                             msg += " %s: user.cfg %s, so the game may not load it." % (name, "has no g_language = english line" if lang is None else "sets another language")
+                for n, r in done.items():
+                    if r.get("note"):
+                        msg += " %s: %s" % (n, r["note"])
                 if problems:
                     msg = (msg + " Failed: " + problems).strip()
             self._set(state="error" if failed else "done", message=msg, report=report)
@@ -361,15 +395,33 @@ class TextPack:
             log.exception("the text pack job failed")
             self._set(state="error", message=errors.plain(e), report=None)
 
+    def _newer(self, name, note):
+        """StarStrings has another file than the one the pack was made from. No answer from GitHub means no."""
+        try:
+            have = note.get("starstrings")
+            if self.source.newest(name)["version"] == have:
+                return False
+            return self.source.get(name)[1] not in (None, have)          # fetched now, so that a download that fails does not rebuild the same pack again
+        except Exception:
+            log.exception("StarStrings could not be checked for a newer version")
+            return False
+
     def refresh_if_stale(self):
-        """At app start: rebuild when 'keep' is ticked and the game was updated since we wrote the pack (never while the game runs)."""
+        """At app start and every half hour: rebuild when 'keep' is ticked and the game was updated since we wrote the pack, or (looked up at most every
+        six hours) StarStrings has a newer file than the one in it. Never while the game runs."""
         if not self.store.get("keep") or self.running():
             return False
-        for _, root in self._roots():
+        if self.status["state"] == "error" and self.tried is not None and self.now() - self.tried < CHECK_EVERY:
+            return False                                       # the last rebuild failed: not again every half hour
+        look = self._wants_starstrings() and (self.looked is None or self.now() - self.looked >= CHECK_EVERY)
+        if look:
+            self.looked = self.now()
+        for name, root in self._roots():
             note = read_note(root)
             arch = keydefaults.p4k_path(root)
             try:
-                if note and file_state(root) == "ours" and arch and _old(note, arch):
+                if note and arch and file_state(root) == "ours" and (_old(note, arch) or (look and self._newer(name, note))):
+                    self.tried = self.now()
                     self.start("apply", only_ours=True)
                     return True
             except OSError:

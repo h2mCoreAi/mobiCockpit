@@ -2,12 +2,12 @@
 
 ## Current Handoff
 
-- **Last commit:** "Release 0.7.17." (tag `v0.7.17`, pushed).
+- **Last commit:** "Build the text pack on StarStrings." (not pushed).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** `v0.7.17` released: alarm and timer in the clock window, missile and hit warnings split, relaxed arms and carried weapons on the On foot figure.
-- **Verified / Not verified:** all tests; the owner tried the test build and said "Works, release it".
-  Not separately reported: which parts the owner tried, a real fight with the split warnings, the tablet, other outfits on the 3D figure.
-- **Next up:** nothing ordered; ask which item of Open work the owner wants. Goal (owner, 2026-12-27): the best and easiest Star Citizen companion app.
+- **Just completed (owner's request):** the text pack can start from StarStrings, downloaded on the player's PC, with our extras (Flight / Land and more) on top; `docs/TEXTPACK_PLAN.md`, `docs/DECISIONS.md` 2026-12-30.
+- **Verified / Not verified:** all tests; a real download and build in memory on 5.0.0 13486822 (2,551 texts from StarStrings, 898 with our extras); the settings window in the browser with made-up answers.
+  Not verified: a real Apply into the game folder, the texts in game, a PTU build, an automatic follow-up of a new StarStrings, the Missions range line on a reworded hauling title.
+- **Next up:** the owner tries it in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); whether to ask MrKraken for permission and credit is theirs.
 
 ## Status
 
@@ -16,7 +16,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.17` is released; nothing waits for a release. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**On `main`:** `v0.7.17` is released; StarStrings as the text pack's base waits for the owner's test in game and a release. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
 game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings

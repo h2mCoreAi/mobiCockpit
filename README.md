@@ -21,12 +21,13 @@ over the game. It works from the game's own local telemetry stream, `Game.log` a
 - **Made for touch:** one layout on every tab, big targets on a tablet, and a Lock button against stray taps.
 
 **What it does not do:** it never reads the game's memory, injects into it or hooks your keyboard. By itself it contacts
-only GitHub, to check for a newer version (no ID or setting is sent, and one tick turns it off). The red **Feedback** button
+only GitHub, to check for a newer version (no ID or setting is sent, and one tick turns it off). The optional text pack can
+download the community text file [StarStrings](https://github.com/MrKraken/StarStrings) by MrKraken, also from GitHub. The red **Feedback** button
 sends what you typed, when you press Send, to the developer (approved reports are listed in public, with the handle you gave).
 
 **Out of the box it only reads.** A few extras change something, and each happens only when you switch it on or ask for it:
 ship and on-foot buttons (one tap sends one action the game itself offers), editing the game's options while the game is closed
-(backup first), and building your own text pack from your own game files (backup first).
+(backup first), and building a text pack from your own game files, with StarStrings as its base if you like (backup first).
 
 ## Screenshots
 

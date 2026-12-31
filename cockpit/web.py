@@ -510,11 +510,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 return self._send(200, "application/json", json.dumps(out if is_loopback(self.client_address[0]) else hud_for_lan(out)).encode())
             if self.path == "/api/textpack":                    # loopback only (checked above); our own text pack: build, apply or restore, and its options
                 opts = changes.get("options") if isinstance(changes, dict) else None
-                if (not isinstance(changes, dict) or set(changes) - {"action", "options", "keep", "language"}
+                if (not isinstance(changes, dict) or set(changes) - {"action", "options", "keep", "language", "starstrings"}
                         or changes.get("action") not in (None, "preview", "apply", "restore", "remove")
                         or not (opts is None or (isinstance(opts, dict) and len(opts) <= 16 and all(isinstance(k, str) and isinstance(v, bool) for k, v in opts.items())))
-                        or any(k in changes and not isinstance(changes[k], bool) for k in ("keep", "language"))):
-                    raise errors.Refused("expected {\"action\": preview, apply, restore or remove} and/or options (true or false each), keep, language")
+                        or any(k in changes and not isinstance(changes[k], bool) for k in ("keep", "language", "starstrings"))):
+                    raise errors.Refused("expected {\"action\": preview, apply, restore or remove} and/or options (true or false each), keep, language, starstrings")
                 return self._send(200, "application/json", json.dumps(hooks["textpack"](changes)).encode())
             if self.path == "/api/passphrase":                  # loopback only (checked above); sets what the app sends to the game, the answer never holds it
                 if not (isinstance(changes, dict) and set(changes) == {"passphrase"} and isinstance(changes["passphrase"], str) and len(changes["passphrase"]) <= 128):

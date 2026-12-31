@@ -139,16 +139,19 @@ the specification of what was approved, to be followed unless the owner (or Grok
 13. **Retired 2026-12-22 (owner).** It allowed a downloader for a community text file; that code, its network use and its game-file write are gone (`docs/DECISIONS.md`).
     The number stays so that older references keep their meaning. Its read-only look at the process list lives on in `cockpit/gamefiles.py` (`game_running`).
 
-13a. **Our own text pack: one narrow `global.ini` write, built on this PC, no network (owner, 2026-12-19).** mobiCockpit may build the game's English text file from the
+13a. **Our text pack: one narrow `global.ini` write, built on this PC (owner, 2026-12-19; StarStrings as an optional base, 2026-12-30).** mobiCockpit may build the game's English text file from the
     player's OWN files and write it to `Data\Localization\english\global.ini` under the LIVE / PTU folder (`cockpit/textpack.py` builds, `cockpit/textapply.py`
-    writes): when the player presses Apply, or after a game update when they ticked "keep it current" (at app start only). Input: the vanilla English text and the game's database
+    writes): when the player presses Apply, or after a game update when they ticked "keep it current" (at app start and every half hour, a failed rebuild after six hours). Input: the vanilla English text and the game's database
     `Data/Game2.dcb`, both read from `Data.p4k` on disk (rule 2; never the process, H1), never the possibly modified file on disk. The output is the vanilla text with the rules the
     player ticked (component names, missile tags, contract reputation, blueprints and a guessed Flight/Land tag, see `docs/DCB_SPIKE.md`). Safeguards: never while StarCitizen.exe runs
     (also re-checked right before the write), the file that was there is kept once as `global.ini.mobicockpit-backup`, a temp file then a swap, `user.cfg` gets only the one
     `g_language = english` line when missing, and a note `global.ini.mobicockpit-pack.json` (a hash of what we wrote; written before the swap, so that a crash never makes our pack look like the player's file) so Restore removes or restores only a file that is ours. A StarStrings file is never kept as that backup and never restored; it is renamed aside (2026-12-25). "Use the
     game's own text" (the player's click, 2026-12-22) renames whatever `global.ini` is there, ours or not, to `global.ini.mobicockpit-removed-<time>` (an older backup too); nothing is deleted. OFF by
-    default (nothing is written until Apply). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); no third-party text or
-    rule file is used (rule 9; the rules were written from the game data and checked against it). Plan: `docs/TEXTPACK_PLAN.md`.
+    default (nothing is written until Apply). No CIG or third-party text is shipped, stored or uploaded (the pack lives only in the player's game folder); none is
+    bundled either.
+    **StarStrings as the base (owner, 2026-12-30):** ticked in the Text pack window, `cockpit/starstrings.py` downloads that community file from its author's GitHub release (HTTPS, that one repository only, nothing about the player,
+    size and SHA-256 checked, one copy kept next to settings.json) when the player presses Preview or Apply, and at app start and every six hours while "keep it current" is ticked and the game is closed. `textpack.layer` takes its changes first and
+    adds ours. It has no licence: never bundle, commit or upload its text, never copy its rules into ours. Plan: `docs/TEXTPACK_PLAN.md`.
 
     **New HUD elements, overlays and their settings windows follow the owner's standard in `docs/UI_STANDARD.md` (2026-12-22):** tap the readout for settings; the overlay drags and resizes only while they are open, click-through otherwise.
 14. **In-app updater: one narrow network use and one narrow write (owner, 2026-12-06).** mobiCockpit may check for a newer release of itself and, only
@@ -262,7 +265,7 @@ Everything in `docs/BUILD_PLAN.md` (M0-M8) is built and committed, and later wor
 | HUD hotkeys (drawer, 3 groups) | Done (`d3d6d1b`, groups 2026-12-27): recorded on the HUD Manager; Compatibility method (default, works over the game; plain F-keys allowed) or Standard `RegisterHotKey`; press diagnostics; Restart as administrator |
 | Build safety | Done (`d3d6d1b`): `build.ps1` compiles first, `--clean`, fails on unimportable cockpit modules, removes the intermediate exe |
 | Throttle bar | Done (`v0.2.0`, accepted by the owner on the live game): reads the player's own controller read-only (rule 12), shown in the HUD with optional chirps; off by default; `docs/THROTTLE_PLAN.md` |
-| Own text pack | Rule 13a, `cockpit/textpack.py`, `cockpit/textapply.py`, Settings, Text pack; `docs/TEXTPACK_PLAN.md` |
+| Own text pack | Rule 13a, `cockpit/textpack.py`, `cockpit/textapply.py`, `cockpit/starstrings.py` (the base), Settings, Text pack; `docs/TEXTPACK_PLAN.md` |
 | In-app updater | Phases 0 to 7 done (rule 14, `docs/UPDATER_PLAN.md`): the banner and Settings section are in, Velopack packaging and `tools\release.ps1`, `cockpit/updater.py`, `/api/update`, auto-check 5 s after start, every hour and on the window coming back into view (on by default). Phase 5 (scratch end-to-end) passed. `v0.3.0` is the first Velopack release; `v0.3.1` (phase 7) is the first real in-app update, owner confirmed it works; failed-apply case tested (old version relaunches). Scratch installs share the app id with the real one: use a different `--packId` or restore shortcuts and the Add/Remove entry. The update check sends no ID (wire-checked: only the GitHub releases request); the installer is packed `--runtime win-x64`. SignPath application preparation: `docs/SIGNPATH_PLAN.md`. Open items and the planned VirusTotal GitHub Actions workflow (needs a repo secret from the owner): `docs/UPDATER_PLAN.md`, "Open items after phase 7" |
 | Death log | Released in v0.5.3 (`cockpit/deaths.py`, `deaths.json`, a Deaths fold above the Activity log): when you died or were downed, the last readings before it, and when you were back; never a cause. Checked in the browser pane with seeded data; not yet seen with a real death. |
 | Shard history | Done: finished server connections kept in `shards.json`, last-drop verdict on the server card (Ops, Server) (`cockpit/shards.py`) |

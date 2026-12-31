@@ -7,14 +7,15 @@ which factions pay. Measured on one player's logs: about 7 accepted contracts in
 contracts behind the title differ in reputation, which is why the page shows a range, never one number. Titles with a place name in them are matched
 by pattern (`~mission(Location)` -> any text); a title that matches no pattern or several is left unanswered.
 Source: the vanilla English text and `Data/Game2.dcb` inside `Data.p4k`, built by `textpack.py`'s readers. The summary is cached as `contractinfo.json`
-next to `settings.json` (our own file, never shipped or uploaded) and rebuilt when `Data.p4k` changes (a game update). Nothing is written to the game folder.
+next to `settings.json` (our own file, never shipped or uploaded) and rebuilt when `Data.p4k` changes (a game update) or the text file in the game folder
+does: a text pack can reword a title (StarStrings puts the route in hauling titles), and the log then has the new wording, so both wordings are known. Nothing is written to the game folder.
 """
 import collections
 import logging
 import os
 import re
 
-from . import dcb, keydefaults, p4k, textpack
+from . import dcb, keydefaults, p4k, textapply, textpack
 from .gamecache import CachedBuild
 
 log = logging.getLogger(__name__)
@@ -35,9 +36,27 @@ def normalize(text):
     return re.sub(r"\s+", " ", t).strip().rstrip(":").strip().lower()
 
 
-def fingerprint(archive):
+def fingerprint(archive, game_dir=None):
     st = os.stat(archive)
-    return {"v": VERSION, "p4k": [st.st_size, st.st_mtime_ns]}
+    fp = {"v": VERSION, "p4k": [st.st_size, st.st_mtime_ns]}
+    try:
+        t = os.stat(textapply.ini_path(game_dir)) if game_dir else None
+        if t:
+            fp["text"] = [t.st_size, t.st_mtime_ns]
+    except OSError:                                          # no text file in the game folder
+        pass
+    return fp
+
+
+def _installed_text(game_dir):
+    """The text file in the game folder (a text pack), or None. Only its titles are used."""
+    try:
+        path = textapply.ini_path(game_dir)
+        if path.stat().st_size > textapply.MAX_TEXT:
+            return None
+        return textpack.IniText(path.read_bytes().decode("utf-8", "replace"))
+    except (OSError, TypeError):
+        return None
 
 
 def summarise(group, ini):
@@ -78,11 +97,12 @@ def build(game_dir, archive=None):
     ini = textpack.IniText(p4k.read_entry(archive, E[keydefaults.GLOBAL_INI], limit=64 * 1024 * 1024).decode("utf-8", "replace"))
     core = dcb.DataCore(p4k.read_entry(archive, E[DCB_ENTRY], limit=dcb.MAX_FILE))
     contracts = textpack.read_contracts(core, textpack.read_items(core))
-    groups = collections.defaultdict(list)
+    groups, installed = collections.defaultdict(list), _installed_text(game_dir)
     for c in contracts:
         k = ini.find(c["title"]) if c["title"] else None
         if k:
-            groups[normalize(ini.value(k))].append(c)
+            for title in {normalize(ini.value(k)), normalize(installed.value(k) or "") if installed else ""} - {""}:
+                groups[title].append(c)
     exact, patterns = {}, []
     for title, group in groups.items():
         s = summarise(group, ini)
@@ -105,7 +125,7 @@ def _rx(source):
 
 
 def find(data, title):
-    """The summary for a displayed title, or None (no match, or a pattern match that is not unique)."""
+    """The summary for a displayed title, or None (no match, or patterns that match with different summaries)."""
     t = normalize(title)
     if not t:
         return None
@@ -114,7 +134,7 @@ def find(data, title):
     if len(t) > MAX_TITLE:
         return None
     hits = [s for rx, s in data.get("patterns", []) if _rx(rx).match(t)]
-    return hits[0] if len(hits) == 1 else None
+    return hits[0] if hits and all(s == hits[0] for s in hits) else None          # the game's wording and a text pack's can both match: the same contracts
 
 
 class ContractInfo(CachedBuild):
@@ -128,7 +148,7 @@ class ContractInfo(CachedBuild):
         super().__init__(get_game_dir, data_dir, builder, CACHE_NAME)
 
     def _fingerprint(self, game_dir, archive):
-        return fingerprint(archive)
+        return fingerprint(archive, game_dir)
 
     def _valid(self, data):
         return isinstance(data.get("exact"), dict) and isinstance(data.get("patterns"), list)

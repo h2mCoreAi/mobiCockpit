@@ -30,7 +30,7 @@ except Exception as _e:                 # pragma: no cover
 else:
     _WEBVIEW_ERR = None
 
-from . import BRAND, __version__, alerts, applog, brand, chirp, elevated, gamefiles, host, hud, hudwin, joy, launcher, runner, textapply, updater, winfx  # noqa: E402
+from . import BRAND, __version__, alerts, applog, brand, chirp, elevated, gamefiles, host, hud, hudwin, joy, launcher, runner, starstrings, textapply, updater, winfx  # noqa: E402
 from .settings import WindowSettings  # noqa: E402
 from .web import make_server  # noqa: E402
 
@@ -422,14 +422,27 @@ def main():
 
     hooks["restart_admin"] = restart_elevated
 
-    tp_pack = textapply.TextPack(lambda: rsetup.game_dir, st["textpack"], remember)
+    tp_pack = textapply.TextPack(lambda: rsetup.game_dir, st["textpack"], remember, source=starstrings.StarStrings(pathlib.Path(sp).parent))
 
     hooks["textpack"] = host.textpack_hook(st, remember, tp_pack)
 
     if not a.selftest:                                           # the selftest must not touch the game folder
-        t1 = threading.Timer(30.0, tp_pack.refresh_if_stale)          # our own pack: rebuilt after a game update when "keep it current" is ticked (never while the game runs)
-        t1.daemon = True
-        t1.start()
+        def pack_auto():
+            """The text pack: rebuilt after a game update or a newer StarStrings when "keep it current" is ticked (never while the game runs)."""
+            if state["quitting"]:
+                return
+            try:
+                tp_pack.refresh_if_stale()
+            except Exception:                                    # one bad look must not end the later ones
+                log.exception("the text pack could not be looked at")
+            pack_in(1800.0)
+
+        def pack_in(seconds):
+            t1 = threading.Timer(seconds, pack_auto)
+            t1.daemon = True
+            t1.start()
+
+        pack_in(30.0)
 
     iroot = updater.installed_root()
     app_up = updater.Updater(st["update"], remember, quit_app=quit_all, log_path=str(pathlib.Path(sp).parent / "updater.log"), restart_args=sys.argv[1:], running=gamefiles.game_running,

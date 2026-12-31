@@ -1,16 +1,19 @@
 # Our own text pack: design, rules and open gaps
 
-**mobiCockpit no longer uses StarStrings** (owner, 2026-12-22): nothing is downloaded from it, bundled or copied, and our own text pack is the only game text.
-For future reference only, the project is at https://github.com/MrKraken/StarStrings. It had no licence file when read (2026-12-19), so its text, rules and code are not
-copied (rule 9). Older entries in `CHANGELOG.md`, `docs/DECISIONS.md` and `docs/PROGRESS_ARCHIVE.md` that name it are history and no longer describe the app.
+**StarStrings is the optional base of the pack again** (owner, 2026-12-30; it was dropped 2026-12-22): https://github.com/MrKraken/StarStrings. `cockpit/starstrings.py` downloads it to the
+player's PC, `textpack.layer` puts our extras on top. It has no licence file (read 2026-12-30), so nothing of it is bundled, committed or copied into our rules (rule 9).
+
+How the two are joined, per text: StarStrings' value where it changed the text (plus our `[Flight]` / `[Land]` tag on titles and `[!]` where it has none), else our own edit, else the game's text.
+Its first line names the game build it was made for. For another build, only its texts that still contain the game's current wording in full are taken. The rule ticks only govern what we add.
+Measured on build 5.0.0 13486822: 2,551 texts from StarStrings, 898 with our extras; pretending another build, 2,357 were still usable.
 
 Built 2026-12-19 (owner: own generator, in phases); the downloaded community text file it replaced was retired 2026-12-22. Code: `cockpit/textpack.py` (build),
 `cockpit/textapply.py` (write, restore, remove), Settings > Text pack, rule 13a. Field-by-field findings and measured match rates: `docs/DCB_SPIKE.md`.
 
 ## Design
 
-- **Rules, not text.** The app ships a small rule set and builds the pack on the player's PC from their own vanilla `global.ini` and `Game2.dcb`, both read from `Data.p4k`.
-  No CIG text and no one else's text is distributed. No other pack's text or rules are used (rule 9).
+- **Rules, not text.** The app ships a small rule set (and no text of StarStrings) and builds the pack on the player's PC from their own vanilla `global.ini` and `Game2.dcb`, both read from `Data.p4k`.
+  No CIG text and no one else's text is distributed.
 - **Never behind a patch.** The pack is rebuilt from the player's current files, so every key exists and new strings stay vanilla. "Rebuild it" does that at app start.
 - **Per-player choices.** Each rule is a tick box.
 - **One narrow write** (rule 13a): `Data\Localization\english\global.ini`, backup kept once, refused while the game runs.

@@ -841,3 +841,13 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - The app works out the moment and plays the sound, not the page: a tablet's clock may be wrong, and it needs no open page. Three sounds, not an alarm until dismissed: the HUD is click-through, so nobody could stop it in a fight.
 - They go with the clock window's switch, main switch and hotkey group (UI standard item 2: off means no sound). With only the In-game HUD off the sound still plays, and the setup window says so.
 - Not built: a daily repeat, snooze, a banner on the dashboard page.
+
+## 2026-12-30: StarStrings is the base of the text pack again, our extras on top (rule 13a)
+
+- Owner: StarStrings is updated often, so build on it and add features such as Flight / Land. This replaces the 2026-12-22 decision to drop it; the retired updater (rule 13) stays gone, the pack has one writer, `textapply.py`.
+- Downloaded on the player's PC from its author's GitHub release, not bundled: the repository has no licence, so shipping its text in our build would need MrKraken's permission. Asking and crediting them is the owner's call; the app names and links the project.
+- Ticked at first, since nothing is fetched before Preview or Apply. Not ticked for a pack that was already kept current: the app must not start downloading unasked.
+- Its value wins where both changed a text: descriptions cannot be merged cleanly, and it covers more (ships to expect, variants, scenario points). Rejected: ours first, or a choice per text.
+- Made for another game build: only texts that still contain the game's current wording are used, so a patch never leaves old or missing text. Rejected: refusing the whole file, which would drop it after every hotfix.
+- No download possible: the player's own Apply goes on without it and says so; an automatic rebuild leaves the installed pack alone.
+- The Missions tab also learns the reworded titles from the installed text file (display only), or the hauling titles with a route would no longer be recognized.

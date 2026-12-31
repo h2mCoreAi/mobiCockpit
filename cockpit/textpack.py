@@ -1,9 +1,10 @@
 r"""Our own text pack (owner, 2026-12-19; AGENTS.md rule 13a): builds a `global.ini` on the player's PC from the player's OWN game files.
 
-Nothing of CIG's or anyone else's text is shipped or downloaded. The input is the game's vanilla English text (read from `Data.p4k`, never from the file
+Nothing of CIG's or anyone else's text is shipped. The input is the game's vanilla English text (read from `Data.p4k`, never from the file
 on disk, which may already be modified) and the game's own database (`Data/Game2.dcb`, read by `dcb.py`). The output is the same text with some values
 changed by rules we wrote, each switched on or off by the player. This module only builds text; `textapply.py` writes it (rule 13a: narrow, backed up,
-never while the game runs). The rules were worked out from the game data (`docs/DCB_SPIKE.md`); no other pack's text or rules are used.
+never while the game runs). The rules were worked out from the game data (`docs/DCB_SPIKE.md`).
+When the player ticks it, the community file StarStrings (`starstrings.py` downloads it) is the base and our rules add what it lacks (`layer`).
 
 Phase 1 (this file's `item_edits`): ship components get `Class/Size/Grade` before their name (`Civ/2/D RPEL`), missiles get `[IR3]` (signature and size)
 and lose their roman numeral, multitool attachments get a one-word name, illegal goods get `[!]` and "Raw X" reads "X (Raw)". Phase 2 (`contract_edits`): contract titles get the reputation they pay and a
@@ -589,13 +590,21 @@ def contract_desc_block(ini, group, options, signatures=None):
     return (NL + NL).join(blocks)
 
 
-def contract_edits(ini, contracts, options, report, signatures=None):
-    """{ini key: new value} for the contract rules (titles: reputation and blueprint flag; descriptions: reputation, cooldown, blueprints)."""
-    by_title, by_desc = {}, {}
+def titles_of(ini, contracts):
+    """{title key: its contracts}."""
+    by_title = {}
     for c in contracts:
-        tk, dk = ini.find(c.get("title")), ini.find(c.get("desc"))
+        tk = ini.find(c.get("title"))
         if tk and "desc" not in tk and not tk.startswith("loc_"):  # a few contracts name the wrong kind of text key (or none): left alone
             by_title.setdefault(tk, []).append(c)
+    return by_title
+
+
+def contract_edits(ini, contracts, options, report, signatures=None):
+    """{ini key: new value} for the contract rules (titles: reputation and blueprint flag; descriptions: reputation, cooldown, blueprints)."""
+    by_title, by_desc = titles_of(ini, contracts), {}
+    for c in contracts:
+        dk = ini.find(c.get("desc"))
         if dk and "desc" in dk and "title" not in dk:
             by_desc.setdefault(dk, []).append(c)
     edits = {}
@@ -616,9 +625,55 @@ def contract_edits(ini, contracts, options, report, signatures=None):
     return edits
 
 
+# ------------------------------------------------------------------ StarStrings as the base
+STARSTRINGS_BUILD_KEY = "starstrings_for_version"
+MIN_SHARED = 0.9                             # a file with fewer of the game's text keys than this is not a text file for this game
+
+
+def starstrings_edits(ini, base, same_build):
+    """{ini key: StarStrings' value} for every text it changed. Made for another game build, only the texts that still hold the game's current wording
+    in full are taken: the rest may be old text, and ours or the game's own is used instead."""
+    if sum(1 for k in ini.index if k in base.index) < MIN_SHARED * len(ini.index):
+        return {}
+    out = {}
+    for k in ini.index:
+        new, now = base.value(k), ini.value(k)
+        if new is None or new == now or not new.strip():
+            continue
+        if same_build or (now.strip() and now.strip() in new):
+            out[k] = new
+    return out
+
+
+def add_mode_tag(title, label):
+    """The [Flight] / [Land] tag, inside the title's last tag block when it ends with one."""
+    head, sep, tail = title.rpartition("<EM4>[")
+    if sep and tail.rstrip().endswith("</EM4>"):
+        return "%s<EM4>[%s] [%s" % (head, label, tail)
+    return "%s <EM4>[%s]</EM4>" % (title, label)
+
+
+def layer(ini, theirs, ours, contracts, illegal, options, report):
+    """Both sets of edits as one: StarStrings where it changed a text, with our extras added to it; our own edit everywhere else."""
+    out = dict(theirs)
+    if options["contract_titles"] and options["contract_mode"]:
+        for k, group in titles_of(ini, contracts).items():
+            label = mode_label(group)
+            if label and k in out:
+                out[k] = add_mode_tag(out[k], label)
+    if options["illegal"]:
+        for k in {ini.find(ref) for ref in illegal} & out.keys():
+            if "[!]" not in out[k]:
+                out[k] = "[!] " + out[k]
+    report["starstrings"] = len(theirs)
+    report["extras"] = len(ours.keys() - theirs.keys()) + sum(out[k] != theirs[k] for k in theirs)
+    return {**ours, **out}
+
+
 # ------------------------------------------------------------------ the whole build
-def generate(text, items, contracts, options, illegal=(), signatures=None):
-    """(new text, report): the vanilla text with every enabled rule applied. All rules read the vanilla values (nothing reads another rule's output)."""
+def generate(text, items, contracts, options, illegal=(), signatures=None, base=None, build=None):
+    """(new text, report): the vanilla text with every enabled rule applied. All rules read the vanilla values (nothing reads another rule's output).
+    `base` is StarStrings' text, `build` (branch, change number) this game's build, to see whether that text was made for it."""
     options = dict(DEFAULTS, **{k: v for k, v in (options or {}).items() if k in OPTIONS + ("contract_debug",)})
     ini = IniText(text)
     report = {}
@@ -628,6 +683,11 @@ def generate(text, items, contracts, options, illegal=(), signatures=None):
     if options["contract_titles"] or options["contract_desc"]:
         edits.update(contract_edits(ini, contracts, options, report, signatures))
     edits.update(commodity_edits(ini, illegal, options, report))
+    if base is not None:
+        theirs = IniText(base)
+        made_for = (theirs.value(STARSTRINGS_BUILD_KEY) or "").strip().lower()
+        report["same_build"] = bool(build and all(build) and made_for.startswith(build[0].lower() + "_") and made_for.endswith("_" + build[1]))
+        edits = layer(ini, starstrings_edits(ini, theirs, report["same_build"]), edits, contracts, illegal, options, report)
     for k, v in edits.items():
         ini.set(k, v)
     report["changed"] = len(edits)
@@ -635,8 +695,9 @@ def generate(text, items, contracts, options, illegal=(), signatures=None):
 
 
 @dcb.one_at_a_time
-def build(archive, options, ini_member="Data/Localization/english/global.ini", dcb_member="Data/Game2.dcb"):
-    """(new text, report) from a game folder's Data.p4k: the vanilla English text and the database are both read from the archive, never from disk."""
+def build(archive, options, ini_member="Data/Localization/english/global.ini", dcb_member="Data/Game2.dcb", base=None, game_build=None):
+    """(new text, report) from a game folder's Data.p4k: the vanilla English text and the database are both read from the archive, never from disk.
+    `base` (bytes): the StarStrings text to start from, for `game_build` see `generate`."""
     from . import p4k
     entries = p4k.find_entries(archive, [ini_member, dcb_member])
     if ini_member not in entries:
@@ -655,4 +716,5 @@ def build(archive, options, ini_member="Data/Localization/english/global.ini", d
             illegal = read_illegal(core)
         if options.get("contract_desc", True):
             signatures = read_signatures(core)
-    return generate(text, items, contracts, options, illegal, signatures)
+    return generate(text, items, contracts, options, illegal, signatures,
+                    base=None if base is None else base.decode("utf-8", "surrogateescape"), build=game_build)

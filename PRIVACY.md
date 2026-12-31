@@ -1,7 +1,7 @@
 # Privacy policy
 
 mobiCockpit is a free, open-source (MIT), unofficial Star Citizen companion dashboard. This page says exactly what it does with your data.
-Short version: **it sends nothing by itself except the update check to GitHub**, which can be switched off. If you use the red Feedback button,
+Short version: **it sends nothing by itself except the update check to GitHub**, which can be switched off (and, if you turn on the text pack's "Keep it current" with StarStrings, a check for a newer StarStrings file, also on GitHub). If you use the red Feedback button,
 what you typed is sent when you press Send, and an approved report is listed in public with the handle you gave.
 
 ## What stays on your PC
@@ -36,13 +36,14 @@ what you typed is sent when you press Send, and an approved report is listed in 
 
 ## What the app sends over the internet
 
-The app uses HTTPS to **GitHub** (github.com and its release-download hosts) for updates, and to our feedback service on **Cloudflare** when you
+The app uses HTTPS to **GitHub** (github.com and its release-download hosts) for updates and the optional StarStrings text, and to our feedback service on **Cloudflare** when you
 send the Feedback form. Both, like any web server, can see your IP address and the usual request details. GitHub's handling is described in [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 | What | Where to | What is sent | Default | Turn it off |
 |---|---|---|---|---|
 | Check for a newer version of mobiCockpit | this project's GitHub releases (`h2mCoreAi/mobiCockpit`) | one request for the release list; **no ID, name, version of your PC or setting** (checked on the wire, `docs/UPDATER_PLAN.md`) | on, a little after start, about hourly and when the window comes back | Settings, Updates, untick "Check for updates automatically" |
 | Install an update | the same releases | a download of the new version's package, verified against its SHA-256; **only after you click Update now**, and only for a copy that can update itself (an installed one, or a zip newer than 0.7.7) | never automatic | do not click it |
+| StarStrings text for the text pack | the community project's GitHub releases (`MrKraken/StarStrings`) | a request for the release list and a download of its text file; no ID, name or setting | when you press Preview or Apply; at app start and about every six hours only while "Keep it current" is ticked too | Settings, Text pack, untick "Start from StarStrings" |
 
 | Feedback (only when you press Send) | a Cloudflare Worker (source in `feedback-worker/`), which files it as an issue in a private GitHub repository the developer reads; from there it goes through an approval queue on Discord, and **approved reports are published** (see below) | the category, summary, details and contact you typed; and, while the box is ticked, the app version, the PC's Windows version, the browser and screen size of the device you send from, the layout and the tab. No game files or logs | never automatic | do not press Send |
 
@@ -64,7 +65,7 @@ Nothing else is contacted. The app does not phone home, and a copy that cannot u
 - **Own text pack** (off until you press Apply in Settings, Text pack): builds the game's English text on your PC from your own `Data.p4k` and writes it to
   `Data\Localization\english\global.ini` in the LIVE and PTU folders, next to a backup (`global.ini.mobicockpit-backup`) and a small note
   (`global.ini.mobicockpit-pack.json`); it adds the same `g_language = english` line to `user.cfg` if missing, after a dated copy of that file (`user.cfg.mobicockpit-<time>.bak`). It never writes while the game runs, and
-  Restore puts the backup back; "Use the game's own text" renames the text file. Nothing is downloaded or sent: the text comes from your own game files. The app also keeps two caches in
+  Restore puts the backup back; "Use the game's own text" renames the text file. The text comes from your own game files and, while "Start from StarStrings" is ticked, from that community file, which is downloaded from GitHub (a copy stays in `%APPDATA%\mobiCockpit` as `starstrings-LIVE.ini` / `starstrings-PTU.ini`). The app also keeps two caches in
   `%APPDATA%\mobiCockpit` (`contractinfo.json` for the Missions range line, `shipnames.json` for Hangar names), rebuilt after a game update.
   The own text pack and the opt-in option editing (above) are the only things the app writes outside its own folders.
 - **Ship buttons** (off until you tick them in Settings; the button group you last opened on the Flight tab is kept only in this browser): a tap sends one action name to the game on this PC (never over the internet); the app's own `actions.log` keeps the action name, the result and the time, nothing else (500 KB, then one older file, `actions.log.1`). It is in the app's log folder and is never uploaded.

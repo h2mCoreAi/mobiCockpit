@@ -1302,7 +1302,7 @@
   <section id="setthrsec"><div class="hudhint help">Shows where your throttle is on a bar over the game, while you sit in a ship or ground vehicle (and while you arrange the HUD). It only reads your controller's axis values (read-only; nothing is sent to it, no keys, nothing from the game). Off by default.</div>
     <div id="setthr"></div></section>
   <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
-<dialog id="tpdlg" class="setlike"><h3>Text pack (your own game text)</h3>
+<dialog id="tpdlg" class="setlike"><h3>Text pack</h3>
   <section id="settpsec"><div id="settp"></div></section>
   <div class="row" style="justify-content:flex-end"><button class="hbtn helpq" title="Show the explanations">?</button> <button class="hbtn dlgx">Close</button></div></dialog>
 <dialog id="clrdlg"><h3>Clear all deaths?</h3><div id="clrmsg" class="note"></div>
@@ -2300,7 +2300,7 @@ setInterval(async () => {                               // while either dialog i
   await thrAsk("preview"); const st = thrStat();
   if ($("thrdlg").open) thrLive.guide.forEach(f => f(st)); else thrLive.set.forEach(f => f(st));
 }, 500);
-// ---- text pack (rule 13a): our own game text, built on this PC from the game's own files; nothing is downloaded
+// ---- text pack (rule 13a): the game text with StarStrings (downloaded when ticked) as the base and our own rules on top, built on this PC
 let tpState = null;
 const TP_RULES = [["items", "Component names: class / size / grade (Civ/2/D RPEL)"], ["missiles", "Missiles: signature and size ([IR3]), no roman numeral"], ["multitool", "Multitool attachments: one-word names"], ["illegal", "Illegal goods: [!] before the name"], ["raw", "Raw commodities: Silicon (Raw) instead of Raw Silicon"],
   ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_mode", "Contract titles: [Flight] or [Land] tag (a guess from the contract's type)"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints, ace pilot chance, scan signatures"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
@@ -2314,18 +2314,20 @@ function paintTextPack() {
   const box = $("settp"), s = tpState; if (!s) return;
   const run = s.state === "running", blocked = s.game_running;
   for (const b of box.querySelectorAll("button[data-tp]")) b.disabled = run || (blocked && b.dataset.tp !== "preview");
-  const chan = Object.entries(s.channels || {}).map(([n, c]) => n + ": " + (c.file === "ours" ? "our pack is installed" + (c.stale ? " (the game was updated: Apply again)" : "") + (c.report ? " (" + c.report.changed + " texts)" : "") : c.file === "other" ? "a text file this pack did not write is installed; nothing keeps it current, so a game patch can leave text missing" : "no text file (the game's own text)"));
+  const chan = Object.entries(s.channels || {}).map(([n, c]) => n + ": " + (c.file === "ours" ? "our pack is installed" + (c.stale ? " (the game was updated: Apply again)" : "") + (c.report ? " (" + c.report.changed + " texts" + (c.report.starstrings ? ", " + c.report.starstrings + " from StarStrings" : "") + ")" : "") : c.file === "other" ? "a text file this pack did not write is installed; nothing keeps it current, so a game patch can leave text missing" : "no text file (the game's own text)"));
   box.querySelector("[data-tp=chan]").textContent = chan.join("   |   ");
   const msg = box.querySelector("[data-tp=msg]"), r = s.report;
   msg.className = s.state === "error" || s.state === "refused" ? "note err" : "hudhint";
-  msg.textContent = (s.message || "") + (r && s.state === "done" ? " " + r.changed + " texts would change." : "") + (blocked && !run ? (s.message ? " " : "") + "Star Citizen is running: close it to apply or restore." : "");
+  msg.textContent = (s.message || "") + (r && s.state === "done" ? " " + r.changed + (/^Preview/.test(s.message) ? " texts would change" : " texts changed") + (r.starstrings ? ": " + r.starstrings + " from StarStrings, " + r.extras + " with mobiCockpit extras." : ".") : "") + (blocked && !run ? (s.message ? " " : "") + "Star Citizen is running: close it to apply or restore." : "");
 }
 function buildTextPack() {
   const box = $("settp"); box.textContent = ""; tpState = null;
   const mk = (key, label, group) => { const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.dataset.tp = key; l.append(c, label); row.append(l); (group || box).append(row); return c; };
   const lang = mk("language", "Add g_language = english to user.cfg if missing"); lang.onchange = () => tpCall({ language: lang.checked });
-  const keep = mk("keep", "Rebuild it after a game update (at start, when the game is closed)"); keep.onchange = () => tpCall({ keep: keep.checked });
-  const rules = el("div", "hudhint", "What it changes:"); box.append(rules);
+  const keep = mk("keep", "Keep it current: rebuild after a game or StarStrings update (while the game is closed)"); keep.onchange = () => tpCall({ keep: keep.checked });
+  const ss = mk("starstrings", "Start from StarStrings by MrKraken (downloaded from GitHub)"), rules = el("div", "hudhint");
+  const ssRules = () => { rules.textContent = ss.checked ? "Added by mobiCockpit where StarStrings has nothing (the Flight / Land tag goes on its titles too):" : "What it changes:"; };
+  ss.onchange = () => { ssRules(); tpCall({ starstrings: ss.checked }); }; box.append(rules);
   for (const [k, label] of TP_RULES) { const c = mk(k, label); c.onchange = () => tpCall({ options: tpOptions(box) }); }
   const r = el("div", "row");
   for (const [k, label] of [["preview", "Preview"], ["apply", "Apply"], ["restore", "Restore previous file"], ["remove", "Use the game's own text"]]) {
@@ -2333,8 +2335,8 @@ function buildTextPack() {
   }
   const chanEl = el("div", "hudhint", ""), msgEl = el("div", "hudhint", ""); chanEl.dataset.tp = "chan"; msgEl.dataset.tp = "msg";
   box.append(r, chanEl, msgEl);
-  box.append(el("div", "hudhint help", "Builds the game's text file on this PC from your own game files (the game's English text and its database, read from Data.p4k); nothing is downloaded and none of the game's text is stored by the app. Apply writes only Data\\Localization\\english\\global.ini in your game folder (the file that was there is kept once as global.ini.mobicockpit-backup) and adds g_language = english to user.cfg if missing; it refuses while Star Citizen runs. Restore previous file puts back what was there before (or removes our file), and only if the file is still ours. Use the game's own text renames whatever text file is there, so the game stops reading it; an older backup is renamed with it, and nothing is deleted. Preview builds it and writes nothing. Takes about half a minute. Nothing is written until you press Apply."));
-  tpCall().then(() => { if (tpState) { for (const k of ["keep", "language"]) box.querySelector("[data-tp=" + k + "]").checked = !!tpState[k]; for (const [k] of TP_RULES) box.querySelector("[data-tp=" + k + "]").checked = !!(tpState.options || {})[k]; } paintTextPack(); });
+  box.append(el("div", "hudhint help", "Builds the game's text file on this PC from your own game files (the game's English text and its database, read from Data.p4k). With StarStrings ticked, it downloads that community text file from its author's GitHub page (github.com/MrKraken/StarStrings) when you press Preview or Apply, and with Keep it current ticked it looks for a newer one about every six hours. StarStrings' changes come first, and the ticks below only add to them: they do not switch off what StarStrings itself changes. It is a community project, not part of mobiCockpit or made by CIG. Untick it and nothing is downloaded. Apply writes only Data\\Localization\\english\\global.ini in your game folder (the file that was there is kept once as global.ini.mobicockpit-backup) and adds g_language = english to user.cfg if missing; it refuses while Star Citizen runs. Restore previous file puts back what was there before (or removes our file), and only if the file is still ours. Use the game's own text renames whatever text file is there, so the game stops reading it; an older backup is renamed with it, and nothing is deleted. Preview builds it and writes nothing. Takes about half a minute. Nothing is written until you press Apply."));
+  tpCall().then(() => { if (tpState) { for (const k of ["keep", "language", "starstrings"]) box.querySelector("[data-tp=" + k + "]").checked = !!tpState[k]; for (const [k] of TP_RULES) box.querySelector("[data-tp=" + k + "]").checked = !!(tpState.options || {})[k]; } ssRules(); paintTextPack(); });
 }
 setInterval(async () => {
   if (!$("tpdlg").open) return;
@@ -4451,7 +4453,7 @@ const HELP_SECTIONS = [
     ["Sound", "alarms and warning beeps on or off."],
     ["HUD", "shows or hides the see-through overlay over the game (the game must run windowed or borderless). Right-click a tab for more."],
     ["Launch game", "starts the official RSI Launcher. Only shown while Star Citizen is not running."],
-    ["Settings", "ship buttons, window opacity and Pin, updates, game folder and your own text pack. Warnings, the HUD and the throttle bar are on the HUD Manager tab."],
+    ["Settings", "ship buttons, window opacity and Pin, updates, game folder and the text pack (StarStrings plus mobiCockpit's own additions). Warnings, the HUD and the throttle bar are on the HUD Manager tab."],
     ["Display", "(in Settings, or the menu of the touch layout) Layout Auto, Touch or PC, the Size of the touch layout, and on a wide strip which side the buttons sit on; saved in that browser."],
     ["Run setup again", "the button below: the first-run guide, step by step, with a live check on each."]]],
   ["Windows and tablet", [

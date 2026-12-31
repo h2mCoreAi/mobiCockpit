@@ -143,12 +143,12 @@ def window_hook(st, window_of, keep, fx):
 def textpack_hook(st, remember, pack):
     def hook(want):
         """GET/POST /api/textpack (rule 13a): our own text pack. `action` preview / apply / restore / remove runs on a background thread; `options`,
-        `keep` (rebuild after a game update) and `language` are saved settings."""
+        `keep` (rebuild after a game update), `language` and `starstrings` (the base) are saved settings."""
         if want:
-            for k in ("keep", "language"):
+            for k in ("keep", "language", "starstrings"):
                 if k in want:
                     st["textpack"][k] = want[k] is True
-            if any(k in want for k in ("keep", "language")):
+            if any(k in want for k in ("keep", "language", "starstrings")):
                 remember()
             if want.get("action"):
                 pack.start(want["action"], want.get("options"))

@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** the text pack can start from StarStrings, the community text file by MrKraken, and adds mobiCockpit's own extras on top, such as the Flight / Land tag. The app downloads it from its GitHub page when you press Apply, and with "Keep it current" ticked it follows new versions while the game is closed. If you already keep a text pack current, tick "Start from StarStrings" in Settings, Text pack and press Apply.
+
 ## [0.7.17] - 2026-12-28
 
 - **New:** the HUD's clock window has an alarm (a time of day) and a timer, each with a note of your own, for a break or the end of the evening. The PC plays a sound three times, and the HUD shows it for a minute. Set them in HUD Manager, General, Clock window, Setup, also from a tablet. The clock format moved there too.
