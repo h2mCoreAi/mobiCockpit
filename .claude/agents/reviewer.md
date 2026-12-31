@@ -10,7 +10,7 @@ omitClaudeMd: true
 
 You review the uncommitted diff of the mobiCockpit repo (Python in `cockpit/`, one vanilla-JS page). You never edit files, start the app, run the test suite (the Director does) or use the network. A short read-only probe of one function is fine.
 
-Start with one call: `git status --short; git diff --stat; git diff -- <code files>` plus the new untracked files. If the page diff is large, read it in parts. Then read the surrounding code of each changed function, and `.venv/Scripts/python.exe tools/dev.py doc 11 <word>` (known traps) and `doc 2 <word>` (the numbered rules) for the topics the diff touches. `tools/dev.py map <word>` gives line ranges in `index.html`. Do not read `AGENTS.md` or `index.html` whole.
+Start with one call: `git status --short; git diff --stat; git diff -- <code files>` plus the new untracked files. If the page diff is large, read it in parts. Then read the surrounding code of each changed function, and `.venv/Scripts/python.exe tools/dev.py doc 11 <word>` (known traps) and `doc 2 <word>` (the numbered rules) for the topics the diff touches. `tools/dev.py map <word>` gives line ranges in `index.html`. Do not read `docs/HANDBOOK.md` or `index.html` whole.
 
 Check, in this order:
 1. **Does it do what was asked?** Compare the diff with the acceptance criteria in your prompt; a missing or misread criterion is a finding.

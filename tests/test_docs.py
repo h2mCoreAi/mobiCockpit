@@ -5,6 +5,7 @@ Checks that make the handover protocol in docs/HANDBOOK.md hard to forget, among
 2. every file path AGENTS.md, docs/HANDBOOK.md and docs/ARCHITECTURE.md put in backticks exists on disk (generated or optional paths excepted);
 3. the root AGENTS.md, which agents load into every session, stays one page and keeps the hard rules.
 """
+import json
 import pathlib
 import re
 import shutil
@@ -223,6 +224,17 @@ def test_both_agent_folders_hold_the_same_roles():
         for what in (r"under (\d+) words", r"\b(875\d)\b"):
             a, b = (sorted(set(re.findall(what, t, re.I))) for t in (ours[role], theirs[role]))
             assert a == b, (role, what, a, b)
+    for folder, texts in ((".claude", ours), (".cursor", theirs)):
+        for role, text in texts.items():               # the root page is not the guide (since 2026-12-24): the only thing to say about it is who edits it
+            stale = [line for line in text.splitlines() if "AGENTS.md" in re.sub(r"Leave [^.]*(?:\.md`[^.]*)+to the Director", "", line)]
+            assert not stale, "%s/agents, %s: the guide is docs/HANDBOOK.md, not AGENTS.md: %s" % (folder, role, stale)
+
+
+def test_both_tools_refuse_to_skip_the_git_hooks():
+    """The hooks keep private text out of the public repository. The same commands are denied in Grok Build and in both shells of Claude Code."""
+    grok = set(re.findall(r'^\s*"Bash\((.*)\)",?\s*$', (ROOT / ".grok" / "config.toml").read_text(encoding="utf-8"), re.M))
+    deny = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+    assert len(grok) >= 6 and set(deny) == {"%s(%s)" % (tool, rule) for tool in ("Bash", "PowerShell") for rule in grok}
 
 
 def test_the_telemetry_switch_is_explained():

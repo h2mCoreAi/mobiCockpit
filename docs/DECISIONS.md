@@ -851,3 +851,7 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 - Made for another game build: only texts that still contain the game's current wording are used, so a patch never leaves old or missing text. Rejected: refusing the whole file, which would drop it after every hotfix.
 - No download possible: the player's own Apply goes on without it and says so; an automatic rebuild leaves the installed pack alone.
 - The Missions tab also learns the reworded titles from the installed text file (display only), or the hauling titles with a route would no longer be recognized.
+
+## 2026-12-30: Claude Code refuses to skip the git hooks too (owner)
+
+A review of the agent setup found it working as configured (143 subagent runs, none that committed, pushed or built). Fixed: the deny rules Grok Build had for the hooks are now in `.claude/settings.json` for both shells; three Claude agent files still called `AGENTS.md` the full guide; tests cover both. The five roles stay, though `Explore` and `researcher` were hardly used.

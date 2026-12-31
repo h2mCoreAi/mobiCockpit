@@ -2,9 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Build the text pack on StarStrings." (not pushed).
+- **Last commit:** "Refuse to skip the git hooks in Claude Code; agent files name the right guide." (not pushed; before it "Build the text pack on StarStrings.").
 - **Working tree:** clean on `main`.
 - **Just completed (owner's request):** the text pack can start from StarStrings, downloaded on the player's PC, with our extras (Flight / Land and more) on top; `docs/TEXTPACK_PLAN.md`, `docs/DECISIONS.md` 2026-12-30.
+- **Also:** agent setup reviewed: hook deny rules for Claude Code, guide references corrected, a test for both.
 - **Verified / Not verified:** all tests; a real download and build in memory on 5.0.0 13486822 (2,551 texts from StarStrings, 898 with our extras); the settings window in the browser with made-up answers.
   Not verified: a real Apply into the game folder, the texts in game, a PTU build, an automatic follow-up of a new StarStrings, the Missions range line on a reworded hauling title.
 - **Next up:** the owner tries it in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); whether to ask MrKraken for permission and credit is theirs.
