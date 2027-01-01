@@ -901,3 +901,7 @@ Asked to, the agent sent Stability, Proximity, Door locks, VTOL and Night vision
 - The screen follows the situation; pinned it stays, per device. Opened by hand it stays until the situation changes. Never during a missile warning or under a finger.
 - All seven came at once instead of in two releases: Mining, Salvage and Scan need only official actions and the same parts.
 - `keypress.KEYS` now has eleven ids: also targeting, missile count and power balance. Still one tap, one chord, no weapon fire, no missile launch. Left out: cycle hostile and attackers, which share keys with the weapon presets.
+
+## 2027-01-01: what holds the Deck's screen still
+
+The plan said "an alert" holds the screen. Only a missile warning and being downed or dead do. Other critical alerts last long (low shields, no air) and the screen that helps is often the one that is due: no air needs the Helmet key on On foot. A tap on a screen's name also settles the switch that was about to come, so it cannot take the chosen screen away a moment later.

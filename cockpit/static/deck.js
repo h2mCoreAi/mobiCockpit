@@ -222,7 +222,7 @@ const Deck = (() => {
   }
   function watch(id, was) {
     const w = watched[id] = { was }; look();
-    setTimeout(() => { look(); if (watched[id] === w) { delete watched[id]; if (shown()) turnAway(id, "No change"); } }, REACT_MS);
+    setTimeout(() => { look(); if (watched[id] === w) { delete watched[id]; if (shown() && slotEls.concat(pageEls).some(e => e.k.id === id)) turnAway(id, "No change"); } }, REACT_MS);
   }
 
   // the only place that sends a press; called from a button's click or completed hold and from nowhere else
@@ -302,7 +302,7 @@ const Deck = (() => {
   // ---- the strip's words
   function offHint() {
     if (locked) return "Locked: press Lock in the full page to unlock";
-    if (keyDenied) return "Decoy and noise are not allowed from this device";
+    if (keyDenied) return "Some buttons are not allowed from this device";
     if ((actView && !allowed(actView)) || (keyView && !allowed(keyView))) return appInfo.local ? "Some buttons are off: tap one to turn them on" : "Some buttons are off: turn them on in Settings on the PC";
     return actView && actView.error && actView.say ? actView.say : "";
   }
@@ -364,8 +364,9 @@ const Deck = (() => {
   let page = "flight", pinned = !!lget("deckpin", ""), resolved = "", wish = null, since = 0, why = "";
   if (pinned && PAGES[lget("deckpin", "")]) page = lget("deckpin", ""); else pinned = false;
   const reason = () => pinned ? "Pinned: this screen stays" : why ? "Here because: " + why : "Opened by you";
+  const down = () => { const d = ((lastState.deaths || {}).recent || [])[0]; return !!d && !d.back_at && Date.now() / 1000 - d.t < 1800; };      // downed or dead, as on the On foot tab
   function situation() {                       // [screen, why], or null while it is not clear: then the screen stays
-    if (!alive() || fields["9.1"] !== 3 || fields["9.2"]) return null;
+    if (!alive() || fields["9.1"] !== 3 || fields["9.2"] || down()) return null;
     const how = fields["6.2.1"];
     if (how === 1 || how === 2) return ["foot", how === 2 ? "you are floating" : "you are on foot"];
     if (how !== 3 || !flying() || !has(fields["6.2.2"])) return null;      // the ship's data and the role come about 5 s after sitting down
@@ -379,20 +380,25 @@ const Deck = (() => {
     if (s[0] !== wish) { wish = s[0]; since = Date.now(); }
     const wait = s[0] === "combat" || (resolved === "combat" && s[0] === "flight") ? 3000 : 1000;
     if (s[0] === resolved) { if (!pinned && page === resolved && why) why = s[1]; return; }
-    if (Date.now() - since < wait || missile() || VIEW.querySelector(".holding") || touching) return;      // never during a missile warning or under a finger
+    if (Date.now() - since < wait || missile() || VIEW.querySelector(".holding") || fingers.size) return;      // never during a missile warning or under a finger
     resolved = s[0]; if (!pinned) open(resolved, s[1]);
   }
   function open(p, because) {                  // because: "" when the player opened it; it then stays until the situation changes
     why = because || ""; if (p !== page) { page = p; build(); }
     if (pinned) lset("deckpin", page);
   }
-  let touching = 0;
-  VIEW.addEventListener("pointerdown", () => { touching++; }, true);
-  for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => { touching = 0; }, true);
+  function pick(p) {                           // opened by hand: what goes on now is settled, so a switch that was about to come does not take the screen away again
+    const s = situation(); if (s) resolved = wish = s[0];
+    open(p); draw();
+  }
+  const fingers = new Set();                   // which ones are down: with two, the screen stays until the last is lifted
+  VIEW.addEventListener("pointerdown", e => { fingers.add(e.pointerId); }, true);
+  for (const n of ["pointerup", "pointercancel"]) addEventListener(n, e => { fingers.delete(e.pointerId); }, true);
+  addEventListener("blur", () => fingers.clear());
 
   // ---- the picture: a bar with the screens, the alert strip, and the rows of the screen
   const bar = el("div", "deck-bar"), strip = el("div", "deck-strip"), box = el("div", "deck-page"), autoBtn = el("button", "deck-auto"), tabs = {};
-  for (const p in PAGES) { const b = tabs[p] = el("button", "", PAGES[p][0]); b.type = "button"; b.onclick = () => { open(p); draw(); }; bar.append(b); }
+  for (const p in PAGES) { const b = tabs[p] = el("button", "", PAGES[p][0]); b.type = "button"; b.onclick = () => pick(p); bar.append(b); }
   autoBtn.type = "button"; autoBtn.title = "Auto: the Deck follows what you do. Pinned: it stays on this screen.";
   autoBtn.onclick = () => { pinned = !pinned; lset("deckpin", pinned ? page : ""); if (!pinned) { resolved = ""; wish = null; } draw(); };
   bar.append(autoBtn);

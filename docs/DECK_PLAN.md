@@ -162,7 +162,7 @@ The owner asked for several screens that switch by themselves, because one scree
 **Rules**
 - 15 keys at most on a screen. All keys of one screen have the same size; fewer keys are bigger. At least 22 mm for the frequent ones (about 95 % hits without looking, from a study seen only in quotes).
 - A fixed bar with the names of the screens, the lit one, and Auto or pinned. It never moves. The alert strip stays on every screen and still brings Decoy and Noise during a missile warning.
-- The first match wins: nothing (offline, loading, menu, dead, an alert, a finger on the screen), pinned, on foot, scan / mining / salvage, Combat, Flight. 1 s delay, 3 s into and out of Combat. A screen opened by hand stays until the situation changes (StarDeck does the same).
+- The first match wins: nothing (offline, loading, menu, downed or dead, a missile warning, a finger on the screen), pinned, on foot, scan / mining / salvage, Combat, Flight. 1 s delay, 3 s into and out of Combat. A screen opened by hand stays until the situation changes (StarDeck does the same).
 - Never jump because of a missile warning (decided 2026-12-31).
 
 **Traps found**

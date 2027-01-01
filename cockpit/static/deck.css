@@ -67,3 +67,6 @@ html:has(body[data-tab="deck"]) { overscroll-behavior-x:none; }
 }
 /* a phone: the bar in two lines, so that every name is a finger wide */
 @media (max-width:620px) { #v-deck .deck-bar { flex-wrap:wrap; } #v-deck .deck-bar button, #v-deck .deck-bar .deck-auto { flex:1 1 22%; min-height:44px; } }
+/* a narrow window or a phone stacks the page and lets every view take the height of its content: the Deck has none of its own, so it gets the screen's */
+@media (max-width:899px) { body.tabbed:not(.touch):not(.bare) #v-deck { flex:none; height:max(400px, calc(100dvh - 270px)); } }
+@media (max-width:620px) { #v-deck .deck-strip, #v-deck .deck-row { gap:4px; } #v-deck .deck-key { padding:.25em 1px; } #v-deck .deck-key b { letter-spacing:-.02em; } }
