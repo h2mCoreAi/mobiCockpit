@@ -10,7 +10,7 @@ disagrees with this one, this one wins.
 After each commit this file and `docs/PROGRESS.md` must be current.** A pre-commit hook and
 `tests/test_docs.py` enforce part of it.
 
-Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Hotkey groups and the hotkey-only contracts drawer 2026-12-27; the clock window's alarm and timer 2026-12-27. Documentation sweep after every change added 2026-12-26. Session start fetches, looks at what is incoming and then pulls when the tree is clean; that does not run the tests (2026-12-26). Latest release `v0.7.17`. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
+Last full review: 2026-12-24 (this file and the player documents against the code, the rest by header, path and stale terms; guidelines 3 to 12, lost by accident on 2026-12-22, are back in section 2). Session start, `Current Handoff` and the cross-tool agent-folder rule updated 2026-12-25. Hotkey groups and the hotkey-only contracts drawer 2026-12-27; the clock window's alarm and timer 2026-12-27; rule 1 widened for the planned Deck tab 2026-12-31. Documentation sweep after every change added 2026-12-26. Session start fetches, looks at what is incoming and then pulls when the tree is clean; that does not run the tests (2026-12-26). Latest release `v0.7.17`. Current status, open items and what is not verified in game: `docs/PROGRESS.md`.
 
 **New developer:** set up, run, test and mock in section 7; build and release in section 3b; hard rules in section 2; then `docs/PROGRESS.md`.
 
@@ -88,7 +88,8 @@ the specification of what was approved, to be followed unless the owner (or Grok
      player must also switch Game Telemetry Actions on in the game; one tap = one action (no `hold_ms`, macros, sequences, timing or repeat); a telemetry change never presses anything (the SDK licence forbids
      it); only names in `actions.BUTTONS` that the game also lists; every press logged (name and result) in actions.log; the page only, never the HUD or a click-through window; a tablet only when `actions_lan`
      is ticked too; the README says so. The game lists no combat actions (191 on 5.0.205: no countermeasures, no weapon fire), so there are no such buttons.
-   - **Approved, NOT BUILT: simulated key presses** (`SendInput`; owner, 2026-12-21), only for what the official calls do not offer (countermeasures, weapon fire); where an official call exists, use it. All
+     Approved for the Deck tab, not built (owner, 2026-12-31): the game's mining, salvage and emote actions too (`docs/DECK_PLAN.md`).
+   - **Approved, NOT BUILT: simulated key presses** (`SendInput`; owner, 2026-12-21), only for what the official calls do not offer (countermeasures, weapon fire; since 2026-12-31 also countermeasure controls, targeting, missile selection, shield and power balance, for the Deck tab); where an official call exists, use it. All
      required: off by default (its own tick `keys_on`; a tablet needs `keys_lan` too); one tap = one key chord, no hold, repeat, macro, sequence or timing; the key is the player's own binding from
      `actionmaps.xml` (read-only); sent only while the Star Citizen window is in front (refused otherwise, no focus stealing); the page only, never the HUD; a telemetry change never presses anything; every
      press logged in actions.log; the README says so.
@@ -285,7 +286,8 @@ Verified vs not: see `docs/PROGRESS.md` "Open items and not verified in game".
    uses the key (rule 2, `actionmaps.xml`); simulated-key buttons for what the game's official calls lack (rule 1; the ship buttons through the official calls are built). Ideas: 3D ships on
    the Hangar tab, more overlay alerts we can raise locally (invites and requests would need a server we do not run, see the Looking for Group decision). A Ground tab was dropped
    2026-12-13: ground vehicles send no driving data.
-5. Verification debt and ideas: `docs/PROGRESS.md`.
+5. **Deck tab (owner, 2026-12-31; scope approved, not built):** reactive touch buttons like CIG's StarDeck, for a landscape tablet; `docs/DECK_PLAN.md`.
+6. Verification debt and ideas: `docs/PROGRESS.md`.
 
 ## 6. Architecture
 
@@ -603,6 +605,7 @@ functions. The page has one view:
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
 | Plan, built (history): MFD tab (later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
+| Plan, not built: Deck tab (mobiDeck): scope, the owner's answers, releases, what to check | `docs/DECK_PLAN.md` |
 | DataCore (Game2.dcb) reader spike: format, proof, what it gives (research only) | `docs/DCB_SPIKE.md` |
 | Own text pack: research, rules and open gaps | `docs/TEXTPACK_PLAN.md` |
 | Throttle bar plan, built in v0.2.0 (history) | `docs/THROTTLE_PLAN.md` |

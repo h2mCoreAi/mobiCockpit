@@ -2,13 +2,13 @@
 
 ## Current Handoff
 
-- **Last commit:** "Refuse to skip the git hooks in Claude Code; agent files name the right guide." (not pushed; before it "Build the text pack on StarStrings.").
+- **Last commit:** "Save the scope of the Deck tab." (not pushed; nor are the two before it, StarStrings and the git hook rules).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** the text pack can start from StarStrings, downloaded on the player's PC, with our extras (Flight / Land and more) on top; `docs/TEXTPACK_PLAN.md`, `docs/DECISIONS.md` 2026-12-30.
-- **Also:** agent setup reviewed: hook deny rules for Claude Code, guide references corrected, a test for both.
-- **Verified / Not verified:** all tests; a real download and build in memory on 5.0.0 13486822 (2,551 texts from StarStrings, 898 with our extras); the settings window in the browser with made-up answers.
-  Not verified: a real Apply into the game folder, the texts in game, a PTU build, an automatic follow-up of a new StarStrings, the Missions range line on a reworded hauling title.
-- **Next up:** the owner tries it in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); whether to ask MrKraken for permission and credit is theirs.
+- **Just completed (owner's request):** scope of a Deck tab, reactive touch buttons like CIG's StarDeck: `docs/DECK_PLAN.md`, rule 1 widened, `docs/DECISIONS.md` 2026-12-31. Docs only, no code.
+- **Verified / Not verified:** the scope rests on the code, the docs and CIG's StarDeck and SDK repositories. Not verified: which combat keys have a keyboard binding, the missile lamp in a real fight, `SendInput` in the game.
+- **Still waiting from before:** the owner tries the text pack in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); not verified there: a real Apply, the texts in game, a PTU build, an automatic
+  follow-up of a new StarStrings, the Missions range line on a reworded hauling title. Whether to ask MrKraken for permission and credit is the owner's.
+- **Next up:** the Deck's Pilot page, on the owner's word: a mockup first, then release 1 of the plan.
 
 ## Status
 
@@ -64,13 +64,14 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start", "continue" or "continue from progress": nothing is ordered; ask which item of Open work the owner wants.
+2. If it is only "start", "continue" or "continue from progress": offer the Deck tab (`docs/DECK_PLAN.md`): a clickable mockup of the Pilot page in `docs/mockups/` with made-up alerts, for the owner to judge on the tablet; code only after that.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes if code changed; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
+- **Deck tab (`docs/DECK_PLAN.md`):** scope approved 2026-12-31, not built.
 - **UI revamp (`docs/UI_REVAMP_PLAN.md`): built and released in v0.7.11.** Its "Offered, not decided" list is still open.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.

@@ -855,3 +855,12 @@ Owner approved the sketch "all as drawn". Haul stops are not in travel order (th
 ## 2026-12-30: Claude Code refuses to skip the git hooks too (owner)
 
 A review of the agent setup found it working as configured (143 subagent runs, none that committed, pushed or built). Fixed: the deny rules Grok Build had for the hooks are now in `.claude/settings.json` for both shells; three Claude agent files still called `AGENTS.md` the full guide; tests cover both. The five roles stay, though `Explore` and `researcher` were hardly used.
+
+## 2026-12-31: a Deck tab like StarDeck, for a touch screen (owner; scope in `docs/DECK_PLAN.md`, not built)
+
+- Owner: keep it close to CIG's StarDeck, on a touch screen, with reactive buttons as the main point. Built into mobiCockpit as an optional tab. Rejected: a standalone app, which would need its own game connection, pairing and action code, all to be fixed after each patch.
+- First version: Pilot page, alert strip and countermeasures; then combat, the other pages, and editing last.
+- Rule 1 widened: the Deck may offer the game's own mining, salvage and emote actions, which `actions.BUTTONS` left out on purpose until now.
+- Rule 1 widened: simulated key presses also cover countermeasure controls, targeting, missile selection, and shield and power balance, not only countermeasures and weapon fire. Every other condition stays. The Deck itself has no weapon fire or missile launch.
+- Urgent alerts flash in place and in a fixed strip. Rejected: jumping to a combat page or a full-screen takeover, since buttons would change under the finger.
+- Risky buttons need a press and hold on the page, which still sends one plain tap; countermeasures never do.
