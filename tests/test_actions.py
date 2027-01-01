@@ -225,6 +225,47 @@ def test_one_switch_turns_every_button_on_or_off_and_only_on_the_pc():
         srv.server_close()
 
 
+def test_a_tap_the_deck_turned_away_is_logged_in_our_own_words_only():
+    import pathlib
+    import re
+    from cockpit import web
+    path = pathlib.Path(tempfile.mkdtemp()) / "actions.log"
+    a, game, _, _ = make(on=False, log=path)
+    assert actions.tap_note(a, "v_lights", "Not in a ship") and actions.tap_note(a, "decoy", "No launch seen")
+    for name, why in (("v_eject", "Locked"), ("v_lights", "my own text"), ("v_lights\nfake ok", "Locked"), ("", "")):
+        assert not actions.tap_note(a, name, why), (name, why)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert [x[20:] for x in lines] == ["v_lights turned away: Not in a ship", "decoy after sending: No launch seen"] and game.pressed == [] and game.listed == 0
+    deck = (web.STATIC / "deck.js").read_text(encoding="utf-8")                         # every reason the Deck can give is one the log takes
+    said = set(re.findall(r'turnAway\([\w.]+, "([^"]+)"\)', deck)) | set(re.findall(r'"([A-Z][^"]+)"', deck[deck.index("const OFF = "):deck.index("// ---- feedback")]))
+    said |= set(re.findall(r'"([^"]+)"', re.search(r"const UNLOGGED = \[([^\]]+)\]", deck).group(1)))
+    known = set(actions.TURNED_AWAY + actions.NO_RESULT)
+    assert {"Locked", "Keep holding", "Not in a ship", "No key set", "Too fast", "No answer"} <= said <= known, said - known
+    from cockpit import keypress
+    assert {actions.SAY["off"], actions.SAY["rate_limited"], keypress.SAY["off"], keypress.SAY["rate_limited"]} <= known      # what the server refuses without a line of its own
+    real = web.is_loopback
+    srv = make_server("127.0.0.1", 0, State(), hooks={"tapnote": lambda n, w: actions.tap_note(a, n, w), "pairing": paired.everyone()})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    def post(body, origin=None):
+        r = urllib.request.Request("http://127.0.0.1:%d/api/tapnote" % srv.server_address[1], data=json.dumps(body).encode(),
+                                   headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+        try:
+            with urllib.request.urlopen(r, timeout=5) as f:
+                return f.status
+        except urllib.error.HTTPError as e:
+            return e.code
+    try:
+        web.is_loopback = lambda ip: False                                                # a paired tablet may
+        assert post({"name": "v_lights", "why": "Locked"}) == 200 and post({"name": "v_lights", "why": "Locked"}, "http://evil.example") == 403
+        for bad in ({}, {"name": "v_lights"}, {"name": "v_lights", "why": 1}, {"name": "x", "why": "Locked"}, {"name": "v_lights", "why": "Locked", "z": 1}, []):
+            assert post(bad) == 400, bad
+        assert len(path.read_text(encoding="utf-8").splitlines()) == 3
+    finally:
+        web.is_loopback = real
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_the_log_has_a_size_limit():
     import pathlib
     import tempfile

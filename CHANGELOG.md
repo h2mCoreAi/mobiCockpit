@@ -7,6 +7,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 - **New:** choose which tabs show, with Tabs at the end of the tab bar; each device keeps its own choice.
 - **Changed:** one switch for every button that does something in your ship, "Let buttons control my ship", also for your paired tablets. Off until you turn it on; tap a Deck button on the PC and it asks.
+- **New:** a tap the Deck turns away is logged with its reason in `actions.log`.
 - **New:** the Deck tab: thirty touch buttons for flying that show the state of your ship and flash when it matters (missile, shields off, gear up). Decoy and Noise press the keyboard key you set in the game.
 - **New:** the text pack can start from StarStrings, the community text file by MrKraken, and adds mobiCockpit's own extras on top, such as the Flight / Land tag. The app downloads it from its GitHub page when you press Apply, and with "Keep it current" ticked it follows new versions while the game is closed. If you already keep a text pack current, tick "Start from StarStrings" in Settings, Text pack and press Apply.
 

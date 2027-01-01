@@ -43,7 +43,10 @@ const Deck = (() => {
   const quantum = () => {
     const s = QT[fields["3.2.13.1"]];
     if (s === "off") return { t: "Off", g: 0 };
-    if (s === "idle") return { t: "Idle", g: 0 };
+    if (s === "idle") {                          // in NAV mode the drive spools by itself and the game goes on calling it idle until a target is set (seen live, 2026-12-31)
+      const p = Math.round((fields["3.2.13.2"] || 0) * 100);
+      return p <= 0 ? { t: "Idle", g: 0 } : p < 100 ? { t: "Spooling " + p + "%", l: "warn", g: p } : { t: "Spooled", l: "on", g: 100 };
+    }
     if (s === "aligning") {
       const spool = fields["3.2.13.2"] === null ? null : Math.round((fields["3.2.13.2"] || 0) * 100);
       const cal = fields["3.2.13.3"] === null ? null : Math.round((fields["3.2.13.3"] || 0) * 100);
@@ -142,6 +145,9 @@ const Deck = (() => {
     setTimeout(() => { if (owner[id] === mine) { delete notes[id]; draw(); } }, ms);
   }
   const refuse = (id, why, ms) => { note(id, "no", why, ms || 1500); tapFail(); };
+  const UNLOGGED = ["No answer", "Not allowed from this device", "Error on the PC", "Buttons are off", "Key presses are off", "Too fast"];      // answers the server writes no line for
+  // the same for a tap the Deck itself turns away: it never reaches the game's log line, so the reason goes into actions.log (actions.tap_note)
+  const turnAway = (id, why) => { refuse(id, why); api("/api/tapnote", { name: id, why }).catch(() => {}); };
   function launched(id) {                      // "Launched" only once the count has fallen
     const p = pending[id]; if (!p || !p.ok || p.before === null) return;
     const n = count(p.type);
@@ -150,7 +156,7 @@ const Deck = (() => {
   async function post(url, body) {             // gives up after 2 s: a tap must never arrive late, when the tablet's Wi-Fi comes back
     try {
       const r = await api(url, body, window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(SEND_MS) } : undefined);
-      if (!r.ok) return { ok: false, say: r.status === 403 ? "Not allowed from this device" : "Error " + r.status };
+      if (!r.ok) return { ok: false, say: r.status === 403 ? "Not allowed from this device" : "Error on the PC" };
       return await r.json();
     } catch (e) { return { ok: false, say: "No answer" }; }
   }
@@ -158,7 +164,7 @@ const Deck = (() => {
   // the only place that sends a press; called from a button's click or completed hold and from nowhere else
   async function press(k) {
     if (locked || curTab !== "deck") return;
-    const why = blocked(k); if (why) return refuse(k.id, why);
+    const why = blocked(k); if (why) return turnAway(k.id, why);
     const now = Date.now(); if (now - (last[k.id] || 0) < GAP_MS) return;
     last[k.id] = now;
     const name = k.cm ? "" : action(k), p = k.cm ? pending[k.id] = { type: k.cm, before: count(k.cm), ok: false } : null;
@@ -166,10 +172,10 @@ const Deck = (() => {
     const mine = owner[k.id];
     const r = k.cm ? await post("/api/key", { key: k.id }) : await post("/api/action", { press: name });
     if (p && pending[k.id] !== p) return;          // a newer tap has taken over
-    if (!r.ok) { if (p) delete pending[k.id]; return refuse(k.id, r.say || "Not sent", 2500); }
+    if (!r.ok) { if (p) delete pending[k.id]; if (UNLOGGED.includes(r.say)) return turnAway(k.id, r.say); return refuse(k.id, r.say || "Not sent", 2500); }
     if (!p) { if (owner[k.id] === mine) note(k.id, "done", k.say || "", 1100); return; }
     p.ok = true; launched(k.id);
-    setTimeout(() => { if (pending[k.id] !== p) return; launched(k.id); if (pending[k.id] !== p) return; delete pending[k.id]; refuse(k.id, "No launch seen"); }, Math.max(0, now + LAUNCH_MS - Date.now()));
+    setTimeout(() => { if (pending[k.id] !== p) return; launched(k.id); if (pending[k.id] !== p) return; delete pending[k.id]; turnAway(k.id, "No launch seen"); }, Math.max(0, now + LAUNCH_MS - Date.now()));
   }
 
   // ---- buttons
@@ -188,7 +194,7 @@ const Deck = (() => {
         stop();
         if (curTab !== "deck" || document.hidden || (strip && !SLOTS[k.id]())) return;
         fired = true;
-        if (!blocked(k) && !needsHold(k)) return refuse(k.id, "Already off");
+        if (!blocked(k) && !needsHold(k)) return turnAway(k.id, "Already off");
         press(k);
       }, HOLD_MS);
     };
@@ -208,15 +214,15 @@ const Deck = (() => {
     b.addEventListener("keyup", e => {
       if (!byKey || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault(); byKey = false; held = false;
-      if (timer) { stop(); refuse(k.id, "Keep holding"); }
+      if (timer) { stop(); turnAway(k.id, "Keep holding"); }
     });
     b.addEventListener("click", () => {
       const done = fired; fired = false; held = false;
       if (done) return;
-      if (locked) return refuse(k.id, "Locked");
+      if (locked) return turnAway(k.id, "Locked");
       const why = blocked(k);
-      if (why) { refuse(k.id, why); if (why === OFF()) askControl(); return; }      // on the PC it asks at once; this tap is not sent later
-      if (needsHold(k)) return refuse(k.id, "Keep holding");      // also a click that came without a press on the key
+      if (why) { turnAway(k.id, why); if (why === OFF()) askControl(); return; }      // on the PC it asks at once; this tap is not sent later
+      if (needsHold(k)) return turnAway(k.id, "Keep holding");      // also a click that came without a press on the key
       press(k);
     });
     parent.append(b);

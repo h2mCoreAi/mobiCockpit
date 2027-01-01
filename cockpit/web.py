@@ -482,6 +482,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/control" and "control" in hooks:
                 pass
+            elif self.path == "/api/tapnote" and "tapnote" in hooks:
+                pass
             elif self.path == "/api/optionedit" and "optionedit" in hooks:
                 pass
             else:
@@ -492,7 +494,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 return self._post_pair()
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap only when the player turned that on
             lan_tap = lan_tap or (self.path == "/api/key" and hooks.get("key_lan", lambda: False)())        # its own switch
-            if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry", "/api/hud") and not lan_tap and not is_loopback(self.client_address[0]):
+            if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry", "/api/hud", "/api/tapnote") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
             if self.path == "/api/silence":                        # quiets the alarms that are sounding now; a tablet may too
@@ -558,6 +560,11 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
                     hooks["tap_sound"](bool(res.get("ok")))            # a tablet's tap is heard on the PC (in the player's headset), not on the tablet
                 return self._send(200, "application/json", json.dumps(res).encode())
+            if self.path == "/api/tapnote":                     # a tablet may too: it only adds a line of our own words to actions.log, and presses nothing
+                if not (isinstance(changes, dict) and set(changes) == {"name", "why"} and all(isinstance(v, str) for v in changes.values())
+                        and hooks["tapnote"](changes["name"], changes["why"])):
+                    raise errors.Refused("expected {\"name\": a button, \"why\": one of the Deck's reasons}")
+                return self._send(200, "application/json", b'{"ok": true}')
             if self.path == "/api/control":                     # the one switch for every button that acts: loopback only (checked above)
                 if not (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], bool)):
                     raise errors.Refused("expected {\"set\": true or false}")

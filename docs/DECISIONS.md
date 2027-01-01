@@ -886,3 +886,7 @@ A review of the agent setup found it working as configured (143 subagent runs, n
 ## 2026-12-31: every key of the Deck has the same size (owner)
 
 Owner: all buttons exactly the same size, scaling to whatever screen they fill. Decoy and Noise are no longer double width, and the four keys of the alert strip are as big as the rest: strip and keys share one grid. `layout` in `deck.js` picks 10, 6 or 5 columns (thirty keys divide evenly by each, so the last row is always full) by which gives the best-shaped key, and sizes the text to the key. On an upright screen the strip's words get a row of their own.
+
+## 2026-12-31: taps the Deck turns away are logged too (owner: "Fix and log refusals")
+
+The owner reported controls that do not work, and actions.log held only the taps that reached the game (all accepted). The Deck now sends its own reason to `/api/tapnote`, which writes one line with a button name and one of a fixed list of reasons ("turned away: ...", or "after sending: ..." when the tap did go out and nothing came of it); it presses nothing and takes no other text. A new reason in `deck.js` must be added to `actions.TURNED_AWAY` or `NO_RESULT` (a test compares them).

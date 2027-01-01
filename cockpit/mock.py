@@ -240,15 +240,16 @@ def launch(kind):
 
 
 def _deck(t, msg):
-    """One minute of what the Deck reacts to: calm, a missile (10 to 20 s), shields switched off (22 to 28), shields low (30 to 38), a quantum jump (40 to 58)."""
+    """One minute of what the Deck reacts to: calm, a missile (10 to 20 s), shields switched off (22 to 28), shields low (30 to 38), a quantum jump (39 to 58)."""
     tp, ship = t % 60, msg[3][2]
     ship[7][10] = 5 if 10 <= tp < 20 else 1
     ship[9][8] = not 22 <= tp < 28
     ship[10] = {1: 0.0 if 22 <= tp < 28 else 0.18 if 30 <= tp < 38 else 0.9, 2: [0.9, 0.9, 0.9, 0.9]}
     q = {1: 2}
-    if 40 <= tp < 50:
-        ready = min(1.0, (tp - 40) / 6)
-        q = {1: 3, 2: ready, 3: ready, 4: {1: "Stanton1", 2: "Hurston"}}
+    if 39 <= tp < 44:                                     # spooling by itself: the game still says idle
+        q = {1: 2, 2: min(1.0, (tp - 39) / 3)}
+    elif 44 <= tp < 50:
+        q = {1: 3, 2: 1.0, 3: min(1.0, (tp - 44) / 3), 4: {1: "Stanton1", 2: "Hurston"}}
     elif 50 <= tp < 55:
         q = {1: 4, 2: 1.0, 3: 1.0, 4: {1: "Stanton1", 2: "Hurston"}, 5: 55 - tp}
     elif 55 <= tp < 58:

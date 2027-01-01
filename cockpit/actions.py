@@ -140,6 +140,21 @@ def control(acts, want=None):
     return {"on": all(have), "some": any(have)}
 
 
+# why the Deck itself turned a tap away (deck.js): the only words its log line may hold
+TURNED_AWAY = ("Not sent", "Not in a ship", "Buttons are off", "Turn on at the PC", "Not allowed from this device", "Not ready yet", "No key set", "Empty",
+               "Not available", "Locked", "Keep holding", "Already off", "Key presses are off", "Too fast", "Error on the PC")
+NO_RESULT = ("No launch seen", "No answer")             # the tap did go out, and this is what came of it
+
+
+def tap_note(acts, name, why):
+    """/api/tapnote: a line in actions.log for a tap that never reached the game, or had no result, so that "this button does nothing" can be traced. Presses nothing.
+    False for anything but a button of ours with one of our own reasons: the log takes no text from outside."""
+    if why not in TURNED_AWAY + NO_RESULT or not (name in BUTTONS or name in ("decoy", "noise")):
+        return False
+    acts._log(name, ("after sending: " if why in NO_RESULT else "turned away: ") + why)
+    return True
+
+
 class Actions:
     """`call(method, payload) -> bytes` is the transport (a real gRPC unary call by default; tests give a fake one). `get(key)` reads settings."""
 
