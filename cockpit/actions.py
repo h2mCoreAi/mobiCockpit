@@ -38,6 +38,10 @@ BUTTONS = {
     "v_power_set_shields_on": ("Shields on", "set"), "v_power_set_shields_off": ("Shields off", "set"),
     "v_power_set_weapons_on": ("Weapons on", "set"), "v_power_set_weapons_off": ("Weapons off", "set"),
     "v_power_set_thrusters_on": ("Thrusters on", "set"), "v_power_set_thrusters_off": ("Thrusters off", "set"),
+    # and three whose toggle the game accepts without doing anything (live, a Constellation, 2026-12-31)
+    "v_ifcs_stability_on": ("Stability on", "set"), "v_ifcs_stability_off": ("Stability off", "set"),
+    "v_ifcs_proximity_assist_on": ("Proximity on", "set"), "v_ifcs_proximity_assist_off": ("Proximity off", "set"),
+    "v_lock_all_doors": ("Lock doors", "set"), "v_unlock_all_doors": ("Unlock doors", "set"),
     "v_master_mode_set_nav": ("NAV", "mode"), "v_master_mode_set_scm": ("SCM", "mode"), "v_master_mode_cycle": ("Cycle mode", "mode"),
     "v_set_flight_mode": ("Flight", "seat"), "v_set_guns_mode": ("Guns", "seat"), "v_set_scan_mode": ("Scan", "seat"), "v_set_quantum_mode": ("Quantum", "seat"),
     "v_set_refuel_mode": ("Refuel", "seat"), "v_operator_mode_cycle_back": ("Prev mode", "seat"), "v_operator_mode_cycle_forward": ("Next mode", "seat"),

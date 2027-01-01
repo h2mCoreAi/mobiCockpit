@@ -3251,15 +3251,17 @@ const seatIs = re => re.test(String(has(fields["6.2.5"]) ? enumName("6.2.5", fie
 // A ship without power can still report its power plants, weapons and coolers as on (live, 2026-12-31): it has power when something behind them runs too
 // (engines, life support, sensors or shield generators).
 const shipPower = () => !!fields["3.2.9.1"] && [2, 5, 7, 8].some(n => !!fields["3.2.9." + n]);
+// Decoupled, G-safe and the limiter: the game drops "enabled" together with "active" (live, 2026-12-31), so a missing pair means off. They exist where the flight computer does.
+const ifcsSent = () => IFe(11) || IFa(11);
 const BDEF = {
   v_power_toggle: ["All power", shipPower], v_power_toggle_shields: ["Shields", () => !!fields["3.2.9.8"]], v_power_toggle_weapons: ["Weapons", () => !!fields["3.2.9.3"] && shipPower()], v_power_toggle_thrusters: ["Thrusters", () => !!fields["3.2.9.2"]],
   v_master_mode_set_nav: ["NAV", () => fields["3.2.12.1"] === 1], v_master_mode_set_scm: ["SCM", () => fields["3.2.12.1"] === 2], v_master_mode_cycle: ["Cycle"],
   v_set_flight_mode: ["Flight", () => seatIs(/flight/i)], v_set_guns_mode: ["Guns", () => seatIs(/combat|gun/i)], v_set_scan_mode: ["Scan", () => seatIs(/scan/i)], v_set_quantum_mode: ["Quantum", () => seatIs(/quantum/i)],
   v_set_refuel_mode: ["Refuel", () => seatIs(/refuel/i)], v_operator_mode_cycle_back: ["Prev"], v_operator_mode_cycle_forward: ["Next"],
-  v_ifcs_stability_toggle: ["Stability", () => IFa(10), () => IFe(10)], v_ifcs_toggle_esp: ["ESP", () => IFa(2), () => IFe(2)], v_ifcs_vector_decoupling_toggle: ["Decoupled", () => !fields["3.2.8.2.1.2"], () => IFe(1)],
-  v_ifcs_toggle_gforce_safety: ["G-safe", () => IFa(4), () => IFe(4)], v_ifcs_gravity_compensation_toggle: ["Grav comp", () => IFa(3), () => IFe(3)], v_ifcs_wind_compensation_toggle: ["Wind comp", () => IFa(16), () => IFe(16)],
+  v_ifcs_stability_toggle: ["Stability", () => IFa(10), () => IFe(10)], v_ifcs_toggle_esp: ["ESP", () => IFa(2), () => IFe(2)], v_ifcs_vector_decoupling_toggle: ["Decoupled", () => !fields["3.2.8.2.1.2"], ifcsSent],
+  v_ifcs_toggle_gforce_safety: ["G-safe", () => IFa(4), ifcsSent], v_ifcs_gravity_compensation_toggle: ["Grav comp", () => IFa(3), () => IFe(3)], v_ifcs_wind_compensation_toggle: ["Wind comp", () => IFa(16), () => IFe(16)],
   v_ifcs_proximity_assist_toggle: ["Proximity", () => IFa(8), () => IFe(8)], v_ifcs_core_toggle: ["IFCS core", () => IFa(11), () => IFe(11)], v_ifcs_command_toggle: ["Command", () => IFa(18), () => IFe(18)],
-  v_ifcs_speed_limiter_toggle: ["Limiter", () => IFa(7), () => IFe(7)], v_ifcs_speed_limiter_up: ["Limit +"], v_ifcs_speed_limiter_down: ["Limit -"], v_ifcs_throttle_swap_mode: ["Throttle mode"], v_ifcs_reset_gmeter_max: ["Reset G"],
+  v_ifcs_speed_limiter_toggle: ["Limiter", () => IFa(7), ifcsSent], v_ifcs_speed_limiter_up: ["Limit +"], v_ifcs_speed_limiter_down: ["Limit -"], v_ifcs_throttle_swap_mode: ["Throttle mode"], v_ifcs_reset_gmeter_max: ["Reset G"],
   v_toggle_landing_system: ["Gear", () => dep("3.2.8.1.2") === "deployed"], v_transform_cycle: ["Transform", () => dep("3.2.8.1.4") === "deployed", () => has(fields["3.2.8.1.4"])], v_vtol_toggle: ["VTOL", () => dep("3.2.8.1.3") === "deployed", () => has(fields["3.2.8.1.3"])],
   v_lights: ["Lights", () => !!fields["3.2.5"]], v_flightready: ["Flight ready"], v_flight_advanced_hud_toggle: ["Adv HUD", () => IFs(fields["3.2.12.1"] === 1 ? 13 : 12)], v_light_amplification_toggle: ["Night vision", () => IFs(19)],
   v_toggle_all_doors: ["Doors", () => /open/i.test(dep("3.2.6.1")), () => has(fields["3.2.6.1"])], v_toggle_all_doorlocks: ["Door locks", () => dep("3.2.6.2") === "locked", () => has(fields["3.2.6.2"])], v_toggle_all_portlocks: ["Port locks"],
