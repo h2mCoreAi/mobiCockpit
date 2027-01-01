@@ -140,3 +140,37 @@ Do not release before this test: what the README says about Decoy and Noise was 
 ### Left for later
 
 The other pages, automatic switching, the pin and editing (releases 2 to 4). Until then the page tabs and the pin of the mockup are not shown. Burst size also waits for release 2.
+
+## 9. Screens (researched 2027-01-01 on the owner's request; proposal, waits for the owner)
+
+The owner asked for several screens that switch by themselves, because one screen of thirty keys is not optimized. Compared: GameGlass, CIG's StarDeck, Tablet Deck, SeatDeck, and two more from search results only; the live keybinds and our logs. Nearly all split by **activity**, and none found has a screen of its own for starting, landing or hauling.
+
+| Screen | Shows by itself when | Keys, in order (K = the player's own key, the rest official) |
+|---|---|---|
+| **Flight** | Pilot seat and no other rule fits | Flight ready, All power, Thrusters, Gear, VTOL, NAV, SCM, Quantum, Star map, Ping, Lights, Doors, Call ATC, Docking, Limiter |
+| **Combat** | Pilot, SCM, gear up, not landed, outside armistice, for 3 s | Decoy K, Noise K, Shields, NAV, Gimbals, In view K, Subtarget K, Unlock K, More missiles K, Reset missiles K, Weapon power K, Shield power K, Engine power K, Balance K, Decoupled |
+| **Mining** | Operator mode mining, ship data present and powered | Laser type, Consumables 1 to 3, Module, Jettison (hold), Scan, Ping, Gear, Lights |
+| **Salvage** | Operator mode salvage, same checks | All heads, Left, Right, Fracture, Disintegrate, Spacing + and -, Axis, Gimbal, Reset gimbal |
+| **Scan** | Operator mode scanning, same checks | Scan, Ping, Focus + and -, Quantum, Hail |
+| **On foot** | On foot or EVA | Helmet, Flashlight, Visor wipe, MobiGlas, Star map |
+| **Systems** | Never; by tap only | Weapons, Shields, Thrusters, G-safe, Limiter and + and -, Stagger, Lead / lag, Door locks, Night vision, ESP, Stability, Proximity |
+
+**Changed from the first idea:** Start / Land and Travel became one Flight screen. No landing signal is reliable (`is_landed` was missing in a hangar), and the two share most keys.
+
+**Rules**
+- 15 keys at most on a screen. All keys of one screen have the same size; fewer keys are bigger. At least 22 mm for the frequent ones (about 95 % hits without looking, from a study seen only in quotes).
+- A fixed bar with the names of the screens, the lit one, and Auto or pinned. It never moves. The alert strip stays on every screen and still brings Decoy and Noise during a missile warning.
+- The first match wins: nothing (offline, loading, menu, dead, an alert, a finger on the screen), pinned, on foot, scan / mining / salvage, Combat, Flight. 1 s delay, 3 s into and out of Combat. A screen opened by hand stays until the situation changes (StarDeck does the same).
+- Never jump because of a missile warning (decided 2026-12-31).
+
+**Traps found**
+- Operator mode says `mining` for about 5 s after sitting down in a ship that cannot mine: wait for the role, the ship's data and `shipPower`.
+- In the pilot seat SCM always reads as combat, so the Combat rule also fires on a quiet SCM flight. The weakest rule: the owner judges it in the game.
+- **Cycle hostile (5) and attackers (4) share keys with the weapon presets**, one of which can be an EMP: left out until tried safely.
+- F5 to F7 and R do something else when held; our press is 60 ms and was never tried on them.
+- Mining, salvage and targeting names are not in `actions.BUTTONS` or `keypress.KEYS` yet (rule 1 already allows them, `docs/DECISIONS.md` 2026-12-31).
+- A crew and turret screen waits: no crew or gunner seat was ever logged.
+
+**Order:** a mockup of all screens, then Flight, Combat, On foot and Systems with the switching, then Mining, Salvage and Scan.
+
+Sources: gameglass.gg/games/star-citizen, updates.gameglass.gg (the redesign and its complaints), github.com/cig-oss/sc-stardeck-plugin (ideas only), github.com/Julius0054/tablet-deck, github.com/lawnd4rt/SeatDeck. Weak spots: no Reddit or Spectrum thread was read, and nobody publishes how often each button is used, so the order of the keys is a judgment.
