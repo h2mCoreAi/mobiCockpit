@@ -890,3 +890,7 @@ Owner: all buttons exactly the same size, scaling to whatever screen they fill. 
 ## 2026-12-31: taps the Deck turns away are logged too (owner: "Fix and log refusals")
 
 The owner reported controls that do not work, and actions.log held only the taps that reached the game (all accepted). The Deck now sends its own reason to `/api/tapnote`, which writes one line with a button name and one of a fixed list of reasons ("turned away: ...", or "after sending: ..." when the tap did go out and nothing came of it); it presses nothing and takes no other text. A new reason in `deck.js` must be added to `actions.TURNED_AWAY` or `NO_RESULT` (a test compares them).
+
+## 2026-12-31: the owner let the agent press five buttons for a test
+
+Asked to, the agent sent Stability, Proximity, Door locks, VTOL and Night vision through `/api/action`, each once and back, with the ship standing still and the owner in the seat. Only for that test: rule 1 (one tap of the player is one action) stays, CIG's terms want the player to start every action, and the app itself still never presses anything.
