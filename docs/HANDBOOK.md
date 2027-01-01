@@ -494,6 +494,7 @@ functions. The page has one view:
 - Opacity and click-through are Win32 layered-window styles (`winfx`). `fx()` must run again after the window is shown
   and loaded (WebView2 start-up can reset styles), and turning click-through off must clear `WS_EX_TRANSPARENT`
   explicitly: `set_opacity` alone leaves it (the self-test caught this).
+- **Never stop the owner's mobiCockpit with its process tree** (an agent's task stop, `taskkill /T`): a game started with Launch Game runs below it and closes too (H3; most likely what closed the owner's game on 2026-12-31). Let the owner quit it from the tray, or end only its own process id after looking at what runs below it. Start it for them on its own (`Start-Process .venv\Scripts\pythonw.exe -m cockpit.app`), not as a task of the session.
 - **Never set `argtypes`/`restype` on `ctypes.windll.user32` (or other shared `windll` DLL objects).** They are shared by every
   caller in the process; my HUD set `SetWindowPos` argtypes and pywebview's own `move()` then crashed with
   `ArgumentError`. `winfx`, `hudwin` and `splash` use private `ctypes.WinDLL(...)` handles.
