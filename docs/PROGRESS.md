@@ -10,7 +10,8 @@
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). Not seen in the game: how soon the details replace the range after accepting.
 - **Not verified yet:** the hold while downed or dead (no mock scene); anything of the seven screens in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage, scan and emote actions.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
-- **What runs at the owner's:** probably `dist\mobiCockpit\mobiCockpit.exe`, a test build WITHOUT the seven screens. `tools\build.ps1` refuses while it runs: ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
+- **What runs at the owner's (2027-01-01, 15:28):** `dist\mobiCockpit\mobiCockpit.exe`, a test build of the last code commit, with the seven screens and the exact contracts. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
+- **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
 - **Next up:** the five steps under "Next action" below.
 - **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
@@ -25,7 +26,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
 2. Done 2027-01-01: the Deck check and the exact contract match. Go on with step 3.
-3. **Test build:** ask the owner in one line to quit mobiCockpit from its tray icon. Then check that it is closed, `tools\build.ps1`, and open `dist\mobiCockpit\mobiCockpit.exe` with `Start-Process` (not as a task of the session). The game stays untouched.
+3. Done 2027-01-01: the test build is made and open.
 4. **The owner's test, one short instruction at a time**, each read back from `logs` beside the app (`actions.log`, `telemetry.log`; the packaged app keeps them in `%APPDATA%\mobiCockpit\logs`) and `GET /api/state`:
    a. does the Deck change to On foot, Flight and Combat by itself; b. Auto, pinned; c. Combat, outside armistice: Target in view (T), Subtarget (R), Weapon, Shield and Engine power (F5, F7, F6), Balance (F8), More and Reset missiles (G, Left Alt + G);
    d. On foot: Helmet, Flashlight, Wave; accept a contract: does its card on Missions show details, and how soon; e. Mining, Salvage and Scan only if they have such a ship. Note each result here and in `docs/TELEMETRY.md`.
