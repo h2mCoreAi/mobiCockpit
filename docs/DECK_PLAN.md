@@ -1,6 +1,6 @@
 # Deck tab (mobiDeck): scope (2026-12-31)
 
-Status: **scope approved by the owner 2026-12-31; nothing is built.** Mockup of the Pilot page, made-up state only: `docs/mockups/deck-pilot.html` (waits for the owner's opinion). Feature name mobiDeck, tab label Deck. Rules: `docs/HANDBOOK.md` section 2, rule 1. UI: `docs/UI_STANDARD.md`.
+Status: **scope approved by the owner 2026-12-31; nothing is built.** Mockup of the Pilot page, made-up state only: `docs/mockups/deck-pilot.html` (the owner, 2026-12-31: "Looks good"). Build plan for release 1: section 8, waits for approval. Feature name mobiDeck, tab label Deck. Rules: `docs/HANDBOOK.md` section 2, rule 1. UI: `docs/UI_STANDARD.md`.
 
 ## 1. Goal
 
@@ -77,3 +77,50 @@ No StarDeck code, icons or name: its licence allows free Star Citizen projects o
 - Whether the game accepts `SendInput`, and whether the count falls as `cmTrack` expects.
 - The game sends no incoming missile type, target, selected missile, or shield and power balance, so those buttons cannot show a current setting.
 - CIG's developer terms (section 4) allow "only documented commands". StarDeck has keyboard shortcut keys too, but that is not permission for us. Open risk, known to the owner.
+
+## 8. Build plan for release 1 (2026-12-31; waits for the owner's approval, no code before that)
+
+**Result:** on the tablet, the Deck tab shows the Pilot page of the mockup with the real game state; its buttons send the game's own actions, and Decoy and Noise press the player's own keys.
+
+### What is already there
+
+- All 28 other buttons of the mockup are in `actions.BUTTONS`, with `/api/action`, the switches, the press log, the 350 ms gap and the tablet gate.
+- A tablet's tap is already heard on the PC (`tap_sound` in `cockpit/runner.py`), and pairing and the touch layout are released.
+- The state behind most buttons (`BDEF`), the count tracking (`cmTrack`) and the launch keys (`cmKeys`) are in `index.html`.
+
+### Found while planning
+
+- **Launching needs a keyboard key.** The owner's decoy launch is on the joystick only and noise launch is not bound at all, so both would say "No key set" today. The owner adds a keyboard key to each in the game; whether the joystick button stays beside it is checked at that moment.
+- **Toggles can go wrong on old data.** "Switch shields on" as a toggle could switch them off if the state just changed. On and off use the game's explicit actions (`v_power_set_shields_on` and `_off`, same for all power, weapons and thrusters), if the live list has them; else the toggle.
+- **A game started as administrator ignores key presses from a normal program**, and mobiCockpit as administrator has no tablet access. So the key presses need a game started normally. We may not open the game's process to check (H1); the button can only say "No launch seen".
+- **The page allows only its own inline scripts** (`page_csp`), so the deck's own file is put into the page by the server when it is served; the security rule stays as it is.
+
+### Parts
+
+| Part | Files | What |
+|---|---|---|
+| A. Key presses | new `cockpit/keypress.py`, new `tests/test_keypress.py`, `cockpit/runner.py`, `cockpit/web.py`, `cockpit/settings.py` | `POST /api/action {"key": "decoy" or "noise"}`: a fixed list of two ids, never a key name from the page. Reads the player's binding, refuses without a keyboard one, unless Star Citizen is in front, or with `keys_on` off; a tablet also needs `keys_lan`. One chord down and up with `SendInput` scan codes, always released, 350 ms gap, logged in `actions.log`. Switches from the PC only, off by default |
+| B. Explicit on and off | `cockpit/actions.py`, `tests/test_actions.py` | The eight `v_power_set_*` actions, allowed only if the game lists them |
+| C. The Deck tab | new `cockpit/static/deck.js` and `deck.css`, small hooks in `index.html`, `cockpit/web.py`, `tools/build.ps1`, page tests | Tab "Deck", shown only when switched on (`deck_on`); the Pilot page and alert strip as in the mockup, fed by the real fields; hold, feedback, lost link; a setup window with the three switches, the two keys found and what is missing. Also alone with `/?tab=deck&bare=1` |
+| D. Mock and docs | `cockpit/mock.py`, README, `tools/START-HERE.txt`, Help, the docs of the Handover protocol | A scene with a missile warning, falling shields and a count that falls on a launch; what the key presses do and do not do |
+
+### Order, with a gate
+
+1. **A, then a test in the game before anything else is built:** the owner binds the two keys, and a bare test page on the tablet launches one decoy and one noise. Passes if the count falls by one launch each. If the game does not take the key press, stop and decide again.
+2. B and C, each by one `implementer`; then `reviewer` and `verifier` as in `CLAUDE.md` (tier Full).
+3. D, a test build, the owner's test in the game. Release only on the owner's word.
+
+### Done when
+
+- Off by default: with `deck_on` off there is no tab, with `keys_on` off no key can be sent, from any device.
+- A test proves that telemetry alone never sends anything, that only the two ids are accepted, and that a tablet without `keys_lan` is refused.
+- No key is sent, and the button says why, when: no keyboard key, game not in front, connection lost, pressed too fast.
+- Keys are released even when sending fails half way; no key stays down.
+- "Launched" shows only after the count falls; otherwise "No launch seen" after 1.5 s.
+- No button moves during an alert. All controls 44 px or more; nothing clipped at 1024x768, 1180x820, 1280x800 and 1920x1080.
+- Buttons without a state in the telemetry show none. Nothing is guessed.
+- All tests pass, and the owner launched a decoy from the tablet in the real game.
+
+### Left for later
+
+The other pages, automatic switching, the pin and editing (releases 2 to 4). Until then the page tabs and the pin of the mockup are not shown. Burst size also waits for release 2.
