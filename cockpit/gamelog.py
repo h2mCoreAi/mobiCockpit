@@ -27,6 +27,7 @@ MAX_BYTES = 1024 * 1024  # missions.log / unknown_events.log rotation
 READ_MAX = 4 * 1024 * 1024   # most of Game.log read in one poll
 MAX_NOTIF = 8000        # longest multi-line notification we wait for before giving up on it
 KEEP_FINISHED = 50
+KEEP_DEFS = 100        # contract definition ids remembered for missions not announced yet
 ZERO_ID = "00000000-0000-0000-0000-000000000000"
 
 _TS = re.compile(r"^<(\d{4}-\d\d-\d\dT[\d:.]+)Z>")
@@ -39,6 +40,7 @@ _UPSERT = re.compile(r"<ObjectiveUpserted> .*?mission_id (\S+) - objective_id (\
 _MENDED = re.compile(r"<MissionEnded> .*?mission_id (\S+) - mission_state (\S+)")
 _END = re.compile(r"<EndMission> .*?MissionId\[([^\]]*)\].*?CompletionType\[([^\]]*)\] Reason\[([^\]]*)\]")
 _LEFT = re.compile(r"<PlayerLeft> .*?mission_id (\S+)")
+_DEF = re.compile(r"<CLocalMissionPhaseMarker::CreateMarker> .*?missionId \[([0-9a-fA-F-]+)\].*?contractDefinitionId ?\[([0-9a-fA-F-]{36})\]")
 _EM = re.compile(r"<EM\d+>(.*?)</EM\d+>", re.S)
 _REP = re.compile(r"\[(\d+ Rep)\]")
 _FLAG = re.compile(r"\[(BP)\]")
@@ -369,6 +371,11 @@ def parse_line(entry):
     if tag == "PlayerLeft":
         mm = _LEFT.search(entry)
         return {"kind": "player_left", "t": t, "mission_id": mm.group(1)} if mm else None
+    if tag.startswith("CLocalMissionPhaseMarker"):           # an objective marker: it names the accepted contract's definition
+        mm = _DEF.search(entry)
+        if mm:
+            return {"kind": "mission_def", "t": t, "mission_id": mm.group(1), "def": mm.group(2).lower()} if mm.group(2) != ZERO_ID else None
+        return {"kind": "unknown_tag", "t": t, "tag": tag, "raw": entry[:300]} if "::CreateMarker" in tag else None      # a patch changed the line: say so in the log
     if "[Missions]" in entry and not tag.startswith(_QUIET):
         return {"kind": "unknown_tag", "t": t, "tag": tag, "raw": entry[:300]}
     return None
@@ -458,6 +465,7 @@ class GameTracker:
         self.spawn_seq = 0                                # rises when the fresh loadout after a regeneration arrives; never reset
         self._respawning = False                          # our regeneration was logged and its loadout has not arrived yet
         self.industry = Industry()                        # hauling, ledger, refinery; run() hands in the saved one
+        self.defs = {}                                    # mission id: contract definition id, from markers that came before the mission
         self.fight_seq = 0                                # rises with each live fight event; never reset
         self.my_ship = None                               # entity id of the ship the player piloted last (`note_vehicle`)
         self._reset_fight()
@@ -479,7 +487,7 @@ class GameTracker:
     def _get(self, mid, t):
         m = self.missions.get(mid)
         if m is None:
-            m = self.missions[mid] = {"id": mid, "title": None, "rep": None, "flags": [], "objectives": {},
+            m = self.missions[mid] = {"id": mid, "title": None, "def": self.defs.get(mid), "rep": None, "flags": [], "objectives": {},
                                       "status": "active", "accepted_at": t, "ended_at": None, "end_raw": None}
         return m
 
@@ -691,6 +699,14 @@ class GameTracker:
                 self.feed.append({"t": t, "kind": "ended", "mission_id": mid, "title": m["title"],
                                   "status": status, "hist": hist})
                 out.append(("missions", t, "END %s | %s | %s | %s" % (mid, m["title"], status, ev["raw"])))
+        elif k == "mission_def":                          # never makes a mission by itself; the first id stays
+            m = self.missions.get(mid)
+            if m:
+                m["def"] = m["def"] or ev["def"]
+            elif mid not in self.defs:
+                self.defs[mid] = ev["def"]
+                if len(self.defs) > KEEP_DEFS:
+                    del self.defs[next(iter(self.defs))]
         elif k == "player_left":
             m = self.missions.get(mid)
             if m:

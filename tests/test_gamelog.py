@@ -69,6 +69,39 @@ def test_duplicate_accept_and_objectives():
     assert any(o["id"].startswith("phase_") for o in hidden)
 
 
+def _marker(mid, ident, space=""):
+    return ('<2026-12-02T00:00:00.000Z> [Notice] <CLocalMissionPhaseMarker::CreateMarker> Creating objective marker: missionId [%s], generator name '
+            '[Demo_Generator], contract [Demo1], contractDefinitionId%s[%s], objectiveId [o1], markerEntityId [1], [Team_X][Missions]' % (mid, space, ident))
+
+
+def _accept(mid):
+    return ('<2026-12-02T00:00:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Contract Accepted:  Demo Run: " [1] to queue. '
+            'New queue size: 1, MissionId: [%s], ObjectiveId: [] [Team_X][Missions][Comms]' % mid)
+
+
+def test_marker_sets_the_definition_id_before_and_after_the_accept_line():
+    mid, ident, other = "aaaaaaaa-0000-4000-8000-000000000001", "BBBBBBBB-0000-4000-8000-000000000002", "cccccccc-0000-4000-8000-000000000003"
+    for order in (("marker", "accept"), ("accept", "marker")):
+        tr, out = GameTracker(), []
+        for what in order:
+            out += tr.handle(parse_line(_marker(mid, ident) if what == "marker" else _accept(mid)))
+            if what == "marker" and order[0] == "marker":
+                assert not tr.missions and not tr.feed                          # a marker alone makes nothing visible
+        assert tr.missions[mid]["def"] == ident.lower() and len(tr.feed) == 1
+        assert len(out) == 1 and "ACCEPTED" in out[0][2]                          # nothing logged for the marker
+        before = repr(tr.snapshot())
+        for line in (_marker(mid, ident), _marker(mid, other, " ")):              # repeats, and a later different id
+            assert tr.handle(parse_line(line), hist=True) == []
+        assert repr(tr.snapshot()) == before
+    tr = GameTracker()
+    tr.handle(parse_line(_accept(mid)))
+    assert tr.missions[mid]["def"] is None and parse_line(_marker(mid, gamelog.ZERO_ID)) is None
+    assert parse_line(_marker(mid, other, " "))["def"] == other
+    for n in range(gamelog.KEEP_DEFS + 5):
+        tr.handle(parse_line(_marker("dddddddd-0000-4000-8000-%012d" % n, ident)))
+    assert len(tr.defs) == gamelog.KEEP_DEFS and list(tr.missions) == [mid]
+
+
 def test_multiline_notification_joined():
     ev = [parse_line(e) for e in LogTail(FIX).poll()[0]]
     done = [e for e in ev if e and e["kind"] == "objective_done"]

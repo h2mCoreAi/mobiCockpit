@@ -242,6 +242,55 @@ def test_ace_chance_and_ore_orders_follow_the_overrides():
     assert textpack._ace_and_resources(textpack.Refs(core), values) == ([0, 33], ["@iron"])
 
 
+def test_a_subcontract_is_its_parent_with_its_own_overrides_and_prerequisites():
+    pointers = {
+        "h": ("ContractGeneratorHandler_Career", {"contracts": [("ptr", "c")], "defaultAvailability": {"hasPersonalCooldown": True, "personalCooldownTime": 30}}),
+        "c": ("CareerContract", {"id": "AA-parent", "template": ref("T.one"), "minStanding": ref("S.low"), "subContracts": [("ptr", "s")],
+                                 "paramOverrides": {"stringParamOverrides": [("ptr", "title")], "propertyOverrides": [("ptr", "prop")]},
+                                 "additionalPrerequisites": [("ptr", "need1")], "contractResults": {"contractResults": [("ptr", "bp"), ("ptr", "tag")]}}),
+        "s": ("SubContract", {"id": "bb-sub", "stringParamOverrides": [("ptr", "title2")], "boolParamOverrides": [("ptr", "legal")],
+                              "additionalPrerequisites": [("ptr", "rank"), ("ptr", "need2")]}),
+        "title": ("ContractStringParam", {"param": "enum:Title", "value": "@parent"}),
+        "title2": ("ContractStringParam", {"param": "enum:Title", "value": "@sub"}),
+        "legal": ("ContractBoolParam", {"param": "enum:Illegal", "value": 0}),
+        "prop": ("MissionProperty", {"missionVariableName": "Order", "value": ("ptr", "orders")}),
+        "orders": ("MissionPropertyValue_HaulingOrders", {"haulingOrderContent": [("ptr", "res"), ("ptr", "box"), ("ptr", "other")]}),
+        "res": ("HaulingOrderContent_Resource", {"resource": ref("R.food"), "minSCU": 4.0, "maxSCU": 0.0}),
+        "box": ("HaulingOrderContent_EntityClass", {"entityClass": ref("E.Box"), "minAmount": 1, "maxAmount": 3}),
+        "other": ("HaulingOrderContent_MissionItem", {}),
+        "need1": ("ContractPrerequisite_CompletedContractTags", {"requiredCompletedContractTags": {"tags": [ref("g1")]}}),
+        "need2": ("ContractPrerequisite_CompletedContractTags", {"requiredCompletedContractTags": {"tags": [ref("g2")]}}),
+        "rank": ("ContractPrerequisite_Reputation", {"minStanding": ref("S.high")}),
+        "bp": ("BlueprintRewards", {"chance": 0.25, "blueprintPool": ref("missing")}),
+        "tag": ("ContractResult_CompletionTags", {"completionTags": [("ptr", "t3")]}),
+        "t3": ("ContractResult_CompletionTag", {"tag": ref("g3"), "count": 1}),
+        "info": ("ContractDisplayInfo", {"illegal": 1}),
+        "class": ("ContractClass_Contract", {"additionalParams": {"canBeShared": 1}, "autoFinishSettings": {"contractDeadline": {"missionCompletionTime": 45.0}}}),
+    }
+    records = [("ContractGenerator", "G.Demo_Hauling", {"generators": [("ptr", "h")]}),
+               ("ContractTemplate", "T.one", {"contractDisplayInfo": ("ptr", "info", "info"), "contractClass": ("ptr", "class")}),
+               ("Standing", "S.low", {"minReputation": 100, "displayName": "@low"}), ("Standing", "S.high", {"minReputation": 900, "displayName": "@high"}),
+               ("ResourceType", "R.food", {"displayName": "@food"}), ("EntityClassDefinition", "E.Box", {})]
+
+    class Core(FakeCore):
+        def field(self, si, o, name):
+            return self.pointers["info"][1][name]
+
+        def pointed(self, p):
+            return "ContractDisplayInfo" if p else None
+
+        def inst_off(self, si, inst):
+            return inst
+
+    parent, sub = textpack.read_by_id(Core(pointers, records), {"Box": {"name": "@box"}})
+    assert (parent["id"], sub["id"]) == ("aa-parent", "bb-sub") and (parent["title"], sub["title"]) == ("@parent", "@sub")
+    assert parent["illegal"] is True and sub["illegal"] is False and sub["share"] is True
+    assert (parent["rank"], parent["rank_rep"], sub["rank"], sub["rank_rep"]) == ("@low", 100, "@high", 900)
+    assert parent["needs"] == [(["g1"], False)] and sub["needs"] == [(["g1"], False), (["g2"], False)] and parent["grants"] == sub["grants"] == ["g3"]
+    assert sub["pools"] == parent["pools"] == [(0.25, [])] and sub["cooldown"] == 30
+    assert sub["orders"] == parent["orders"] == [("@food", 4.0, None, "SCU"), ("@box", 1, 3, "")]
+
+
 def test_bytes_that_are_not_text_go_back_as_they_were():
     raw = b"a=\xff\xfe broken\r\nitems_commodities_raw_ice=Raw Ice\r\n"
     text, _ = textpack.generate(raw.decode("utf-8", "surrogateescape"), {}, [], {})

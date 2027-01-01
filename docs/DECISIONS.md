@@ -905,3 +905,7 @@ Asked to, the agent sent Stability, Proximity, Door locks, VTOL and Night vision
 ## 2027-01-01: what holds the Deck's screen still
 
 The plan said "an alert" holds the screen. Only a missile warning and being downed or dead do. Other critical alerts last long (low shields, no air) and the screen that helps is often the one that is due: no air needs the Helmet key on On foot. A tap on a screen's name also settles the switch that was about to come, so it cannot take the chosen screen away a moment later.
+
+## 2027-01-01: contract details from the player's own files, not from the Star Citizen Wiki API
+
+Looked at: fetching missions from api.star-citizen.wiki while the app runs, shipping a snapshot of them, or joining either to the live missions. Rejected all three: the Wiki reads the same `Game2.dcb`, one to four days after a patch; it would be a new network use with its own privacy text; no licence for the data was found, so a snapshot cannot be shipped; and it has the same trouble that one title covers many contracts. `Game.log` names the exact contract, so the id leads to its own facts. Left out: the time limit (unit unknown) and the standing ladder (the player's own standing is not known, so a ladder says little). The Wiki stays useful for checking our reading by hand.

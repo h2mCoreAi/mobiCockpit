@@ -69,6 +69,8 @@ Observed end sequences (2026-12-02):
   `logs/unknown_events.log`. **Unresolved:** what an expired timed mission writes (once seen as
   `Abandon / Player left`, unclear if the player abandoned it).
 
+**Which contract it is (2027-01-01):** `<CLocalMissionPhaseMarker::CreateMarker>` lines carry `missionId [..]` and `contractDefinitionId[..]` (no space before that bracket). The second is the id of a contract or a subcontract in `Data/Game2.dcb`. Counted over 650 logs: 1,340 of 1,380 accepted missions have such a line, about half naming a subcontract. It can repeat and can come before or after the accept line. Not known: how soon it follows the accept in play, and whether the telemetry's tracked-contract id is the same id.
+
 ## Ship combat and Industry lines (added 2026-12-23)
 
 Patterns are in `cockpit/gamelog.py` and `cockpit/industry.py`; tests use synthetic lines. Player names are never written to any file of ours.

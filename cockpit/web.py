@@ -706,9 +706,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     self._send(200, "application/octet-stream", body)
                 else:
                     self._send(202 if got == "building" else 404, "application/json", json.dumps({"state": got}).encode())
-            elif self.path == "/api/contractinfo" and "contractinfo" in hooks:   # read-only: reputation, cooldown and blueprint ranges for the titles asked about (?t=A&t=B)
-                asked = [t for t in parse_qs(urlparse(raw_path).query).get("t", []) if t]
-                self._send(200, "application/json", json.dumps(hooks["contractinfo"](asked)).encode())
+            elif self.path == "/api/contractinfo" and "contractinfo" in hooks:   # read-only: reputation, cooldown and blueprint ranges for the titles asked about (?t=A&t=B), and the facts of the contracts asked about by id (&id=GUID)
+                q = parse_qs(urlparse(raw_path).query)
+                asked = [t for t in q.get("t", []) if t]
+                self._send(200, "application/json", json.dumps(hooks["contractinfo"](asked, q.get("id", []))).encode())
             elif self.path == "/api/window" and "window" in hooks and is_loopback(self.client_address[0]):
                 wid = parse_qs(urlparse(raw_path).query).get("win", [""])[0]
                 got = hooks["window"](wid, None) if wid in WINDOW_IDS else None

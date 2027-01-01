@@ -62,6 +62,56 @@ def test_matching_is_bounded_and_a_damaged_cache_is_ignored():
     assert c.lookup(["t"])["state"] == "building"                                                        # the half-valid cache was rejected and rebuilt
 
 
+def one(ident, title, amount=100, **kw):
+    d = {"id": ident, "title": title, "mode": None, "rep": con(amount)["rep"], "pools": [], "cooldown": None, "rank": None, "rank_rep": None, "rewards": [],
+         "calc": False, "orders": [], "illegal": False, "share": None, "grants": [], "needs": [], "hidden": False}
+    return dict(d, **kw)
+
+
+def test_facts_by_id_chance_orders_and_chain():
+    ini = textpack.IniText(INI + "t_first=Scout the Site <EM4>[5 Rep]</EM4>\r\nt_next=Clear the Site\r\nt_place=Go to ~mission(Location)\r\nn_item=Cooler\r\n"
+                           + "".join("n_%d=Part %d\r\n" % (i, i) for i in range(14)) + "r_food=Food\r\n")
+    pool = ["@n_%d" % i for i in range(14)] + ["@missing"]
+    ids = ["%08d-0000-4000-8000-000000000000" % n for n in range(4)]
+    first = one(ids[0], "@t_first", grants=["g1"], pools=[(0.25, pool), (1.0, ["@n_item"]), (1.0, ["@missing"])])
+    second = one(ids[1], "@t_next", needs=[(["g1"], True), (["nobody"], False), (["g1"], True)], grants=["g2"], pools=[(0.25, pool)], illegal=True, share=False, rank="@Rank_Jr", rank_rep=500,
+                 orders=[("@r_food", 4, 8, "SCU"), ("@n_item", None, 2, "")])
+    third = one(ids[2], "@t_place", needs=[(["g2"], False)], grants=["g1"])
+    data = ci.index_by_id([first, second, third, one(ids[3], "@t_next", needs=[(["g1"], False)], hidden=True)], ini)
+    a, b = ci.exact(data, ids[0]), ci.exact(data, ids[1])
+    assert a["n"] == 1 and a["rep"] == [100, 100] and a["blueprints"][0] == {"chance": 0.25, "items": ["Part %d" % i for i in range(12)], "more": 2}
+    assert a["blueprints"][1] == {"chance": 1.0, "items": ["Cooler"], "more": 0} and len(a["blueprints"]) == 2 and a["bp"] == 1
+    assert a["unlocks"] == {"titles": ["Clear the Site"], "more": 0} and a["after"] == []                          # a title with a place left unresolved is left out
+    assert b["after"] == [{"titles": ["Scout the Site"], "more": 0, "repeat": True}] and b["unlocks"]["titles"] == []
+    assert b["orders"] == [{"name": "Food", "min": 4, "max": 8, "unit": "SCU"}, {"name": "Cooler", "min": None, "max": 2, "unit": ""}]
+    assert (b["illegal"], b["share"], b["rank_rep"], b["rank"]) == (True, False, 500, ["Jr. Contractor"])
+    assert len(data["pools"]) == 2 and ci.exact(data, "f" * 8) is None                     # the shared pool is kept once
+
+
+def test_lookup_by_id_drops_bad_ids_and_keeps_the_title_answer():
+    root = pathlib.Path(tempfile.mkdtemp())
+    with zipfile.ZipFile(root / "Data.p4k", "w") as z:
+        z.writestr("x", b"x")
+    ident = "abcdef00-0000-4000-8000-000000000000"
+    data = dict(ci.index_by_id([one(ident, None)], textpack.IniText(INI)), exact={"cargo run": {"n": 2}}, patterns=[])
+    c = ci.ContractInfo(lambda: str(root), None, lambda g, a: data)
+    for _ in range(100):
+        r = c.lookup(["Cargo Run"])
+        if r["state"] == "ready":
+            break
+        time.sleep(0.05)
+    assert r["info"] == {"Cargo Run": {"n": 2}} and r["exact"] == {}
+    r = c.lookup([], ["junk", 7, ident + "x", ident.upper(), "0" * 8 + ident[8:]])
+    assert list(r["exact"]) == [ident] and r["info"] == {}
+    many = ["%08d-0000-4000-8000-000000000000" % n for n in range(ci.MAX_ASK)]
+    assert c.lookup([], many + [ident])["exact"] == {} and c.lookup([], ["x"] * 30 + [ident])["exact"]
+    with zipfile.ZipFile(root / "old.zip", "w") as z:
+        z.writestr("x", b"x")
+    (root / "contractinfo.json").write_text(json.dumps({"fp": ci.fingerprint(str(root / "Data.p4k")), "data": {"exact": {}, "patterns": []}}), encoding="utf-8")
+    old = ci.ContractInfo(lambda: str(root), str(root), lambda g, a: data)
+    assert old.lookup(["t"])["state"] == "building"                                        # the shape without ids is rebuilt
+
+
 def test_loader_builds_once_caches_and_answers_without_blocking():
     root = pathlib.Path(tempfile.mkdtemp())
     game, data = root / "game", root / "data"
@@ -73,7 +123,7 @@ def test_loader_builds_once_caches_and_answers_without_blocking():
     def builder(g, a):
         calls.append(a)
         time.sleep(0.15)
-        return {"exact": {"cargo run": {"n": 1, "rep": [5, 5]}}, "patterns": []}
+        return {"exact": {"cargo run": {"n": 1, "rep": [5, 5]}}, "patterns": [], "ids": {}, "facts": [], "pools": []}
     c = ci.ContractInfo(lambda: str(game), str(data), builder)
     first = c.lookup(["Cargo Run"])
     assert first["state"] == "building" and first["info"] == {}

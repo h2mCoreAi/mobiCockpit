@@ -270,6 +270,8 @@ def start(a, hooks=None):
     if a.mock:
         hooks["mining"] = mock.mining_view                             # GET /api/mining
         hooks["mesh"] = armormesh.mock_lookup                          # GET /api/mesh: solids for the demo_ armor
+        if a.no_gamelog:
+            hooks["contractinfo"] = mock.contract_view                 # GET /api/contractinfo for the mock's own contracts
     elif mining is not None:
         hooks["mining"] = mining.MiningData(lambda: setup.game_dir, data_dir=getattr(setup, "data", None)).view
     srv = make_server("0.0.0.0" if lan else "127.0.0.1", a.port, state, settings, setup, hooks)   # first: it can fail
@@ -294,8 +296,10 @@ def start(a, hooks=None):
     fps_clear, fake_fps = threading.Event(), mock.FakeFps(a.mock_scene) if a.mock else None
     fake_fight = mock.FakeFight(a.mock_scene) if a.mock else None
 
+    fake_missions = mock.fake_missions() if a.mock else None
+
     def mock_game():                                                  # --mock --no-gamelog: there is no Game.log thread to publish these
-        state.set_game({"fps": fake_fps.view(), "loadout": fake_fps.loadout(), "fight": fake_fight.view(), "industry": fake_industry.view()})
+        state.set_game({"missions": fake_missions, "fps": fake_fps.view(), "loadout": fake_fps.loadout(), "fight": fake_fight.view(), "industry": fake_industry.view()})
 
     loadout_requests = queue.SimpleQueue()
 

@@ -374,6 +374,32 @@ def _ace_and_resources(refs, props):
     return sorted(ace), resources
 
 
+def _results(refs, items, contract):
+    """(reputation amounts, the blueprint results, item rewards, whether the server works the pay out) of one generator contract."""
+    rep, blueprints, rewards, calc = [], [], [], False
+    for kind, r in _follow_all(refs.core, (contract.get("contractResults") or {}).get("contractResults")):
+        if kind == "ContractResult_LegacyReputation":
+            a = r.get("contractResultReputationAmounts") or {}
+            frec, fprops = refs.get(a.get("factionReputation"))
+            srec, sprops = refs.get(a.get("scope"))
+            if srec is None:
+                srec, sprops = refs.get(a.get("reputationScope"))
+            _, amt = refs.get(a.get("reward"))
+            if frec and srec and amt:
+                rep.append({"faction": frec["name"], "faction_text": fprops.get("displayName"), "scope": srec["name"],
+                            "scope_text": sprops.get("displayName"), "amount": amt.get("reputationAmount")})
+        elif kind == "ContractResult_CalculatedReward":
+            calc = True                                  # the money is worked out by the server, not stored in the game files
+        elif kind == "ContractResult_Item":
+            erec, _ = refs.get(r.get("entityClass"))
+            it = items.get(erec["name"].split(".", 1)[-1]) if erec else None
+            if it and it.get("name"):
+                rewards.append((it["name"], r.get("amount")))
+        elif kind == "BlueprintRewards":
+            blueprints.append(r)
+    return rep, blueprints, rewards, calc
+
+
 def read_contracts(core, items):
     """[contract facts] for every generator contract: text keys, reputation amounts, blueprint pools, cooldown, rank needed, debug name."""
     refs = Refs(core)
@@ -402,27 +428,9 @@ def read_contracts(core, items):
                         cd = ints["PersonalCooldownTime"]
                     elif avail.get("hasPersonalCooldown"):
                         cd = avail.get("personalCooldownTime")
-                    rep, pools, rank, rewards, calc = [], [], None, [], False
-                    for kind, r in _follow_all(core, (c.get("contractResults") or {}).get("contractResults")):
-                        if kind == "ContractResult_LegacyReputation":
-                            a = r.get("contractResultReputationAmounts") or {}
-                            frec, fprops = refs.get(a.get("factionReputation"))
-                            srec, sprops = refs.get(a.get("scope"))
-                            if srec is None:
-                                srec, sprops = refs.get(a.get("reputationScope"))
-                            _, amt = refs.get(a.get("reward"))
-                            if frec and srec and amt:
-                                rep.append({"faction": frec["name"], "faction_text": fprops.get("displayName"), "scope": srec["name"],
-                                            "scope_text": sprops.get("displayName"), "amount": amt.get("reputationAmount")})
-                        elif kind == "ContractResult_CalculatedReward":
-                            calc = True                                  # the money is worked out by the server, not stored in the game files
-                        elif kind == "ContractResult_Item":
-                            erec, _ = refs.get(r.get("entityClass"))
-                            it = items.get(erec["name"].split(".", 1)[-1]) if erec else None
-                            if it and it.get("name"):
-                                rewards.append((it["name"], r.get("amount")))
-                        elif kind == "BlueprintRewards":
-                            pools.append(_blueprint_names(refs, items, r.get("blueprintPool")))
+                    rep, blueprints, rewards, calc = _results(refs, items, c)
+                    pools = [_blueprint_names(refs, items, r.get("blueprintPool")) for r in blueprints]
+                    rank = None
                     for kind, pre in _follow_all(core, list(c.get("additionalPrerequisites") or ()) + list(avail.get("prerequisites") or ())):
                         if kind == "ContractPrerequisite_Reputation" and rank is None:
                             _, st = refs.get(pre.get("minStanding"))
@@ -436,6 +444,130 @@ def read_contracts(core, items):
                     mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None)
                     out.append({"mode": mode, "title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
                                 "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc, "ace": ace, "resources": resources})
+    return out
+
+
+# ------------------------------------------------------------------ one contract by its id (contractinfo.py; the text pack does not use this)
+def _orders(refs, items, values):
+    """[(name key, least, most, unit)] of what a hauling contract asks for. Other forms of an order are left out, not guessed."""
+    core, out = refs.core, []
+    for value in values.values():
+        got = core.follow(value)
+        if not got or got[0] != "MissionPropertyValue_HaulingOrders":
+            continue
+        for kind, d in _follow_all(core, got[1].get("haulingOrderContent")):
+            if kind == "HaulingOrderContent_Resource":
+                _, res = refs.get(d.get("resource"))
+                name, lo, hi, unit = res.get("displayName") if res else None, d.get("minSCU"), d.get("maxSCU"), "SCU"
+            elif kind == "HaulingOrderContent_EntityClass":
+                erec, _ = refs.get(d.get("entityClass"))
+                it = items.get(erec["name"].split(".", 1)[-1]) if erec else None
+                name, lo, hi, unit = it.get("name") if it else None, d.get("minAmount"), d.get("maxAmount"), ""
+            else:
+                continue
+            row = (name, lo if lo and lo > 0 else None, hi if hi and hi > 0 else None, unit)
+            if name and row not in out:
+                out.append(row)
+    return out
+
+
+def _standing(refs, ref):
+    """(least reputation, name key) of a standing, or None when it asks for none."""
+    _, st = refs.get(ref)
+    return (st["minReputation"], st.get("displayName")) if st and (st.get("minReputation") or 0) > 0 else None
+
+
+def _tags(values):
+    return [t[2] for t in values or () if isinstance(t, tuple) and len(t) == 3]
+
+
+def _template_facts(refs, template):
+    """(contract variables, illegal, can be shared or None) of a contract template."""
+    core = refs.core
+    _, t = refs.get(template)
+    t = t or {}
+    illegal, share = False, None
+    info = t.get("contractDisplayInfo")
+    if core.pointed(info):                                   # one field only: the struct also holds a fixed-size array
+        illegal = bool(core.field(info[1], core.inst_off(info[1], info[2]), "illegal"))
+    got = core.follow(t.get("contractClass"))
+    if got and got[0] == "ContractClass_Contract":
+        share = (got[1].get("additionalParams") or {}).get("canBeShared")
+        # no time limit: `missionCompletionTime` is 300 for hauling and 7200 for a satellite job, so its unit is not known (docs/DCB_SPIKE.md)
+    return _overrides(core, t.get("contractProperties")), illegal, None if share is None else bool(share)
+
+
+def read_by_id(core, items):
+    """[facts of one contract] for every contract and subcontract that has an id (`contractDefinitionId` in Game.log). A subcontract takes
+    its results, template and everything else from its parent; its own overrides replace the parent's and its prerequisites are added."""
+    refs = Refs(core)
+    gi = core.struct_index("ContractGenerator")
+    if gi is None:
+        raise dcb.DcbError("DataCore has no ContractGenerator")
+    out, templates, pools = [], {}, {}
+
+    def flags(d):
+        return _int_params(core, d.get("boolParamOverrides"))
+
+    def strings(d):
+        return _strings([x for _, x in _follow_all(core, d.get("stringParamOverrides"))])
+
+    def pool(ref):
+        key = ref[2] if isinstance(ref, tuple) and len(ref) == 3 else None
+        if key not in pools:
+            pools[key] = [n for n, _ in _blueprint_names(refs, items, ref)[1]]
+        return pools[key]
+
+    for i, si in enumerate(core.record_structs()):
+        if si != gi:
+            continue
+        rec = core.record(i)
+        root = core.read(gi, core.inst_off(gi, rec["inst"]))
+        for _, h in _follow_all(core, root.get("generators")):
+            hp = h.get("contractParams") or {}
+            avail = h.get("defaultAvailability") or {}
+            for prop in CONTRACT_LISTS + ("introContracts",):
+                val = h.get(prop)
+                for _, c in _follow_all(core, val if isinstance(val, list) else [val]):
+                    rep, blueprints, rewards, calc = _results(refs, items, c)
+                    drops = [(r.get("chance"), pool(r.get("blueprintPool"))) for r in blueprints]
+                    template = c.get("template")
+                    tkey = template[2] if isinstance(template, tuple) and len(template) == 3 else None
+                    if tkey not in templates:
+                        templates[tkey] = _template_facts(refs, template)
+                    tvalues, illegal, share = templates[tkey]
+                    trec, _ = refs.get(template)
+                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None)
+                    grants = [t for kind, r in _follow_all(core, (c.get("contractResults") or {}).get("contractResults")) if kind == "ContractResult_CompletionTags"
+                              for _, tag in _follow_all(core, r.get("completionTags")) for t in _tags([tag.get("tag")])]
+                    po = c.get("paramOverrides") or {}
+                    for sub in [None] + [s for _, s in _follow_all(core, c.get("subContracts"))]:
+                        layers = [hp, po] + ([sub] if sub else [])
+                        ident = (sub or c).get("id")
+                        if not ident:
+                            continue
+                        strs, ints, bools, values = {}, {}, {}, dict(tvalues)
+                        for d in layers:
+                            strs.update(strings(d))
+                            ints.update(_int_params(core, d.get("intParamOverrides")))
+                            bools.update(flags(d))
+                            values.update(_overrides(core, d.get("propertyOverrides")))
+                        cd = ints.get("PersonalCooldownTime", avail.get("personalCooldownTime") if avail.get("hasPersonalCooldown") else None)
+                        standings, needs = [_standing(refs, c.get("minStanding"))], []
+                        for kind, pre in _follow_all(core, list(c.get("additionalPrerequisites") or ()) + list((sub or {}).get("additionalPrerequisites") or ())
+                                                     + list(avail.get("prerequisites") or ())):
+                            if kind == "ContractPrerequisite_Reputation" and not pre.get("exclude"):
+                                standings.append(_standing(refs, pre.get("minStanding")))
+                            elif kind == "ContractPrerequisite_CompletedContractTags":
+                                tags = _tags((pre.get("requiredCompletedContractTags") or {}).get("tags"))
+                                if tags:                           # one group per prerequisite: every group is asked for; a count above 1 (5 to 1200) means more than one run
+                                    needs.append((tags, (pre.get("requiredCountValue") or 1) > 1))
+                        need = max(filter(None, standings), key=lambda x: x[0], default=None)
+                        out.append({"id": str(ident).lower(), "title": strs.get("Title"), "mode": mode, "rep": rep, "pools": drops, "cooldown": cd,
+                                    "rank": need[1] if need else None, "rank_rep": need[0] if need else None, "rewards": rewards, "calc": calc,
+                                    "orders": _orders(refs, items, values), "illegal": bool(bools.get("Illegal", illegal)),
+                                    "share": bool(bools["CanBeShared"]) if "CanBeShared" in bools else share,
+                                    "grants": grants, "needs": needs, "hidden": bool(h.get("notForRelease") or c.get("notForRelease"))})
     return out
 
 

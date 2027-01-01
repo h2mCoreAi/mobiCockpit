@@ -119,6 +119,41 @@ def mining_view():
             "refining": [{"name": "Dinyx Solventation", "speed": "Very Slow", "cost": "Low", "yield": "High"}]}
 
 
+# --mock's contracts: invented titles, ids and facts. (title, contract definition id, objective text)
+MOCK_BOUNTY = ("Clear the Wreck Site", "11111111-1111-4111-8111-111111111111", "Eliminate the scavengers")
+MOCK_HAUL = ("Off the Books Delivery", "22222222-2222-4222-8222-222222222222", "Deliver the cargo to Seraphim Station")
+MOCK_PLAIN = ("Patrol the Shipping Lane", "33333333-3333-4333-8333-333333333333", "Investigate the beacons")      # no facts by id: the title only
+
+
+def fake_missions(now=None):
+    """What --mock --no-gamelog shows as snap["game"]["missions"]."""
+    now = time.time() if now is None else now
+    return [{"id": "mock-%d" % (n + 1), "title": title, "def": ident, "rep": None, "flags": [], "status": "active",
+             "accepted_at": now - 600 + 60 * n, "ended_at": None, "end_raw": None,
+             "objectives": [{"id": "a", "text": goal, "state": "inprogress", "hidden": False}]}
+            for n, (title, ident, goal) in enumerate((MOCK_BOUNTY, MOCK_HAUL, MOCK_PLAIN))]
+
+
+def _summary(mode, rep, cool, bp, rank, faction):
+    return {"mode": mode, "items": [], "calc": 1, "n": 1, "rep": [rep, rep], "reps": 1, "cool": [cool, cool] if cool else None, "bp": bp,
+            "rank": [rank] if rank else [], "factions": [faction]}
+
+
+def contract_view(titles, ids=()):
+    """What --mock answers on GET /api/contractinfo: made-up facts, no game files."""
+    bounty = _summary("Flight", 350, 30, 1, "Contractor", "Demo Security")
+    haul = _summary("Flight", 500, 60, 0, "Senior Contractor", "Demo Freight")
+    info = {MOCK_BOUNTY[0]: bounty, MOCK_HAUL[0]: haul, MOCK_PLAIN[0]: dict(_summary(None, 100, None, 0, None, "Demo Security"), n=3, rep=[100, 300], reps=3)}
+    exact = {MOCK_BOUNTY[1]: dict(bounty, blueprints=[{"chance": 0.25, "items": ["Demo Cooler", "Demo Shield"], "more": 3}], orders=[],
+                                  after=[{"titles": ["Scout the Wreck Site", "Scan the Debris"], "more": 2, "repeat": False}, {"titles": ["Clear the Lane"], "more": 0, "repeat": True}],
+                                  unlocks={"titles": ["Hunt the Salvage Boss"], "more": 0}, illegal=False, share=True, rank_rep=2000),
+             MOCK_HAUL[1]: dict(haul, blueprints=[], orders=[{"name": "Processed Food", "min": 4, "max": 8, "unit": "SCU"},
+                                                             {"name": "Demo Crate", "min": 2, "max": None, "unit": ""}],
+                                after=[], unlocks={"titles": [], "more": 0}, illegal=True, share=False, rank_rep=9500)}
+    return {"state": "ready", "message": "", "info": {t: info[t] for t in titles or () if t in info},
+            "exact": {i: exact[i] for i in ids or () if i in exact}}
+
+
 def _drop_zero(d):
     """proto3: defaults are not sent."""
     out = {}

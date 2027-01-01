@@ -98,3 +98,13 @@ The database has no field for whether a contract is flown or done on foot. `text
 - **Ace pilot chance:** the mission property `AllEncounters_AcePilotChance_BP` (template `contractProperties`, then handler and contract `propertyOverrides`).
 - **Ships to expect (not built):** `ShipSpawnDescriptions` tags matched against PU AI ship tags; the match rule is inferred and gives a median of 23 names.
 - **Hauling titles (not built):** no vanilla hauling title has a location token; descriptions use `~mission(Location|...)` and `~mission(Destination|...)`. Whether a token added to a title is filled in needs a check in game.
+
+## One contract by its id (2027-01-01, game 5.0.205.51942)
+
+`textpack.read_by_id` reads every contract and subcontract with an id (5,641): `BlueprintRewards.chance` and its pool, `MissionPropertyValue_HaulingOrders`, `ContractResult_CompletionTags` against `requiredCompletedContractTags` (the chain: many to many, by tag), `CareerContract.minStanding`, `ContractDisplayInfo.illegal`, `canBeShared`. A subcontract takes its results and template from its parent.
+
+- **Time limit, not shown:** `contractDeadline.missionCompletionTime` is 300 for 261 hauling and gathering templates and 7200 for satellite jobs, 1800 for an outpost raid. They cannot share one sensible unit, so what it means is unknown.
+- **Not in the file:** the payout (`ContractResult_CalculatedReward` has no amount) and fixed from and to places of hauling.
+- **Count of a chain, shown only as "several runs":** `requiredCountValue` is 1 for most, else 5 to 1200; the large ones look like points, not completions. Each prerequisite is one group and all groups are asked for (read from the structure, not seen in play).
+- An order often has a least amount and no most (218 of 830): shown as "at least".
+- Nearly every blueprint pool has chance 1.0; seven contracts have less.

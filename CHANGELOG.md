@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** the Missions tab shows the facts of the exact contract you accepted instead of a range over all with that title: the blueprints it can give and their chance, the cargo it can ask for, which contracts come before and after it, and whether it is illegal or cannot be shared. Read from your own game files.
 - **New:** choose which tabs show, with Tabs at the end of the tab bar; each device keeps its own choice.
 - **Changed:** one switch for every button that does something in your ship, "Let buttons control my ship", also for your paired tablets. Off until you turn it on; tap a Deck button on the PC and it asks.
 - **New:** a Deck button says "No change" when the game accepted the tap and the ship did not react.
