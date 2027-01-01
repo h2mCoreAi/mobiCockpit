@@ -1,7 +1,7 @@
 // ---- Deck tab: touch buttons for flying (docs/DECK_PLAN.md; the look and behaviour of docs/mockups/deck-pilot.html). The server puts this file into the page.
 // State comes only from telemetry. A press is only ever sent from a button's own click or completed hold, never because a reading changed.
 const Deck = (() => {
-  const VIEW = $("v-deck"), HOLD_MS = 500, GAP_MS = 350, POLL_MS = 5000, LAUNCH_MS = 1500, SEND_MS = 2000;
+  const VIEW = $("v-deck"), HOLD_MS = 500, GAP_MS = 350, POLL_MS = 5000, LAUNCH_MS = 1500, SEND_MS = 2000, REACT_MS = 4000;
   const notes = {}, owner = {}, last = {}, pending = {}, els = [], byId = {};
   let keyView = null, keyDenied = false, polledAt = 0;
 
@@ -152,19 +152,35 @@ const Deck = (() => {
     } catch (e) { return { ok: false, say: "No answer" }; }
   }
 
+  // The game answers OK to some actions and does nothing (live, 2026-12-31: ESP, stability, proximity, door locks). Keys whose state the ship reports are watched:
+  // no change within REACT_MS (the thrusters took 3 s) and the key says so. It only looks; it never sends anything.
+  const WATCH = ["v_power_toggle", "v_power_toggle_shields", "v_power_toggle_weapons", "v_power_toggle_thrusters", "v_toggle_landing_system", "v_vtol_toggle", "v_lights", "v_toggle_all_doorlocks", "v_light_amplification_toggle",
+    "v_ifcs_vector_decoupling_toggle", "v_ifcs_toggle_gforce_safety", "v_ifcs_toggle_esp", "v_ifcs_stability_toggle", "v_ifcs_proximity_assist_toggle", "v_ifcs_speed_limiter_toggle",
+    "v_weapon_gimbals_state_toggle", "v_weapon_staggered_fire_toggle", "v_weapon_pip_toggle_lead_lag"];
+  const watched = {};                          // id -> { was, token }: the state before the tap, until it changes or the time is up
+  const stateOf = id => id === "v_toggle_landing_system" ? dep("3.2.8.1.2") : id === "v_vtol_toggle" ? dep("3.2.8.1.3") : String(isOn(id));
+  function look() {                            // on every update, so that a change there and back counts too
+    for (const id in watched) if (!alive() || !flying() || stateOf(id) !== watched[id].was) delete watched[id];
+  }
+  function watch(id, was) {
+    const w = watched[id] = { was }; look();
+    setTimeout(() => { look(); if (watched[id] === w) { delete watched[id]; if (shown()) turnAway(id, "No change"); } }, REACT_MS);
+  }
+
   // the only place that sends a press; called from a button's click or completed hold and from nowhere else
   async function press(k) {
     if (locked || curTab !== "deck") return;
     const why = blocked(k); if (why) return turnAway(k.id, why);
     const now = Date.now(); if (now - (last[k.id] || 0) < GAP_MS) return;
     last[k.id] = now;
+    const was = WATCH.includes(k.id) ? stateOf(k.id) : null;
     const name = k.cm ? "" : pressName(k.id), p = k.cm ? pending[k.id] = { type: k.cm, before: count(k.cm), ok: false } : null;
     note(k.id, "sent", "Sent", 900); tapSound();
     const mine = owner[k.id];
     const r = k.cm ? await post("/api/key", { key: k.id }) : await post("/api/action", { press: name });
     if (p && pending[k.id] !== p) return;          // a newer tap has taken over
     if (!r.ok) { if (p) delete pending[k.id]; if (UNLOGGED.includes(r.say)) return turnAway(k.id, r.say); return refuse(k.id, r.say || "Not sent", 2500); }
-    if (!p) { if (owner[k.id] === mine) note(k.id, "done", k.say || "", 1100); return; }
+    if (!p) { if (owner[k.id] === mine) note(k.id, "done", k.say || "", 1100); if (was !== null) watch(k.id, was); return; }
     p.ok = true; launched(k.id);
     setTimeout(() => { if (pending[k.id] !== p) return; launched(k.id); if (pending[k.id] !== p) return; delete pending[k.id]; turnAway(k.id, armistice() ? "Blocked in armistice" : "No launch seen"); }, Math.max(0, now + LAUNCH_MS - Date.now()));
   }
@@ -266,6 +282,7 @@ const Deck = (() => {
     layout();
     if (Date.now() - polledAt >= POLL_MS) poll();
     for (const id in pending) launched(id);
+    look();
     const live = alive(), ship = flying(), dead = !live || !ship;
     VIEW.classList.toggle("deck-lost", dead);
     for (const e of els) {

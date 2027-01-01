@@ -147,7 +147,7 @@ def control(acts, want=None):
 # why the Deck itself turned a tap away (deck.js): the only words its log line may hold
 TURNED_AWAY = ("Not sent", "Not in a ship", "Buttons are off", "Turn on at the PC", "Not allowed from this device", "Not ready yet", "No key set", "Empty",
                "Not available", "Locked", "Keep holding", "Already off", "Already on", "Key presses are off", "Too fast", "Error on the PC")
-NO_RESULT = ("No launch seen", "Blocked in armistice", "No answer")             # the tap did go out, and this is what came of it
+NO_RESULT = ("No launch seen", "Blocked in armistice", "No change", "No answer")             # the tap did go out, and this is what came of it
 
 
 def tap_note(acts, name, why):

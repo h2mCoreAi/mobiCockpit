@@ -4,6 +4,16 @@ History only: `docs/PROGRESS.md` as it was on 2026-12-22, moved here word for wo
 
 **mobiCockpit no longer uses StarStrings (2026-12-22).** Entries here that name it are history; see `docs/TEXTPACK_PLAN.md`.
 
+## Moved from PROGRESS.md for room (2026-12-31): releases v0.7.5 to v0.7.7
+
+**Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
+game patch while the shapes were made again): bare body first, each piece when it is ready, a short note before that (`armormesh.warm`, `docs/ARMOR3D_CONTRACT.md`, mock scene `bare`); the Damage and Drug level cards sit under the surroundings
+and fit. Not reported separately: which steps the owner tried, the tablet, the Damage card in a real fight. Ordinary clothes are not drawn: someone in clothes sees the body in shorts (the log names clothes, ports `Clothing_*`, `Hat_ItemPort`); offered, not asked for.
+
+**Released in v0.7.6 (2026-12-26; the owner tried the test build and said "It works, release"):** touch layout for tablets and wide strips with Display settings, the in-app Feedback button, layout and altitude fixes, the stricter text pack check, no byline (`CHANGELOG.md`). Not separately reported: the tablet, the radar altitude in game.
+
+**Released in v0.7.7 (2026-12-26; the owner tried the test build, said it works, and later "release"):** the best-practices audit, batches A to J (`CHANGELOG.md`). The Size change came after the owner's test and was seen only in the browser on the mock.
+
 ## Moved from PROGRESS.md at the v0.7.5 release (2026-12-24)
 
 **2026-12-24, On foot without armor (owner chose "3D person"); not released:** the game's standard male body (`/api/mesh?c=_body`) when a spawn was seen and no undersuit is worn; "No armor worn",
