@@ -1,6 +1,6 @@
 # Deck tab (mobiDeck): scope (2026-12-31)
 
-Status: **scope approved by the owner 2026-12-31; nothing is built.** Feature name mobiDeck, tab label Deck. Rules: `docs/HANDBOOK.md` section 2, rule 1. UI: `docs/UI_STANDARD.md`.
+Status: **scope approved by the owner 2026-12-31; nothing is built.** Mockup of the Pilot page, made-up state only: `docs/mockups/deck-pilot.html` (waits for the owner's opinion). Feature name mobiDeck, tab label Deck. Rules: `docs/HANDBOOK.md` section 2, rule 1. UI: `docs/UI_STANDARD.md`.
 
 ## 1. Goal
 
@@ -34,6 +34,8 @@ Keep the deck's code and saved layouts in their own files where possible, so it 
 - **Alert strip:** reserved space on every page for the buttons that fit the current emergency.
 - **Three levels:** lit = on, amber = attention, flashing red = danger.
 - **Press and hold** (about half a second) is a guard on the page for risky buttons such as all power off and doors. It still sends one plain tap, never `hold_ms`.
+  Proposed in the mockup: power, shields and thrusters need the hold only to switch **off**; on is a single tap. A short tap says "Keep holding"; sliding off cancels.
+- **Low shields that are on** show red but do not flash and get no strip button: a tap would switch them off (proposed in the mockup).
 - **Feedback:** pressed, then sent or refused with the reason; the PC plays a sound for sent and for refused. Countermeasures count as launched only when the count falls.
 - **Connection lost:** buttons grey out and taps are discarded, never queued.
 - **Nothing fires by itself:** telemetry changes only how a button looks (rule 1; the SDK licence forbids more).
@@ -43,7 +45,8 @@ Reactions proposed for the Pilot page (thresholds are settled when it is built):
 | When | Button | Tap |
 |---|---|---|
 | Missile lamp (`3.2.7.10`) lit | Decoy and Noise flash red with the count left | Presses the player's key |
-| Shields low or switched off | Shields shows its level, red | Shield power toggle |
+| Shields switched off | Shields flashes red | Switches them on |
+| Shields low but on | Shields shows its level, red, not flashing | Hold switches them off |
 | Gear moving | Gear pulses, then shows up or down | Gear toggle |
 | Low and slow with gear up | Gear flashes amber | Gear toggle |
 | Quantum spooling or ready | Quantum fills, then glows | Engage |

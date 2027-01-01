@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobiDeck Pilot page</title>
+<meta name="claude:search" content="A clickable mockup of a touch button deck for flying a spaceship, like a Stream Deck on a tablet. Tap ship buttons, hold the risky ones, and start fake alerts such as a missile warning to see buttons flash. Dark blue cockpit look, landscape grid of up to 32 keys. Nothing is connected to a game.">
+<style>
+  :root { --bg:#04070b; --panel:#0a121a; --panel2:#0e1a25; --line:#1a2b3a; --text:#d4eaf5; --dim:#7d99ab; --off:#5f798c;
+          --cyan:#58b0e0; --cyan2:#98c8e8; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { height:100%; }
+  body { margin:0; color-scheme:dark; color:var(--text); background:radial-gradient(1400px 600px at 50% -220px,#10283a 0%,var(--bg) 62%) var(--bg);
+         font:15px/1.25 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; gap:8px; padding:8px 12px 10px;
+         -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; overflow:hidden; }
+  button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
+  /* top row: pages, pin, link */
+  #top { flex:none; display:flex; align-items:center; gap:4px; }
+  #top > * { flex:none; }
+  #top button { min-height:44px; min-width:44px; padding:0 14px; background:none; border:0; border-bottom:2px solid transparent; color:var(--dim); font-weight:600; white-space:nowrap; }
+  #top button.on { color:var(--text); border-color:var(--cyan); }
+  #top button:disabled { color:var(--off); cursor:default; font-weight:400; }
+  #link { margin-left:auto; color:var(--green); white-space:nowrap; padding:0 8px; }
+  #link.lost { color:var(--red); font-weight:700; }
+
+  /* alert strip: the space is always there, and each button has its own fixed slot */
+  #strip { flex:none; height:clamp(64px,10.5vh,92px); display:grid; grid-template-columns:minmax(0,1fr) repeat(4,minmax(0,13%)); gap:8px; align-items:stretch;
+           border-block:1px solid var(--line); padding:6px 0; }
+  #say { align-self:center; padding-left:6px; font-size:clamp(17px,2.3vw,28px); font-weight:700; line-height:1.1; color:var(--off); }
+  #say small { display:block; font-size:14px; font-weight:400; color:var(--dim); margin-top:3px; }
+  #say.warn { color:var(--amber); } #say.bad { color:var(--red); }
+  #strip .key u { display:none; }
+  #strip .key { visibility:hidden; } #strip .key.show { visibility:visible; }
+
+  /* the keys */
+  #grid { flex:1; min-height:0; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:8px; }
+  #grid.six { grid-template-columns:repeat(6,minmax(0,1fr)); } #grid.six .extra { display:none; }
+  .key { --c:var(--dim); position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px;
+         padding:6px 5px; border-radius:10px; border:1px solid var(--line); background:linear-gradient(180deg,#0c1824,#091119); text-align:center; }
+  .key.wide { grid-column:span 2; }
+  .key b { font-size:clamp(14px,1.55vw,30px); font-weight:650; line-height:1.1; }
+  .key i { font-style:normal; font-size:clamp(13px,1.15vw,22px); color:var(--c); min-height:1.25em; line-height:1.25; }
+  .key.wide b { font-size:clamp(18px,2.1vw,40px); } .key.wide i { font-size:clamp(14px,1.4vw,27px); }
+  .key u { position:absolute; left:10px; right:10px; bottom:7px; height:5px; border-radius:3px; background:#1a2b3a; text-decoration:none; }
+  .key u::after { content:""; display:block; height:100%; width:var(--g,0%); border-radius:3px; background:var(--c); transition:width .15s linear; }
+  .key em { position:absolute; top:5px; right:8px; font-style:normal; font-size:13px; font-weight:600; color:var(--text); }
+  .key::before { content:""; position:absolute; inset:0; z-index:-1; background:#58b0e055; transform:scaleX(0); transform-origin:left; }
+  .key.holding::before { transform:scaleX(1); transition:transform .5s linear; }
+  .key:active { border-color:var(--cyan2); }
+  .key.on { --c:var(--cyan2); border-color:var(--cyan); background:linear-gradient(180deg,#14405a,#0d2a3d); }
+  .key.warn { --c:var(--amber); border-color:var(--amber); background:linear-gradient(180deg,#3d2b0d,#241a0a); }
+  .key.bad { --c:#ff9c9c; border-color:var(--red); background:linear-gradient(180deg,#431419,#260c10); }
+  .key.glow { background:linear-gradient(180deg,#2b87b8,#175274); box-shadow:0 0 18px var(--cyan); --c:#fff; }
+  .key.flash.warn { animation:fw 1s steps(1) infinite; } .key.flash.bad { animation:fb .7s steps(1) infinite; }
+  @keyframes fw { 50% { background:#8a5c12; } }
+  @keyframes fb { 50% { background:#c32431; --c:#fff; box-shadow:0 0 22px #ff5c5c88; } }
+  .key.sent { box-shadow:inset 0 0 0 3px var(--cyan2); } .key.done { box-shadow:inset 0 0 0 3px var(--green); } .key.no { box-shadow:inset 0 0 0 3px var(--red); }
+  .key.done i { color:var(--green); } .key.no i { color:#ffb3b3; }
+  body.lost .key { --c:var(--off); color:var(--off); border-color:var(--line); background:var(--panel); animation:none; }
+
+  /* the mockup's own controls, not part of the Deck */
+  #mock { flex:none; display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:10px; background:#1d1730; color:#c9bfe6; font-size:14px; }
+  #mock button { min-height:44px; padding:0 13px; border-radius:22px; border:1px solid #57497f; background:none; color:#e9e2ff; }
+  #mock button.on { background:#7a63bd; border-color:#a994ea; color:#fff; }
+  #mock[hidden] { display:none; }
+  @media (max-width:760px), (orientation:portrait) {
+    body { overflow:auto; height:auto; min-height:100%; } #top { overflow-x:auto; }
+    #strip { height:auto; grid-template-columns:repeat(4,minmax(0,1fr)); } #strip .key { min-height:64px; } #say { grid-column:1/-1; min-height:52px; }
+    #grid, #grid.six { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(92px,1fr); }
+  }
+  @media (prefers-reduced-motion:reduce) { .key.flash { animation:none !important; outline:3px solid var(--red); --c:#fff; }
+    .key.flash.bad { background:#a8202c; } .key.flash.warn { background:#80550f; outline-color:var(--amber); } }
+</style>
+</head>
+<body>
+<div id="top">
+  <button class="on" aria-current="page">Pilot</button>
+  <button disabled>Combat</button><button disabled>On foot</button><button disabled>Mining</button><button disabled>Salvage</button><button disabled>Emotes</button>
+  <span id="link">Linked</span>
+  <button id="pin" aria-pressed="false">Pin page</button>
+  <button id="tray" aria-expanded="true">Fake alerts</button>
+</div>
+<div id="strip"><div id="say" role="status"></div></div>
+<div id="grid"></div>
+<div id="mock">
+  <span>Mockup controls:</span>
+  <button id="m-fight">Play a fight</button>
+  <button id="m-missile" data-flag="missile">Missile warning</button>
+  <button id="m-low" data-flag="low">Shields low</button>
+  <button id="m-off">Shields switched off</button>
+  <button id="m-land" data-flag="landing">Landing, gear up</button>
+  <button id="m-qt">Quantum spool</button>
+  <button id="m-refuse" data-flag="refuse">Refuse next tap</button>
+  <button id="m-nokey" data-flag="nokey">Noise has no key</button>
+  <button id="m-lost" data-flag="lost">Connection lost</button>
+  <button id="m-six" data-flag="six">24 bigger buttons</button>
+  <button id="m-sound" data-flag="sound">Sound</button>
+  <button id="m-full">Full screen</button>
+  <button id="m-reset">Reset</button>
+</div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const fresh = () => ({ power:1, shields:1, weapons:1, thrusters:1, mode:"SCM", ready:1, gear:"up", vtol:0, lights:0, doors:0, locks:1, night:0, decoupled:0, gsafe:1, esp:1,
+    stability:1, prox:1, limiter:0, limit:50, gimbals:1, stagger:0, lag:0, level:100, hit:0, decoy:24, noise:6, qt:"idle", spool:0,
+    missile:0, low:0, landing:0, refuse:0, nokey:0, lost:0, six:0, sound:1 });
+  let S = fresh(), timers = [], audio = null;
+  const notes = {}, last = {}, els = {};
+
+  const flip = k => () => { S[k] = S[k] ? 0 : 1; };
+  const sw = (k, on = "On", off = "Off") => () => ({ t:S[k] ? on : off, l:S[k] ? "on" : "" });
+  const moment = text => () => ({ t:notes[text] || "" });
+  const launch = k => () => { S[k]--; return S[k] + " left"; };
+  const counter = k => () => {
+    if (k === "noise" && S.nokey) return { t:"No key set" };
+    return { t:S[k] + " left", l:S.missile ? "bad" : S[k] < 4 ? "warn" : "", f:S.missile && S[k] > 0 };
+  };
+  const gear = () => {
+    if (S.gear === "moving") return { t:"Moving", l:"warn", f:1 };
+    if (S.gear === "down") return { t:"Down", l:"on" };
+    return S.landing ? { t:"UP: lower it", l:"warn", f:1 } : { t:"Up" };
+  };
+  const shields = () => !S.shields ? { t:"OFF: switch on", l:"bad", f:1, g:0 }
+    : { t:Math.round(S.level) + "%", l:S.level < 25 ? "bad" : S.level < 50 ? "warn" : "on", g:S.level };
+  const quantum = () => ({ idle:{ t:"Idle", g:0 }, spool:{ t:"Spooling " + Math.round(S.spool) + "%", l:"warn", g:S.spool }, ready:{ t:"READY: engage", l:"on", g:100, glow:1 },
+    travel:{ t:"Traveling", l:"on", g:S.spool }, cool:{ t:"Cooling down", g:S.spool } })[S.qt];
+
+  // hold: true = always press and hold; "off" = only when the tap would switch it off. extra: left out of the 24-button grid.
+  const KEYS = [
+    { id:"power", n:"All power", hold:"off", read:sw("power"), act:flip("power") },
+    { id:"shields", n:"Shields", hold:"off", read:shields, act:flip("shields") },
+    { id:"weapons", n:"Weapons", read:sw("weapons"), act:flip("weapons") },
+    { id:"thrusters", n:"Thrusters", hold:"off", extra:1, read:sw("thrusters"), act:flip("thrusters") },
+    { id:"nav", n:"NAV", read:() => ({ t:S.mode === "NAV" ? "Active" : "", l:S.mode === "NAV" ? "on" : "" }), act:() => { S.mode = "NAV"; } },
+    { id:"scm", n:"SCM", read:() => ({ t:S.mode === "SCM" ? "Active" : "", l:S.mode === "SCM" ? "on" : "" }), act:() => { S.mode = "SCM"; } },
+    { id:"quantum", n:"Quantum", read:quantum, act:() => { if (S.qt !== "ready") return "!Not ready"; S.qt = "travel"; S.spool = 0; } },
+    { id:"ready", n:"Flight ready", extra:1, read:moment("ready"), act:() => "Done" },
+
+    { id:"gear", n:"Gear", read:gear, act:() => { if (S.gear === "moving") return "!Still moving"; const to = S.gear === "up" ? "down" : "up"; S.gear = "moving"; later(() => { S.gear = to; }, 2500); } },
+    { id:"vtol", n:"VTOL", read:sw("vtol"), act:flip("vtol") },
+    { id:"lights", n:"Lights", read:sw("lights"), act:flip("lights") },
+    { id:"doors", n:"Doors", hold:true, read:() => ({ t:S.doors ? "Open" : "Closed", l:S.doors ? "warn" : "" }), act:flip("doors") },
+    { id:"locks", n:"Door locks", extra:1, read:sw("locks", "Locked", "Unlocked"), act:flip("locks") },
+    { id:"dock", n:"Docking", read:moment("dock"), act:() => "Requested" },
+    { id:"atc", n:"Call ATC", read:moment("atc"), act:() => "Called" },
+    { id:"night", n:"Night vision", extra:1, read:sw("night"), act:flip("night") },
+
+    { id:"decoupled", n:"Decoupled", read:() => ({ t:S.decoupled ? "On" : "Off", l:S.decoupled ? "warn" : "" }), act:flip("decoupled") },
+    { id:"gsafe", n:"G-safe", read:sw("gsafe"), act:flip("gsafe") },
+    { id:"esp", n:"ESP", read:sw("esp"), act:flip("esp") },
+    { id:"stability", n:"Stability", extra:1, read:sw("stability"), act:flip("stability") },
+    { id:"prox", n:"Proximity", extra:1, read:sw("prox"), act:flip("prox") },
+    { id:"less", n:"Limit \u2212", read:() => ({ t:"" }), act:() => { S.limit = Math.max(10, S.limit - 10); } },
+    { id:"limiter", n:"Limiter", read:sw("limiter"), act:flip("limiter") },
+    { id:"more", n:"Limit +", read:() => ({ t:"" }), act:() => { S.limit = Math.min(100, S.limit + 10); } },
+
+    { id:"decoy", n:"Decoy", wide:1, cm:1, read:counter("decoy"), act:launch("decoy") },
+    { id:"noise", n:"Noise", wide:1, cm:1, read:counter("noise"), act:launch("noise") },
+    { id:"gimbals", n:"Gimbals", read:sw("gimbals", "Free", "Locked"), act:flip("gimbals") },
+    { id:"stagger", n:"Stagger", extra:1, read:sw("stagger"), act:flip("stagger") },
+    { id:"lag", n:"Lead / lag", extra:1, read:() => ({ t:S.lag ? "Lag" : "Lead" }), act:flip("lag") },
+    { id:"ping", n:"Ping", read:moment("ping"), act:() => "Sent" },
+  ];
+  // slot order never changes: gear, shields, decoy, noise
+  const SLOTS = { gear:() => S.landing && S.gear !== "down", shields:() => !S.shields, decoy:() => S.missile, noise:() => S.missile };
+
+  function later(fn, ms) { timers.push(setTimeout(() => { fn(); draw(); }, ms)); }
+  function beep(freq, len, at = 0) {
+    if (!S.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+      o.frequency.value = freq; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+    } catch (e) { /* no sound here: the button still shows the result */ }
+  }
+  function note(id, kind, text, ms) {
+    const mine = last[id + "n"] = {};
+    notes[id + "k"] = { kind, text }; draw();
+    later(() => { if (last[id + "n"] === mine) delete notes[id + "k"]; }, ms);
+  }
+  const refuse = (id, why) => { note(id, "no", why, 1500); beep(190, .22); };
+  function press(k) {
+    const now = Date.now();
+    if (S.lost) return refuse(k.id, "Not sent");
+    if (k.id === "noise" && S.nokey) return refuse(k.id, "No key set");
+    if (k.cm && !S[k.id]) return refuse(k.id, "Empty");
+    if (now - (last[k.id] || 0) < 350) return;
+    last[k.id] = now;
+    note(k.id, "sent", "Sent", 900); beep(1150, .05);
+    const bad = S.refuse; S.refuse = 0;
+    later(() => {
+      if (S.lost) return;
+      if (bad) return refuse(k.id, k.cm ? "No launch seen" : "Blocked by game");
+      if (k.cm && !S[k.id]) return refuse(k.id, "Empty");
+      const r = k.act();
+      if (typeof r === "string" && r[0] === "!") return refuse(k.id, r.slice(1));
+      note(k.id, "done", k.cm ? "Launched, " + r : r || "", 1100);
+    }, k.cm ? 380 : 200);
+  }
+  const needsHold = k => k.hold === true || (k.hold === "off" && !!S[k.id]);
+
+  function make(k, parent) {
+    const b = document.createElement("button");
+    b.className = "key"; b.innerHTML = "<b></b><i></i>"; b.firstChild.textContent = k.n;
+    if (k.id === "shields" || k.id === "quantum") b.append(document.createElement("u"));
+    const tag = document.createElement("em"); b.append(tag);
+    let timer = 0, held = false;
+    let fired = false;
+    const start = e => {
+      if (e.button > 0) return;
+      // a finger is captured by the key it lands on: let go of it, so that sliding off cancels the hold
+      if (e.pointerId !== undefined && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId);
+      held = needsHold(k); if (!held || timer) return;
+      fired = false; b.classList.add("holding"); timer = setTimeout(() => { fired = true; stop(); press(k); }, 500);
+    };
+    const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove("holding"); };
+    b.addEventListener("pointerdown", start);
+    for (const e of ["pointerup", "pointerleave", "pointercancel", "blur"]) b.addEventListener(e, stop);
+    b.addEventListener("keydown", e => { if (e.repeat && e.key === "Enter") return e.preventDefault(); if (!e.repeat && (e.key === "Enter" || e.key === " ")) start(e); });
+    b.addEventListener("keyup", stop);
+    b.addEventListener("click", () => { if (!held) press(k); else if (!fired) refuse(k.id, S.lost ? "Not sent" : "Keep holding"); held = false; });
+    parent.append(b);
+    (els[k.id] = els[k.id] || []).push({ b, tag, strip:parent.id === "strip" });
+    return b;
+  }
+
+  function draw() {
+    for (const k of KEYS) for (const { b, tag, strip } of els[k.id]) {
+      const r = k.read(), n = notes[k.id + "k"], hold = needsHold(k);
+      let cls = "key " + (r.l || "") + (r.f && !S.lost ? " flash" : "") + (r.glow && !S.lost ? " glow" : "") + (n ? " " + n.kind : "") + (b.classList.contains("holding") ? " holding" : "");
+      if (strip) cls += SLOTS[k.id]() && !S.lost ? " show" : ""; else cls += (k.wide ? " wide" : "") + (k.extra ? " extra" : "");
+      if (b.className !== cls) b.className = cls;
+      const text = n && n.text ? n.text : k.id === "limiter" ? r.t + ", " + S.limit + "%" : r.t;
+      if (b.children[1].textContent !== text) b.children[1].textContent = text;
+      tag.textContent = hold ? "hold" : "";
+      b.style.setProperty("--g", (r.g || 0) + "%");
+    }
+    const say = $("say"), [l, t, d] = S.lost ? ["bad", "No connection to the game", "Taps are thrown away, not saved up"]
+      : S.missile ? ["bad", "MISSILE", S.shields ? "Shields " + Math.round(S.level) + "%" : "Shields are off"]
+      : !S.shields ? ["bad", "Shields are off", "Tap to switch them on"]
+      : S.level < 25 ? ["bad", "Shields " + Math.round(S.level) + "%", "Nothing to press: they are on"]
+      : S.landing && S.gear !== "down" ? ["warn", S.gear === "moving" ? "Gear moving" : "Gear is up", "Low and slow"]
+      : S.level < 50 ? ["warn", "Shields " + Math.round(S.level) + "%", "Nothing to press: they are on"]
+      : ["", "All clear", "Urgent buttons appear here on every page"];
+    if (say.dataset.t !== l + t + d) { say.dataset.t = l + t + d; say.className = l; say.textContent = t; const s = document.createElement("small"); s.textContent = d; say.append(s); }
+    document.body.classList.toggle("lost", !!S.lost);
+    $("link").textContent = S.lost ? "No link" : "Linked"; $("link").className = S.lost ? "lost" : "";
+    $("grid").classList.toggle("six", !!S.six);
+    for (const b of document.querySelectorAll("[data-flag]")) { b.classList.toggle("on", !!S[b.dataset.flag]); b.setAttribute("aria-pressed", !!S[b.dataset.flag]); }
+  }
+
+  for (const k of KEYS) make(k, $("grid"));
+  for (const id of Object.keys(SLOTS)) make(KEYS.find(k => k.id === id), $("strip"));
+
+  setInterval(() => {
+    if (S.lost) return;
+    if (S.low && S.shields) S.level = 18;
+    else if (S.hit) S.level = Math.max(16, S.level - S.hit); else if (S.shields && S.level < 100) S.level = Math.min(100, S.level + .5);
+    if (!S.shields) S.level = 0;
+    if (S.qt === "spool" && (S.spool += 2.5) >= 100) { S.spool = 100; S.qt = "ready"; }
+    else if (S.qt === "travel" && (S.spool += 1.5) >= 100) { S.spool = 100; S.qt = "cool"; }
+    else if (S.qt === "cool" && (S.spool -= 2.5) <= 0) { S.spool = 0; S.qt = "idle"; }
+    draw();
+  }, 100);
+
+  function reset() { const keep = { six:S.six, sound:S.sound }; timers.forEach(clearTimeout); timers = []; for (const k in notes) delete notes[k]; S = { ...fresh(), ...keep }; draw(); }
+  for (const b of document.querySelectorAll("[data-flag]")) b.addEventListener("click", () => { S[b.dataset.flag] = S[b.dataset.flag] ? 0 : 1; if (b.id === "m-land") S.gear = "up"; if (b.id === "m-low" && S.low) { S.shields = 1; S.level = 18; } draw(); });
+  $("m-off").addEventListener("click", () => { S.shields = 0; S.low = 0; draw(); });
+  $("m-qt").addEventListener("click", () => { S.mode = "NAV"; S.qt = "spool"; S.spool = 0; draw(); });
+  $("m-fight").addEventListener("click", () => {
+    reset(); S.hit = 1.6;
+    later(() => { S.missile = 1; }, 3000); later(() => { S.missile = 0; }, 9500);
+    later(() => { S.missile = 1; }, 12500); later(() => { S.missile = 0; S.hit = 0; }, 18000);
+  });
+  $("m-reset").addEventListener("click", reset);
+  $("m-full").addEventListener("click", () => {
+    const d = document, p = d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen && d.documentElement.requestFullscreen();
+    if (p) p.catch(() => { $("m-full").textContent = "Full screen not available"; }); else if (!d.fullscreenEnabled) $("m-full").textContent = "Full screen not available";
+  });
+  $("tray").addEventListener("click", () => { const m = $("mock"); m.hidden = !m.hidden; $("tray").setAttribute("aria-expanded", !m.hidden); });
+  $("pin").addEventListener("click", () => { const on = $("pin").classList.toggle("on"); $("pin").setAttribute("aria-pressed", on); $("pin").textContent = on ? "Pinned" : "Pin page"; });
+  document.addEventListener("contextmenu", e => e.preventDefault());
+  draw();
+}
+</script>
+</body>
+</html>
