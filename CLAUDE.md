@@ -57,7 +57,7 @@ The approved specifications behind each default are in rules 1 to 15 of `docs/HA
 
 Defaults to follow unless told otherwise:
 
-1. Read-only by default: ship buttons use the game's own action calls (opt-in); simulated keys (`SendInput`) are approved 2026-12-21 only as a separate opt-in for what the official calls lack, spec in `docs/HANDBOOK.md` rule 1, not built yet. 
+1. Read-only by default: ship buttons use the game's own action calls (opt-in); simulated keys (`SendInput`) are approved 2026-12-21 only as a separate opt-in for what the official calls lack, spec in `docs/HANDBOOK.md` rule 1, built only for decoy and noise launch (`cockpit/keypress.py`). 
 2. Read game files on disk only (exe schema, `Game.log`, the keybind file). Writes are limited to the approved ones: the text pack's `global.ini` (rule 13a), the player's own `attributes.xml` / `user.cfg` / `actionmaps.xml` only while the game is closed, with backup and restore (rule 2 update 2026-12-21; built for `attributes.xml` and `user.cfg` only), the app's own updater (rule 14). Game controllers: read-only axis reads (rule 12). Launch Game starts the RSI Launcher only (rule 15).
 3. Stop only your own test instance, by port (use 8751). The owner's app owns 8750; avoid rebuilding `dist\` while it runs.
 4. Do not leave a test instance running; LAN/tablet access is opt-in, off by default.

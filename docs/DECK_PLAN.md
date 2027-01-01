@@ -1,6 +1,6 @@
 # Deck tab (mobiDeck): scope (2026-12-31)
 
-Status: **scope approved by the owner 2026-12-31; nothing is built.** Mockup of the Pilot page, made-up state only: `docs/mockups/deck-pilot.html` (the owner, 2026-12-31: "Looks good"). Build plan for release 1: section 8, waits for approval. Feature name mobiDeck, tab label Deck. Rules: `docs/HANDBOOK.md` section 2, rule 1. UI: `docs/UI_STANDARD.md`.
+Status: **scope approved by the owner 2026-12-31; only the key presses (part A) are built, no Deck tab yet.** Mockup of the Pilot page, made-up state only: `docs/mockups/deck-pilot.html` (the owner, 2026-12-31: "Looks good"). Build plan for release 1: section 8, approved the same day; part A is built and waits for the owner's test in the game. Feature name mobiDeck, tab label Deck. Rules: `docs/HANDBOOK.md` section 2, rule 1. UI: `docs/UI_STANDARD.md`.
 
 ## 1. Goal
 
@@ -78,7 +78,7 @@ No StarDeck code, icons or name: its licence allows free Star Citizen projects o
 - The game sends no incoming missile type, target, selected missile, or shield and power balance, so those buttons cannot show a current setting.
 - CIG's developer terms (section 4) allow "only documented commands". StarDeck has keyboard shortcut keys too, but that is not permission for us. Open risk, known to the owner.
 
-## 8. Build plan for release 1 (2026-12-31; waits for the owner's approval, no code before that)
+## 8. Build plan for release 1 (approved by the owner 2026-12-31; part A built, the gate is open)
 
 **Result:** on the tablet, the Deck tab shows the Pilot page of the mockup with the real game state; its buttons send the game's own actions, and Decoy and Noise press the player's own keys.
 
@@ -99,10 +99,21 @@ No StarDeck code, icons or name: its licence allows free Star Citizen projects o
 
 | Part | Files | What |
 |---|---|---|
-| A. Key presses | new `cockpit/keypress.py`, new `tests/test_keypress.py`, `cockpit/runner.py`, `cockpit/web.py`, `cockpit/settings.py` | `POST /api/action {"key": "decoy" or "noise"}`: a fixed list of two ids, never a key name from the page. Reads the player's binding, refuses without a keyboard one, unless Star Citizen is in front, or with `keys_on` off; a tablet also needs `keys_lan`. One chord down and up with `SendInput` scan codes, always released, 350 ms gap, logged in `actions.log`. Switches from the PC only, off by default |
+| A. Key presses | new `cockpit/keypress.py`, new `tests/test_keypress.py`, `cockpit/runner.py`, `cockpit/web.py`, `cockpit/settings.py` | **Built.** `POST /api/key {"key": "decoy" or "noise"}` (its own endpoint, so the ship buttons' tablet switch cannot open it): a fixed list of two ids, never a key name from the page. Reads the player's binding, refuses without a keyboard one, unless Star Citizen is in front, out of a ship, with the pause menu open, or with `keys_on` off; a tablet also needs `keys_lan`. One chord down and up with `SendInput` scan codes, always released, 350 ms gap, logged in `actions.log`. Switches from the PC only, off by default |
 | B. Explicit on and off | `cockpit/actions.py`, `tests/test_actions.py` | The eight `v_power_set_*` actions, allowed only if the game lists them |
 | C. The Deck tab | new `cockpit/static/deck.js` and `deck.css`, small hooks in `index.html`, `cockpit/web.py`, `tools/build.ps1`, page tests | Tab "Deck", shown only when switched on (`deck_on`); the Pilot page and alert strip as in the mockup, fed by the real fields; hold, feedback, lost link; a setup window with the three switches, the two keys found and what is missing. Also alone with `/?tab=deck&bare=1` |
 | D. Mock and docs | `cockpit/mock.py`, README, `tools/START-HERE.txt`, Help, the docs of the Handover protocol | A scene with a missile warning, falling shields and a count that falls on a launch; what the key presses do and do not do |
+
+### The test in the game (part A)
+
+The packaged app does not have it: quit mobiCockpit, then from the project folder `.venv\Scripts\python.exe -m cockpit --lan` (same settings and paired tablets).
+
+1. In the game, set a keyboard key for decoy launch and noise launch. Start the game normally, not as administrator.
+2. On the PC: Settings, tick "Press my countermeasure keys" and "Key presses also from paired tablets".
+3. Sit in the pilot seat of a ship, somewhere launching is allowed, with the game in front. On the tablet open `/keytest` at the PC's address and tap Decoy, then Noise.
+4. Write down: did the count fall, by how much, did the page say "Launched", does the joystick button still work, and was the missile lamp ever seen lit.
+
+Do not release before the Deck tab exists: Settings already shows the two switches, and the README, START-HERE and Help say nothing about them yet (part D).
 
 ### Order, with a gate
 

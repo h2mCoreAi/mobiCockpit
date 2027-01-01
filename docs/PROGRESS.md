@@ -2,13 +2,13 @@
 
 ## Current Handoff
 
-- **Last commit:** "Write the build plan for the Deck, release 1." (not pushed; nor are the four before it: the mockup, the Deck scope, the git hook rules, StarStrings).
+- **Last commit:** "Press the player's own countermeasure keys, for a test in the game." (not pushed; nor are the five before it: the Deck build plan, its mockup, the Deck scope, the git hook rules, StarStrings).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** scope of a Deck tab, reactive touch buttons like CIG's StarDeck: `docs/DECK_PLAN.md`, rule 1 widened, `docs/DECISIONS.md` 2026-12-31; then a clickable mockup of its Pilot page, `docs/mockups/deck-pilot.html` (owner: "Looks good"), and the build plan for release 1 (section 8 of the plan). No app code.
-- **Verified / Not verified:** the mockup in the browser at tablet sizes with simulated touches, not on a real tablet, nor its flashing (this PC asks for reduced motion) or sound. The scope rests on the code, the docs and CIG's StarDeck and SDK repositories. Not verified: which combat keys have a keyboard binding, the missile lamp in a real fight, `SendInput` in the game.
+- **Just completed (owner's request):** scope of a Deck tab, reactive touch buttons like CIG's StarDeck: `docs/DECK_PLAN.md`, rule 1 widened, `docs/DECISIONS.md` 2026-12-31; then a clickable mockup of its Pilot page, `docs/mockups/deck-pilot.html` (owner: "Looks good"), the build plan for release 1 (section 8, approved), and its part A: `cockpit/keypress.py`, `/api/key`, two switches in Settings, the bare test page `/keytest`.
+- **Verified / Not verified:** part A with a fake sender and on the mock; that it sees the real game in front. **No key was ever sent to the game.** The mockup in the browser at tablet sizes with simulated touches, not on a real tablet, nor its flashing (this PC asks for reduced motion) or sound. The scope rests on the code, the docs and CIG's StarDeck and SDK repositories. Not verified: which combat keys have a keyboard binding, the missile lamp in a real fight, `SendInput` in the game.
 - **Still waiting from before:** the owner tries the text pack in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); not verified there: a real Apply, the texts in game, a PTU build, an automatic
   follow-up of a new StarStrings, the Missions range line on a reworded hauling title. Whether to ask MrKraken for permission and credit is the owner's.
-- **Next up:** the owner approves section 8 of `docs/DECK_PLAN.md` and binds a keyboard key to decoy and noise launch; then part A and its test in the game.
+- **Next up:** the owner binds a keyboard key to decoy and noise launch and does the test in the game (`docs/DECK_PLAN.md` section 8). Passed: parts B and C. Failed: stop and decide again. No release before the Deck tab exists.
 
 ## Status
 
@@ -64,17 +64,17 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start", "continue" or "continue from progress": ask the owner to approve the build plan (`docs/DECK_PLAN.md` section 8); code only after that, part A first.
+2. If it is only "start", "continue" or "continue from progress": ask the owner how the key press test in the game went (`docs/DECK_PLAN.md` section 8); parts B and C only after it passed.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes if code changed; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 
 ## Open work (nothing started; the owner picks)
 
-- **Deck tab (`docs/DECK_PLAN.md`):** scope approved 2026-12-31, not built.
+- **Deck tab (`docs/DECK_PLAN.md`):** approved 2026-12-31; the key presses are built, the tab is not.
 - **UI revamp (`docs/UI_REVAMP_PLAN.md`): built and released in v0.7.11.** Its "Offered, not decided" list is still open.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
-1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys remain approved and not built.
+1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys are built for decoy and noise launch only.
 2. Text pack gaps: "Ships to expect" (inferred matching, noisy), hauling from/to titles (needs a token test in game), regional variants, rank name in blueprint titles, the mining journal; 64 title keys not on generator contracts (`docs/DCB_SPIKE.md`, `docs/TEXTPACK_PLAN.md`).
 3. DataCore reader: fixed-size arrays are not read. Contract payouts are calculated by the server and cannot be shown.
 4. Maker colours: `GLSN` has none, `AOPOA` matches no ship, several makers were never measured (`cockpit/makers.py`; the owner supplies screenshots).

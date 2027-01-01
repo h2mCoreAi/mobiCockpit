@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, elevated, fpsitems, gamelog, gamesettings, hangar, industry, logger, mock, optionedit, pairing, passphrase, place, shards, winfx
+from . import actions, alerts, applog, armormesh, checklog, chirp, client, deaths, elevated, fpsitems, gamelog, gamesettings, hangar, industry, keypress, logger, mock, optionedit, pairing, passphrase, place, shards, winfx
 from . import schema
 from .settings import Settings, default_dir
 from .state import State
@@ -254,6 +254,9 @@ def start(a, hooks=None):
                            None if a.no_log else pathlib.Path(a.log_dir) / "actions.log")
     hooks["action"] = acts.act                                         # /api/action (rule 1): GET the allowed buttons, POST one tap (a tablet only if the player allowed it)
     hooks["action_lan"] = acts.lan_ok
+    keys = keypress.for_app(settings, state, lambda: hooks["keybinds"](), acts._log, a.mock)
+    hooks["key"] = keys.act                                            # /api/key (rule 1): GET the keys found, POST one tap of the player's own countermeasure key
+    hooks["key_lan"] = keys.lan_ok
     hooks["tap_sound"] = lambda ok: chirp.play("tap" if ok else "tapfail") if settings.get().get("sound", True) else None
     gset = gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None))
     hooks["gamesettings"] = gset.snapshot                              # GET /api/gamesettings: the game's options, read-only

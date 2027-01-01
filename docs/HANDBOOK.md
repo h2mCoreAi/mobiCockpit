@@ -89,7 +89,7 @@ the specification of what was approved, to be followed unless the owner (or Grok
      it); only names in `actions.BUTTONS` that the game also lists; every press logged (name and result) in actions.log; the page only, never the HUD or a click-through window; a tablet only when `actions_lan`
      is ticked too; the README says so. The game lists no combat actions (191 on 5.0.205: no countermeasures, no weapon fire), so there are no such buttons.
      Approved for the Deck tab, not built (owner, 2026-12-31): the game's mining, salvage and emote actions too (`docs/DECK_PLAN.md`).
-   - **Approved, NOT BUILT: simulated key presses** (`SendInput`; owner, 2026-12-21), only for what the official calls do not offer (countermeasures, weapon fire; since 2026-12-31 also countermeasure controls, targeting, missile selection, shield and power balance, for the Deck tab); where an official call exists, use it. All
+   - **Built for decoy and noise launch only (2026-12-31, `cockpit/keypress.py`, `/api/key`; not yet tried in the game): simulated key presses** (`SendInput`; owner, 2026-12-21), only for what the official calls do not offer (countermeasures, weapon fire; since 2026-12-31 also countermeasure controls, targeting, missile selection, shield and power balance, for the Deck tab); where an official call exists, use it. All
      required: off by default (its own tick `keys_on`; a tablet needs `keys_lan` too); one tap = one key chord, no hold, repeat, macro, sequence or timing; the key is the player's own binding from
      `actionmaps.xml` (read-only); sent only while the Star Citizen window is in front (refused otherwise, no focus stealing); the page only, never the HUD; a telemetry change never presses anything; every
      press logged in actions.log; the README says so.
@@ -283,7 +283,7 @@ Verified vs not: see `docs/PROGRESS.md` "Open items and not verified in game".
 3. **Game-screen overlay (M8b): the HUD is built (see `docs/HUD.md`); the CIG policy check is recorded in `docs/DECISIONS.md`.**
    Follow-ups: more widgets (power, weapons, loadout), per-widget toggles, colour-blind palettes, more hotkeys.
 4. **Approved by the owner, not built (2026-12-03, loosened 2026-12-21; the owner picks the order):** changing a keybind from the Keybindings list, with a warning that names what already
-   uses the key (rule 2, `actionmaps.xml`); simulated-key buttons for what the game's official calls lack (rule 1; the ship buttons through the official calls are built). Ideas: 3D ships on
+   uses the key (rule 2, `actionmaps.xml`); simulated-key buttons for what the game's official calls lack (rule 1; decoy and noise launch are built, the rest is not). Ideas: 3D ships on
    the Hangar tab, more overlay alerts we can raise locally (invites and requests would need a server we do not run, see the Looking for Group decision). A Ground tab was dropped
    2026-12-13: ground vehicles send no driving data.
 5. **Deck tab (owner, 2026-12-31; scope approved, not built):** reactive touch buttons like CIG's StarDeck, for a landscape tablet; `docs/DECK_PLAN.md`.

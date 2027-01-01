@@ -469,6 +469,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/action" and "action" in hooks:
                 pass
+            elif self.path == "/api/key" and "key" in hooks:
+                pass
             elif self.path == "/api/optionedit" and "optionedit" in hooks:
                 pass
             else:
@@ -478,6 +480,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
             if self.path == "/api/pair":
                 return self._post_pair()
             lan_tap = self.path == "/api/action" and hooks.get("action_lan", lambda: False)()      # a tablet may tap only when the player turned that on
+            lan_tap = lan_tap or (self.path == "/api/key" and hooks.get("key_lan", lambda: False)())        # its own switch
             if self.path not in ("/api/settings", "/api/silence", "/api/fps", "/api/industry", "/api/hud") and not lan_tap and not is_loopback(self.client_address[0]):
                 # choosing a folder to read, or opening windows, is for the person at the PC, never a LAN device
                 return self._send(403, "text/plain", b"This can only be changed on the PC that runs mobiCockpit.")
@@ -543,6 +546,18 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 res = hooks["action"](changes)
                 if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
                     hooks["tap_sound"](bool(res.get("ok")))            # a tablet's tap is heard on the PC (in the player's headset), not on the tablet
+                return self._send(200, "application/json", json.dumps(res).encode())
+            if self.path == "/api/key":                         # rule 1 (owner 2026-12-21): one tap = one press of the player's own key for one of two ids; the switches are loopback only
+                tap = isinstance(changes, dict) and set(changes) == {"key"} and isinstance(changes["key"], str) and len(changes["key"]) <= 16
+                sw = (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], dict) and changes["set"]
+                      and set(changes["set"]) <= {"keys_on", "keys_lan"} and all(isinstance(v, bool) for v in changes["set"].values()))
+                if not (tap or sw):
+                    raise errors.Refused("expected {\"key\": \"decoy\" or \"noise\"} or {\"set\": {\"keys_on\": bool, \"keys_lan\": bool}}")
+                if sw and not is_loopback(self.client_address[0]):
+                    return self._send(403, "text/plain", b"The key press switches can only be changed on the PC that runs mobiCockpit.")
+                res = hooks["key"](changes)
+                if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
+                    hooks["tap_sound"](bool(res.get("ok")))
                 return self._send(200, "application/json", json.dumps(res).encode())
             if self.path == "/api/optionedit":                  # rule 2 update 2026-12-21: loopback only (checked above); one option at a time, or a restore, or the switch
                 ok = isinstance(changes, dict) and len(changes) == 1 and (
@@ -640,6 +655,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["launch"](None)).encode())
             elif self.path == "/api/action" and "action" in hooks:          # which buttons the game allows (names only, no secrets); any allowed client may read
                 self._send(200, "application/json", json.dumps(hooks["action"](None)).encode())
+            elif self.path == "/api/key" and "key" in hooks:                # the two keys found and the counts left; any allowed client may read
+                self._send(200, "application/json", json.dumps(hooks["key"](None)).encode())
+            elif self.path == "/keytest" and "key" in hooks and (STATIC / "keytest.html").is_file():      # the bare page for the first test in the game; goes when the Deck tab is built
+                html = (STATIC / "keytest.html").read_bytes()
+                self._csp = page_csp(html)
+                self._send(200, "text/html; charset=utf-8", html)
             elif self.path == "/api/optionedit" and "optionedit" in hooks:      # whether editing is on, whether the game runs, the backups; any allowed client may read
                 self._send(200, "application/json", json.dumps(hooks["optionedit"](None)).encode())
             elif self.path == "/api/mining":                                  # ores, places and refining methods from the game's files, read-only; any allowed client

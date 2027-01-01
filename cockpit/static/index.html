@@ -3888,6 +3888,14 @@ async function buildActions() {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
     c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
   }
+  try {                                                                    // the player's own countermeasure keys, pressed on the PC (rule 1; cockpit/keypress.py)
+    const k = await (await api("/api/key")).json();
+    for (const [key, label] of [["keys_on", "Press my countermeasure keys"], ["keys_lan", "Key presses also from paired tablets (not encrypted)"]]) {
+      const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "keys_on" ? !!k.on : !!k.lan;
+      c.onchange = async () => { try { const r = await api("/api/key", { set: { [key]: c.checked } }); if (!r.ok) c.checked = !c.checked; } catch (e) { c.checked = !c.checked; } }; l.append(c, label); row.append(l); box.append(row);
+    }
+    box.append(el("div", "hudhint help", "Off by default. The game offers no countermeasure action, so a tap on Decoy or Noise presses the keyboard key you set for it in the game: once, only while Star Citizen is in front and you are in a ship, never by itself. Each press is logged in actions.log. It does not work with a game started as administrator."));
+  } catch (e) {}
   if (appInfo.optionedit) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox";
     api("/api/optionedit").then(r => r.json()).then(j => { c.checked = !!j.on; }).catch(() => {});
