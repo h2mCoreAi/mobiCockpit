@@ -251,7 +251,7 @@ def _deck(t, msg):
     if 39 <= tp < 44:                                     # spooling by itself: the game still says idle
         q = {1: 2, 2: min(1.0, (tp - 39) / 3)}
     elif 44 <= tp < 50:
-        q = {1: 3, 2: 1.0, 3: min(1.0, (tp - 44) / 3), 4: {1: "Stanton1", 2: "Hurston"}}
+        q = {1: 2, 2: 1.0, 3: min(1.0, (tp - 44) / 3)}      # calibrating: still idle, and no destination
     elif 50 <= tp < 55:
         q = {1: 4, 2: 1.0, 3: 1.0, 4: {1: "Stanton1", 2: "Hurston"}, 5: 55 - tp}
     elif 55 <= tp < 58:

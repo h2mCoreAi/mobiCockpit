@@ -18,6 +18,7 @@ const Deck = (() => {
   const shieldsAway = () => fields["3.2.12.1"] === 1 || (has(fields["3.2.12.1"]) && !fields["3.2.12.2"]) || [3, 4].includes(fields["3.2.13.1"])
     || !Object.keys(fields).some(k => k.startsWith("3.2.9."));
   const shieldsWrong = () => shieldsOff() && !shieldsAway();
+  const armistice = () => !!fields["6.2.6.3"];      // seen live: no countermeasures leave the ship there
   const hasWeapons = () => Object.keys(fields).some(k => k.startsWith("4."));
   function shieldPct() {                       // null: the game sends no level
     const v = fields["3.2.10.1"];
@@ -43,17 +44,13 @@ const Deck = (() => {
   const quantum = () => {
     const s = QT[fields["3.2.13.1"]];
     if (s === "off") return { t: "Off", g: 0 };
-    if (s === "idle") {                          // in NAV mode the drive spools by itself and the game goes on calling it idle until a target is set (seen live, 2026-12-31)
-      const p = Math.round((fields["3.2.13.2"] || 0) * 100);
-      return p <= 0 ? { t: "Idle", g: 0 } : p < 100 ? { t: "Spooling " + p + "%", l: "warn", g: p } : { t: "Spooled", l: "on", g: 100 };
-    }
-    if (s === "aligning") {
-      const spool = fields["3.2.13.2"] === null ? null : Math.round((fields["3.2.13.2"] || 0) * 100);
-      const cal = fields["3.2.13.3"] === null ? null : Math.round((fields["3.2.13.3"] || 0) * 100);
-      if (spool === null || cal === null) return { t: "Aligning", l: "warn" };
+    if (s === "idle" || s === "aligning") {      // the game goes on saying idle while the drive spools and calibrates (seen live, 2026-12-31): the two ratios tell
+      const spool = Math.round((fields["3.2.13.2"] || 0) * 100), cal = Math.round((fields["3.2.13.3"] || 0) * 100);
+      if (spool <= 0) return s === "idle" ? { t: "Idle", g: 0 } : { t: "Aligning", l: "warn" };
       if (spool < 100) return { t: "Spooling " + spool + "%", l: "warn", g: spool };
-      if (cal < 100) return { t: "Calibrating " + cal + "%", l: "warn", g: cal };
-      return { t: "READY: engage", l: "on", g: 100, glow: 1 };
+      if (cal >= 100) return { t: "READY: engage", l: "on", g: 100, glow: 1 };
+      if (cal > 0 || has(fields["3.2.13.3"]) || s === "aligning") return { t: "Calibrating " + cal + "%", l: "warn", g: cal };
+      return { t: "Spooled", l: "on", g: 100 };      // no target lined up
     }
     if (s === "traveling") { const eta = fields["3.2.13.5"]; return { t: has(eta) ? "Traveling " + Math.round(eta) + " s" : "Traveling", l: "on", g: 100 }; }
     if (s === "cooldown") return { t: "Cooling down" };
@@ -175,7 +172,7 @@ const Deck = (() => {
     if (!r.ok) { if (p) delete pending[k.id]; if (UNLOGGED.includes(r.say)) return turnAway(k.id, r.say); return refuse(k.id, r.say || "Not sent", 2500); }
     if (!p) { if (owner[k.id] === mine) note(k.id, "done", k.say || "", 1100); return; }
     p.ok = true; launched(k.id);
-    setTimeout(() => { if (pending[k.id] !== p) return; launched(k.id); if (pending[k.id] !== p) return; delete pending[k.id]; turnAway(k.id, "No launch seen"); }, Math.max(0, now + LAUNCH_MS - Date.now()));
+    setTimeout(() => { if (pending[k.id] !== p) return; launched(k.id); if (pending[k.id] !== p) return; delete pending[k.id]; turnAway(k.id, armistice() ? "Blocked in armistice" : "No launch seen"); }, Math.max(0, now + LAUNCH_MS - Date.now()));
   }
 
   // ---- buttons
@@ -189,7 +186,7 @@ const Deck = (() => {
     const away = why => { turnAway(k.id, why); if (why === OFF()) askControl(); };      // on the PC it asks at once; this tap is not sent later
     const start = () => {                      // after half a second every press counts, also on a key that needs no hold: a tablet sends no click after a long press
       fired = false; if (timer) return;
-      const need = !blocked(k) && needsHold(k); held = !locked && need;
+      const need = needsHold(k); held = !locked && !blocked(k) && need;
       if (held) b.classList.add("holding");
       timer = setTimeout(() => {
         stop();
@@ -198,7 +195,7 @@ const Deck = (() => {
         if (locked) return turnAway(k.id, "Locked");
         const why = blocked(k); if (why) return away(why);
         if (need && !needsHold(k)) return turnAway(k.id, "Already off");      // it changed under the finger: never send the opposite of what was meant
-        if (!need && needsHold(k)) return refuse(k.id, "Already on");
+        if (!need && needsHold(k)) return turnAway(k.id, "Already on");
         press(k);
       }, HOLD_MS);
     };

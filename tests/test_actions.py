@@ -238,6 +238,7 @@ def test_a_tap_the_deck_turned_away_is_logged_in_our_own_words_only():
     assert [x[20:] for x in lines] == ["v_lights turned away: Not in a ship", "decoy after sending: No launch seen"] and game.pressed == [] and game.listed == 0
     deck = (web.STATIC / "deck.js").read_text(encoding="utf-8")                         # every reason the Deck can give is one the log takes
     said = set(re.findall(r'turnAway\([\w.]+, "([^"]+)"\)', deck)) | set(re.findall(r'"([A-Z][^"]+)"', deck[deck.index("const OFF = "):deck.index("// ---- feedback")]))
+    said |= set(re.findall(r'armistice\(\) \? "([^"]+)" : "([^"]+)"', deck)[0])
     said |= set(re.findall(r'"([^"]+)"', re.search(r"const UNLOGGED = \[([^\]]+)\]", deck).group(1)))
     known = set(actions.TURNED_AWAY + actions.NO_RESULT)
     assert {"Locked", "Keep holding", "Not in a ship", "No key set", "Too fast", "No answer"} <= said <= known, said - known
