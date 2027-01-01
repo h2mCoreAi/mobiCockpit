@@ -3271,6 +3271,15 @@ const BDEF = {
   v_toggle_qdrive_engagement: ["Quantum drive"], v_toggle_docking_request: ["Docking"], v_atc_request: ["ATC"], v_atc_loading_area_request: ["Loading area"],
 };
 function IFs(n) { return !!fields["3.2.8.2." + n]; }
+// Plain on and off for what a button shows: a tap then never does the opposite because the state just changed, and for the last three the game accepts
+// the toggle without doing anything (live, 2026-12-31). [on, off]; for the door locks on means locked.
+const onOffOf = base => [base + "_on", base + "_off"];
+const ONOFF = { v_power_toggle: onOffOf("v_power_set"), v_power_toggle_shields: onOffOf("v_power_set_shields"), v_power_toggle_weapons: onOffOf("v_power_set_weapons"), v_power_toggle_thrusters: onOffOf("v_power_set_thrusters"),
+  v_ifcs_stability_toggle: onOffOf("v_ifcs_stability"), v_ifcs_proximity_assist_toggle: onOffOf("v_ifcs_proximity_assist"), v_toggle_all_doorlocks: ["v_lock_all_doors", "v_unlock_all_doors"] };
+function pressName(n) {                    // what a tap on button n sends now; "" when the game offers nothing for it
+  const set = ONOFF[n], name = set ? set[BDEF[n][1]() ? 1 : 0] : "";
+  return name && actTap.has(name) ? name : actTap.has(n) ? n : "";
+}
 let actView = null, actTap = new Set(); const ctlBtn = {};
 async function actCall(body) {
   try {
@@ -3284,8 +3293,8 @@ function mkBtns(box, names) {
   for (const n of names) {
     const d = BDEF[n], e = el("button", "cb" + (d[1] && !n.startsWith("v_master_mode") ? " tg" : ""), d[0]); e.dataset.n = n; ctlBtn[n] = { e, d, cls: "" };
     e.onclick = async () => {
-      if (!actTap.has(n)) return;
-      tapSound(); const r = await actCall({ press: n }); if (!r.ok) tapFail(); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = d[0]; e.classList.remove("bad"); }, 1300);
+      const name = pressName(n); if (!name) return;
+      tapSound(); const r = await actCall({ press: name }); if (!r.ok) tapFail(); e.textContent = r.ok ? "Done" : r.say; e.classList.toggle("bad", !r.ok); setTimeout(() => { e.textContent = d[0]; e.classList.remove("bad"); }, 1300);
     };
     g.append(e);
   }
@@ -3913,7 +3922,7 @@ lCm.c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ")
 function paintBtns(ship) {                                                        // every lamp-button: lit from the game's state, "tap" when it can be pressed
   for (const n in ctlBtn) {
     const b = ctlBtn[n], d = b.d, lit = ship && d[1] ? !!d[1]() : false, en = ship && d[2] ? d[2]() : true;
-    const c = "cb" + (d[1] && !n.startsWith("v_master_mode") ? " tg" : "") + (lit ? " on" : "") + (ship && actTap.has(n) ? " tap" : "") + (ship && !en ? " na" : "") + (b.e.classList.contains("bad") ? " bad" : "");
+    const c = "cb" + (d[1] && !n.startsWith("v_master_mode") ? " tg" : "") + (lit ? " on" : "") + (ship && pressName(n) ? " tap" : "") + (ship && !en ? " na" : "") + (b.e.classList.contains("bad") ? " bad" : "");
     if (b.cls !== c) { b.cls = c; b.e.className = c; }
   }
 }

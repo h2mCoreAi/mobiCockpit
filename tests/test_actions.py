@@ -267,6 +267,17 @@ def test_a_tap_the_deck_turned_away_is_logged_in_our_own_words_only():
         srv.server_close()
 
 
+def test_the_page_s_on_and_off_names_are_ours_and_the_right_way_round():
+    import re
+    from cockpit import web
+    page = (web.STATIC / "index.html").read_text(encoding="utf-8")
+    body = re.search(r"const ONOFF = \{(.*?)\};", page, re.S).group(1)
+    pairs = {k: (b + "_on", b + "_off") for k, b in re.findall(r'(\w+): onOffOf\("(\w+)"\)', body)}
+    assert re.search(r'v_toggle_all_doorlocks: \["v_lock_all_doors", "v_unlock_all_doors"\]', body)                # on means locked
+    assert len(pairs) == 6 and all(k in actions.BUTTONS and set(v) <= set(actions.BUTTONS) for k, v in pairs.items()), pairs
+    assert page.count("actTap.has(n)) return") == 1 and page.count("pressName(n)") == 3 and "ONOFF" not in (web.STATIC / "deck.js").read_text(encoding="utf-8")        # both tabs go through pressName; only the on-foot buttons, which have no on and off, do not
+
+
 def test_the_log_has_a_size_limit():
     import pathlib
     import tempfile

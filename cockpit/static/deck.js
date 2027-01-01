@@ -2,9 +2,6 @@
 // State comes only from telemetry. A press is only ever sent from a button's own click or completed hold, never because a reading changed.
 const Deck = (() => {
   const VIEW = $("v-deck"), HOLD_MS = 500, GAP_MS = 350, POLL_MS = 5000, LAUNCH_MS = 1500, SEND_MS = 2000;
-  const onOffOf = base => [base + "_on", base + "_off"];
-  const SET = { v_power_toggle: onOffOf("v_power_set"), v_power_toggle_shields: onOffOf("v_power_set_shields"), v_power_toggle_weapons: onOffOf("v_power_set_weapons"), v_power_toggle_thrusters: onOffOf("v_power_set_thrusters"),
-    v_ifcs_stability_toggle: onOffOf("v_ifcs_stability"), v_ifcs_proximity_assist_toggle: onOffOf("v_ifcs_proximity_assist"), v_toggle_all_doorlocks: ["v_lock_all_doors", "v_unlock_all_doors"] };
   const notes = {}, owner = {}, last = {}, pending = {}, els = [], byId = {};
   let keyView = null, keyDenied = false, polledAt = 0;
 
@@ -117,11 +114,6 @@ const Deck = (() => {
   const OFF = () => appInfo.local ? "Buttons are off" : "Turn on at the PC";
   const allowed = v => !!v && !!v.on && (appInfo.local || !!v.lan);
   const needsHold = k => k.hold === true || (k.hold === "off" && flying() && isOn(k.id));
-  function action(k) {                         // the name to send: plain on or off for what the button shows, else the toggle; "" when the game lists neither
-    const set = SET[k.id];
-    if (set) { const explicit = set[isOn(k.id) ? 1 : 0]; if (actTap.has(explicit)) return explicit; }
-    return actTap.has(k.id) ? k.id : "";
-  }
   function blocked(k) {                        // why a tap sends nothing now; "" when it may go
     if (!alive()) return "Not sent";
     if (!flying()) return "Not in a ship";
@@ -134,7 +126,7 @@ const Deck = (() => {
     }
     if (!actView) return "Not ready yet";
     if (!allowed(actView)) return OFF();
-    return action(k) ? "" : "Not available";
+    return pressName(k.id) ? "" : "Not available";
   }
 
   // ---- feedback
@@ -166,7 +158,7 @@ const Deck = (() => {
     const why = blocked(k); if (why) return turnAway(k.id, why);
     const now = Date.now(); if (now - (last[k.id] || 0) < GAP_MS) return;
     last[k.id] = now;
-    const name = k.cm ? "" : action(k), p = k.cm ? pending[k.id] = { type: k.cm, before: count(k.cm), ok: false } : null;
+    const name = k.cm ? "" : pressName(k.id), p = k.cm ? pending[k.id] = { type: k.cm, before: count(k.cm), ok: false } : null;
     note(k.id, "sent", "Sent", 900); tapSound();
     const mine = owner[k.id];
     const r = k.cm ? await post("/api/key", { key: k.id }) : await post("/api/action", { press: name });
