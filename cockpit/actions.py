@@ -13,7 +13,7 @@ import time
 
 import grpc
 
-from . import client, errors
+from . import client, errors, keypress
 
 log = logging.getLogger(__name__)
 
@@ -27,9 +27,9 @@ MIN_GAP = 0.35                                          # seconds between two pr
 LIST_TTL = 30.0
 LOG_MAX = 500_000                                       # bytes: then actions.log moves to actions.log.1 (one old file is kept)
 
-# name -> (label, group). Only these can ever be sent, and only when the game lists them. Flying and fighting only: nothing that ejects, self-destructs,
-# opens a remote turret, mines or salvages, and none of the player's emotes. Every one is a plain tap. Group "foot": the five on-foot actions the game lists
-# (owner 2026-12-19); the game has none for weapons, healing or grenades, and sends no state for the helmet or the flashlight.
+# name -> (label, group). Only these can ever be sent, and only when the game lists them: nothing that ejects, self-destructs or leaves the seat in an emergency.
+# Every one is a plain tap. Group "foot": the five on-foot actions of the On foot tab (owner 2026-12-19); the game has none for weapons, healing or grenades, and
+# sends no state for the helmet or the flashlight.
 BUTTONS = {
     "v_power_toggle": ("All power", "power"), "v_power_toggle_shields": ("Shields", "power"), "v_power_toggle_weapons": ("Weapons", "power"),
     "v_power_toggle_thrusters": ("Thrusters", "power"),
@@ -63,6 +63,14 @@ BUTTONS = {
     "v_atc_loading_area_request": ("Loading area", "nav"),
     "toggleEquipHelmet": ("Helmet", "foot"), "toggle_flashlight": ("Flashlight", "foot"), "visor_wipe": ("Visor wipe", "foot"),
     "mobiglas": ("MobiGlas", "foot"), "v_starmap": ("Star map", "foot"),
+    # the Deck's Mining, Salvage and On foot screens (owner, 2026-12-31; docs/DECK_PLAN.md section 9)
+    "v_toggle_mining_laser_type": ("Laser type", "mine"), "v_mining_use_consumable1": ("Consumable 1", "mine"), "v_mining_use_consumable2": ("Consumable 2", "mine"),
+    "v_mining_use_consumable3": ("Consumable 3", "mine"), "v_mining_use_permanent_modifier": ("Module", "mine"), "v_jettison_volatile_cargo": ("Jettison cargo", "mine"),
+    "v_salvage_focus_all_heads": ("All heads", "salvage"), "v_salvage_focus_left": ("Left head", "salvage"), "v_salvage_focus_right": ("Right head", "salvage"),
+    "v_salvage_focus_fracture": ("Fracture", "salvage"), "v_salvage_focus_disintegrate": ("Disintegrate", "salvage"),
+    "v_salvage_decrease_beam_spacing": ("Spacing -", "salvage"), "v_salvage_increase_beam_spacing": ("Spacing +", "salvage"), "v_salvage_toggle_beam_spacing_axis": ("Spacing axis", "salvage"),
+    "v_salvage_toggle_gimbal_mode": ("Gimbal", "salvage"), "v_salvage_reset_gimbal": ("Reset gimbal", "salvage"),
+    "emote_wave": ("Wave", "emote"), "emote_salute": ("Salute", "emote"), "emote_point": ("Point", "emote"), "emote_agree": ("Agree", "emote"), "emote_disagree": ("Disagree", "emote"),
 }
 
 
@@ -153,7 +161,7 @@ NO_RESULT = ("No launch seen", "Blocked in armistice", "No change", "No answer")
 def tap_note(acts, name, why):
     """/api/tapnote: a line in actions.log for a tap that never reached the game, or had no result, so that "this button does nothing" can be traced. Presses nothing.
     False for anything but a button of ours with one of our own reasons: the log takes no text from outside."""
-    if why not in TURNED_AWAY + NO_RESULT or not (name in BUTTONS or name in ("decoy", "noise")):
+    if why not in TURNED_AWAY + NO_RESULT or not (name in BUTTONS or name in keypress.KEYS):
         return False
     acts._log(name, ("after sending: " if why in NO_RESULT else "turned away: ") + why)
     return True

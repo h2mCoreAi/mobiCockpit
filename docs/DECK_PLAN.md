@@ -141,7 +141,7 @@ Do not release before this test: what the README says about Decoy and Noise was 
 
 The other pages, automatic switching, the pin and editing (releases 2 to 4). Until then the page tabs and the pin of the mockup are not shown. Burst size also waits for release 2.
 
-## 9. Screens (researched 2027-01-01 on the owner's request; proposal, waits for the owner)
+## 9. Screens (researched 2027-01-01; the owner tried the mockup and said "Build them"; all seven built the same day, tried on fake data only)
 
 The owner asked for several screens that switch by themselves, because one screen of thirty keys is not optimized. Compared: GameGlass, CIG's StarDeck, Tablet Deck, SeatDeck, and two more from search results only; the live keybinds and our logs. Nearly all split by **activity**, and none found has a screen of its own for starting, landing or hauling.
 

@@ -65,7 +65,7 @@ def test_off_by_default_and_nothing_is_sent_while_off():
 def test_only_listed_allowlisted_names_can_be_pressed():
     a, game, clock, _ = make()
     assert [b["name"] for b in a.view()["buttons"]] == ["v_power_toggle_shields", "v_master_mode_set_scm"]   # listed by the game and on our allowlist
-    for bad in ("v_self_destruct", "v_eject", "foip_viewownplayer", "v_salvage_toggle_gimbal_mode", "v_enter_remote_turret_1", "nonsense", ""):
+    for bad in ("v_self_destruct", "v_eject", "foip_viewownplayer", "v_emergency_exit", "v_enter_remote_turret_1", "nonsense", ""):
         clock.t += 1
         assert a.press(bad)["status"] == "unknown_action", bad
     assert game.pressed == []
@@ -132,8 +132,8 @@ def test_endpoint_taps_for_the_pc_and_for_a_tablet_only_when_allowed():
 def test_the_allowlist_has_only_flying_and_fighting_taps():
     foot = ("toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap")
     for name in actions.BUTTONS:
-        assert (name.startswith("v_") or name in foot) and not any(w in name.lower() for w in ("eject", "self_destruct", "emergency", "remote_turret", "salvage", "mining", "emote", "countermeasure")), name
-    assert len(actions.BUTTONS) == 73 and all(len(v) == 2 for v in actions.BUTTONS.values())
+        assert (name.startswith(("v_", "emote_")) or name in foot) and not any(w in name.lower() for w in ("eject", "self_destruct", "emergency", "remote_turret", "countermeasure")), name
+    assert len(actions.BUTTONS) == 94 and all(len(v) == 2 for v in actions.BUTTONS.values())
     assert sorted(n for n, v in actions.BUTTONS.items() if v[1] == "foot") == sorted(foot)                        # the five on-foot taps, and only those, are the "foot" group
     import re                                                                                                       # the page's on-foot strip lists exactly the same names
     page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit", "static", "index.html"), encoding="utf-8").read()

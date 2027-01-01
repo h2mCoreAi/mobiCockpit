@@ -287,6 +287,7 @@ def frame(t, scene="demo"):
         msg[4] = _weapons(alerts)
         if scene == "deck":
             _deck(t, msg)
+            msg[6][2][6][3] = False                        # outside armistice, or Combat would never show
     if scene == "demo" and (t % 60 < 0.1 or 20 <= t % 60 < 20.1):      # leave / enter the seat
         msg[5] = {1: {1: 3 if seated else 4}}
     return encode(_drop_zero(msg))

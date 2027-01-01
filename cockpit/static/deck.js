@@ -2,7 +2,8 @@
 // State comes only from telemetry. A press is only ever sent from a button's own click or completed hold, never because a reading changed.
 const Deck = (() => {
   const VIEW = $("v-deck"), HOLD_MS = 500, GAP_MS = 350, POLL_MS = 5000, LAUNCH_MS = 1500, SEND_MS = 2000, REACT_MS = 4000;
-  const notes = {}, owner = {}, last = {}, pending = {}, els = [], byId = {};
+  const notes = {}, owner = {}, last = {}, pending = {}, slotEls = [], byId = {};
+  let pageEls = [];
   let keyView = null, keyDenied = false, polledAt = 0;
 
   // ---- readings
@@ -100,13 +101,70 @@ const Deck = (() => {
     { id: "v_ifcs_speed_limiter_down", n: "Limit \u2212" },
     { id: "v_ifcs_speed_limiter_toggle", n: "Limiter", read: sw("v_ifcs_speed_limiter_toggle") },
     { id: "v_ifcs_speed_limiter_up", n: "Limit +" },
-    { id: "decoy", n: "Decoy", cm: 1, read: counter("decoy", 1) },
-    { id: "noise", n: "Noise", cm: 2, read: counter("noise", 2) },
+    { id: "decoy", n: "Decoy", kp: true, cm: 1, read: counter("decoy", 1) },
+    { id: "noise", n: "Noise", kp: true, cm: 2, read: counter("noise", 2) },
     { id: "v_weapon_gimbals_state_toggle", n: "Gimbals", read: () => !hasWeapons() ? {} : isOn("v_weapon_gimbals_state_toggle") ? { t: "Locked" } : { t: "Free", l: "on" } },
     { id: "v_weapon_staggered_fire_toggle", n: "Stagger", read: weapon("v_weapon_staggered_fire_toggle", "On", "Off") },
     { id: "v_weapon_pip_toggle_lead_lag", n: "Lead / lag", read: () => !hasWeapons() ? {} : { t: isOn("v_weapon_pip_toggle_lead_lag") ? "Lag" : "Lead" } },
     { id: "v_invoke_ping", n: "Ping", say: "Sent" },
+    // any: also works outside a ship. kp: presses the player's own key (cockpit/keypress.py)
+    { id: "v_starmap", n: "Star map", say: "Done", any: true },
+    { id: "toggleEquipHelmet", n: "Helmet", say: "Done", any: true },
+    { id: "toggle_flashlight", n: "Flashlight", say: "Done", any: true },
+    { id: "visor_wipe", n: "Visor wipe", say: "Done", any: true },
+    { id: "mobiglas", n: "MobiGlas", say: "Done", any: true },
+    { id: "emote_wave", n: "Wave", say: "Done", any: true },
+    { id: "emote_salute", n: "Salute", say: "Done", any: true },
+    { id: "emote_point", n: "Point", say: "Done", any: true },
+    { id: "emote_agree", n: "Agree", say: "Done", any: true },
+    { id: "emote_disagree", n: "Disagree", say: "Done", any: true },
+    { id: "v_target_hail", n: "Hail", say: "Hailing" },
+    { id: "v_scanning_trigger_scan", n: "Scan", say: "Sent" },
+    { id: "v_dec_scan_focus_level", n: "Focus \u2212", say: "Done" },
+    { id: "v_inc_scan_focus_level", n: "Focus +", say: "Done" },
+    { id: "v_toggle_mining_laser_type", n: "Laser type", say: "Changed" },
+    { id: "v_mining_use_consumable1", n: "Consumable 1", say: "Used" },
+    { id: "v_mining_use_consumable2", n: "Consumable 2", say: "Used" },
+    { id: "v_mining_use_consumable3", n: "Consumable 3", say: "Used" },
+    { id: "v_mining_use_permanent_modifier", n: "Module", say: "Done" },
+    { id: "v_jettison_volatile_cargo", n: "Jettison cargo", say: "Done", hold: true },
+    { id: "v_salvage_focus_all_heads", n: "All heads", say: "Done" },
+    { id: "v_salvage_focus_left", n: "Left head", say: "Done" },
+    { id: "v_salvage_focus_right", n: "Right head", say: "Done" },
+    { id: "v_salvage_focus_fracture", n: "Fracture", say: "Done" },
+    { id: "v_salvage_focus_disintegrate", n: "Disintegrate", say: "Done" },
+    { id: "v_salvage_decrease_beam_spacing", n: "Spacing \u2212", say: "Done" },
+    { id: "v_salvage_increase_beam_spacing", n: "Spacing +", say: "Done" },
+    { id: "v_salvage_toggle_beam_spacing_axis", n: "Spacing axis", say: "Done" },
+    { id: "v_salvage_toggle_gimbal_mode", n: "Gimbal", say: "Done" },
+    { id: "v_salvage_reset_gimbal", n: "Reset gimbal", say: "Done" },
+    { id: "target_view", n: "Target in view", say: "Sent", kp: true },
+    { id: "subtarget", n: "Subtarget", say: "Sent", kp: true },
+    { id: "target_unlock", n: "Unlock target", say: "Sent", kp: true },
+    { id: "missiles_more", n: "More missiles", say: "Sent", kp: true },
+    { id: "missiles_reset", n: "Reset missiles", say: "Sent", kp: true },
+    { id: "power_weapons", n: "Weapon power", say: "Sent", kp: true },
+    { id: "power_shields", n: "Shield power", say: "Sent", kp: true },
+    { id: "power_engines", n: "Engine power", say: "Sent", kp: true },
+    { id: "power_balance", n: "Balance power", say: "Sent", kp: true },
   ];
+  // The screens (docs/DECK_PLAN.md section 9): always five keys in a row, every row one named group, so a place means the same kind of thing everywhere.
+  const PAGES = {
+    flight: ["Flight", [["Start and land", "v_flightready v_power_toggle v_power_toggle_thrusters v_toggle_landing_system v_vtol_toggle"],
+      ["Travel", "v_master_mode_set_nav v_master_mode_set_scm v_toggle_qdrive_engagement v_starmap v_ifcs_speed_limiter_toggle"], ["Ship", "v_invoke_ping v_lights v_toggle_all_doors v_atc_request v_toggle_docking_request"]]],
+    combat: ["Combat", [["Defend", "decoy noise v_power_toggle_shields power_shields power_balance"], ["Target and missiles", "target_view subtarget target_unlock missiles_more missiles_reset"],
+      ["Fight", "power_weapons power_engines v_weapon_gimbals_state_toggle v_ifcs_vector_decoupling_toggle v_master_mode_set_nav"]]],
+    mining: ["Mining", [["Laser", "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier"],
+      ["Ship", "v_jettison_volatile_cargo v_scanning_trigger_scan v_invoke_ping v_toggle_landing_system v_lights"]]],
+    salvage: ["Salvage", [["Heads", "v_salvage_focus_all_heads v_salvage_focus_left v_salvage_focus_right v_salvage_focus_fracture v_salvage_focus_disintegrate"],
+      ["Beam", "v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_toggle_beam_spacing_axis v_salvage_toggle_gimbal_mode v_salvage_reset_gimbal"]]],
+    scan: ["Scan", [["Scanner", "v_scanning_trigger_scan v_invoke_ping v_dec_scan_focus_level v_inc_scan_focus_level v_target_hail"],
+      ["Travel", "v_master_mode_set_nav v_master_mode_set_scm v_toggle_qdrive_engagement v_starmap v_lights"]]],
+    foot: ["On foot", [["Suit", "toggleEquipHelmet toggle_flashlight visor_wipe mobiglas v_starmap"], ["Emotes", "emote_wave emote_salute emote_point emote_agree emote_disagree"]]],
+    systems: ["Systems", [["Power and doors", "v_power_toggle_weapons v_power_toggle_shields v_power_toggle_thrusters v_toggle_all_doorlocks v_light_amplification_toggle"],
+      ["Flight computer", "v_ifcs_toggle_gforce_safety v_ifcs_toggle_esp v_ifcs_stability_toggle v_ifcs_proximity_assist_toggle v_ifcs_vector_decoupling_toggle"],
+      ["Limiter and aiming", "v_ifcs_speed_limiter_toggle v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up v_weapon_staggered_fire_toggle v_weapon_pip_toggle_lead_lag"]]],
+  };
   // slot order never changes: gear, shields, decoy, noise
   const SLOTS = { v_toggle_landing_system: gearWarn, v_power_toggle_shields: shieldsWrong, decoy: missile, noise: missile };
 
@@ -116,13 +174,13 @@ const Deck = (() => {
   const needsHold = k => k.hold === true || (k.hold === "off" && flying() && isOn(k.id));
   function blocked(k) {                        // why a tap sends nothing now; "" when it may go
     if (!alive()) return "Not sent";
-    if (!flying()) return "Not in a ship";
-    if (k.cm) {
+    if (!flying() && !k.any) return "Not in a ship";
+    if (k.kp) {
       if (keyDenied) return "Not allowed from this device";
       if (!keyView) return "Not ready yet";
       if (!allowed(keyView)) return OFF();
       if (!(keyView.keys || {})[k.id]) return "No key set";
-      return count(k.cm) === 0 ? "Empty" : "";
+      return k.cm && count(k.cm) === 0 ? "Empty" : "";
     }
     if (!actView) return "Not ready yet";
     if (!allowed(actView)) return OFF();
@@ -174,10 +232,10 @@ const Deck = (() => {
     const now = Date.now(); if (now - (last[k.id] || 0) < GAP_MS) return;
     last[k.id] = now;
     const was = WATCH.includes(k.id) ? stateOf(k.id) : null;
-    const name = k.cm ? "" : pressName(k.id), p = k.cm ? pending[k.id] = { type: k.cm, before: count(k.cm), ok: false } : null;
+    const name = k.kp ? "" : pressName(k.id), p = k.cm ? pending[k.id] = { type: k.cm, before: count(k.cm), ok: false } : null;
     note(k.id, "sent", "Sent", 900); tapSound();
     const mine = owner[k.id];
-    const r = k.cm ? await post("/api/key", { key: k.id }) : await post("/api/action", { press: name });
+    const r = k.kp ? await post("/api/key", { key: k.id }) : await post("/api/action", { press: name });
     if (p && pending[k.id] !== p) return;          // a newer tap has taken over
     if (!r.ok) { if (p) delete pending[k.id]; if (UNLOGGED.includes(r.say)) return turnAway(k.id, r.say); return refuse(k.id, r.say || "Not sent", 2500); }
     if (!p) { if (owner[k.id] === mine) note(k.id, "done", k.say || "", 1100); if (was !== null) watch(k.id, was); return; }
@@ -200,7 +258,7 @@ const Deck = (() => {
       if (held) b.classList.add("holding");
       timer = setTimeout(() => {
         stop();
-        if (curTab !== "deck" || document.hidden || (strip && !SLOTS[k.id]())) return;
+        if (!b.isConnected || curTab !== "deck" || document.hidden || (strip && !SLOTS[k.id]())) return;
         fired = true;
         if (locked) return turnAway(k.id, "Locked");
         const why = blocked(k); if (why) return away(why);
@@ -237,7 +295,7 @@ const Deck = (() => {
       press(k);
     });
     parent.append(b);
-    els.push({ k, b, state, tag, strip, sig: "" });
+    (strip ? slotEls : pageEls).push({ k, b, state, tag, strip, sig: "" });
     return b;
   }
 
@@ -251,7 +309,8 @@ const Deck = (() => {
   function words() {
     if (!pageUp) return ["bad", "No connection to mobiCockpit", "Taps are thrown away, not saved up"];
     if (!alive()) return ["bad", "No connection to the game", "Taps are thrown away, not saved up"];
-    if (!flying()) return ["", "Not in a ship", offHint() || "The keys work from a ship"];
+    const title = PAGES[page][0], off0 = offHint();
+    if (!flying()) return ["", page === "foot" ? title : "Not in a ship", off0 || (page === "foot" ? reason() : "These keys work from a ship")];
     const off = offHint(), with_ = s => [s, off].filter(Boolean).join(" \u00B7 "), p = shieldsOff() ? null : shieldPct();
     if (missile()) return ["bad", "MISSILE", with_(shieldsOff() ? "Shields are off" : p === null ? "" : "Shields " + p + "%")];
     if (shieldsWrong()) return ["bad", "Shields are off", off || "Tap to switch them on"];
@@ -260,7 +319,7 @@ const Deck = (() => {
     if (p !== null && p < 50) return ["warn", "Shields " + p + "%", off || "Nothing to press: they are on"];
     const top = computeAlerts().sort((a, b) => b.level - a.level)[0];
     if (top && top.level === 2) return ["bad", top.text, off];
-    return ["", "Nothing urgent", off || "Urgent buttons appear here"];
+    return ["", title, off || reason()];
   }
 
   // ---- drawing: only while shown, and only what changed
@@ -279,15 +338,14 @@ const Deck = (() => {
   let saySig = "";
   function draw() {
     if (!shown()) return;
-    layout();
+    follow(); layout(); paintBar();
     if (Date.now() - polledAt >= POLL_MS) poll();
     for (const id in pending) launched(id);
     look();
-    const live = alive(), ship = flying(), dead = !live || !ship;
-    VIEW.classList.toggle("deck-lost", dead);
-    for (const e of els) {
-      const k = e.k, r = ship && k.read ? k.read() : {}, n = notes[k.id], hold = needsHold(k);
-      let cls = (e.strip ? "deck-key deck-slot " : "deck-key ") + (r.l || "") + (r.f && !dead ? " flash" : "") + (r.glow && !dead ? " glow" : "") + (n ? " " + n.kind : "") + (e.b.classList.contains("holding") ? " holding" : "");
+    const live = alive(), ship = flying();
+    for (const e of slotEls.concat(pageEls)) {
+      const k = e.k, dead = !live || (!ship && !k.any), r = ship && k.read ? k.read() : {}, n = notes[k.id], hold = needsHold(k);
+      let cls = (e.strip ? "deck-key deck-slot " : "deck-key ") + (dead ? "deck-dead " : "") + (r.l || "") + (r.f && !dead ? " flash" : "") + (r.glow && !dead ? " glow" : "") + (n ? " " + n.kind : "") + (e.b.classList.contains("holding") ? " holding" : "");
       if (e.strip && !dead && SLOTS[k.id]()) cls += " show";
       const text = n && n.text ? n.text : r.t || "", tag = hold && !e.strip ? "hold" : "", g = (r.g || 0) + "%";
       const sig = [cls, text, tag, g].join("|");
@@ -302,28 +360,67 @@ const Deck = (() => {
     if (sig !== saySig) { saySig = sig; sayBox.className = "deck-say " + l; sayHead.textContent = t; saySub.textContent = d; }
   }
 
-  // ---- the grid: thirty keys divide evenly by 10, 6 and 5, so the last row is always full. Of those the one with the best-shaped keys for the space wins.
-  const COUNT = KEYS.length, GAP = 8, SHAPES = [[6, 1], [10, 1], [5, 2]];      // columns, rows of the alert strip
-  let gridSig = "";
-  function layout() {
-    const w = VIEW.clientWidth, h = Math.min(VIEW.clientHeight, innerHeight); if (!w || !h) return;
-    let best = null;
-    for (const [cols, top] of SHAPES) {
-      const rows = COUNT / cols + top, kw = (w - GAP * (cols - 1)) / cols, kh = (h - GAP * (rows - 1)) / rows, size = Math.min(kw / 1.4, kh);      // a key reads best a little wider than high
-      if (!best || size > best.size) best = { cols, top, kw, kh, size };
+  // ---- which screen: it follows what the player does, unless pinned. Only the picture changes: nothing here sends anything.
+  let page = "flight", pinned = !!lget("deckpin", ""), resolved = "", wish = null, since = 0, why = "";
+  if (pinned && PAGES[lget("deckpin", "")]) page = lget("deckpin", ""); else pinned = false;
+  const reason = () => pinned ? "Pinned: this screen stays" : why ? "Here because: " + why : "Opened by you";
+  function situation() {                       // [screen, why], or null while it is not clear: then the screen stays
+    if (!alive() || fields["9.1"] !== 3 || fields["9.2"]) return null;
+    const how = fields["6.2.1"];
+    if (how === 1 || how === 2) return ["foot", how === 2 ? "you are floating" : "you are on foot"];
+    if (how !== 3 || !flying() || !has(fields["6.2.2"])) return null;      // the ship's data and the role come about 5 s after sitting down
+    const op = { 6: ["scan", "scanning mode"], 7: ["mining", "mining mode"], 11: ["salvage", "salvage mode"] }[fields["6.2.5"]];
+    if (op && shipPower()) return op;                                      // without power the game can say mining in a ship that cannot mine (seen live)
+    if (fields["6.2.2"] === 1 && fields["3.2.12.1"] === 2 && gearState() === "retracted" && !fields["3.2.8.1.1"] && !armistice()) return ["combat", "SCM, gear up"];
+    return ["flight", fields["3.2.12.1"] === 1 ? "NAV mode" : gearState() !== "retracted" ? "gear down" : armistice() ? "armistice zone" : "you are flying"];
+  }
+  function follow() {
+    const s = situation(); if (!s) { wish = null; return; }
+    if (s[0] !== wish) { wish = s[0]; since = Date.now(); }
+    const wait = s[0] === "combat" || (resolved === "combat" && s[0] === "flight") ? 3000 : 1000;
+    if (s[0] === resolved) { if (!pinned && page === resolved && why) why = s[1]; return; }
+    if (Date.now() - since < wait || missile() || VIEW.querySelector(".holding") || touching) return;      // never during a missile warning or under a finger
+    resolved = s[0]; if (!pinned) open(resolved, s[1]);
+  }
+  function open(p, because) {                  // because: "" when the player opened it; it then stays until the situation changes
+    why = because || ""; if (p !== page) { page = p; build(); }
+    if (pinned) lset("deckpin", page);
+  }
+  let touching = 0;
+  VIEW.addEventListener("pointerdown", () => { touching++; }, true);
+  for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => { touching = 0; }, true);
+
+  // ---- the picture: a bar with the screens, the alert strip, and the rows of the screen
+  const bar = el("div", "deck-bar"), strip = el("div", "deck-strip"), box = el("div", "deck-page"), autoBtn = el("button", "deck-auto"), tabs = {};
+  for (const p in PAGES) { const b = tabs[p] = el("button", "", PAGES[p][0]); b.type = "button"; b.onclick = () => { open(p); draw(); }; bar.append(b); }
+  autoBtn.type = "button"; autoBtn.title = "Auto: the Deck follows what you do. Pinned: it stays on this screen.";
+  autoBtn.onclick = () => { pinned = !pinned; lset("deckpin", pinned ? page : ""); if (!pinned) { resolved = ""; wish = null; } draw(); };
+  bar.append(autoBtn);
+  function build() {
+    const focus = box.contains(document.activeElement); box.textContent = ""; pageEls = []; gridSig = "";
+    for (const [name, ids] of PAGES[page][1]) {
+      const row = el("div", "deck-row"); row.setAttribute("role", "group"); row.setAttribute("aria-label", name); box.append(el("div", "deck-name", name), row);
+      for (const id of ids.split(" ")) make(byId[id], row, false);
     }
-    const fs = Math.max(11, Math.min(best.kw * .125, best.kh * .21)).toFixed(1), sig = best.cols + "|" + fs;
-    if (sig === gridSig) return;
-    gridSig = sig; VIEW.style.setProperty("--cols", best.cols); VIEW.style.setProperty("--fs", fs + "px"); VIEW.classList.toggle("deck-tall", best.top === 2);
-    Object.keys(SLOTS).forEach((id, i) => { slots[id].style.gridColumn = best.cols - 3 + i; });
-    keys.forEach((b, i) => { b.style.gridArea = (best.top + 1 + Math.floor(i / best.cols)) + " / " + (i % best.cols + 1); });      // below the strip, never in a free place beside its keys
+    box.style.flexGrow = PAGES[page][1].length; layout(); if (focus) tabs[page].focus();
+  }
+  let gridSig = "";
+  function layout() {                          // the text follows the size of a key
+    const b = pageEls[0] && pageEls[0].b, w = b ? b.clientWidth : 0, h = b ? b.clientHeight : 0; if (!w || !h) return;
+    const fs = Math.max(11, Math.min(w * .115, h * .21)).toFixed(1); if (fs === gridSig) return;
+    gridSig = fs; VIEW.style.setProperty("--fs", fs + "px");
+  }
+  function paintBar() {
+    for (const p in tabs) { onOff(tabs[p], p === page, "aria-current"); }
+    const t = pinned ? "Pinned" : "Auto"; if (autoBtn.textContent !== t) autoBtn.textContent = t;
+    autoBtn.classList.toggle("pin", pinned); autoBtn.setAttribute("aria-pressed", pinned);
   }
 
-  sayBox.setAttribute("role", "status"); sayBox.append(sayHead, saySub); VIEW.append(sayBox);
+  sayBox.setAttribute("role", "status"); sayBox.append(sayHead, saySub); strip.append(sayBox);
   for (const k of KEYS) byId[k.id] = k;
-  const slots = {}; for (const id in SLOTS) slots[id] = make(byId[id], VIEW, true);      // the strip first: it is on top
-  const keys = KEYS.map(k => make(k, VIEW, false));
-  new ResizeObserver(layout).observe(VIEW); layout();
+  for (const id in SLOTS) make(byId[id], strip, true);
+  VIEW.append(bar, strip, box); build();
+  new ResizeObserver(layout).observe(VIEW);
   VIEW.addEventListener("contextmenu", e => e.preventDefault());
   setInterval(draw, 500);                      // a lost connection brings no new state: look for it
   draw();

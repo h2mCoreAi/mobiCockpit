@@ -1,6 +1,6 @@
-"""One tap = one press of the player's OWN key, for the two things the game's official calls do not offer (handbook rule 1, owner 2026-12-21 and 2026-12-31).
+"""One tap = one press of the player's OWN key, for what the game's official calls do not offer (handbook rule 1, owner 2026-12-21 and 2026-12-31).
 
-Countermeasure launches only (`KEYS`). The page names an id, never a key: the key is the player's own keyboard binding, read from their keybinds (read-only).
+Only the ids in `KEYS`. The page names an id, never a key: the key is the player's own keyboard binding, read from their keybinds (read-only).
 All required: off by default (`keys_on`; a tablet needs `keys_lan` too), one tap = one chord (no hold, repeat, macro, sequence or timing), only while the
 Star Citizen window is in front (refused otherwise, focus is never taken) and the player is in a ship without the pause menu open, every press logged (id and result only). Chat and the other in-game
 screens are not in the telemetry: with one of them open the key goes there, as it would from the keyboard.
@@ -19,7 +19,13 @@ from . import keybinds
 
 log = logging.getLogger(__name__)
 
-KEYS = {"decoy": "v_weapon_countermeasure_decoy_launch", "noise": "v_weapon_countermeasure_noise_launch"}
+# id -> the game's action. What the official calls do not offer: countermeasures, and since 2027-01-01 the Combat screen's targeting, missile count and power balance
+# (owner, docs/DECISIONS.md 2026-12-31 and docs/DECK_PLAN.md section 9). No weapon fire and no missile launch.
+KEYS = {"decoy": "v_weapon_countermeasure_decoy_launch", "noise": "v_weapon_countermeasure_noise_launch",
+        "target_view": "v_target_cycle_in_view_fwd", "subtarget": "v_target_cycle_subitem_fwd", "target_unlock": "v_target_unlock",
+        "missiles_more": "v_weapon_increase_max_missiles", "missiles_reset": "v_weapon_reset_max_missiles",
+        "power_weapons": "v_engineering_assignment_weapons_increase", "power_shields": "v_engineering_assignment_shields_increase",
+        "power_engines": "v_engineering_assignment_engine_increase", "power_balance": "v_engineering_assignment_reset"}
 COUNT_TYPE = {"decoy": 1, "noise": 2}                   # weapons.countermeasures.type
 MIN_GAP = 0.35                                          # seconds between two presses of the same button, as for the official actions
 DOWN_SECONDS = 0.06                                     # how long the key is down: a few game frames, as a finger's tap
@@ -146,7 +152,7 @@ class KeyPress:
 
     def counts(self):
         """{"decoy": n, "noise": n} as the game sends them; None for one it does not send."""
-        f, out = self.fields() or {}, dict.fromkeys(KEYS)
+        f, out = self.fields() or {}, dict.fromkeys(COUNT_TYPE)
         for base in ["4.5"] + ["4.5[%d]" % i for i in range(8)]:
             for which, t in COUNT_TYPE.items():
                 if f.get(base + ".1") == t:
@@ -206,14 +212,20 @@ class KeyPress:
 
 def for_app(settings, state, binds, note, mock=None):
     """The app's one KeyPress. With made-up telemetry (`mock`: what a launch does there, mock.launch) no real key is ever pressed, whatever window is in
-    front, and the player's own keybinds are not used: F9 is the decoy, F10 the noise."""
+    front, and the player's own keybinds are not used: F1 is the first of KEYS, and so on; a tap on the decoy or noise lowers the made-up count."""
     def live():
         s = state.snapshot()
         return s["fields"] if s["connected"] else None
     fake = {}
     if mock:
-        f9, f10 = [SCAN["f9"]], [SCAN["f10"]]
-        rows = [{"action": KEYS[k], "binds": [{"kind": "keyboard", "input": t}]} for k, t in (("decoy", "F9"), ("noise", "F10"))]
+        rows = [{"action": action, "binds": [{"kind": "keyboard", "input": "F%d" % n}]} for n, action in enumerate(KEYS.values(), 1)]
+        ids = {str([SCAN["f%d" % n]]): which for n, which in enumerate(KEYS, 1)}
+
+        def made_up(keys):
+            which = ids[str(keys)]
+            if which in COUNT_TYPE:
+                mock(COUNT_TYPE[which])
+            return True
         binds = lambda: {"actions": rows}  # noqa: E731
-        fake = {"front": lambda: True, "press": lambda keys: mock({str(f9): 1, str(f10): 2}[str(keys)]) is None}
+        fake = {"front": lambda: True, "press": made_up}
     return KeyPress(lambda k: settings.get().get(k), lambda d: settings.update(d, trusted=True), binds, live, note, **fake)

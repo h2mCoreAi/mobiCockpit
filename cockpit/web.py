@@ -569,12 +569,12 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if not (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], bool)):
                     raise errors.Refused("expected {\"set\": true or false}")
                 return self._send(200, "application/json", json.dumps(hooks["control"](changes["set"])).encode())
-            if self.path == "/api/key":                         # rule 1 (owner 2026-12-21): one tap = one press of the player's own key for one of two ids; the switches are loopback only
+            if self.path == "/api/key":                         # rule 1 (owner 2026-12-21): one tap = one press of the player's own key for one of a few ids; the switches are loopback only
                 tap = isinstance(changes, dict) and set(changes) == {"key"} and isinstance(changes["key"], str) and len(changes["key"]) <= 16
                 sw = (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], dict) and changes["set"]
                       and set(changes["set"]) <= {"keys_on", "keys_lan"} and all(isinstance(v, bool) for v in changes["set"].values()))
                 if not (tap or sw):
-                    raise errors.Refused("expected {\"key\": \"decoy\" or \"noise\"} or {\"set\": {\"keys_on\": bool, \"keys_lan\": bool}}")
+                    raise errors.Refused("expected {\"key\": one of the Deck's key ids} or {\"set\": {\"keys_on\": bool, \"keys_lan\": bool}}")
                 if sw and not is_loopback(self.client_address[0]):
                     return self._send(403, "text/plain", b"The key press switches can only be changed on the PC that runs mobiCockpit.")
                 res = hooks["key"](changes)

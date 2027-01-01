@@ -894,3 +894,10 @@ The owner reported controls that do not work, and actions.log held only the taps
 ## 2026-12-31: the owner let the agent press five buttons for a test
 
 Asked to, the agent sent Stability, Proximity, Door locks, VTOL and Night vision through `/api/action`, each once and back, with the ship standing still and the owner in the seat. Only for that test: rule 1 (one tap of the player is one action) stays, CIG's terms want the player to start every action, and the app itself still never presses anything.
+
+## 2027-01-01: seven screens on the Deck (owner: "Build them")
+
+- The one screen of thirty keys is gone: seven screens, five keys in a row, every row one named group (`docs/DECK_PLAN.md` section 9 has the research, the triggers and the traps).
+- The screen follows the situation; pinned it stays, per device. Opened by hand it stays until the situation changes. Never during a missile warning or under a finger.
+- All seven came at once instead of in two releases: Mining, Salvage and Scan need only official actions and the same parts.
+- `keypress.KEYS` now has eleven ids: also targeting, missile count and power balance. Still one tap, one chord, no weapon fire, no missile launch. Left out: cycle hostile and attackers, which share keys with the weapon presets.

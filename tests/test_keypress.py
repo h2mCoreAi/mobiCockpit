@@ -48,12 +48,13 @@ def test_off_by_default_and_nothing_is_pressed_while_off():
 def test_a_tap_presses_the_player_s_own_keyboard_key_once():
     k, sent, notes, _, _ = make()
     assert k.press("decoy")["ok"] and sent == [[keypress.MODIFIERS["lalt"], keypress.SCAN["f9"]]] and notes == [("key_decoy", "ok")]
-    assert k.view()["keys"] == {"decoy": "Left Alt + F9", "noise": ""} and k.view()["counts"] == {"decoy": 24, "noise": 6}
+    assert {a: b for a, b in k.view()["keys"].items() if b} == {"decoy": "Left Alt + F9"} and set(k.view()["keys"]) == set(keypress.KEYS) and k.view()["counts"] == {"decoy": 24, "noise": 6}
 
 
-def test_only_the_two_ids_are_accepted():
+def test_only_our_own_ids_are_accepted():
     k, sent, _, _, _ = make()
-    assert sorted(keypress.KEYS) == ["decoy", "noise"]
+    assert len(keypress.KEYS) == 11 and all(len(k) <= 16 for k in keypress.KEYS)                # web.py takes ids of up to 16 characters
+    assert not any(w in a for a in keypress.KEYS.values() for w in ("launch_missile", "fire", "attack", "eject", "destruct", "emp"))      # no weapon fire, nothing that ends the flight
     for bad in ("", "f9", "v_eject", "Left Alt + F4", keypress.KEYS["decoy"]):
         assert k.press(bad)["status"] == "unknown_key", bad
     assert not sent
@@ -138,7 +139,7 @@ def test_the_app_s_wiring_never_presses_a_real_key_with_made_up_telemetry():
         state.update(dict(SHIP))
         state.set_status(True, "streaming")
         mock.last.clear()
-        assert mock.press("decoy")["ok"] and mock.press("noise")["ok"] and launched == [1, 2]      # the guard at the top would have failed this if it reached the sender
+        assert mock.press("decoy")["ok"] and mock.press("noise")["ok"] and mock.press("power_balance")["ok"] and launched == [1, 2]      # the guard at the top would have failed this if it reached the sender
         assert game._tap is keypress.tap and mock._tap is not keypress.tap
         state.set_status(False, "offline")
         mock.last.clear()

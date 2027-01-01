@@ -2,13 +2,15 @@
 
 ## Current Handoff
 
-- **Last commit:** "Mock up the seven screens of the Deck." (not pushed; nor are the twenty before it: their research, No change, the Deck's, the quantum and armistice texts, the ship's power, the quantum spool and the log of turned away taps, the warning about the process tree, keys of one size, the tab picker, the Deck tab, the key presses, the Deck plan, mockup and scope, the git hook rules, StarStrings).
+- **Last commit:** "Seven screens on the Deck that switch by themselves." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** the Deck tab, release 1 of `docs/DECK_PLAN.md`: thirty touch keys with the ship's real state, an alert strip, Decoy and Noise through the player's own keys. Then a tab picker (per device), the Deck shown like any tab, and one switch "Let buttons control my ship".
-- **Verified / Not verified:** all tests; reviewer and verifier, findings fixed; the mock scene `deck` at tablet sizes with simulated touches. The owner saw the grid with keys of one size and said "Looks good" (2026-12-31). **Live so far (actions.log, telemetry.log):** the game accepted Flight ready, Gimbals, All power on and Thrusters on, and the systems came on 1 to 3 s later. All power sent "off" on a ship without power: found in the owner's test and fixed (`shipPower`). Test going on, one button at a time. **Confirmed by the owner in the game:** All power, Thrusters, Lights, Gear, SCM, NAV, Decoy and Noise (count fell; not inside armistice), Quantum up to the jump, Doors, Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, Ping. VTOL (needs the thrusters). The game accepts ESP, Stability, Proximity and Door locks and does nothing (this ship, toggles and on/off alike); the Centaurus has no night vision. The key then says "No change" (4 s). **Not verified: the rest in the real game**, a real tablet, the flashing with motion on, a lost connection, the packaged build. **The tab picker and the switch were never looked at:** the owner asked to start nothing, so only tests, the code check and the reviewer saw them. Look first at the header near 1281 px wide, the picker on touch, the setup guide's tour.
-- **Still waiting from before:** the owner tries the text pack in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); not verified there: a real Apply, the texts in game, a PTU build, an automatic
-  follow-up of a new StarStrings, the Missions range line on a reworded hauling title. Whether to ask MrKraken for permission and credit is the owner's.
-- **Next up:** two answers from the owner: does the test build in `dist\` (the 0.7.18 to be) work, then release it; and the seven screens (`docs/mockups/deck-screens.html`, `docs/DECK_PLAN.md` section 9), then build them. **Before starting or stopping anything on port 8750 look at what runs and ask** (handbook section 11). For them: `-m cockpit.app`, never `-m cockpit`.
+- **Just completed (owner: "Build them"):** the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
+- **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
+- **Not verified yet:** no `reviewer` or `verifier` saw the seven screens; the pin in a browser; anything of them in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage, scan and emote actions.
+- **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
+- **What runs at the owner's:** probably `dist\mobiCockpit\mobiCockpit.exe`, a test build WITHOUT the seven screens. `tools\build.ps1` refuses while it runs: ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
+- **Next up:** 1. one `reviewer` and one `verifier` on the last commit, fix what they find. 2. A new test build, opened for the owner. 3. They try it, one short step at a time. 4. Release 0.7.18 on their word.
+- **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
 ## Status
 
@@ -56,7 +58,7 @@ The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS
 
 Steps:
 1. If the owner's message names a task, do that.
-2. If it is only "start", "continue" or "continue from progress": ask the owner how the Deck did in the game (`docs/DECK_PLAN.md`, the test in section 8), and fix what they found.
+2. If it is only "start", "continue" or "continue from progress": do **Next up** in Current Handoff, from step 1.
 3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
 
 Acceptance for any task: `tools/dev.py test` passes if code changed; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.

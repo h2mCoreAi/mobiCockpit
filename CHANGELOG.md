@@ -9,7 +9,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 - **Changed:** one switch for every button that does something in your ship, "Let buttons control my ship", also for your paired tablets. Off until you turn it on; tap a Deck button on the PC and it asks.
 - **New:** a Deck button says "No change" when the game accepted the tap and the ship did not react.
 - **New:** a tap the Deck turns away is logged with its reason in `actions.log`.
-- **New:** the Deck tab: thirty touch buttons for flying that show the state of your ship and flash when it matters (missile, shields off, gear up). Decoy and Noise press the keyboard key you set in the game.
+- **New:** the Deck tab: touch buttons on seven screens (Flight, Combat, Mining, Salvage, Scan, On foot, Systems) that switch by themselves with what you do, or stay when you pin one. The buttons show the state of your ship and flash when it matters (missile, shields off, gear up). Decoy, Noise, targeting, missile count and power balance press the keyboard keys you set in the game.
 - **New:** the text pack can start from StarStrings, the community text file by MrKraken, and adds mobiCockpit's own extras on top, such as the Flight / Land tag. The app downloads it from its GitHub page when you press Apply, and with "Keep it current" ticked it follows new versions while the game is closed. If you already keep a text pack current, tick "Start from StarStrings" in Settings, Text pack and press Apply.
 
 ## [0.7.17] - 2026-12-28
