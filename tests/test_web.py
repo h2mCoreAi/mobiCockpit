@@ -248,6 +248,16 @@ def test_as_administrator_the_server_stays_on_this_pc():
         runner.make_server, elevated.is_admin = real, real_admin
 
 
+def test_the_deck_s_files_are_part_of_the_page_and_of_its_security_policy():
+    from cockpit import web
+    raw, page = (web.STATIC / "index.html").read_bytes(), web.dashboard()
+    assert raw.count(b"<!--deck.css-->") == raw.count(b"<!--deck.js-->") == 1 and b"<!--deck." not in page
+    js = (web.STATIC / "deck.js").read_bytes()
+    assert js in page and b"</script" not in js and b"</style" not in (web.STATIC / "deck.css").read_bytes()
+    scripts = len(web._SCRIPT.findall(page))
+    assert scripts == len(web._SCRIPT.findall(raw)) + 1 and web.page_csp(page).count("'sha256-") == scripts      # the deck's script runs, and by its own hash
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -130,15 +130,15 @@ def test_the_app_s_wiring_never_presses_a_real_key_with_made_up_telemetry():
             return self.cfg
 
     state, rows = State(), lambda: {"actions": [row("decoy", ("keyboard", "F9"))]}
-    real_front, asked = keypress.game_in_front, []
+    real_front, asked, launched = keypress.game_in_front, [], []
     keypress.game_in_front = lambda: asked.append(1) or True
     try:
-        mock, game = (keypress.for_app(Store(), state, rows, None, m) for m in (True, False))
+        mock, game = (keypress.for_app(Store(), state, rows, None, m) for m in (lambda kind: launched.append(kind), None))
         assert mock.press("decoy")["status"] == game.press("decoy")["status"] == "no_game"       # not connected
         state.update(dict(SHIP))
         state.set_status(True, "streaming")
         mock.last.clear()
-        assert mock.press("decoy")["ok"]                                             # the guard at the top would have failed this if it reached the sender
+        assert mock.press("decoy")["ok"] and mock.press("noise")["ok"] and launched == [1, 2]      # the guard at the top would have failed this if it reached the sender
         assert game._tap is keypress.tap and mock._tap is not keypress.tap
         state.set_status(False, "offline")
         mock.last.clear()

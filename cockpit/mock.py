@@ -20,7 +20,7 @@ import grpc
 from . import actions, gamelog, industry
 from .wire import encode
 
-SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight", "bare")      # bare: on foot with nothing worn or carried
+SCENES = ("demo", "foot", "flight", "alerts", "ground", "fight", "bare", "deck")      # bare: on foot with nothing worn or carried; deck: everything the Deck reacts to, in 60 s
 SHIP = "AEGS_Gladius_1234567890123"
 
 
@@ -231,11 +231,37 @@ def _ship(t, alerts):
     }}
 
 
+LAUNCHED = {1: 0, 2: 0}                                   # countermeasures the Deck or /keytest "launched" here, by type
+
+
+def launch(kind):
+    """--mock: what a press of the player's countermeasure key does here: the count falls by one. No real key is pressed."""
+    LAUNCHED[kind] += 1
+
+
+def _deck(t, msg):
+    """One minute of what the Deck reacts to: calm, a missile (10 to 20 s), shields switched off (22 to 28), shields low (30 to 38), a quantum jump (40 to 58)."""
+    tp, ship = t % 60, msg[3][2]
+    ship[7][10] = 5 if 10 <= tp < 20 else 1
+    ship[9][8] = not 22 <= tp < 28
+    ship[10] = {1: 0.0 if 22 <= tp < 28 else 0.18 if 30 <= tp < 38 else 0.9, 2: [0.9, 0.9, 0.9, 0.9]}
+    q = {1: 2}
+    if 40 <= tp < 50:
+        ready = min(1.0, (tp - 40) / 6)
+        q = {1: 3, 2: ready, 3: ready, 4: {1: "Stanton1", 2: "Hurston"}}
+    elif 50 <= tp < 55:
+        q = {1: 4, 2: 1.0, 3: 1.0, 4: {1: "Stanton1", 2: "Hurston"}, 5: 55 - tp}
+    elif 55 <= tp < 58:
+        q = {1: 5}
+    ship[13] = q
+    ship[12] = {1: 1 if tp >= 39 else 2, 2: True}
+
+
 def _weapons(alerts=False):
     return {1: {8: True}, 3: "Default",
             4: [{1: "KLWE_LaserRepeater_S3", 2: True, 3: True}, {1: "KLWE_LaserRepeater_S3", 2: True, 3: True},
                 {1: "BEHR_BallisticGatling_S2", 2: True}],
-            5: [{1: 1, 2: 3 if alerts else 24}, {1: 2, 2: 18}]}
+            5: [{1: 1, 2: max(0, (3 if alerts else 24) - LAUNCHED[1])}, {1: 2, 2: max(0, 18 - LAUNCHED[2])}]}
 
 
 def frame(t, scene="demo"):
@@ -244,7 +270,7 @@ def frame(t, scene="demo"):
         scene = "demo"
     alerts = scene == "alerts"
     ground = scene == "ground"                            # a Nova, Cyclone or Ursa: the seat name and weapons, no vehicle block
-    seated = scene == "flight" or ground or (alerts and t % 40 < 25) or (scene == "demo" and t % 60 >= 20)
+    seated = scene in ("flight", "deck") or ground or (alerts and t % 40 < 25) or (scene == "demo" and t % 60 >= 20)
     msg = {6: _actor(t, seated, alerts), 9: _game(t, alerts)}
     if alerts and not seated:
         msg[6][2][1] = 2                                  # EVA: "no breathable air" only alerts out of a seat
@@ -256,6 +282,8 @@ def frame(t, scene="demo"):
     elif seated:
         msg[3] = _ship(t, alerts)
         msg[4] = _weapons(alerts)
+        if scene == "deck":
+            _deck(t, msg)
     if scene == "demo" and (t % 60 < 0.1 or 20 <= t % 60 < 20.1):      # leave / enter the seat
         msg[5] = {1: {1: 3 if seated else 4}}
     return encode(_drop_zero(msg))

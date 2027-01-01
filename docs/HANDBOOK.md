@@ -286,7 +286,7 @@ Verified vs not: see `docs/PROGRESS.md` "Open items and not verified in game".
    uses the key (rule 2, `actionmaps.xml`); simulated-key buttons for what the game's official calls lack (rule 1; decoy and noise launch are built, the rest is not). Ideas: 3D ships on
    the Hangar tab, more overlay alerts we can raise locally (invites and requests would need a server we do not run, see the Looking for Group decision). A Ground tab was dropped
    2026-12-13: ground vehicles send no driving data.
-5. **Deck tab (owner, 2026-12-31; scope approved, not built):** reactive touch buttons like CIG's StarDeck, for a landscape tablet; `docs/DECK_PLAN.md`.
+5. **Deck tab (owner, 2026-12-31; release 1, the Pilot page, is built and not yet tried in the game; the other pages and editing are not):** reactive touch buttons like CIG's StarDeck, for a landscape tablet; `docs/DECK_PLAN.md`.
 6. Verification debt and ideas: `docs/PROGRESS.md`.
 
 ## 6. Architecture
@@ -341,7 +341,7 @@ powershell -File tools\release.ps1              # update packages + the self-upd
 ```
 
 Options (both entry points): `--port N`, `--log-dir DIR`, `--no-log`, `--lan`, `--target host:port`,
-`--mock`, `--mock-scene demo|foot|flight|alerts|ground|fight|bare`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
+`--mock`, `--mock-scene demo|foot|flight|alerts|ground|fight|bare|deck`, `--game-log PATH`, `--no-gamelog`, `--game-dir DIR`, `--settings-dir DIR`. Window mode adds
 `--browser`, `--no-open`, `--selftest SECS`, `--report FILE`, `--check` (alone, with `--report`: no window, checks that this copy works; the release runs it), and `--after-restart` (used by Restart as administrator: wait for the old copy to exit). Env `MOBICOCKPIT_TEST_NO_WEBVIEW2=1`
 simulates a PC without WebView2. Python is 3.14 (`.venv`); runtime dependency is `grpcio` only
 (window host adds pywebview, pystray, Pillow, pythonnet; build adds PyInstaller).
@@ -374,6 +374,7 @@ functions. The page has one view:
   ~1 s to unlock). Deep links: `/?tab=flight`, `&bare=1` (no header/tab bar, for a tablet or pop-out).
 - **Classic view: removed (2026-12-06).** `body.tabbed` is always set (kept as a constant class); the free-form board, its layouts (`layout-*` settings keys are no longer accepted and old ones are dropped on load), Edit layout/Export/Import and the per-card opacity code are gone.
 - **Telemetry status** (`#tstat`, `paintTelemetry`): the connecting / streaming / no telemetry text and fps live at the top of the Debug tab, not in the header (the header keeps only the live/offline pill). `#hsp` is the header's flexible gap.
+- **Deck tab (tab id `deck`, `#v-deck`; `cockpit/static/deck.js`, `deck.css`):** hidden until `deck_on`. `web.dashboard` puts the two files into the page at `<!--deck.css-->` and `<!--deck.js-->`, after the page's own script, so `Deck` uses its names. `press` in `deck.js` is the only place that sends a tap. Fixed blue for lit keys, not the accent of the ship's maker. Mock scene `deck` plays everything it reacts to in 60 s.
 - **MFD tab (tab id `mfd`, `#v-mfd`; plan and decisions: `docs/MFD_PLAN.md`):** seven panels (Flight data, Power, Status lights, Flight computer, Weapons, Countermeasures, Gear and doors) as label-and-value lines; the main tab shows one page at a time (Flight, Power, Weapons, Gear and doors) under the status strip (owner, 2026-12-27), no data the Flight tab lacks. A bare window opened with `/?tab=mfd&panel=power,lights&inst=mfd1&bare=1&pop=1` shows only those panels; the app opens up to four such windows (`mfd1` to `mfd4`, `runner.MFD_IDS`) from a panel right-click, "New MFD window" or `POST /api/popout`, remembers each one's panels (`window.json` key `mfd`), geometry, opacity and Pin, and can tile them on one monitor. Size (Auto, S, M, L) and Columns are per window in localStorage; in Auto a bare window shrinks its text until no panel scrolls and picks 1, 2 or auto columns. `MFD_PANELS` in `index.html` must equal `runner.MFD_PANELS` (a test checks). **Drag to reorder:** a panel's title is its handle (`mfdStartDrag`); the panel snaps into another panel's slot, the dashed snap box shows it, the order is kept per window in localStorage (`dash-mfd-order-<window>`, `mfdApplyOrder`, "Reset order" in the bar). Locked cockpit or a single panel: no drag.
 - **Telemetry switched off (2026-12-27):** the game's telemetry is off by default (`server.game.telemetry.enabled`), so a new player must set Game Telemetry to Yes once; the setup guide, README and START-HERE say so (`tests/test_docs.py`). `telWatch`: the game runs (`launchInfo`, this PC only) and no frame has come for 60 s (120 s on an open, silent stream): `telOff`, shown by `#authbar` (not in pop-outs) and the guide's Connect step. Trap: with telemetry off the port may still answer and end every call, so `connected` is true for a moment each time; only `fps > 0` proves data.
 - **Telemetry passphrase (owner, 2026-12-18; CIG's docs, game 5.0.205+):** every call to the game must carry `authorization: Bearer <passphrase>`, else `UNAUTHENTICATED` and the app is offline. `cockpit/passphrase.py`: the passphrase is read from `server.game.telemetry.passphrase` in the game's user.cfg when set (read only, never written; it wins because the game uses it), else the one the player typed (banner `#authbar`, POST `/api/passphrase`, loopback only) kept in `telemetry.json` beside settings.json. It is never in `/api/state`, `/api/settings` or the logs; `snapshot()["auth"]` is only `{state: '' | needed | refused, source: user.cfg | typed | ''}`. `client.run(..., passphrase=)` asks again on every attempt, so a new one works without a restart; a new game passphrase closes the stream with `UNAUTHENTICATED` and the banner asks again.
@@ -605,7 +606,7 @@ functions. The page has one view:
 | Release history, license | `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | What every source, test and tool file does (the source file table) | `docs/ARCHITECTURE.md` |
 | Plan, built (history): MFD tab (later rounds listed): panels, telemetry audit, steps, open questions | `docs/MFD_PLAN.md` |
-| Plan, not built: Deck tab (mobiDeck): scope, the owner's answers, releases, what to check | `docs/DECK_PLAN.md` |
+| Plan, release 1 built: Deck tab (mobiDeck): scope, the owner's answers, releases, what to check | `docs/DECK_PLAN.md` |
 | DataCore (Game2.dcb) reader spike: format, proof, what it gives (research only) | `docs/DCB_SPIKE.md` |
 | Own text pack: research, rules and open gaps | `docs/TEXTPACK_PLAN.md` |
 | Throttle bar plan, built in v0.2.0 (history) | `docs/THROTTLE_PLAN.md` |

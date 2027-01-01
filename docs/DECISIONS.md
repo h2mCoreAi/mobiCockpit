@@ -864,3 +864,12 @@ A review of the agent setup found it working as configured (143 subagent runs, n
 - Rule 1 widened: simulated key presses also cover countermeasure controls, targeting, missile selection, and shield and power balance, not only countermeasures and weapon fire. Every other condition stays. The Deck itself has no weapon fire or missile launch.
 - Urgent alerts flash in place and in a fixed strip. Rejected: jumping to a combat page or a full-screen takeover, since buttons would change under the finger.
 - Risky buttons need a press and hold on the page, which still sends one plain tap; countermeasures never do.
+
+## 2026-12-31: the Deck tab, as built (owner: "go ahead and build the tab", before the key press was tried in the game)
+
+- The gate in `docs/DECK_PLAN.md` (test the key press first) was lifted by the owner: 28 of the 30 keys do not depend on it.
+- `deck.js` and `deck.css` are files of their own, put into the page by the server, so the page's security policy and its shared names stay as they are.
+- Shields that the ship itself switched off (NAV mode, a mode change, quantum) do not flash and get no strip button; a tap there would fight the ship. The same rule as in `alerts.py`.
+- Lit keys have one fixed blue, not the page's accent: that follows the ship's maker and can be red or amber, which on the Deck mean danger and attention.
+- A tap gives up after 2 s, so that it never arrives late when a tablet's Wi-Fi comes back.
+- The strip does not repeat the softer alerts of the rest of the app, only emergencies.

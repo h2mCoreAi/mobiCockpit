@@ -34,9 +34,10 @@ def test_the_page_script_has_no_slips():
     page = PAGE.read_text(encoding="utf-8")
     found = list(re.finditer(r"<script[^>]*>(.*?)</script>", page, re.S))
     assert found
+    deck = (PAGE.parent / "deck.js").read_text(encoding="utf-8")                   # the server puts it after the page's script, and the two use each other's names
     for m in found:
-        said = lint("\n" * page.count("\n", 0, m.start(1)) + m.group(1))            # the same line numbers as in index.html
-        assert not said, "cockpit/static/index.html:\n" + said
+        said = lint("\n" * page.count("\n", 0, m.start(1)) + m.group(1) + "\n" + deck)      # the same line numbers as in index.html; the deck's come after its last line
+        assert not said, "cockpit/static/index.html with deck.js:\n" + said
 
 
 def test_it_would_catch_one():

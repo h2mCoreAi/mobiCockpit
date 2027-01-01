@@ -44,11 +44,11 @@ def test_rejects_bad_keys_and_shapes():
 
 
 V076 = {"_imported": True, "ui": 2, "pins": ["6.1.7", "3.2.13.1[0]"], "labels": {"6.1.7": "HR"}, "sound": False, "setup": 1, "lan": False, "game_dir": "D:/Games/LIVE",
-        "actions_on": True, "actions_lan": False, "keys_on": True, "keys_lan": False, "options_edit": True, "altitude": {"on": True, "warn": 300}, "altitude_spot": {"x": 5, "y": -6, "scr": [0, 0, 10, 10]},
+        "actions_on": True, "actions_lan": False, "keys_on": True, "keys_lan": False, "deck_on": True, "options_edit": True, "altitude": {"on": True, "warn": 300}, "altitude_spot": {"x": 5, "y": -6, "scr": [0, 0, 10, 10]},
         "altitude_size": 1.5, "alerts": {"fuel": {"on": True, "warn": 20}, "from_a_newer_version": {"on": False}}, "breakers": {"all": True, "flight": False}, "hud_groups": {"g1": {"name": "Mining", "ids": ["fuel", "drawer"]}, "g2": {}}, "overlay_spots": {"fuel": {"x": 1, "y": 2, "s": 1.0}}}
 WRONG = {"pins": (5, "x", {}, [1], [None], [["a"]], ["a"] * 1001), "labels": (5, [], "x", {"a": 1}, {"a": {}}), "sound": (0, 1, "yes", []), "ui": ("2", True, [], float("nan")),
          "setup": ("1", [], float("inf")), "_imported": (1, "x"), "altitude": (5, [], "x", {"warn": float("nan")}), "alerts": (5, [], {"fuel": 5}, {"fuel": {"warn": float("inf")}}),
-         "breakers": (5, [], {"all": 1}, {"all": None}), "hud_groups": (5, [], {"g1": 1}, {"g1": {"ids": "fuel"}}, {"g1": {"ids": [1]}}, {"g1": {"name": 5}}, {"g1": {"name": "x" * 25}}, {"g1": {"x": float("nan")}}), "lan": (1, "true"), "actions_on": (1,), "keys_on": (1, "true"), "keys_lan": (0, "false"), "actions_lan": ("x",), "options_edit": (1,), "game_dir": (5, []), "altitude_spot": (5, []), "altitude_size": ("2", True), "overlay_spots": ([], {"a": 5})}
+         "breakers": (5, [], {"all": 1}, {"all": None}), "hud_groups": (5, [], {"g1": 1}, {"g1": {"ids": "fuel"}}, {"g1": {"ids": [1]}}, {"g1": {"name": 5}}, {"g1": {"name": "x" * 25}}, {"g1": {"x": float("nan")}}), "lan": (1, "true"), "actions_on": (1,), "keys_on": (1, "true"), "keys_lan": (0, "false"), "deck_on": (1, "yes"), "actions_lan": ("x",), "options_edit": (1,), "game_dir": (5, []), "altitude_spot": (5, []), "altitude_size": ("2", True), "overlay_spots": ([], {"a": 5})}
 
 
 def test_every_setting_has_its_kind():

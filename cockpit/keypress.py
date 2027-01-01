@@ -204,10 +204,16 @@ class KeyPress:
         return self.view()
 
 
-def for_app(settings, state, binds, note, mock):
-    """The app's one KeyPress. With made-up telemetry (`mock`) no real key is ever pressed, whatever window is in front."""
+def for_app(settings, state, binds, note, mock=None):
+    """The app's one KeyPress. With made-up telemetry (`mock`: what a launch does there, mock.launch) no real key is ever pressed, whatever window is in
+    front, and the player's own keybinds are not used: F9 is the decoy, F10 the noise."""
     def live():
         s = state.snapshot()
         return s["fields"] if s["connected"] else None
-    fake = {"front": lambda: True, "press": lambda keys: True} if mock else {}
+    fake = {}
+    if mock:
+        f9, f10 = [SCAN["f9"]], [SCAN["f10"]]
+        rows = [{"action": KEYS[k], "binds": [{"kind": "keyboard", "input": t}]} for k, t in (("decoy", "F9"), ("noise", "F10"))]
+        binds = lambda: {"actions": rows}  # noqa: E731
+        fake = {"front": lambda: True, "press": lambda keys: mock({str(f9): 1, str(f10): 2}[str(keys)]) is None}
     return KeyPress(lambda k: settings.get().get(k), lambda d: settings.update(d, trusted=True), binds, live, note, **fake)

@@ -118,6 +118,15 @@ CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 
 _SCRIPT = re.compile(rb"<script>(.*?)</script>", re.S)
 
 
+def dashboard():
+    """index.html with the Deck tab's own style and script (deck.css, deck.js) put in at their marks. They are part of the page before its
+    Content-Security-Policy is made, so the page still runs nothing but its own inline scripts."""
+    html = (STATIC / "index.html").read_bytes()
+    for name, tag in (("deck.css", b"style"), ("deck.js", b"script")):
+        html = html.replace(b"<!--" + name.encode() + b"-->", b"<" + tag + b">\n" + (STATIC / name).read_bytes() + b"</" + tag + b">", 1)
+    return html
+
+
 def page_csp(html):
     """The Content-Security-Policy of the page: only its own script (by hash, so nothing slipped into the page runs), its own fonts and pictures, and
     connections to this server and the feedback address. Styles stay open: the page sets them in its markup."""
@@ -707,7 +716,7 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                     log.exception("the app details for the page failed")
                 self._send(200, "application/json", json.dumps(info).encode())
             elif self.path in ("/", "/index.html"):
-                html = (STATIC / "index.html").read_bytes()
+                html = dashboard()
                 self._csp = page_csp(html)
                 lan = not is_loopback(self.client_address[0])
                 if lan:

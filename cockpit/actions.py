@@ -33,6 +33,11 @@ LOG_MAX = 500_000                                       # bytes: then actions.lo
 BUTTONS = {
     "v_power_toggle": ("All power", "power"), "v_power_toggle_shields": ("Shields", "power"), "v_power_toggle_weapons": ("Weapons", "power"),
     "v_power_toggle_thrusters": ("Thrusters", "power"),
+    # the same four as plain on and off, for the Deck tab: a tap that means "on" can then never switch off because the state changed a moment before
+    "v_power_set_on": ("All power on", "set"), "v_power_set_off": ("All power off", "set"),
+    "v_power_set_shields_on": ("Shields on", "set"), "v_power_set_shields_off": ("Shields off", "set"),
+    "v_power_set_weapons_on": ("Weapons on", "set"), "v_power_set_weapons_off": ("Weapons off", "set"),
+    "v_power_set_thrusters_on": ("Thrusters on", "set"), "v_power_set_thrusters_off": ("Thrusters off", "set"),
     "v_master_mode_set_nav": ("NAV", "mode"), "v_master_mode_set_scm": ("SCM", "mode"), "v_master_mode_cycle": ("Cycle mode", "mode"),
     "v_set_flight_mode": ("Flight", "seat"), "v_set_guns_mode": ("Guns", "seat"), "v_set_scan_mode": ("Scan", "seat"), "v_set_quantum_mode": ("Quantum", "seat"),
     "v_set_refuel_mode": ("Refuel", "seat"), "v_operator_mode_cycle_back": ("Prev mode", "seat"), "v_operator_mode_cycle_forward": ("Next mode", "seat"),
