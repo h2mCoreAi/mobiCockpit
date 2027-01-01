@@ -11,7 +11,6 @@
 - **Not verified yet:** the hold while downed or dead (no mock scene); anything of the seven screens in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage, scan and emote actions.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
 - **What runs at the owner's (2027-01-01, 15:28):** `dist\mobiCockpit\mobiCockpit.exe`, a test build of the last code commit, with the seven screens and the exact contracts. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
-- **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
 - **Next up:** the five steps under "Next action" below.
 - **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
@@ -55,6 +54,7 @@ Acceptance for any task: `tools/dev.py test` passes if code changed; what is vis
 
 ## Open work (nothing started; the owner picks)
 
+- **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
 - **Deck tab (`docs/DECK_PLAN.md`):** release 1 built 2026-12-31, waits for the owner's test; then the Combat page.
 - **UI revamp (`docs/UI_REVAMP_PLAN.md`): built and released in v0.7.11.** Its "Offered, not decided" list is still open.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
