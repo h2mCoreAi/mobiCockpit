@@ -9,7 +9,7 @@
 - **Not verified yet:** no `reviewer` or `verifier` saw the seven screens; the pin in a browser; anything of them in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage, scan and emote actions.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
 - **What runs at the owner's:** probably `dist\mobiCockpit\mobiCockpit.exe`, a test build WITHOUT the seven screens. `tools\build.ps1` refuses while it runs: ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
-- **Next up:** 1. one `reviewer` and one `verifier` on the last commit, fix what they find. 2. A new test build, opened for the owner. 3. They try it, one short step at a time. 4. Release 0.7.18 on their word.
+- **Next up:** the five steps under "Next action" below.
 - **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
 ## Status
@@ -19,27 +19,17 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 ## Next action (the next session starts here; rewrite this after every commit)
 
-**On `main`:** `v0.7.17` is released; StarStrings as the text pack's base waits for the owner's test in game and a release. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+**Steps. If the owner says only "continue" (or "start"), do exactly this, in order, without asking which task:**
 
-**Released in v0.7.8 (2026-12-26, owner: "Release 0.7.8"):** the zip updates itself and the installer is gone. Not tried: a player's unzipped copy updating from 0.7.8 to a later release.
+1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
+2. **Check the seven Deck screens** (the last "Seven screens" commit): one `reviewer` (`cockpit/static/deck.js`, `deck.css`, `cockpit/keypress.py`, `cockpit/actions.py`) and one `verifier` on `tools/dev.py mock start --scene deck --set actions_on=true --set keys_on=true`: switching, the pin over a reload, holds, both orientations, a missile while another screen is due. Fix what is real, run the tests, commit.
+3. **Test build:** ask the owner in one line to quit mobiCockpit from its tray icon. Then check that it is closed, `tools\build.ps1`, and open `dist\mobiCockpit\mobiCockpit.exe` with `Start-Process` (not as a task of the session). The game stays untouched.
+4. **The owner's test, one short instruction at a time**, each read back from `logs` beside the app (`actions.log`, `telemetry.log`; the packaged app keeps them in `%APPDATA%\mobiCockpit\logs`) and `GET /api/state`:
+   a. does the Deck change to On foot, Flight and Combat by itself; b. Auto, pinned; c. Combat, outside armistice: Target in view (T), Subtarget (R), Weapon, Shield and Engine power (F5, F7, F6), Balance (F8), More and Reset missiles (G, Left Alt + G);
+   d. On foot: Helmet, Flashlight, Wave; e. Mining, Salvage and Scan only if they have such a ship. Note each result here and in `docs/TELEMETRY.md`.
+5. **Release 0.7.18** when they say so: handbook section 3b. It takes the StarStrings text pack along, which the owner has not tried in the game: say so once.
 
-**Released in v0.7.9 (2026-12-26, owner: "Release 0.7.9"):** the window fix for downloaded zips (found by the owner trying the 0.7.8 zip).
-
-**Released in v0.7.10 (2026-12-26, owner: "make sure we're fully commited, pushed, and released"):** gauge colors at the alert limits (`CHANGELOG.md`). Released without an owner test of the build.
-
-**Released in v0.7.11 (2026-12-27; the owner tried each test build and said "Good, release it"):** the UI revamp: HUD Manager breaker panel, overlay "Show" choice, paged MFD, Hangar list, the other tabs without cards (`CHANGELOG.md`). A scrollbar fix (an empty strip at the right edge) came after the owner's test and was seen only in the browser.
-
-**Released in v0.7.12 (2026-12-27; the owner tried the test build and said "Works, release it"):** hotkey-only contracts drawer with its own Setup window, three hotkey groups (`CHANGELOG.md`, `docs/DECISIONS.md`).
-
-**Released in v0.7.13 (2026-12-27; the owner tried the test build and said "Works, release it"):** the contracts drawer works without the In-game HUD (`CHANGELOG.md`, `docs/DECISIONS.md`).
-
-**Released in v0.7.14 (2026-12-27; the owner tried it in the real game and said "Works, release it"):** new players are told to switch on the game's telemetry (setup guide, banner, README, START-HERE; `CHANGELOG.md`).
-
-**Released in v0.7.15 (2026-12-27; the owner tried two test builds and said "Works, release it"):** bigger small labels on Flight, and on a tablet the page no longer resizes between button groups (`CHANGELOG.md`).
-
-**Released in v0.7.16 (2026-12-27; the owner tried the test build and said "Works, release it"):** short tray menu, tablet access switched in Settings (`CHANGELOG.md`, `docs/DECISIONS.md`).
-
-**Released in v0.7.17 (2026-12-28; the owner tried the test build and said "Works, release it"):** alarm and timer in the clock window, missile and hit warnings split, relaxed arms and carried weapons on the 3D figure (`CHANGELOG.md`, `docs/DECISIONS.md`).
+The agent does not press buttons in the game; the owner once allowed five for a test (`docs/DECISIONS.md` 2026-12-31).
 
 **Project moved (2026-12-24)** to a new folder; `.venv` rebuilt there, all 38 test files pass, the path in `docs/THROTTLE_PLAN.md` updated. A packaged build from there into a scratch folder passed the build script's own checks; its `--selftest` on 8751 (scratch `%APPDATA%`, game running) exited 0 with every check true. Not tried after the move: building into `dist\`.
 
@@ -56,10 +46,7 @@ are fixed (`tests/test_portability.py`). The owner is starting to share the app 
 the Windows version, language and game folder. Their own running copy may be older than the release (they chose not to rebuild).
 The share image is kept in `local/ad/` (untracked). Older detail: `docs/PROGRESS_ARCHIVE.md`, `CHANGELOG.md`.
 
-Steps:
-1. If the owner's message names a task, do that.
-2. If it is only "start", "continue" or "continue from progress": do **Next up** in Current Handoff, from step 1.
-3. Likely next: read the check log beside `Game.log` after a session (`tools/dev.py log`), fixes from the in-game test; the Graphics, Audio and Controls lists for the Options tab (`cockpit/optionlist.py`).
+Otherwise: if the owner's message names a task, do that. Later ideas: a crew and turret screen, icons on the keys, moving keys around, the Graphics, Audio and Controls lists for the Options tab.
 
 Acceptance for any task: `tools/dev.py test` passes if code changed; what is visible was seen in the browser against the mock; README, `tools/START-HERE.txt` and the in-app Help change together when a tab changes; this file is rewritten.
 

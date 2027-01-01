@@ -568,6 +568,9 @@ functions. The page has one view:
   Never switch in the middle of a task, a fix loop, a build the owner is testing, or a release before DELIVERED. Before suggesting it: work committed, `Current Handoff` current, so that nothing is lost.
   No size to be read: go by the work, one large task or about three small ones per session.
 
+- **Ultra short replies, one instruction at a time** (owner, 2027-01-01: "keep responses ultra short", "too many directions"). In a test give one step, wait for the answer, read the rest from the logs yourself.
+- **Before launching or stopping anything, look at what runs** (owner, 2026-12-31), and ask first if it could touch their mobiCockpit or the game.
+- **Speed** (owner, 2027-01-01): batch several changes into one pass; `quick:` at the start of a message skips the reviewer.
 - **Short replies.** Lead with the result, skip recaps, no long lists. Say plainly what was verified and
   what was not.
 - **Logical decisions, checked before they are final (owner, 2026-12-27).** Every decision and recommendation follows from facts and the

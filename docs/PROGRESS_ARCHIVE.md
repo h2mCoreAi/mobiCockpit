@@ -4,6 +4,30 @@ History only: `docs/PROGRESS.md` as it was on 2026-12-22, moved here word for wo
 
 **mobiCockpit no longer uses StarStrings (2026-12-22).** Entries here that name it are history; see `docs/TEXTPACK_PLAN.md`.
 
+## Moved from PROGRESS.md for room (2027-01-01): the state at v0.7.17 and releases v0.7.8 to v0.7.17
+
+**On `main`:** `v0.7.17` is released; StarStrings as the text pack's base waits for the owner's test in game and a release. Session start fetches, looks at what is incoming, pulls `main` when the tree is clean and checks `docs/ISSUES.md`; no tests for that. A new Worker secret must be deployed, not only saved. The live radar check is not separately reported.
+
+**Released in v0.7.8 (2026-12-26, owner: "Release 0.7.8"):** the zip updates itself and the installer is gone. Not tried: a player's unzipped copy updating from 0.7.8 to a later release.
+
+**Released in v0.7.9 (2026-12-26, owner: "Release 0.7.9"):** the window fix for downloaded zips (found by the owner trying the 0.7.8 zip).
+
+**Released in v0.7.10 (2026-12-26, owner: "make sure we're fully commited, pushed, and released"):** gauge colors at the alert limits (`CHANGELOG.md`). Released without an owner test of the build.
+
+**Released in v0.7.11 (2026-12-27; the owner tried each test build and said "Good, release it"):** the UI revamp: HUD Manager breaker panel, overlay "Show" choice, paged MFD, Hangar list, the other tabs without cards (`CHANGELOG.md`). A scrollbar fix (an empty strip at the right edge) came after the owner's test and was seen only in the browser.
+
+**Released in v0.7.12 (2026-12-27; the owner tried the test build and said "Works, release it"):** hotkey-only contracts drawer with its own Setup window, three hotkey groups (`CHANGELOG.md`, `docs/DECISIONS.md`).
+
+**Released in v0.7.13 (2026-12-27; the owner tried the test build and said "Works, release it"):** the contracts drawer works without the In-game HUD (`CHANGELOG.md`, `docs/DECISIONS.md`).
+
+**Released in v0.7.14 (2026-12-27; the owner tried it in the real game and said "Works, release it"):** new players are told to switch on the game's telemetry (setup guide, banner, README, START-HERE; `CHANGELOG.md`).
+
+**Released in v0.7.15 (2026-12-27; the owner tried two test builds and said "Works, release it"):** bigger small labels on Flight, and on a tablet the page no longer resizes between button groups (`CHANGELOG.md`).
+
+**Released in v0.7.16 (2026-12-27; the owner tried the test build and said "Works, release it"):** short tray menu, tablet access switched in Settings (`CHANGELOG.md`, `docs/DECISIONS.md`).
+
+**Released in v0.7.17 (2026-12-28; the owner tried the test build and said "Works, release it"):** alarm and timer in the clock window, missile and hit warnings split, relaxed arms and carried weapons on the 3D figure (`CHANGELOG.md`, `docs/DECISIONS.md`).
+
 ## Moved from PROGRESS.md for room (2026-12-31): releases v0.7.5 to v0.7.7
 
 **Released in v0.7.5 (2026-12-24; the owner tried the build in game and said "Works, release it"):** On foot shows the game's standard male body when no armor is worn and the drawn figure is deleted for good (it came back after every
