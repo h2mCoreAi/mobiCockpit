@@ -882,3 +882,7 @@ A review of the agent setup found it working as configured (143 subagent runs, n
 - Rule 1 changed: `keys_on`, `keys_lan`, `actions_on` and `actions_lan` are set together by "Let buttons control my ship" (`/api/control`), still off by default and only on the PC. The four settings and their checks stay as they were. Rejected: letting a tablet switch itself on.
 - The question on a Deck tap never sends the tap that opened it.
 - Not built: dragging tabs into another order.
+
+## 2026-12-31: every key of the Deck has the same size (owner)
+
+Owner: all buttons exactly the same size, scaling to whatever screen they fill. Decoy and Noise are no longer double width, and the four keys of the alert strip are as big as the rest: strip and keys share one grid. `layout` in `deck.js` picks 10, 6 or 5 columns (thirty keys divide evenly by each, so the last row is always full) by which gives the best-shaped key, and sizes the text to the key. On an upright screen the strip's words get a row of their own.

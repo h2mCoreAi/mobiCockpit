@@ -31,6 +31,7 @@ Keep the deck's code and saved layouts in their own files where possible, so it 
 
 - **Off by default.** A setting shows the tab. Without the action switches it is a live display only.
 - **Fixed places.** A page's grid does not change with the situation; buttons never move or swap under a finger. Simple pages have fewer, larger buttons.
+- **One size (owner, 2026-12-31):** every key, Decoy, Noise and the alert strip's included, has the same size; the grid and the text scale to fill any screen.
 - **Alert strip:** reserved space on every page for the buttons that fit the current emergency.
 - **Three levels:** lit = on, amber = attention, flashing red = danger.
 - **Press and hold** (about half a second) is a guard on the page for risky buttons such as all power off and doors. It still sends one plain tap, never `hold_ms`.

@@ -101,8 +101,8 @@ const Deck = (() => {
     { id: "v_ifcs_speed_limiter_down", n: "Limit \u2212" },
     { id: "v_ifcs_speed_limiter_toggle", n: "Limiter", read: sw("v_ifcs_speed_limiter_toggle") },
     { id: "v_ifcs_speed_limiter_up", n: "Limit +" },
-    { id: "decoy", n: "Decoy", wide: true, cm: 1, read: counter("decoy", 1) },
-    { id: "noise", n: "Noise", wide: true, cm: 2, read: counter("noise", 2) },
+    { id: "decoy", n: "Decoy", cm: 1, read: counter("decoy", 1) },
+    { id: "noise", n: "Noise", cm: 2, read: counter("noise", 2) },
     { id: "v_weapon_gimbals_state_toggle", n: "Gimbals", read: () => !hasWeapons() ? {} : isOn("v_weapon_gimbals_state_toggle") ? { t: "Locked" } : { t: "Free", l: "on" } },
     { id: "v_weapon_staggered_fire_toggle", n: "Stagger", read: weapon("v_weapon_staggered_fire_toggle", "On", "Off") },
     { id: "v_weapon_pip_toggle_lead_lag", n: "Lead / lag", read: () => !hasWeapons() ? {} : { t: isOn("v_weapon_pip_toggle_lead_lag") ? "Lag" : "Lead" } },
@@ -221,6 +221,7 @@ const Deck = (() => {
     });
     parent.append(b);
     els.push({ k, b, state, tag, strip, sig: "" });
+    return b;
   }
 
   // ---- the strip's words
@@ -261,14 +262,15 @@ const Deck = (() => {
   let saySig = "";
   function draw() {
     if (!shown()) return;
+    layout();
     if (Date.now() - polledAt >= POLL_MS) poll();
     for (const id in pending) launched(id);
     const live = alive(), ship = flying(), dead = !live || !ship;
     VIEW.classList.toggle("deck-lost", dead);
     for (const e of els) {
       const k = e.k, r = ship && k.read ? k.read() : {}, n = notes[k.id], hold = needsHold(k);
-      let cls = "deck-key " + (r.l || "") + (r.f && !dead ? " flash" : "") + (r.glow && !dead ? " glow" : "") + (n ? " " + n.kind : "") + (e.b.classList.contains("holding") ? " holding" : "");
-      if (e.strip) cls += !dead && SLOTS[k.id]() ? " show" : ""; else cls += k.wide ? " wide" : "";
+      let cls = (e.strip ? "deck-key deck-slot " : "deck-key ") + (r.l || "") + (r.f && !dead ? " flash" : "") + (r.glow && !dead ? " glow" : "") + (n ? " " + n.kind : "") + (e.b.classList.contains("holding") ? " holding" : "");
+      if (e.strip && !dead && SLOTS[k.id]()) cls += " show";
       const text = n && n.text ? n.text : r.t || "", tag = hold && !e.strip ? "hold" : "", g = (r.g || 0) + "%";
       const sig = [cls, text, tag, g].join("|");
       if (sig === e.sig) continue;
@@ -282,11 +284,28 @@ const Deck = (() => {
     if (sig !== saySig) { saySig = sig; sayBox.className = "deck-say " + l; sayHead.textContent = t; saySub.textContent = d; }
   }
 
-  const stripBox = el("div", "deck-strip"), grid = el("div", "deck-grid");
-  sayBox.setAttribute("role", "status"); sayBox.append(sayHead, saySub); stripBox.append(sayBox);
-  VIEW.append(stripBox, grid);
-  for (const k of KEYS) { byId[k.id] = k; make(k, grid, false); }
-  for (const id in SLOTS) make(byId[id], stripBox, true);
+  // ---- the grid: thirty keys divide evenly by 10, 6 and 5, so the last row is always full. Of those the one with the best-shaped keys for the space wins.
+  const COUNT = KEYS.length, GAP = 8, SHAPES = [[6, 1], [10, 1], [5, 2]];      // columns, rows of the alert strip
+  let gridSig = "";
+  function layout() {
+    const w = VIEW.clientWidth, h = Math.min(VIEW.clientHeight, innerHeight); if (!w || !h) return;
+    let best = null;
+    for (const [cols, top] of SHAPES) {
+      const rows = COUNT / cols + top, kw = (w - GAP * (cols - 1)) / cols, kh = (h - GAP * (rows - 1)) / rows, size = Math.min(kw / 1.4, kh);      // a key reads best a little wider than high
+      if (!best || size > best.size) best = { cols, top, kw, kh, size };
+    }
+    const fs = Math.max(11, Math.min(best.kw * .125, best.kh * .21)).toFixed(1), sig = best.cols + "|" + fs;
+    if (sig === gridSig) return;
+    gridSig = sig; VIEW.style.setProperty("--cols", best.cols); VIEW.style.setProperty("--fs", fs + "px"); VIEW.classList.toggle("deck-tall", best.top === 2);
+    Object.keys(SLOTS).forEach((id, i) => { slots[id].style.gridColumn = best.cols - 3 + i; });
+    keys.forEach((b, i) => { b.style.gridArea = (best.top + 1 + Math.floor(i / best.cols)) + " / " + (i % best.cols + 1); });      // below the strip, never in a free place beside its keys
+  }
+
+  sayBox.setAttribute("role", "status"); sayBox.append(sayHead, saySub); VIEW.append(sayBox);
+  for (const k of KEYS) byId[k.id] = k;
+  const slots = {}; for (const id in SLOTS) slots[id] = make(byId[id], VIEW, true);      // the strip first: it is on top
+  const keys = KEYS.map(k => make(k, VIEW, false));
+  new ResizeObserver(layout).observe(VIEW); layout();
   VIEW.addEventListener("contextmenu", e => e.preventDefault());
   setInterval(draw, 500);                      // a lost connection brings no new state: look for it
   draw();

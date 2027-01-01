@@ -1,37 +1,34 @@
-/* The Deck tab (docs/mockups/deck-pilot.html). Everything stays under #v-deck; colours are the page's own variables. */
+/* The Deck tab (docs/DECK_PLAN.md). Everything stays under #v-deck; colours are the page's own variables.
+   One grid holds the alert strip and the keys, so every key has the same size (owner, 2026-12-31). deck.js picks the columns that suit the shape of the
+   space (--cols) and the text size that suits a key (--fs); everything in a key is in em, so it all scales together. */
 /* lit keys keep one blue on every ship: the page's own accent follows the ship's maker and can be red or amber, which here mean danger and attention */
-#v-deck { --deck-lit:#58b0e0; --deck-lit2:#98c8e8; flex:1 0 auto; display:flex; flex-direction:column; gap:8px; container-type:inline-size; font-family:var(--ui); line-height:1.25;
-          -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+#v-deck { --deck-lit:#58b0e0; --deck-lit2:#98c8e8; --cols:6; --fs:16px; flex:1 1 0; min-height:0; display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr));
+          grid-auto-rows:minmax(48px,1fr); gap:8px; font-family:var(--ui); font-size:var(--fs); line-height:1.25; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 #v-deck * { box-sizing:border-box; min-width:0; }
 
-/* alert strip: the space is always there, and each button has its own fixed slot */
-#v-deck .deck-strip { flex:none; height:clamp(70px,10.5vh,92px); display:grid; grid-template-columns:minmax(0,1fr) repeat(4,minmax(0,13%)); grid-template-rows:minmax(0,1fr); gap:8px;
-                      border-block:1px solid var(--line); padding:4px 0; }
-#v-deck .deck-say { align-self:center; padding-left:6px; font-size:clamp(17px,2.3cqw,28px); font-weight:700; line-height:1.1; color:var(--dim); overflow-wrap:anywhere; }
+/* alert strip: the first row. The space is always there, and each of its four keys has its own fixed place at the right */
+#v-deck .deck-say { grid-row:1; grid-column:1 / span calc(var(--cols) - 4); align-self:center; padding-left:6px; font-size:1.35em; font-weight:700; line-height:1.1; color:var(--dim); overflow-wrap:anywhere; }
 #v-deck .deck-say b { display:block; }
-#v-deck .deck-say small { display:block; font-size:13px; font-weight:400; line-height:1.2; color:var(--dim); margin-top:3px; }
+#v-deck .deck-say small { display:block; font-size:max(12px,.56em); font-weight:400; line-height:1.2; color:var(--dim); margin-top:.2em; }
 #v-deck .deck-say.warn { color:var(--amber); }
 #v-deck .deck-say.bad { color:var(--red); }
-#v-deck .deck-strip .deck-key { visibility:hidden; padding-block:2px; gap:0; }
-#v-deck .deck-strip .deck-key.show { visibility:visible; }
-#v-deck .deck-strip .deck-key u { display:none; }
+#v-deck .deck-slot { grid-row:1; visibility:hidden; }
+#v-deck .deck-slot.show { visibility:visible; }
+#v-deck .deck-slot u { display:none; }
+/* five across (upright screens): no room for words beside four keys, so the words get the first row and the keys the second */
+#v-deck.deck-tall .deck-say { grid-column:1 / -1; }
+#v-deck.deck-tall .deck-slot { grid-row:2; }
 
 /* the keys */
-#v-deck .deck-grid { flex:1 0 auto; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-auto-rows:minmax(84px,1fr); gap:8px; }
-#v-deck .deck-key { --c:var(--dim); position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px;
-                    min-height:44px; min-width:44px; margin:0; padding:6px 5px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text);
+#v-deck .deck-key { --c:var(--dim); position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.15em;
+                    width:100%; height:100%; min-height:0; margin:0; padding:.25em .3em; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text);
                     font:inherit; letter-spacing:normal; text-transform:none; text-align:center; cursor:pointer; touch-action:pan-y; -webkit-tap-highlight-color:transparent; }
 #v-deck .deck-key:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
-#v-deck .deck-key.wide { grid-column:span 2; }
-#v-deck .deck-key b { font-size:clamp(14px,1.55cqw,30px); font-weight:650; line-height:1.1; max-width:100%; overflow-wrap:anywhere; }
-#v-deck .deck-key i { font-style:normal; font-size:clamp(13px,1.15cqw,22px); color:var(--c); min-height:1.2em; line-height:1.2; max-width:100%; overflow-wrap:anywhere; }
-#v-deck .deck-key.wide b { font-size:clamp(18px,2.1cqw,40px); }
-#v-deck .deck-key.wide i { font-size:clamp(14px,1.4cqw,27px); }
-#v-deck .deck-strip .deck-key b { font-size:clamp(14px,1.55cqw,26px); }
-#v-deck .deck-strip .deck-key i { font-size:clamp(13px,1.15cqw,20px); }
-#v-deck .deck-key u { position:absolute; left:10px; right:10px; bottom:7px; height:5px; border-radius:3px; background:var(--line); text-decoration:none; }
+#v-deck .deck-key b { font-size:1em; font-weight:650; line-height:1.1; max-width:100%; overflow-wrap:anywhere; }
+#v-deck .deck-key i { font-style:normal; font-size:max(11px,.78em); color:var(--c); min-height:1.2em; line-height:1.15; max-width:100%; overflow-wrap:anywhere; }
+#v-deck .deck-key u { position:absolute; left:.6em; right:.6em; bottom:.4em; height:.3em; border-radius:3px; background:var(--line); text-decoration:none; }
 #v-deck .deck-key u::after { content:""; display:block; height:100%; width:var(--g,0%); border-radius:3px; background:var(--c); transition:width .15s linear; }
-#v-deck .deck-key em { position:absolute; top:4px; right:8px; font-style:normal; font-size:13px; font-weight:600; color:var(--text); }
+#v-deck .deck-key em { position:absolute; top:.25em; right:.5em; font-style:normal; font-size:max(11px,.66em); line-height:1; font-weight:600; color:var(--text); }
 #v-deck .deck-key::before { content:""; position:absolute; inset:0; z-index:-1; background:color-mix(in srgb, var(--deck-lit) 33%, transparent); transform:scaleX(0); transform-origin:left; }
 #v-deck .deck-key.holding::before { transform:scaleX(1); transition:transform .5s linear; }
 #v-deck .deck-key:active { border-color:var(--text); }
@@ -56,19 +53,6 @@ body.locked #v-deck .deck-key { cursor:default; }
 /* a sideways swipe that starts on a key must not turn the browser a page back */
 html:has(body[data-tab="deck"]) { overscroll-behavior-x:none; }
 
-/* narrow or upright: four across, and the page may scroll */
-@container (max-width:640px) {
-  #v-deck .deck-strip { height:auto; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:auto; }
-  #v-deck .deck-strip .deck-key { min-height:70px; }
-  #v-deck .deck-say { grid-column:1/-1; min-height:64px; }
-  #v-deck .deck-grid { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(92px,1fr); }
-}
-@media (orientation:portrait) {
-  #v-deck .deck-strip { height:auto; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:auto; }
-  #v-deck .deck-strip .deck-key { min-height:70px; }
-  #v-deck .deck-say { grid-column:1/-1; min-height:64px; }
-  #v-deck .deck-grid { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(92px,1fr); }
-}
 @media (prefers-reduced-motion:reduce) {
   #v-deck .deck-key.flash { animation:none !important; outline:3px solid var(--red); --c:var(--text); }
   #v-deck .deck-key.flash.bad { background:color-mix(in srgb, var(--red) 66%, var(--panel)); }
