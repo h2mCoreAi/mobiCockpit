@@ -89,6 +89,7 @@ Hunger/thirst current values are 0-100; oxygen and others use their own `max` (o
 ## Behaviour observed
 
 - Gear retract/deploy, quantum spool, shield and power toggles all show up promptly.
+- **A ship without power can report `powerplants`, `weapons` and `coolers` as on** (live, a Constellation just spawned, 2026-12-31; PWR lamp nominal, WPN and THR lamps off). Engines, life support, sensors and shields were missing and came on with the U key. After All power off the power plants and coolers do go off, `weapons` stays on. `shipPower` in `index.html` is the test to use.
 - **The quantum state says `idle` while the drive spools** (live, a Constellation, 2026-12-31): in NAV mode `spool_ratio` (`3.2.13.2`) went 0, 0.51, 1 in about 10 s with `state` 2 all along, and vanished on the change to SCM. `aligning` with a target was not seen yet.
 - **Quantum spool turns the shields off**: QDRV goes nominal, SHLD goes off, shield
   generators/emitters power off; the reverse when the spool ends.

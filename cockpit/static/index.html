@@ -3248,8 +3248,11 @@ const pnl = (parent, cls, title, area) => { const c = el("section", "pn " + cls)
 const dep = p => enumName(p, fields[p] ?? 0), IFa = n => !!fields["3.2.8.2." + n + ".2"], IFe = n => !!fields["3.2.8.2." + n + ".1"], WS = n => !!fields["4.1." + n];
 const seatIs = re => re.test(String(has(fields["6.2.5"]) ? enumName("6.2.5", fields["6.2.5"]) : ""));
 // name -> [label, lit now?, installed?]  (names match actions.BUTTONS, tests/test_actions.py checks that; a button the game does not list is still drawn, as an indicator)
+// A ship without power can still report its power plants, weapons and coolers as on (live, 2026-12-31): it has power when something behind them runs too
+// (engines, life support, sensors or shield generators).
+const shipPower = () => !!fields["3.2.9.1"] && [2, 5, 7, 8].some(n => !!fields["3.2.9." + n]);
 const BDEF = {
-  v_power_toggle: ["All power", () => !!fields["3.2.9.1"]], v_power_toggle_shields: ["Shields", () => !!fields["3.2.9.8"]], v_power_toggle_weapons: ["Weapons", () => !!fields["3.2.9.3"]], v_power_toggle_thrusters: ["Thrusters", () => !!fields["3.2.9.2"]],
+  v_power_toggle: ["All power", shipPower], v_power_toggle_shields: ["Shields", () => !!fields["3.2.9.8"]], v_power_toggle_weapons: ["Weapons", () => !!fields["3.2.9.3"] && shipPower()], v_power_toggle_thrusters: ["Thrusters", () => !!fields["3.2.9.2"]],
   v_master_mode_set_nav: ["NAV", () => fields["3.2.12.1"] === 1], v_master_mode_set_scm: ["SCM", () => fields["3.2.12.1"] === 2], v_master_mode_cycle: ["Cycle"],
   v_set_flight_mode: ["Flight", () => seatIs(/flight/i)], v_set_guns_mode: ["Guns", () => seatIs(/combat|gun/i)], v_set_scan_mode: ["Scan", () => seatIs(/scan/i)], v_set_quantum_mode: ["Quantum", () => seatIs(/quantum/i)],
   v_set_refuel_mode: ["Refuel", () => seatIs(/refuel/i)], v_operator_mode_cycle_back: ["Prev"], v_operator_mode_cycle_forward: ["Next"],

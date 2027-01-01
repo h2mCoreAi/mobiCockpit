@@ -245,6 +245,8 @@ def _deck(t, msg):
     ship[7][10] = 5 if 10 <= tp < 20 else 1
     ship[9][8] = not 22 <= tp < 28
     ship[10] = {1: 0.0 if 22 <= tp < 28 else 0.18 if 30 <= tp < 38 else 0.9, 2: [0.9, 0.9, 0.9, 0.9]}
+    if tp >= 58:                                          # the ship without power, as the game reports it: three groups still say on
+        ship[9] = {1: True, 3: True, 4: True}
     q = {1: 2}
     if 39 <= tp < 44:                                     # spooling by itself: the game still says idle
         q = {1: 2, 2: min(1.0, (tp - 39) / 3)}

@@ -186,15 +186,19 @@ const Deck = (() => {
     b.append(tag);
     let timer = 0, held = false, fired = false, byKey = false;
     const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove("holding"); };
-    const start = () => {
-      fired = false; held = !locked && !blocked(k) && needsHold(k);
-      if (!held || timer) return;
-      b.classList.add("holding");
+    const away = why => { turnAway(k.id, why); if (why === OFF()) askControl(); };      // on the PC it asks at once; this tap is not sent later
+    const start = () => {                      // after half a second every press counts, also on a key that needs no hold: a tablet sends no click after a long press
+      fired = false; if (timer) return;
+      const need = !blocked(k) && needsHold(k); held = !locked && need;
+      if (held) b.classList.add("holding");
       timer = setTimeout(() => {
         stop();
         if (curTab !== "deck" || document.hidden || (strip && !SLOTS[k.id]())) return;
         fired = true;
-        if (!blocked(k) && !needsHold(k)) return turnAway(k.id, "Already off");
+        if (locked) return turnAway(k.id, "Locked");
+        const why = blocked(k); if (why) return away(why);
+        if (need && !needsHold(k)) return turnAway(k.id, "Already off");      // it changed under the finger: never send the opposite of what was meant
+        if (!need && needsHold(k)) return refuse(k.id, "Already on");
         press(k);
       }, HOLD_MS);
     };
@@ -221,7 +225,7 @@ const Deck = (() => {
       if (done) return;
       if (locked) return turnAway(k.id, "Locked");
       const why = blocked(k);
-      if (why) { turnAway(k.id, why); if (why === OFF()) askControl(); return; }      // on the PC it asks at once; this tap is not sent later
+      if (why) return away(why);
       if (needsHold(k)) return turnAway(k.id, "Keep holding");      // also a click that came without a press on the key
       press(k);
     });
