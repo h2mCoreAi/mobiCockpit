@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobiDeck seven screens</title>
+<meta name="claude:search" content="A clickable mockup of a touch button deck for a spaceship game with seven screens: Flight, Combat, Mining, Salvage, Scan, On foot and Systems. Press a fake situation and the deck switches screens by itself; pin a screen to keep it. Dark blue cockpit look with equal keys in labelled rows. Nothing is connected to a game.">
+<style>
+  :root { --bg:#04070b; --line:#1a2b3a; --text:#d4eaf5; --dim:#7d99ab; --lit:#58b0e0; --lit2:#98c8e8; --amber:#ffb54a; --red:#ff5c5c; --green:#4be3a0; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { height:100%; }
+  body { margin:0; color-scheme:dark; color:var(--text); background:radial-gradient(1400px 600px at 50% -220px,#10283a 0%,var(--bg) 62%) var(--bg); font:16px/1.25 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+         display:flex; flex-direction:column; gap:6px; padding:6px 12px 10px; overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; overscroll-behavior:none; }
+  button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  /* the bar: same place on every screen */
+  #bar { flex:none; display:flex; gap:4px; border-bottom:1px solid var(--line); }
+  #bar button { flex:1 1 0; min-height:52px; padding:0 4px; background:none; border:0; border-bottom:3px solid transparent; color:var(--dim); font-weight:600; font-size:clamp(13px,1.6vw,19px); }
+  #bar button.on { color:#fff; border-color:var(--lit); background:#58b0e01f; }
+  #bar #auto { flex:0 0 auto; padding:0 14px; color:var(--green); } #bar #auto.pin { color:var(--amber); }
+  /* the alert strip: words at the left, four fixed places at the right */
+  #strip { flex:1 1 0; min-height:56px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  #say { align-self:center; padding-left:4px; font-size:clamp(16px,2.1vw,28px); font-weight:700; line-height:1.1; color:var(--dim); }
+  #say small { display:block; margin-top:3px; font-size:clamp(12px,1.2vw,15px); font-weight:400; color:var(--dim); }
+  #say.bad { color:var(--red); } #say.warn { color:var(--amber); }
+  #strip .key { visibility:hidden; } #strip .key.show { visibility:visible; }
+  /* rows of five: each row is one group */
+  .row { flex:1 1 0; min-height:56px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  h2 { flex:none; margin:2px 0 -2px 4px; font-size:13px; font-weight:600; color:var(--dim); line-height:1.1; }
+  #page { flex:3 1 0; min-height:0; display:flex; flex-direction:column; gap:6px; }
+  #page.two { flex-grow:2.6; }
+  .key { --c:var(--dim); position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; padding:4px 5px; border:1px solid var(--line); border-radius:10px;
+         background:linear-gradient(180deg,#0c1824,#091119); text-align:center; touch-action:manipulation; }
+  .key b { font-size:clamp(14px,2.1vw,36px); font-weight:650; line-height:1.08; } .key i { font-style:normal; font-size:clamp(12px,1.5vw,24px); color:var(--c); min-height:1.2em; line-height:1.2; }
+  .key u { position:absolute; left:10px; right:10px; bottom:7px; height:5px; border-radius:3px; background:#1a2b3a; } .key u::after { content:""; display:block; height:100%; width:var(--g,0%); border-radius:3px; background:var(--c); }
+  .key em { position:absolute; top:5px; right:8px; font-style:normal; font-size:13px; font-weight:600; }
+  .key::before { content:""; position:absolute; inset:0; z-index:-1; background:#58b0e055; transform:scaleX(0); transform-origin:left; } .key.holding::before { transform:scaleX(1); transition:transform .5s linear; }
+  .key.on { --c:var(--lit2); border-color:var(--lit); background:linear-gradient(180deg,#1d4358,#152f40); }
+  .key.warn { --c:var(--amber); border-color:var(--amber); background:linear-gradient(180deg,#3d2b0d,#241a0a); }
+  .key.bad { --c:#ffb3b3; border-color:var(--red); background:linear-gradient(180deg,#431419,#260c10); }
+  .key.glow { --c:#fff; border-color:var(--lit); background:linear-gradient(180deg,#2b87b8,#175274); box-shadow:0 0 18px var(--lit); }
+  .key.flash.warn { animation:fw 1s steps(1) infinite; } .key.flash.bad { animation:fb .7s steps(1) infinite; }
+  @keyframes fw { 50% { background:#8a5c12; } } @keyframes fb { 50% { background:#c32431; --c:#fff; } }
+  .key.done { box-shadow:inset 0 0 0 3px var(--green); } .key.no { box-shadow:inset 0 0 0 3px var(--red); }
+  /* not part of the Deck */
+  #mock { flex:none; display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:7px 9px; border-radius:10px; background:#1d1730; color:#c9bfe6; font-size:14px; }
+  #mock button { min-height:44px; padding:0 12px; border-radius:22px; border:1px solid #57497f; background:none; color:#e9e2ff; } #mock button.on { background:#7a63bd; border-color:#a994ea; }
+  #mock[hidden] { display:none; } #show { position:fixed; right:0; bottom:0; width:44px; height:44px; border:0; border-radius:12px 0 0 0; background:#1d1730; color:#e9e2ff; }
+  @media (max-width:620px) { #bar { flex-wrap:wrap; } #bar button { flex:1 1 22%; min-height:44px; } #mock { max-height:30vh; overflow:auto; } .key b { overflow-wrap:anywhere; } }
+  @media (prefers-reduced-motion:reduce) { .key.flash { animation:none !important; outline:3px solid var(--red); } .key.flash.warn { background:#80550f; outline-color:var(--amber); } .key.flash.bad { background:#a8202c; --c:#fff; } }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="strip"><div id="say" role="status"></div></div>
+<div id="page"></div>
+<div id="mock"><span>Pretend:</span><span id="sits" style="display:contents"></span><button id="missile">Missile</button><button id="soff">Shields off</button><button id="hide">Hide this bar</button></div>
+<button id="show" hidden aria-label="Show the mockup bar">+</button>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  // S: the made-up ship
+  const S = { seat:0, op:"", mode:"NAV", gear:"Up", landed:0, power:1, thrusters:1, shields:1, weapons:1, lights:0, doors:0, locks:0, vtol:0, limiter:0, decoupled:0, gsafe:1, esp:1, stab:1, prox:0, night:0, stagger:0, lag:0, gimbal:1,
+    decoy:48, noise:5, laser:0, c1:0, c2:0, c3:0, mod:0, head:"All", gap:3, spool:100, cal:0, missile:0, helmet:1, torch:0 };
+  const tog = (k, on = "On", off = "Off", l = "on") => ({ r:() => ({ t:S[k] ? on : off, l:S[k] ? l : "" }), a:() => { S[k] = S[k] ? 0 : 1; } });
+  const say = t => ({ r:() => ({}), a:() => t });
+  const pips = () => say("More");              // the game sends no power levels and no armed missiles: nothing to show
+  const cm = k => ({ r:() => ({ t:S[k] + " left", l:S.missile ? "bad" : S[k] < 4 ? "warn" : "", f:S.missile }), a:() => { if (!S[k]) return "!Empty"; const n = Math.min(k === "decoy" ? 3 : 1, S[k]); S[k] -= n; return "Launched, " + S[k] + " left"; } });
+  const use = k => ({ r:() => ({ t:S[k] ? "Active" : "Ready", l:S[k] ? "on" : "" }), a:() => { S[k] = 1; setTimeout(() => { S[k] = 0; draw(); }, 6000); } });
+  const head = (n) => ({ r:() => ({ t:S.head === n ? "Selected" : "", l:S.head === n ? "on" : "" }), a:() => { S.head = n; } });
+  const mode = m => ({ r:() => ({ t:S.mode === m ? "Active" : "", l:S.mode === m ? "on" : "" }), a:() => { S.mode = m; S.cal = 0; } });
+  const K = {
+    ready:["Flight ready", say("Done")], power:["All power", tog("power"), "off"], thr:["Thrusters", tog("thrusters"), "off"],
+    gear:["Gear", { r:() => S.gear === "Moving" ? { t:"Moving", l:"warn", f:1 } : { t:S.gear, l:S.gear === "Down" ? "on" : "" }, a:() => { if (S.gear === "Moving") return "!Moving"; const to = S.gear === "Up" ? "Down" : "Up"; S.gear = "Moving"; setTimeout(() => { S.gear = to; draw(); }, 2500); } }],
+    vtol:["VTOL", tog("vtol")], nav:["NAV", mode("NAV")], scm:["SCM", mode("SCM")],
+    qt:["Quantum", { r:() => S.mode !== "NAV" ? { t:"Needs NAV" } : S.cal >= 100 ? { t:"READY: engage", l:"glow", g:100 } : S.cal > 0 ? { t:"Calibrating " + S.cal + "%", l:"warn", g:S.cal } : { t:"Spooled", l:"on", g:100 },
+      a:() => { if (S.mode !== "NAV") return "!Needs NAV"; if (S.cal >= 100) { S.cal = 0; return "Jumping"; } const t = setInterval(() => { S.cal = Math.min(100, S.cal + 10); draw(); if (S.cal >= 100) clearInterval(t); }, 250); } }],
+    map:["Star map", say("Opened")], lim:["Limiter", tog("limiter")], ping:["Ping", say("Sent")], lights:["Lights", tog("lights")], doors:["Doors", tog("doors", "Open", "Closed", "warn"), true], atc:["Call ATC", say("Called")], dock:["Docking", say("Requested")],
+    decoy:["Decoy", cm("decoy")], noise:["Noise", cm("noise")],
+    sh:["Shields", { r:() => S.shields ? { t:"100%", l:"on", g:100 } : { t:"OFF: switch on", l:"bad", f:1, g:0 }, a:() => { S.shields = S.shields ? 0 : 1; } }, "off", "shields"],
+    psh:["Shield power", pips("ps")], bal:["Balance power", say("Balanced")], pwe:["Weapon power", pips("pw")], pen:["Engine power", pips("pe")],
+    view:["Target in view", say("Targeted")], subt:["Subtarget", say("Next part")], unl:["Unlock target", say("Unlocked")], mis:["More missiles", say("One more")], mrs:["Reset missiles", say("Reset")],
+    gim:["Gimbals", tog("gimbal", "Free", "Locked")], dec:["Decoupled", tog("decoupled", "On", "Off", "warn")],
+    las:["Laser type", tog("laser", "Extract", "Fracture")], c1:["Consumable 1", use("c1")], c2:["Consumable 2", use("c2")], c3:["Consumable 3", use("c3")], mod:["Module", use("mod")], jet:["Jettison cargo", say("Jettisoned"), true], scan:["Scan", say("Scanning")],
+    all:["All heads", head("All")], left:["Left head", head("Left")], right:["Right head", head("Right")], fra:["Fracture", head("Fracture")], dis:["Disintegrate", head("Disintegrate")],
+    gm:["Spacing \u2212", { r:() => ({ t:S.gap + " m" }), a:() => { S.gap = Math.max(1, S.gap - 1); } }], gp:["Spacing +", { r:() => ({ t:S.gap + " m" }), a:() => { S.gap = Math.min(9, S.gap + 1); } }], axis:["Spacing axis", say("Turned")], sgi:["Gimbal", tog("gimbal", "Free", "Locked")], rgi:["Reset gimbal", say("Centred")],
+    fm:["Focus \u2212", say("Wider")], fp:["Focus +", say("Narrower")], hail:["Hail", say("Hailing")],
+    hel:["Helmet", tog("helmet")], tor:["Flashlight", tog("torch")], vis:["Visor wipe", say("Wiped")], mob:["MobiGlas", say("Opened")], wave:["Wave", say("Hello")], sal:["Salute", say("Done")], poi:["Point", say("Done")], yes:["Agree", say("Done")], no:["Disagree", say("Done")],
+    wea:["Weapons", tog("weapons")], gs:["G-safe", tog("gsafe")], esp:["ESP", tog("esp")], sta:["Stability", tog("stab")], pro:["Proximity", tog("prox")], lm:["Limit \u2212", say("Lower")], lp:["Limit +", say("Higher")], stg:["Stagger", tog("stagger")], lag:["Lead / lag", tog("lag", "Lag", "Lead")], loc:["Door locks", tog("locks", "Locked", "Unlocked")], nig:["Night vision", tog("night")],
+  };
+  const ONOFF = { power:"power", thr:"thrusters", sh:"shields" };
+  const P = {
+    Flight:[["Start and land", "ready power thr gear vtol"], ["Travel", "nav scm qt map lim"], ["Ship", "ping lights doors atc dock"]],
+    Combat:[["Defend", "decoy noise sh psh bal"], ["Target and missiles", "view subt unl mis mrs"], ["Fight", "pwe pen gim dec nav"]],
+    Mining:[["Laser", "las c1 c2 c3 mod"], ["Ship", "jet scan ping gear lights"]],
+    Salvage:[["Heads", "all left right fra dis"], ["Beam", "gm gp axis sgi rgi"]],
+    Scan:[["Scanner", "scan ping fm fp hail"], ["Travel", "nav scm qt map lights"]],
+    "On foot":[["Suit", "hel tor vis mob map"], ["Emotes", "wave sal poi yes no"]],
+    Systems:[["Power", "wea sh thr loc nig"], ["Flight computer", "gs esp sta pro dec"], ["Limiter and aiming", "lim lm lp stg lag"]],
+  };
+  const SITS = { "On foot":{ seat:0 }, "Sit down, parked":{ seat:1, op:"", mode:"NAV", gear:"Down", landed:1 }, "Fly in NAV":{ seat:1, op:"", mode:"NAV", gear:"Up", landed:0 }, "Fly in SCM":{ seat:1, op:"", mode:"SCM", gear:"Up", landed:0 },
+    "Come in to land":{ seat:1, op:"", mode:"SCM", gear:"Down", landed:0 }, "Mining mode":{ seat:1, op:"Mining", gear:"Up", landed:0 }, "Salvage mode":{ seat:1, op:"Salvage", gear:"Up", landed:0 }, "Scan mode":{ seat:1, op:"Scan", gear:"Up", landed:0 } };
+  const SLOTS = { sh:() => S.seat && !S.shields, decoy:() => S.missile, noise:() => S.missile };
+  let page = "Flight", pinned = false, resolved = "", wish = "", since = 0, why = "", els = [], slots = {}, sit = "Fly in NAV"; const notes = {};
+
+  const target = () => !S.seat ? ["On foot", "you left the seat"] : S.op ? [S.op, S.op.toLowerCase() + " mode"] : S.mode === "SCM" && S.gear === "Up" && !S.landed ? ["Combat", "SCM, gear up"] : ["Flight", S.landed ? "parked" : S.gear !== "Up" ? "gear down" : "NAV mode"];
+  function follow() {                          // the situation has to hold for a moment before the screen changes, and never during an alert
+    const [to, because] = target();
+    if (to !== wish) { wish = to; since = Date.now(); }
+    const wait = to === "Combat" || resolved === "Combat" && S.seat && !S.op ? 3000 : 1000;
+    if (to === resolved || S.missile || document.querySelector(".holding") || Date.now() - since < wait) return;
+    resolved = to; if (!pinned) go(to, because);
+  }
+  function go(p, because) { page = p; why = because || ""; build(); draw(); }
+  const hold = id => { const h = K[id][2]; return h === true || (h === "off" && !!S[ONOFF[id]]); };
+  function note(id, kind, t) { const mine = notes[id] = { kind, t }; draw(); setTimeout(() => { if (notes[id] === mine) { delete notes[id]; draw(); } }, 1300); }
+  function press(id) { const r = K[id][1].a(); if (typeof r === "string" && r[0] === "!") return note(id, "no", r.slice(1)); note(id, "done", r || ""); }
+  function key(id) {
+    const b = document.createElement("button"); b.className = "key"; b.append(document.createElement("b"), document.createElement("i"), document.createElement("u"), document.createElement("em")); b.children[0].textContent = K[id][0];
+    let t = 0, fired = false;
+    const stop = () => { clearTimeout(t); t = 0; b.classList.remove("holding"); };
+    b.addEventListener("pointerdown", e => { if (e.button > 0) return; if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); fired = false; const h = hold(id); if (h) b.classList.add("holding"); t = setTimeout(() => { stop(); fired = true; press(id); }, 500); });
+    for (const e of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(e, stop);
+    b.addEventListener("click", () => { if (fired) { fired = false; return; } if (hold(id)) return note(id, "no", "Keep holding"); press(id); });
+    return b;
+  }
+  function build() {
+    const box = $("page"); box.textContent = ""; els = []; box.className = P[page].length === 2 ? "two" : "";
+    for (const [name, ids] of P[page]) { const h = document.createElement("h2"), r = document.createElement("div"); h.textContent = name; r.className = "row"; for (const id of ids.split(" ")) { const b = key(id); r.append(b); els.push([id, b]); } box.append(h, r); }
+  }
+  function paint(id, b, extra) {
+    const r = K[id][1].r(), n = notes[id], cls = "key " + (r.l || "") + (r.f ? " flash" : "") + (n ? " " + n.kind : "") + (b.classList.contains("holding") ? " holding" : "") + (extra || "");
+    if (b.className !== cls) b.className = cls;
+    b.children[1].textContent = n && n.t ? n.t : r.t || ""; b.children[2].style.display = r.g === undefined ? "none" : ""; b.style.setProperty("--g", (r.g || 0) + "%"); b.children[3].textContent = !extra && hold(id) ? "hold" : "";
+  }
+  function draw() {
+    for (const [id, b] of els) paint(id, b);
+    for (const id in slots) paint(id, slots[id], SLOTS[id]() ? " show" : " ");
+    for (const b of $("bar").children) if (b.dataset.p) { b.classList.toggle("on", b.dataset.p === page); b.setAttribute("aria-current", b.dataset.p === page ? "page" : "false"); }
+    $("auto").textContent = pinned ? "Pinned" : "Auto"; $("auto").classList.toggle("pin", pinned); $("auto").setAttribute("aria-pressed", pinned);
+    const s = $("say"), [l, t, d] = S.missile ? ["bad", "MISSILE", "The screen stays put"] : S.seat && !S.shields ? ["bad", "Shields are off", ""] : ["", page, pinned ? "Pinned: it stays" : why ? "Here because: " + why : "Opened by you"];
+    s.className = l; s.textContent = t; if (d) { const m = document.createElement("small"); m.textContent = d; s.append(m); }
+    for (const b of $("sits").children) b.classList.toggle("on", b.textContent === sit); $("missile").classList.toggle("on", !!S.missile); $("soff").classList.toggle("on", !S.shields);
+  }
+  for (const p of Object.keys(P)) { const b = document.createElement("button"); b.textContent = p; b.dataset.p = p; b.onclick = () => go(p); $("bar").append(b); }
+  { const b = document.createElement("button"); b.id = "auto"; b.title = "Auto: the Deck follows what you do. Pinned: it stays on this screen."; b.onclick = () => { pinned = !pinned; if (!pinned) { resolved = ""; since = 0; } draw(); }; $("bar").append(b); }
+  { $("strip").append(document.createElement("span")); for (const id of Object.keys(SLOTS)) { slots[id] = key(id); $("strip").append(slots[id]); } }
+  for (const n of Object.keys(SITS)) { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { sit = n; Object.assign(S, SITS[n]); S.cal = 0; draw(); }; $("sits").append(b); }
+  $("missile").onclick = () => { S.missile = S.missile ? 0 : 1; if (S.missile) S.seat = S.seat || 1; draw(); };
+  $("soff").onclick = () => { S.shields = S.shields ? 0 : 1; draw(); };
+  $("hide").onclick = () => { $("mock").hidden = true; $("show").hidden = false; }; $("show").onclick = () => { $("mock").hidden = false; $("show").hidden = true; };
+  document.addEventListener("contextmenu", e => e.preventDefault());
+  Object.assign(S, SITS[sit]); resolved = "Flight"; go("Flight", "NAV mode"); setInterval(follow, 200);
+}
+</script>
+</body>
+</html>

@@ -151,9 +151,11 @@ The owner asked for several screens that switch by themselves, because one scree
 | **Combat** | Pilot, SCM, gear up, not landed, outside armistice, for 3 s | Decoy K, Noise K, Shields, NAV, Gimbals, In view K, Subtarget K, Unlock K, More missiles K, Reset missiles K, Weapon power K, Shield power K, Engine power K, Balance K, Decoupled |
 | **Mining** | Operator mode mining, ship data present and powered | Laser type, Consumables 1 to 3, Module, Jettison (hold), Scan, Ping, Gear, Lights |
 | **Salvage** | Operator mode salvage, same checks | All heads, Left, Right, Fracture, Disintegrate, Spacing + and -, Axis, Gimbal, Reset gimbal |
-| **Scan** | Operator mode scanning, same checks | Scan, Ping, Focus + and -, Quantum, Hail |
-| **On foot** | On foot or EVA | Helmet, Flashlight, Visor wipe, MobiGlas, Star map |
-| **Systems** | Never; by tap only | Weapons, Shields, Thrusters, G-safe, Limiter and + and -, Stagger, Lead / lag, Door locks, Night vision, ESP, Stability, Proximity |
+| **Scan** | Operator mode scanning, same checks | Scan, Ping, Focus - and +, Hail, NAV, SCM, Quantum, Star map, Lights |
+| **On foot** | On foot or EVA | Helmet, Flashlight, Visor wipe, MobiGlas, Star map; Wave, Salute, Point, Agree, Disagree |
+| **Systems** | Never; by tap only | Weapons, Shields, Thrusters, Door locks, Night vision; G-safe, ESP, Stability, Proximity, Decoupled; Limiter and - and +, Stagger, Lead / lag |
+
+**Mockup:** `docs/mockups/deck-screens.html` (made-up state). Always five keys in a row, two or three rows, and every row is one named group, so a place means the same kind of thing on every screen.
 
 **Changed from the first idea:** Start / Land and Travel became one Flight screen. No landing signal is reliable (`is_landed` was missing in a hangar), and the two share most keys.
 
