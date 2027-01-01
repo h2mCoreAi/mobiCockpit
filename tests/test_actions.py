@@ -192,6 +192,39 @@ def test_a_tablet_may_silence_the_alarms_and_another_website_may_not():
         srv.server_close()
 
 
+def test_one_switch_turns_every_button_on_or_off_and_only_on_the_pc():
+    from cockpit import settings, web
+    a, game, _, cfg = make(on=False)
+    assert actions.control(a) == {"on": False, "some": False} and game.listed == 0
+    cfg["actions_on"] = True                                                              # a file from before the switches became one
+    assert actions.control(a) == {"on": False, "some": True}
+    assert all(settings.ALLOWED.match(k) and not settings.BROWSER.match(k) for k in actions.CONTROL)         # saved, but never by the page's settings call
+    real = web.is_loopback
+    srv = make_server("127.0.0.1", 0, State(), hooks={"action": a.act, "action_lan": a.lan_ok, "control": lambda want=None: actions.control(a, want), "pairing": paired.everyone()})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    def req(body=None, origin=None):
+        r = urllib.request.Request("http://127.0.0.1:%d/api/control" % srv.server_address[1], data=None if body is None else json.dumps(body).encode(),
+                                   headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+        try:
+            with urllib.request.urlopen(r, timeout=5) as f:
+                return f.status, json.loads(f.read())
+        except urllib.error.HTTPError as e:
+            return e.code, None
+    try:
+        for bad in ({}, {"set": 1}, {"set": "true"}, {"set": True, "x": 1}, [True]):
+            assert req(bad)[0] == 400, bad
+        assert req({"set": True}, origin="http://evil.example")[0] == 403 and not cfg.get("keys_on")
+        assert req({"set": True}) == (200, {"on": True, "some": True}) and all(cfg[k] is True for k in actions.CONTROL)
+        web.is_loopback = lambda ip: False                                                # a paired tablet may look, not switch, though taps are allowed
+        assert a.lan_ok() and req()[1]["on"] and req({"set": False})[0] == 403 and cfg["keys_on"]
+        web.is_loopback = real
+        assert req({"set": False}) == (200, {"on": False, "some": False}) and not any(cfg[k] for k in actions.CONTROL)
+    finally:
+        web.is_loopback = real
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_the_log_has_a_size_limit():
     import pathlib
     import tempfile

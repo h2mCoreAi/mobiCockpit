@@ -2,10 +2,10 @@
 
 ## Current Handoff
 
-- **Last commit:** "Add the Deck tab." (not pushed; nor are the seven before it: the key presses, the Deck plan, mockup and scope, the git hook rules, StarStrings).
+- **Last commit:** "Choose which tabs show; one switch for the buttons." (not pushed; nor are the eight before it: the Deck tab, the key presses, the Deck plan, mockup and scope, the git hook rules, StarStrings).
 - **Working tree:** clean on `main`.
-- **Just completed (owner's request):** the Deck tab, release 1 of `docs/DECK_PLAN.md`: thirty touch keys with the ship's real state, an alert strip, Decoy and Noise through the player's own keys. Off until "Show the Deck tab" is ticked.
-- **Verified / Not verified:** all tests; reviewer and verifier, findings fixed; the mock scene `deck` at tablet sizes with simulated touches. **Not verified: anything in the real game** (no tap and no key was ever sent to it), a real tablet, the flashing with motion on, a lost connection, the packaged build. Known: with a side drawer open at 1024 px wide the Deck scrolls (folded, as at first, it fits).
+- **Just completed (owner's request):** the Deck tab, release 1 of `docs/DECK_PLAN.md`: thirty touch keys with the ship's real state, an alert strip, Decoy and Noise through the player's own keys. Then a tab picker (per device), the Deck shown like any tab, and one switch "Let buttons control my ship".
+- **Verified / Not verified:** all tests; reviewer and verifier, findings fixed; the mock scene `deck` at tablet sizes with simulated touches. **Not verified: anything in the real game** (no tap and no key was ever sent to it), a real tablet, the flashing with motion on, a lost connection, the packaged build. **The tab picker and the switch were never looked at:** the owner asked to start nothing, so only tests, the code check and the reviewer saw them. Look first at the header near 1281 px wide, the picker on touch, the setup guide's tour. Known: with a side drawer open at 1024 px wide the Deck scrolls (folded, as at first, it fits).
 - **Still waiting from before:** the owner tries the text pack in game (Settings, Text pack, tick "Start from StarStrings", Apply with the game closed); not verified there: a real Apply, the texts in game, a PTU build, an automatic
   follow-up of a new StarStrings, the Missions range line on a reworded hauling title. Whether to ask MrKraken for permission and credit is the owner's.
 - **Next up:** the owner tries the Deck in the game. **Before starting anything on port 8750 look at what runs and ask** (owner, 2026-12-31): a test copy there took the place of their app while they played. For them: `-m cockpit.app`, never `-m cockpit`.

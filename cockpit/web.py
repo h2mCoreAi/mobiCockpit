@@ -480,6 +480,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 pass
             elif self.path == "/api/key" and "key" in hooks:
                 pass
+            elif self.path == "/api/control" and "control" in hooks:
+                pass
             elif self.path == "/api/optionedit" and "optionedit" in hooks:
                 pass
             else:
@@ -556,6 +558,10 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 if tap and "tap_sound" in hooks and not is_loopback(self.client_address[0]):
                     hooks["tap_sound"](bool(res.get("ok")))            # a tablet's tap is heard on the PC (in the player's headset), not on the tablet
                 return self._send(200, "application/json", json.dumps(res).encode())
+            if self.path == "/api/control":                     # the one switch for every button that acts: loopback only (checked above)
+                if not (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], bool)):
+                    raise errors.Refused("expected {\"set\": true or false}")
+                return self._send(200, "application/json", json.dumps(hooks["control"](changes["set"])).encode())
             if self.path == "/api/key":                         # rule 1 (owner 2026-12-21): one tap = one press of the player's own key for one of two ids; the switches are loopback only
                 tap = isinstance(changes, dict) and set(changes) == {"key"} and isinstance(changes["key"], str) and len(changes["key"]) <= 16
                 sw = (isinstance(changes, dict) and set(changes) == {"set"} and isinstance(changes["set"], dict) and changes["set"]
@@ -666,6 +672,8 @@ def make_server(host, port, state, settings=None, setup=None, hooks=None):
                 self._send(200, "application/json", json.dumps(hooks["action"](None)).encode())
             elif self.path == "/api/key" and "key" in hooks:                # the two keys found and the counts left; any allowed client may read
                 self._send(200, "application/json", json.dumps(hooks["key"](None)).encode())
+            elif self.path == "/api/control" and "control" in hooks:        # whether buttons act at all; any allowed client may read
+                self._send(200, "application/json", json.dumps(hooks["control"](None)).encode())
             elif self.path == "/keytest" and "key" in hooks and (STATIC / "keytest.html").is_file():      # the bare page for the first test in the game; goes when the Deck tab is built
                 html = (STATIC / "keytest.html").read_bytes()
                 self._csp = page_csp(html)

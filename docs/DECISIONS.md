@@ -873,3 +873,12 @@ A review of the agent setup found it working as configured (143 subagent runs, n
 - Lit keys have one fixed blue, not the page's accent: that follows the ship's maker and can be red or amber, which on the Deck mean danger and attention.
 - A tap gives up after 2 s, so that it never arrives late when a tablet's Wi-Fi comes back.
 - The strip does not repeat the softer alerts of the rest of the app, only emergencies.
+
+## 2026-12-31: a tab picker, the Deck always there, one switch for the buttons (owner)
+
+- Owner, on the Deck's ticks: too much to go through, it should be a standard option, and a "tab selector" with checkmarks. `deck_on` is gone; every tab shows at first.
+- Per device (localStorage `dash-tabsoff`): a tablet can show only the Deck while the PC shows all. What is hidden is kept, not what is shown, so a tab of a later version appears by itself. One tab always stays.
+- Only the bar changes: alerts, HUDs and timers go on, a link to a hidden tab opens it, automatic switching skips it, the setup guide shows all.
+- Rule 1 changed: `keys_on`, `keys_lan`, `actions_on` and `actions_lan` are set together by "Let buttons control my ship" (`/api/control`), still off by default and only on the PC. The four settings and their checks stay as they were. Rejected: letting a tablet switch itself on.
+- The question on a Deck tap never sends the tap that opened it.
+- Not built: dragging tabs into another order.

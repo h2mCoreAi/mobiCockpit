@@ -44,6 +44,8 @@ you see the real shapes from your own game files.
 
 ## The tabs
 
+Hide the ones you do not use: **Tabs** at the end of the tab bar (on a tablet in the menu button, in a small window in Settings) is a checklist, saved on each device. Alerts, HUDs and timers of a hidden tab keep working.
+
 Every tab has the same layout: the **Loadout** drawer on the left (what you carry: armor, weapons, tools, pens and grenades),
 the tab in the middle and the **Contracts** drawer on the right. A status strip along the bottom shows overall state, ship status
 lights, zone and clock.
@@ -51,7 +53,7 @@ lights, zone and clock.
 | Tab | What is there |
 |---|---|
 | **Flight**: Cockpit | The view through a pilot's visor, with your ship in 3D in the middle (drag to turn it, tap it for the shield and hull settings) and its shields around it; location, ping and server fps, master mode and status lamps, hull, fuel, G-load, heading, speed and altitude, weapons and countermeasures. |
-| **Deck** (off until you tick "Show the Deck tab" in Settings) | Thirty touch buttons for flying, like a button deck on a tablet: each shows its real state, flashes when it matters (missile warning, shields off, gear up) and sends one action per tap. Power, shields and thrusters need a hold to switch off, doors always. `/?tab=deck&bare=1` shows only the deck. |
+| **Deck** | Thirty touch buttons for flying, like a button deck on a tablet: each shows its real state, flashes when it matters (missile warning, shields off, gear up) and sends one action per tap. Power, shields and thrusters need a hold to switch off, doors always. `/?tab=deck&bare=1` shows only the deck. |
 | **Flight**: MFD | Ship systems for a second screen, one page at a time (Flight, Power, Weapons, Gear and doors) with the status lamps on top; open up to four windows of panels, where you choose size and columns and drag to rearrange. |
 | **On foot** | The view through a helmet visor: the armor you wear and the weapons you carry in 3D with any injuries lit up (drag to turn it), your kit list, vitals, surroundings and tracked contract, plus drug level and a damage readout when they matter. |
 | **Missions** | Active contracts with every objective, finished contracts and this session's counts. |
@@ -205,7 +207,7 @@ the buttons sit on. Your tab choice, view and lock are remembered per device. Fr
   so frames are decoded from the raw wire format into `path -> value` (e.g. `6.1.1.1`). Real names come
   from a schema the app extracts from your own exe (read-only, never the running process).
 - **Read-only unless you say otherwise.** The telemetry client only listens, and `Game.log` is only ever read. The optional ship and
-  on-foot buttons call the actions the game itself offers, one per tap; Decoy and Noise press your own key, because the game offers no action for them. All are off until you turn them on.
+  on-foot buttons call the actions the game itself offers, one per tap; Decoy and Noise press your own key, because the game offers no action for them. One switch turns them all on, also for your paired tablets: "Let buttons control my ship" in Settings. It is off until you do.
 - **Local by default.** Tablet/LAN access is opt-in, and each device is paired once with a code from the PC.
 - Nothing from the game's files is shipped: no ship models, no `labels.json`, no logs.
 

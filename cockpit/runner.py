@@ -257,6 +257,7 @@ def start(a, hooks=None):
     keys = keypress.for_app(settings, state, lambda: hooks["keybinds"](), acts._log, mock.launch if a.mock else None)
     hooks["key"] = keys.act                                            # /api/key (rule 1): GET the keys found, POST one tap of the player's own countermeasure key
     hooks["key_lan"] = keys.lan_ok
+    hooks["control"] = lambda want=None: actions.control(acts, want)   # /api/control: both of them, here and on paired tablets, with one switch (changed on this PC only)
     hooks["tap_sound"] = lambda ok: chirp.play("tap" if ok else "tapfail") if settings.get().get("sound", True) else None
     gset = gamesettings.GameSettings(lambda: setup.game_dir, data_dir=getattr(setup, "data", None))
     hooks["gamesettings"] = gset.snapshot                              # GET /api/gamesettings: the game's options, read-only

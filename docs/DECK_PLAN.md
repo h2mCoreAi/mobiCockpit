@@ -56,7 +56,7 @@ Reactions proposed for the Pilot page (thresholds are settled when it is built):
 
 1. **The game's own action calls** (`cockpit/actions.py`): ship systems, on foot, mining, salvage and emotes. Always used when the game lists the action.
 2. **Simulated key presses** (`SendInput`, rule 1; not built): only for what the calls lack: countermeasures and their controls, targeting, missile selection, shield and power balance.
-   The player's own binding; only while Star Citizen is the window in front; switches `keys_on` and `keys_lan`. No keyboard binding: the button says "No key set".
+   The player's own binding; only while Star Citizen is the window in front; on with the one switch "Let buttons control my ship". No keyboard binding: the button says "No key set".
 
 ## 5. Releases
 
@@ -104,14 +104,16 @@ No StarDeck code, icons or name: its licence allows free Star Citizen projects o
 | C. The Deck tab | new `cockpit/static/deck.js` and `deck.css`, small hooks in `index.html`, `cockpit/web.py`, `tools/build.ps1`, page tests | Tab "Deck", shown only when switched on (`deck_on`); the Pilot page and alert strip as in the mockup, fed by the real fields; hold, feedback, lost link; a setup window with the three switches, the two keys found and what is missing. Also alone with `/?tab=deck&bare=1` |
 | D. Mock and docs | `cockpit/mock.py`, README, `tools/START-HERE.txt`, Help, the docs of the Handover protocol | A scene with a missile warning, falling shields and a count that falls on a launch; what the key presses do and do not do |
 
-**Left for later:** the setup window of part C. The three switches are in Settings, and a key without a binding says "No key set".
+**Changed the same day (owner):** `deck_on` is gone, the Deck is a tab like the others (tab picker), and one switch turns the buttons on (`docs/DECISIONS.md`).
+
+**Left for later:** the setup window of part C. The switch is in Settings, and a key without a binding says "No key set".
 
 ### The test in the game (part A)
 
 The installed app does not have it: quit mobiCockpit, then from the project folder `.venv\Scripts\python.exe -m cockpit.app` (its own window and HUD, same settings and paired tablets; `-m cockpit` has no window and no HUD). Ask the owner before taking their port.
 
 1. In the game, set a keyboard key for decoy launch and noise launch. Start the game normally, not as administrator.
-2. On the PC: Settings, tick "Press my countermeasure keys" and "Key presses also from paired tablets".
+2. On the PC: Settings, tick "Let buttons control my ship".
 3. Sit in the pilot seat of a ship, somewhere launching is allowed, with the game in front. On the tablet open the Deck tab (or the bare `/keytest`) and tap Decoy, then Noise.
 4. Write down: did the count fall, by how much, did the page say "Launched", does the joystick button still work, and was the missile lamp ever seen lit.
 
@@ -125,7 +127,7 @@ Do not release before this test: what the README says about Decoy and Noise was 
 
 ### Done when
 
-- Off by default: with `deck_on` off there is no tab, with `keys_on` off no key can be sent, from any device.
+- Off by default: with the button switch off nothing can be sent, from any device.
 - A test proves that telemetry alone never sends anything, that only the two ids are accepted, and that a tablet without `keys_lan` is refused.
 - No key is sent, and the button says why, when: no keyboard key, game not in front, connection lost, pressed too fast.
 - Keys are released even when sending fails half way; no key stays down.

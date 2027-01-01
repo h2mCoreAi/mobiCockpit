@@ -18,9 +18,9 @@ from .errors import Refused
 
 log = logging.getLogger(__name__)
 
-ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|actions_lan|keys_on|keys_lan|deck_on|options_edit|altitude|altitude_spot|altitude_size|alerts|breakers|hud_groups|overlay_spots|setup)$")
+ALLOWED = re.compile(r"^(pins|labels|sound|ui|_imported|game_dir|lan|actions_on|actions_lan|keys_on|keys_lan|options_edit|altitude|altitude_spot|altitude_size|alerts|breakers|hud_groups|overlay_spots|setup)$")
 # what the web page may write; game_dir, lan and the actions and key press switches are only set by the app itself (setup form, tray menu)
-BROWSER = re.compile(r"^(pins|labels|sound|deck_on|ui|_imported|altitude|alerts|breakers|hud_groups|setup)$")
+BROWSER = re.compile(r"^(pins|labels|sound|ui|_imported|altitude|alerts|breakers|hud_groups|setup)$")
 MAX_BYTES = 1024 * 1024
 MAX_PINS, MAX_LABELS = 1000, 5000          # far above what the page makes; a list without end would stop it from loading
 
@@ -62,7 +62,7 @@ KINDS = {"pins": (lambda v: isinstance(v, list), MAX_PINS, _text), "labels": (la
          "breakers": (lambda v: isinstance(v, dict), 20, _flag), "hud_groups": (lambda v: isinstance(v, dict), 3, _group),
          "altitude": (_dict, None, None), "altitude_spot": (_dict, None, None), "altitude_size": (_num, None, None), "ui": (_num, None, None),
          "setup": (lambda v: _flag(v) or _num(v), None, None), "game_dir": (lambda v: isinstance(v, str), None, None),
-         **{k: (_flag, None, None) for k in ("sound", "_imported", "lan", "actions_on", "actions_lan", "keys_on", "keys_lan", "deck_on", "options_edit")}}
+         **{k: (_flag, None, None) for k in ("sound", "_imported", "lan", "actions_on", "actions_lan", "keys_on", "keys_lan", "options_edit")}}
 
 
 def usable(key, value):

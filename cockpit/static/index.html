@@ -1227,6 +1227,11 @@
     .os-sw, .os-more, .osv-val.edit { position:relative; } .os-sw::before, .os-more::before, .osv-val.edit::before { content:""; position:absolute; inset:-12px -4px; } .tile-x { min-width:44px; min-height:44px; top:0; right:0; }
     #ctxmenu button, #upd .hbtn, #setup button, #setup input, #authbar button, #authbar input { min-height:calc(44px / var(--z,1)); }
   }
+  /* the Tabs button and its checklist; the touch layout has the button in its menu, a narrow window in Settings */
+  body.touch #tabsbtn, body.bare #tabsbtn { display:none; }
+  @media (max-width:1280px) { #tabsbtn { display:none; } }
+  .tabrow { display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; padding:2px 0; border-bottom:1px solid var(--line); } .tabrow:last-child { border-bottom:0; }
+  .tabrow .chk { display:flex; align-items:center; gap:8px; min-height:44px; } .tabgrp { flex:0 0 130px; font-weight:600; } .tabsubs { display:flex; flex-wrap:wrap; gap:0 18px; flex:1 1 220px; }
   /* Deck tab: its place in the page frame (the look is in deck.css) */
   body.tabbed[data-tab="deck"] #center > .view[data-view="deck"] { display:flex; flex-direction:column; flex:1 0 auto; }
   body.tabbed[data-tab="deck"] #center { padding:8px !important; }
@@ -1249,6 +1254,7 @@
 <header>
   <h1><span>mobi</span>Cockpit</h1><span id="ver" style="color:var(--dim);font-size:11px"></span>
   <nav id="tabs"></nav>
+  <button id="tabsbtn" class="hbtn" title="Choose which tabs show on this device">Tabs</button>
   <span id="conn" class="pill"><span class="dot"></span><span id="connt">connecting</span></span>
   <span id="hsp"></span>
   <button id="launchbtn" class="hbtn" title="Start the RSI Launcher (shown only while Star Citizen is not running)" hidden>Launch game</button>
@@ -1264,7 +1270,7 @@
 <nav id="subtabs" hidden></nav>
 <div id="ctxmenu" hidden></div>
 <dialog id="setdlg" class="setlike"><h3>Settings</h3>
-  <section id="setactsec" hidden><div class="sl">Ship and on-foot buttons</div><div id="setact"></div></section>
+  <section id="setactsec" hidden><div class="sl">Buttons</div><div id="setact"></div></section>
   <section id="setwinsec" hidden><div class="sl">This window</div>
     <div class="row"><label for="setop" class="note">Opacity</label> <input id="setop" type="range" min="30" max="100" step="5" value="100" style="flex:1;min-width:100px">
       <span class="note" id="setopv" style="min-width:36px;text-align:right">100%</span> <button id="setpin" class="hbtn">Always on top</button></div></section>
@@ -1274,7 +1280,7 @@
     <input id="setdir" type="text" spellcheck="false" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE">
     <div class="row"><button id="setdirgo" class="hbtn">Use this folder</button> <span id="setnote" class="note" role="status"></span></div></div></section>
   <section><div id="setlan" class="note"></div><div id="setpair" style="margin-top:8px"></div></section>
-  <section><div class="row"><button id="setdsp" class="hbtn" title="Layout and size of this screen">Display&hellip;</button></div></section>
+  <section><div class="row"><button id="setdsp" class="hbtn" title="Layout and size of this screen">Display&hellip;</button> <button id="settabs" class="hbtn" title="Choose which tabs show on this device">Tabs&hellip;</button></div></section>
   <section id="settpbtnsec" hidden><div class="row"><button id="settpopen" class="hbtn">Text pack&hellip;</button></div></section>
   <section><div class="row" style="justify-content:space-between"><span class="note">Version <span id="setver"></span></span>
     <span><button id="sethelp" class="hbtn helpq" title="Show the explanations">?</button> <button id="setsetup" class="hbtn">Run setup</button> <button id="setclose" class="hbtn">Close</button></span></div></section></dialog>
@@ -1293,6 +1299,12 @@
     <div class="row" style="justify-content:space-between"><button type="button" class="hbtn dlgx">Cancel</button><button id="fbsend" type="submit" class="hbtn on">Send</button></div>
   </form>
   <div id="fbdone" hidden><p>Sent. Thank you.</p><div class="row" style="justify-content:flex-end"><button type="button" class="hbtn dlgx">Close</button></div></div></dialog>
+<dialog id="tabdlg" class="setlike"><h3>Tabs</h3><div class="note">Tick what you want to see. Saved on this device only. Alerts, HUDs and timers of a hidden tab keep working.</div>
+  <section><div id="tabpick"></div><div id="tabsay" class="note" role="status"></div></section>
+  <div class="row" style="justify-content:space-between"><button id="taball" class="hbtn" type="button">Show all</button><button class="hbtn dlgx">Close</button></div></dialog>
+<dialog id="ctldlg" class="setlike"><h3>Turn on buttons?</h3>
+  <section><div class="note">A tap then does things in your ship: power, gear, lights, doors and more, one action per tap. Decoy and Noise press the keyboard key you set for them in the game. Your paired tablets may do this too. You can switch it off in Settings.</div><div id="ctlsay" class="note" role="status"></div></section>
+  <div class="row" style="justify-content:flex-end"><button class="hbtn dlgx">Not now</button> <button id="ctlyes" class="hbtn on">Turn on</button></div></dialog>
 <dialog id="dspdlg" class="setlike"><h3>Display</h3><div class="note">Saved in this browser only. Changes apply at once.</div>
   <section><div id="dspbox"></div></section>
   <div class="row" style="justify-content:space-between"><button id="dspreset" class="hbtn" type="button">Reset to Auto</button><button id="dspclose" class="hbtn">Close</button></div></dialog>
@@ -1508,7 +1520,7 @@ const unsaved = k => k in pend || !!(sent && k in sent);
 // what each setting has to be; anything else (a file edited by hand) counts as not set, so that the page always loads
 const isObj = v => typeof v === "object" && v !== null && !Array.isArray(v), allText = a => a.every(t => typeof t === "string");
 const CFG_IS = { pins: v => Array.isArray(v) && allText(v), labels: v => isObj(v) && allText(Object.values(v)), sound: v => typeof v === "boolean", ui: v => typeof v === "number", altitude: isObj,
-  alerts: v => isObj(v) && Object.values(v).every(isObj), breakers: isObj, hud_groups: v => isObj(v) && Object.values(v).every(g => isObj(g) && (g.ids === undefined || (Array.isArray(g.ids) && allText(g.ids)))), setup: v => typeof v === "number" || typeof v === "boolean", deck_on: v => typeof v === "boolean" };
+  alerts: v => isObj(v) && Object.values(v).every(isObj), breakers: isObj, hud_groups: v => isObj(v) && Object.values(v).every(g => isObj(g) && (g.ids === undefined || (Array.isArray(g.ids) && allText(g.ids)))), setup: v => typeof v === "number" || typeof v === "boolean" };
 const load = (k, d) => { const v = cfgOnline ? cfg[k] : lsGet(k); return has(v) && CFG_IS[k](v) ? v : d; };
 const save = (k, v) => { if (cfgOnline) { cfg[k] = v; push(k, v); } else { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 if (cfgOnline && !cfg._imported) {            // first run with this server: copy what older versions kept in this browser
@@ -2633,6 +2645,12 @@ const OS_SUBS = [["game", "Game Settings"], ["gfx", "Graphics"], ["audio", "Audi
 let osSub = lget("ossub", "game"); if (!OS_SUBS.some(x => x[0] === osSub)) osSub = "game";
 if (qp.get("tab") === "keys" || lget("tab", null) === "keys") { osSub = "keys"; lset("ossub", "keys"); lset("tab", "opts"); }      // the Keybinds tab now lives inside Options
 let curTab = TABS.some(t => t[0] === qp.get("tab")) ? qp.get("tab") : lget("tab", null), autoTabOn = lget("auto", true), locked = lget("lock", false), prevShip = null;
+// Which tabs show, per device (owner, 2026-12-31). Kept is what is hidden, so a tab of a later version shows by itself. Only the tab bar changes: a link to a hidden tab still opens it.
+const TAB_ORDER = TGROUPS.flatMap(g => g[2] ? g[2].map(x => x[0]) : [g[0]]);
+let tabsOff = (v => Array.isArray(v) ? v.filter(id => TAB_ORDER.includes(id)) : [])(lget("tabsoff", [])), tabsAll = false;      // tabsAll: the setup guide shows every tab
+if (new Set(tabsOff).size >= TAB_ORDER.length) tabsOff = [];
+const tabShown = id => tabsAll || !tabsOff.includes(id), firstTab = () => TAB_ORDER.find(tabShown);
+if (!qp.get("tab") && curTab && !tabShown(curTab)) curTab = firstTab();
 let touchOn = false, tMode = "";      // the touch layout is in use, and its shape: "wide", "port" or "strip" (setTouch)
 let rOpen = lget("ropen", false);     // the pilot drawer (left): folded unless the player opened it, the same on every tab
 let cClosed = lget("cclosed", true);                     // the contracts rail starts folded away; one click opens it and the choice is remembered
@@ -3703,7 +3721,7 @@ function updateFlightTab(g, s) {
   ANNUN.forEach(([, k], i) => { const st = ship ? (fields["3.2.7." + k] ?? 0) : 0, c = "lamp " + (st === 1 ? "ok" : st === 2 || st === 0 ? "" : st <= 4 ? "warn" : "crit") + (st === 3 || st === 5 ? " fl" : ""); if (lamps[i].className !== c) lamps[i].className = c; lampSay(lamps[i], st); });
   const tt = !actView ? "" : !actView.on ? "Taps off" : actTap.size ? "Taps on" : "No taps offered";
   setChip(cTap, tt, actTap.size ? "on" : "off");
-  cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on ship buttons in Settings." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
+  cTap.title = !actView ? "" : !actView.on ? "The lamps show state only. Turn on \"Let buttons control my ship\" in Settings." : actTap.size ? "Lit buttons are tappable: one tap, one action the game offers." : (actView.say || "Switch on Game Telemetry Actions in the game's Options, Comms, FOIP, VR & Head Tracking.");
   const fight = g.fight || {}, fought = !!(fight.last || fight.kills || fight.disabled || fight.losses), kl = fought ? "Kills " + (fight.kills || 0) + " \u00B7 Lost " + (fight.losses || 0) : "";
   if (cKills.hidden === fought) cKills.hidden = !fought; if (cKills.textContent !== kl) cKills.textContent = kl;
   // ---- left edge: shields (a ring of up to four faces, or one ring when the ship reports one value), hull, fuel, G
@@ -3895,22 +3913,27 @@ function paintBtns(ship) {                                                      
   }
 }
 actCall(); setInterval(() => { if ((curTab === "flight" || curTab === "foot") && !document.hidden) actCall(); }, 5000);
-// Settings: the two switches (this PC only)
+// The one switch for every button that acts (owner, 2026-12-31): ship and on-foot buttons, Decoy and Noise, here and on paired tablets. Changed on this PC only.
+async function ctlCall(set) {
+  try { const r = await api("/api/control", set === undefined ? undefined : { set }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+}
+async function ctlSet(on) {
+  const v = await ctlCall(on); await actCall(); if (typeof Deck !== "undefined") Deck.refresh();
+  return v;
+}
+function askControl() { if (appInfo.local && !$("ctldlg").open) { $("ctlsay").textContent = ""; $("ctldlg").showModal(); } }
+$("ctlyes").onclick = async () => { const v = await ctlSet(true); if (v && v.on) $("ctldlg").close(); else $("ctlsay").textContent = "That did not work. Try again."; if ($("setdlg").open) buildActions(); };
+// Settings (this PC only)
 async function buildActions() {
-  const box = $("setact"); box.textContent = ""; const v = await actCall();
-  for (const [key, label] of [["actions_on", "Tap ship and on-foot buttons"], ["actions_lan", "Also from paired tablets (not encrypted)"]]) {
-    const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "actions_on" ? !!v.on : !!v.lan;
-    c.onchange = async () => { await actCall({ set: { [key]: c.checked } }); }; l.append(c, label); row.append(l); box.append(row);
-  }
-  if (typeof Deck !== "undefined") box.append(Deck.settingRow());
-  try {                                                                    // the player's own countermeasure keys, pressed on the PC (rule 1; cockpit/keypress.py)
-    const k = await (await api("/api/key")).json();
-    for (const [key, label] of [["keys_on", "Press my countermeasure keys"], ["keys_lan", "Key presses also from paired tablets (not encrypted)"]]) {
-      const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = key === "keys_on" ? !!k.on : !!k.lan;
-      c.onchange = async () => { try { const r = await api("/api/key", { set: { [key]: c.checked } }); if (!r.ok) c.checked = !c.checked; } catch (e) { c.checked = !c.checked; } }; l.append(c, label); row.append(l); box.append(row);
-    }
-    box.append(el("div", "hudhint help", "Off by default. The game offers no countermeasure action, so a tap on Decoy or Noise presses the keyboard key you set for it in the game: once, only while Star Citizen is in front and you are in a ship, never by itself. Each press is logged in actions.log. It does not work with a game started as administrator."));
-  } catch (e) {}
+  const v = await ctlCall(), box = $("setact"); box.textContent = "";
+  { const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox"; c.checked = !!(v && v.on); c.indeterminate = !!(v && v.some && !v.on);
+    c.onchange = async () => { const want = c.checked, r = await ctlSet(want); c.checked = r ? r.on : !want; };
+    l.append(c, "Let buttons control my ship"); row.append(l); box.append(row);
+    if (c.indeterminate) {                                 // a file from before the switches became one
+      const d = el("div", "hudrow"), off = el("button", "hbtn", "Turn all off"); off.onclick = async () => { await ctlSet(false); buildActions(); };
+      d.append(el("span", "note", "Only some buttons are on. A tick turns on all of them, Decoy and Noise and your paired tablets too."), off); box.append(d);
+    } }
+  box.append(el("div", "hudhint help", "Decoy and Noise: the game offers no countermeasure action, so a tap presses the keyboard key you set for it in the game: once, only while Star Citizen is in front and you are in a ship, never by itself. Each press is logged in actions.log. It does not work with a game started as administrator."));
   if (appInfo.optionedit) {
     const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input"); c.type = "checkbox";
     api("/api/optionedit").then(r => r.json()).then(j => { c.checked = !!j.on; }).catch(() => {});
@@ -3918,7 +3941,7 @@ async function buildActions() {
     l.append(c, "Change game options (game closed only; backed up first)"); row.append(l); box.append(row);
     box.append(el("div", "hudhint help", "Off by default. When on, the Options tab can change one option at a time in your attributes.xml or user.cfg, keeps a dated backup next to the file before every change, offers to restore it, and logs each change (options.log). Never while the game runs, never secrets, never from a tablet."));
   }
-  box.append(el("div", "hudhint help", "Off by default; the Flight tab then only shows the state of each control. When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire, healing, grenade or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
+  box.append(el("div", "hudhint help", "Off by default; the buttons then only show the state of each control. Paired tablets may use them too (not encrypted). When on, a tap sends one action the game itself lists, through its official telemetry API, and nothing else: one tap, one action, no holding, no macros, nothing automatic. Each press is logged (name and result only) in actions.log. It needs Game Telemetry Actions switched on in the game's Options (Comms, FOIP, VR & Head Tracking). The game does not offer combat actions, so there are no weapon fire, healing, grenade or countermeasure buttons; the countermeasure card flashes on a missile warning and shows your key."));
 }
 
 // shared by the Flight tab and the MFD panels (one drawing, so they cannot drift apart)
@@ -4431,13 +4454,42 @@ setInterval(() => { $("clock").textContent = hhmmss(new Date()); }, 1000); $("cl
 
 // ---- tabs, auto-switch, cockpit lock
 function subtabsPaint(grp, t) {
-  const box = $("subtabs"); touchTab(); box.hidden = !grp[2]; if (!grp[2]) return; box.textContent = "";
-  for (const [id, label] of grp[2]) { const b = onOff(el("button", "", label), id === t, "aria-current"); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
+  const box = $("subtabs"), subs = (grp[2] || []).filter(x => tabShown(x[0]) || x[0] === t); touchTab(); box.hidden = subs.length < 2; box.textContent = "";
+  if (subs.length > 1) for (const [id, label] of subs) { const b = onOff(el("button", "", label), id === t, "aria-current"); b.dataset.t = id; b.title = TAB_TIP[id] || ""; b.onclick = () => setTab(id, true); b.addEventListener("contextmenu", e => showTabMenu(e, id)); box.append(b); }
 }
+function tabsPaint() {                     // the bar: groups with a ticked tab, and the one you are on
+  const now = curTab ? grpOf(curTab)[0] : "";
+  for (const b of $("tabs").children) { const g = TGROUPS.find(x => x[0] === b.dataset.g); b.style.display = g[0] === now || (g[2] ? g[2].some(x => tabShown(x[0])) : tabShown(g[0])) ? "" : "none"; }
+}
+function tabsSet(off) {                    // false: that would hide everything
+  if (TAB_ORDER.every(id => off.includes(id))) return false;
+  tabsOff = TAB_ORDER.filter(id => off.includes(id)); lset("tabsoff", tabsOff);
+  if (!qp.get("tab") && !tabShown(curTab)) setTab(firstTab(), true); else { tabsPaint(); subtabsPaint(grpOf(curTab), curTab); }
+  return true;
+}
+function tabPick() {                       // the checklist: a group's box ticks or clears all of its tabs
+  const box = $("tabpick"); box.textContent = "";
+  const tick = (label, ids, cls) => {
+    const l = el("label", "chk " + cls), c = el("input"), on = ids.filter(id => !tabsOff.includes(id)).length; c.type = "checkbox"; c.checked = on > 0; c.indeterminate = on > 0 && on < ids.length;
+    c.dataset.ids = ids.join(" "); l.append(c, label);
+    c.onchange = () => {
+      const all = on === ids.length, ok = tabsSet(all ? tabsOff.concat(ids) : tabsOff.filter(id => !ids.includes(id)));
+      $("tabsay").textContent = ok ? "" : "One tab has to stay."; tabPick(); box.querySelector('[data-ids="' + ids.join(" ") + '"]').focus();
+    };
+    return l;
+  };
+  for (const [gid, label, subs] of TGROUPS) {
+    const row = el("div", "tabrow"); row.append(tick(label, subs ? subs.map(x => x[0]) : [gid], "tabgrp"));
+    if (subs) { const d = el("div", "tabsubs"); for (const [id, name] of subs) d.append(tick(name, [id], "")); row.append(d); }
+    box.append(row);
+  }
+}
+function openTabs() { tabPick(); $("tabsay").textContent = ""; if (!$("tabdlg").open) $("tabdlg").showModal(); }
+$("tabsbtn").onclick = $("settabs").onclick = openTabs; $("taball").onclick = () => { tabsSet([]); $("tabsay").textContent = ""; tabPick(); };
 function setTab(t, fromUser) {
-  curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if ($("dspdlg").open) dspPaint(); if (!qp.get("tab")) lset("tab", t);
-  const grp = grpOf(t); document.body.dataset.grp = grp[0]; if (grp[2]) lset("sub-" + grp[0], t);
-  for (const b of $("tabs").children) onOff(b, b.dataset.g === grp[0], "aria-current");
+  curTab = t; document.body.dataset.tab = t; syncRail(); fit(); if ($("dspdlg").open) dspPaint(); if (!qp.get("tab") && tabShown(t)) lset("tab", t);
+  const grp = grpOf(t); document.body.dataset.grp = grp[0]; if (grp[2] && tabShown(t)) lset("sub-" + grp[0], t);
+  tabsPaint(); for (const b of $("tabs").children) onOff(b, b.dataset.g === grp[0], "aria-current");
   subtabsPaint(grp, t);
   if (t === "debug") { $("dbg").open = true; renderRows(); }
   if (t === "server" && lastGame) updateServer(lastGame);
@@ -4452,8 +4504,8 @@ const TAB_TIP = { deck: "Deck: large touch buttons for flying, lit by the game's
   mfd: "Flight, MFD: ship-system panels for a second screen.", missions: "Missions: your contracts with every objective.", haul: "Industry, Haul: what to deliver where.", prospect: "Industry, Mining: where each ore is found.", refinery: "Industry, Refinery: your work orders and their timers.", earnings: "Industry, Earnings: what your aUEC did this session.", log: "Activity: what changed, and your deaths.", hudm: "HUD Manager: every popup window and HUD warning in one place.",
   hangar: "Ops, Hangar: the ships you have piloted.", server: "Ops, Server: everything the game tells us about the server you are on.", opts: "Options: the game's own options in its own sub-tabs (Game Settings you can change when the game is closed; Keybindings read-only).", debug: "Debug: connection status and the raw stream." };
 const HELP_TAB = {
-  deck: "Touch buttons for flying, for a tablet held sideways. A key shows what the game reports and stays blank where the game sends nothing. Switching power, shields or thrusters off, and the doors, needs a press and hold of half a second. The strip on top keeps a fixed place for Gear, Shields, Decoy and Noise and shows each only when it is urgent. Taps need the switches in Settings on the PC; Decoy and Noise press your own keyboard keys.",
-  flight: "The view through a pilot's visor. In the middle, your ship in 3D when the app can read it from your game files (a note shows while it is being built): drag to turn it, tap it or the Shields & hull card for the shield and hull settings; the shield arcs turn with it. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with Ship buttons on (Settings) a tap sends one action the game offers. The game has none for weapons or countermeasures, so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
+  deck: "Touch buttons for flying, for a tablet held sideways. A key shows what the game reports and stays blank where the game sends nothing. Switching power, shields or thrusters off, and the doors, needs a press and hold of half a second. The strip on top keeps a fixed place for Gear, Shields, Decoy and Noise and shows each only when it is urgent. Taps need \"Let buttons control my ship\" in Settings on the PC; Decoy and Noise press your own keyboard keys.",
+  flight: "The view through a pilot's visor. In the middle, your ship in 3D when the app can read it from your game files (a note shows while it is being built): drag to turn it, tap it or the Shields & hull card for the shield and hull settings; the shield arcs turn with it. Altitude warning: tap the Altitude box to set it. The box shows your height above the ground (radar), which is what the warning uses; without a radar reading it shows the height above sea level and says so. In a ship, under the warning altitude LOW ALTITUDE shows with one soft tone, under the emergency altitude PULL UP flashes and the alarm repeats on every tab until you climb or switch alerts off. After a take-off it waits until you have climbed to the warning altitude once, unless you are about to hit the ground first; it is quiet when landed, with the gear down, or in quantum. Alerts: tap a readout to set its warnings (Altitude box, Speed box for gear up, Fuel & load, G-load, Shields, Countermeasures, the contract chip, the ping chip, the QDRV lamp, the place for armistice and monitored zones, the clock). Each window has on/off, HUD line, overlay window, how see-through it is, sound and thresholds; settings are also listed under Settings, Alerts. The overlay window can be dragged and resized while its settings are open (HUD and overlay only in the app on the PC). An RRR reminder shows after you settle on a pad in an armistice zone; the switch at the top left turns it off. FLIGHT READY is the tall button beside NAV, SCM, Gear and Lights. Top: where you are, the link (ping, packet loss and server fps, only while the game's Debug Info is on), master mode and the ten status lamps. Left: shields (each face when the ship has them), hull, hydrogen, boost and G-load. Middle: a heading tape, a speed tape and an altitude tape; the middle stays empty until something matters, then one big word says it (altitude, missile warning, hit, hull or shields low, quantum, landing, link trouble). Right: weapons and countermeasures. Bottom: NAV, SCM, Gear and Lights stay in reach; every other button is in one group at a time (Power, Computer, Ship, Sensors, Aim, Travel, Seat). The pilot panel is a drawer on the left (the PILOT chip or the edge button opens it). Lit buttons show what the game reports; with \"Let buttons control my ship\" on (Settings) a tap sends one action the game offers. The game has none for weapons or countermeasures (the Deck tab presses your own key for those), so those only flash on a missile warning (touch the card to stop the flashing). Countermeasures show the count and, after a launch, the size of the last burst (worked out from how far the count fell; the game does not send it). Only what the game reports is shown: ammo, heat and shield levels are not sent.",
   foot: "The view through a helmet visor. In the middle, you: the armor you wear, slot by slot (without any, the game's standard male body), with injured parts filled red or amber (drag to turn it; its shapes are made from your own game files, so after a game update a short note stands there for a few seconds and each piece appears when it is ready); under it oxygen, water, health, food and heart rate (colours show how low each is; a critical one repeats an alarm until it recovers or you press Silence alarm). Tap a reading, the figure (armor), the surroundings, the contract card, the ping chip, a zone chip, the aUEC figure or the clock to set its alerts. Left edge, the surroundings: air, pressure, outside temperature (with the range your armor takes) and body temperature, radiation, gravity. Right edge: your tracked contract, your kit (weapons with spare magazines, gear and supplies) and the last events. Under the surroundings: intoxication while you are not sober; and, while you are hurt or were hit lately, a damage readout (the last three hits, the past 10 seconds, recovery) worked out from the health gauge, since the game does not report damage, with a button that clears the injuries. Top: where you are as a breadcrumb (system, planet, moon, place), Armistice and Monitored space, CrimeStat, game mode and connection figures when the game sends them. Bottom: aUEC and, with Ship and on-foot buttons on in Settings, taps for helmet, flashlight, visor wipe, MobiGlas and star map (the game gives no state for the helmet or flashlight, so they are plain taps; the game has no weapon, healing or grenade actions). Above the figure a big word appears only when something matters: DOWNED, DEAD, MENU OPEN, CRITICAL HEALTH, LOW OXYGEN or NO AIR. Armor, injuries and the combat kit come from Game.log and the game's files; tap damage, Injury alerts, the kit or the objective chip to set their alerts (no ammo count or stamina is sent). The pilot panel is a drawer on the left (the Pilot chip or the edge button).",
   mfd: "Ship systems, one page at a time: Flight, Power, Weapons, Gear and doors (each window remembers its page). The strip on top shows gear, lights and the ten status lamps; faults turn amber or red. Right-click a panel, or press New MFD window, to open panels in their own window (up to four). In such a window all its panels show at once: drag a panel's title to move it, the dots button (top right) has Size, Columns, Reset order, the choice of panels and Tile all.",
   missions: "The contract you track is across the top: title, giver, time left (amber in the last ten minutes) and its objectives as steps (done green, current lit, later dim); where the game log lists no steps, the current objective and a progress bar. Your other active contracts are slim rows: tap one to see its objectives and what it can pay. Finished contracts and this session's counts are under Finished.",
@@ -4496,7 +4548,7 @@ function openHelp() {
   const row = (head, text, cls) => { const d = el("div", "hp" + (cls ? " " + cls : "")); d.append(el("b", "", head), document.createTextNode(" " + text)); return d; };
   const now = TABS.find(x => x[0] === curTab);
   if (now && HELP_TAB[curTab]) { box.append(el("div", "hs", "This tab")); box.append(row(now[1] + ".", HELP_TAB[curTab], "now")); }
-  const others = TABS.filter(x => x[0] !== curTab && HELP_TAB[x[0]] && (x[0] !== "deck" || (typeof Deck !== "undefined" && Deck.on())));
+  const others = TABS.filter(x => x[0] !== curTab && HELP_TAB[x[0]]);
   box.append(el("div", "hs", "The other tabs")); for (const [id] of others) { const tip = TAB_TIP[id] || "", i = tip.indexOf(": "); box.append(row(tip.slice(0, i + 1), tip.slice(i + 2))); }
   for (const [title, items] of HELP_SECTIONS) { box.append(el("div", "hs", title)); for (const [h, tx] of items) box.append(row(h + ":", tx)); }
   if (!$("helpdlg").open) $("helpdlg").showModal();
@@ -4545,9 +4597,8 @@ $("helpbtn").onclick = openHelp; $("helpclose").onclick = () => $("helpdlg").clo
 addEventListener("keydown", e => { if (e.key === "?" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") && !document.querySelector("dialog[open]")) { e.preventDefault(); openHelp(); } });
 for (const [gid, label, subs] of TGROUPS) {
   const b = el("button", "", label); b.dataset.t = gid; b.dataset.g = gid; b.title = subs ? subs.map(x => x[1]).join(", ") + "." : (TAB_TIP[gid] || "");
-  b.onclick = () => { const last = lget("sub-" + gid, null); setTab(subs ? (subs.some(x => x[0] === last) ? last : subs[0][0]) : gid, true); }; $("tabs").append(b);
+  b.onclick = () => { const last = lget("sub-" + gid, null), open = (subs || []).filter(x => tabShown(x[0])); setTab(subs ? (open.some(x => x[0] === last) ? last : (open[0] || subs[0])[0]) : gid, true); }; $("tabs").append(b);
   b.addEventListener("contextmenu", e => showTabMenu(e, subs ? subs[0][0] : gid));                     // right-click: pop out or HUD
-  if (gid === "deck") b.style.display = "none";          // deck.js shows it when the Deck is switched on
 }
 loadAppInfo().then(initWin).then(initHud).then(mfdBarPaint).then(() => { if (appInfo.popout) for (const b of $("tabs").children) if (!NO_POPOUT.includes(b.dataset.t)) b.title = (b.title || "") + " Right-click to open it in its own window."; }).then(upNow).then(launchPoll).then(onbStart).then(pairAsked);
 // ---- touch layout: a mode decided by the space and the input, not by the device. body.touch gets its own look (the last CSS block); the few things CSS cannot
@@ -4602,7 +4653,7 @@ function tBuild() {
   const mb = tmake(header, "button", "hbtn", "\u2630"), menu = tmake(header, "div"); mb.id = "tmenubtn"; mb.type = "button"; mb.title = "Menu"; menu.id = "tmenu"; menu.hidden = true;
   mb.setAttribute("aria-expanded", "false"); mb.onclick = () => { menu.hidden = !menu.hidden; mb.setAttribute("aria-expanded", !menu.hidden); };
   const item = (text, fn) => { const b = tmake(menu, "button", "hbtn", text); b.type = "button"; b.onclick = fn; };
-  item("Loadout", () => tDraw("r")); item("Display", openDisplay);
+  item("Loadout", () => tDraw("r")); item("Display", openDisplay); item("Tabs", openTabs);
   for (const id of ["hintbtn", "helpbtn", "setbtn", "launchbtn", "hudbtn", ...(strip ? ["soundbtn", "autobtn", "lockbtn"] : [])]) tmove($(id), menu);      // the rail has room for the tabs and the menu only
   menu.addEventListener("click", () => { menu.hidden = true; mb.setAttribute("aria-expanded", "false"); });
   // Flight
@@ -5297,7 +5348,7 @@ function kbRender() {
 function autoTab() {                      // boarding or leaving a ship moves Flight <-> On foot, but never pulls you off other tabs
   const inShip = inShipNow();
   if (qp.get("tab") || onb.open) { prevShip = inShip; return; }      // a pop-out or deep link keeps its tab, and so does the setup guide
-  if (prevShip !== null && inShip !== prevShip && autoTabOn && (curTab === "flight" || curTab === "foot")) setTab(inShip ? "flight" : "foot");
+  if (prevShip !== null && inShip !== prevShip && autoTabOn && (curTab === "flight" || curTab === "foot") && tabShown(inShip ? "flight" : "foot")) setTab(inShip ? "flight" : "foot");
   prevShip = inShip;
 }
 function syncLock() { document.body.classList.toggle("locked", locked); $("lockbtn").classList.toggle("on", locked); $("lockbtn").firstChild.textContent = locked ? "Locked - hold" : "Lock"; }
@@ -5310,12 +5361,13 @@ const lockDown = e => {
 $("lockbtn").addEventListener("pointerdown", lockDown);
 $("lockbtn").addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; if (e.repeat) e.preventDefault(); else lockDown(e); });      // the same tap and hold from the keyboard
 for (const ev of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) $("lockbtn").addEventListener(ev, () => { clearTimeout(holdT); $("lockbtn").classList.remove("holding"); });
-syncAuto(); syncLock(); fit(); setTab(curTab || (inShipNow() ? "flight" : "foot"));
+syncAuto(); syncLock(); fit(); { const here = inShipNow() ? "flight" : "foot"; setTab(curTab || (tabShown(here) ? here : firstTab())); }
 
 // ---------- setup guide (first run, then Help or Settings): a card over the page that checks each step live and lets every step be skipped.
 // Seen is kept in the app's settings on the PC (the app's window forgets browser storage) and in the browser on a tablet.
 const onb = { open: false, i: 0, tour: 0, tried: {}, sig: "", timer: 0, poll: 0, lockedByUs: false };
 const ONB_TOUR = [["flight", "Flight", "Your ship, speed, altitude, shields and weapons. Its second sub-tab, MFD, has ship-system panels."],
+  ["deck", "Deck", "Large touch buttons for flying that light up with your ship. Made for a tablet."],
   ["foot", "On foot", "Your armor, injuries, kit and vitals. It switches by itself when you leave the ship."],
   ["missions", "Missions", "Your contracts and every objective."], ["industry", "Industry", "Hauling drop-offs, where to mine, refinery timers, aUEC earned."],
   ["hudm", "HUD Manager", "Every warning and popup window in one list."], ["ops", "Ops", "Activity log, your ships, the server and the game's options."]];
@@ -5395,7 +5447,7 @@ const ONB_STEPS = [
       b.append(el("div", "note", "All off until you turn them on. You find them again in Settings and HUD Manager."));
       const opt = (name, what, label, fn) => { const d = el("div", "opt"), t = el("div"); t.append(el("b", "", name), el("div", "note", what)); d.append(t, onbBtn(label, fn)); b.append(d); };
       if (appInfo.hud) opt("In-game HUD", "See-through overlay. The game must run windowed or borderless.", "Set up", () => openHudDlg("huddlg"));
-      opt("Ship buttons", "Taps use the game's own actions. Also switch Game Telemetry Actions on in the game.", "Settings", () => $("setbtn").click());
+      opt("Buttons that control your ship", "On the Deck, Flight and On foot tabs, and on your tablet. Also switch Game Telemetry Actions on in the game.", actView && actView.on ? "Settings" : "Turn on", () => actView && actView.on ? $("setbtn").click() : askControl());
       if (appInfo.hud) opt("Throttle bar", "Your controller's throttle shown over the game.", "Set up", () => openHudDlg("thrsetdlg"));
       if (appInfo.textpack) opt("Text pack", "Component names and blueprints added to the game's own text.", "Open", () => $("settpopen").click()); } },
   { t: "Ready", next: "Finish", body: b => {
@@ -5454,12 +5506,13 @@ async function onbAsk() { await loadAppInfo(); if (appInfo.lan === true && onbLi
 function onbOpen(i) {
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   if (locked) { locked = false; lset("lock", false); syncLock(); }
-  Object.assign(onb, { open: true, tour: 0, tried: {}, sig: "", seek: "" });
+  Object.assign(onb, { open: true, tour: 0, tried: {}, sig: "", seek: "" }); tabsAll = true; tabsPaint(); subtabsPaint(grpOf(curTab), curTab);
   clearInterval(onb.timer); onb.timer = setInterval(onbPaint, 300);
   clearInterval(onb.poll); onb.poll = setInterval(onbAsk, 2000);             // tablet access and tablets come and go
   onbAsk().then(() => onbGo(i || 0));
 }
 function onbClose() {
+  tabsAll = false; if (!qp.get("tab") && !tabShown(curTab)) setTab(firstTab()); else { tabsPaint(); subtabsPaint(grpOf(curTab), curTab); }
   onb.open = false; onbHold(false); clearInterval(onb.timer); clearInterval(onb.poll);
   $("onb").hidden = $("onbshade").hidden = true;
   for (const n of document.querySelectorAll(".onb-spot")) n.classList.remove("onb-spot");

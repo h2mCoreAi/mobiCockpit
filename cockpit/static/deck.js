@@ -112,6 +112,7 @@ const Deck = (() => {
   const SLOTS = { v_toggle_landing_system: gearWarn, v_power_toggle_shields: shieldsWrong, decoy: missile, noise: missile };
 
   // ---- may a tap go out, and as what
+  const OFF = () => appInfo.local ? "Buttons are off" : "Turn on at the PC";
   const allowed = v => !!v && !!v.on && (appInfo.local || !!v.lan);
   const needsHold = k => k.hold === true || (k.hold === "off" && flying() && isOn(k.id));
   function action(k) {                         // the name to send: plain on or off for what the button shows, else the toggle; "" when the game lists neither
@@ -125,12 +126,12 @@ const Deck = (() => {
     if (k.cm) {
       if (keyDenied) return "Not allowed from this device";
       if (!keyView) return "Not ready yet";
-      if (!allowed(keyView)) return "Taps are off";
+      if (!allowed(keyView)) return OFF();
       if (!(keyView.keys || {})[k.id]) return "No key set";
       return count(k.cm) === 0 ? "Empty" : "";
     }
     if (!actView) return "Not ready yet";
-    if (!allowed(actView)) return "Taps are off";
+    if (!allowed(actView)) return OFF();
     return action(k) ? "" : "Not available";
   }
 
@@ -214,7 +215,7 @@ const Deck = (() => {
       if (done) return;
       if (locked) return refuse(k.id, "Locked");
       const why = blocked(k);
-      if (why) return refuse(k.id, why);
+      if (why) { refuse(k.id, why); if (why === OFF()) askControl(); return; }      // on the PC it asks at once; this tap is not sent later
       if (needsHold(k)) return refuse(k.id, "Keep holding");      // also a click that came without a press on the key
       press(k);
     });
@@ -226,11 +227,8 @@ const Deck = (() => {
   function offHint() {
     if (locked) return "Locked: press Lock in the full page to unlock";
     if (keyDenied) return "Decoy and noise are not allowed from this device";
-    const a = actView && !allowed(actView), c = keyView && !allowed(keyView);
-    if (a && c) return "Display only: switch taps on in Settings on the PC";
-    if (a) return "Ship taps are off: Settings on the PC";
-    if (actView && actView.error && actView.say) return actView.say;
-    return c ? "Decoy and noise taps are off: Settings on the PC" : "";
+    if ((actView && !allowed(actView)) || (keyView && !allowed(keyView))) return appInfo.local ? "Some buttons are off: tap one to turn them on" : "Some buttons are off: turn them on in Settings on the PC";
+    return actView && actView.error && actView.say ? actView.say : "";
   }
   function words() {
     if (!pageUp) return ["bad", "No connection to mobiCockpit", "Taps are thrown away, not saved up"];
@@ -284,21 +282,6 @@ const Deck = (() => {
     if (sig !== saySig) { saySig = sig; sayBox.className = "deck-say " + l; sayHead.textContent = t; saySub.textContent = d; }
   }
 
-  // ---- the tab, there only when switched on
-  const enabled = () => load("deck_on", false);
-  function apply() {
-    const on = enabled();
-    for (const b of $("tabs").children) if (b.dataset.g === "deck") b.style.display = on ? "" : "none";
-    if (!on && curTab === "deck") setTab("flight"); else if (on) { fit(); draw(); }
-  }
-  function settingRow() {                      // Settings, beside the ship button switches
-    const row = el("div", "hudrow"), l = el("label", "chk"), c = el("input");
-    c.type = "checkbox"; c.checked = enabled();
-    c.onchange = () => { save("deck_on", c.checked); apply(); };
-    l.append(c, "Show the Deck tab"); row.append(l);
-    return row;
-  }
-
   const stripBox = el("div", "deck-strip"), grid = el("div", "deck-grid");
   sayBox.setAttribute("role", "status"); sayBox.append(sayHead, saySub); stripBox.append(sayBox);
   VIEW.append(stripBox, grid);
@@ -306,6 +289,6 @@ const Deck = (() => {
   for (const id in SLOTS) make(byId[id], stripBox, true);
   VIEW.addEventListener("contextmenu", e => e.preventDefault());
   setInterval(draw, 500);                      // a lost connection brings no new state: look for it
-  apply();
-  return { update: draw, settingRow, on: enabled };
+  draw();
+  return { update: draw, refresh: () => { polledAt = 0; draw(); } };
 })();

@@ -128,6 +128,18 @@ def decode_list(raw):
     return out
 
 
+CONTROL = ("actions_on", "actions_lan", "keys_on", "keys_lan")
+
+
+def control(acts, want=None):
+    """The one switch "Let buttons control my ship" (owner, 2026-12-31; /api/control): the official actions and the countermeasure keys, on this PC and from
+    paired tablets, all on or all off. `some`: only a part is on (a file from before the switches became one). None: only look."""
+    if want is not None:
+        acts.act({"set": dict.fromkeys(CONTROL, want)})
+    have = [bool(acts.get(k)) for k in CONTROL]
+    return {"on": all(have), "some": any(have)}
+
+
 class Actions:
     """`call(method, payload) -> bytes` is the transport (a real gRPC unary call by default; tests give a fake one). `get(key)` reads settings."""
 
