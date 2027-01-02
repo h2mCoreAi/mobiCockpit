@@ -917,3 +917,7 @@ The owner flew a Foxwell "Protect Fuel Tanks" contract that was tagged Land and 
 ## 2027-01-01: the Flight and Land tags come from the spawn lists in the game files
 
 The owner asked to use mission data better and chose better tags first, no enemy counts or ship models. The lists in `Game2.dcb` are used, not the Wiki at run time: same data as far as we can tell, offline, and current on patch day. The Wiki was used by hand to check the reading (118 of 118). Counts wait until the difference from the Wiki is explained.
+
+## 2027-01-01: stay with Python; a shorter thread switch time keeps the HUD smooth
+
+The owner asked what a rewrite in Rust or C++ would bring. Not done: the running app's Python part took about 8% of one core and 152 MB, the web view (about 680 MB) would stay, and some 18,700 lines would need porting and testing in the game again. The one speed fault found: a 3D build is plain Python on a thread of the same process, and each drawing call of the HUD waited up to 5 ms for its turn. `runner.SWITCH_SECONDS` (0.5 ms, set in `runner.start`) fixes it. Measured with a real build of the Centaurus, two runs each: median HUD frame 109 and 140 ms before, 5.5 ms after; slowest 331 and 36 ms; the build took 14.5 and 15.4 s before, 16.1 and 16.4 s after. If builds themselves must get faster: move only the mesh code to its own process or a small native module.

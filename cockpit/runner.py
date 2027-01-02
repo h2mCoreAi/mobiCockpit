@@ -19,6 +19,11 @@ except ImportError:
     mining = None                               # /api/mining then answers "unavailable"
 
 
+# How long a busy Python thread may keep the others waiting. Python's own 5 ms is waited out again at every drawing call, so while
+# a 3D ship was being built one HUD frame could take a quarter of a second (docs/DECISIONS.md, 2027-01-01).
+SWITCH_SECONDS = 0.0005
+
+
 def default_log_dir():
     """Packaged exe: user data (the package folder may be read-only and is wiped by updates).
     Source runs: `logs` next to the source tree."""
@@ -232,6 +237,7 @@ def safe_console(*streams):
 def start(a, hooks=None):
     """Start the data threads and build (not run) the HTTP server. Returns (srv, stop_event, info).
     Raises OSError when the port cannot be bound; nothing has been started in that case."""
+    sys.setswitchinterval(SWITCH_SECONDS)
     applog.setup(None if a.no_log else a.log_dir)          # first, so that a failed start is in it too
     state, stop = State(), threading.Event()
     types, labels = {}, {}                      # shared, filled in place by the setup step (and refreshed after a patch)

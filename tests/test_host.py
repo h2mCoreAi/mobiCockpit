@@ -193,6 +193,24 @@ def test_hud_request():
     assert hook({"restart_admin": True, "enabled": False})["restart_admin"] == "asked" and len(patches) == n
 
 
+def test_starting_shortens_the_thread_switch_time_so_a_3d_build_does_not_hold_up_the_hud():
+    before, real = sys.getswitchinterval(), runner.applog.setup
+
+    def halt(_dir):                                  # the first step after it: nothing else of the app starts
+        raise OSError("halt")
+    runner.applog.setup = halt
+    try:
+        runner.start(runner.make_parser().parse_args(["--no-log"]), {})
+    except OSError as e:
+        assert str(e) == "halt"
+        assert abs(sys.getswitchinterval() - runner.SWITCH_SECONDS) < 1e-6 and runner.SWITCH_SECONDS <= 0.001
+    else:
+        raise AssertionError("start went on")
+    finally:
+        runner.applog.setup = real
+        sys.setswitchinterval(before)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

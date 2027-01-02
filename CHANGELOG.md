@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** the HUD no longer stutters while a 3D ship or armor is being built (the first time you use it after a game update).
+
 ## [0.7.19] - 2027-01-01
 
 - **Changed:** the Flight and Land tags now go by what the game can send at you, ships or people on foot, where its files list that. Patrols and defend-and-escort contracts get a tag, and ship heists are Flight/Land. The other contracts still go by their internal names.
