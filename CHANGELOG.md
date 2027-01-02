@@ -6,6 +6,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## [Unreleased]
 
 - **Fixed:** the HUD no longer stutters while a 3D ship or armor is being built (the first time you use it after a game update).
+- **Fixed:** after Quit the app could, rarely, stay behind as a window that did not respond. It now ends as soon as everything is saved.
 
 ## [0.7.19] - 2027-01-01
 

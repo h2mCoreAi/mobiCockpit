@@ -4,6 +4,8 @@ What window.json holds and how it is changed, which pop-out a request means, swa
 handlers behind /api/window, /api/hud, /api/textpack, /api/update and /api/launch. app.py wires them to the real things.
 """
 import logging
+import os
+import sys
 import threading
 import time
 
@@ -72,6 +74,24 @@ def mfd_slot(panels, pops, mfd):
 def windows_ends(args):
     """A native FormClosing or FormClosed event because of a sign-out or shutdown, not because someone closed the window."""
     return str(args.CloseReason) == "WindowsShutDown"
+
+
+# ---- the end
+def end_process(code=0):
+    """End this process (never another one) at once. Call it last, when everything is saved: Python's, .NET's and the libraries' own
+    clean-up is skipped, because a Quit once got stuck in it and left a dead window behind (docs/DECISIONS.md, 2027-01-01)."""
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.flush()
+        except Exception:                                          # the packaged app has no console, or nobody reads it any more
+            pass
+    if sys.platform == "win32":
+        import ctypes
+        k = ctypes.WinDLL("kernel32")
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        k.TerminateProcess(k.GetCurrentProcess(), code)            # os._exit would still wait for every DLL's own clean-up
+    os._exit(code)
 
 
 # ---- tablet access

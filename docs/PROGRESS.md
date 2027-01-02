@@ -2,8 +2,8 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commits:** "Keep the HUD smooth while a 3D model is built." (after the tag `v0.7.19`; not pushed, not released). The tag fix is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
-- **Just completed:** a shorter thread switch time (`runner.SWITCH_SECONDS`), so a 3D build no longer slows the HUD's drawing; all tests, and HUD frames timed during a real ship build (`docs/DECISIONS.md` 2027-01-01, also why there is no rewrite in Rust or C++). **Not tested in the game** (owner, 2027-01-01: move on without it). Before that: `v0.7.18` released after the owner's test. In it: the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
+- **Working tree:** clean on `main`. **Last commits:** "End the app at once after Quit." and "Keep the HUD smooth while a 3D model is built." (after the tag `v0.7.19`; not pushed, not released). The tag fix is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
+- **Just completed:** Quit ends the process at once when all is saved (`host.end_process`); all tests, hidden starts and Quits from source, one with a stuck clean-up forced; not tried in a packaged build or by the owner. Also a shorter thread switch time (`runner.SWITCH_SECONDS`), so a 3D build no longer slows the HUD's drawing; all tests, and HUD frames timed during a real ship build (`docs/DECISIONS.md` 2027-01-01, also why there is no rewrite in Rust or C++). **Not tested in the game** (owner, 2027-01-01: move on without it). Before that: `v0.7.18` released after the owner's test. In it: the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), confirmed by the owner in the game the same evening. The id is logged in the same instant as the acceptance.
 - **Confirmed in the game (owner, 2027-01-01):** Flight in the seat, Combat in SCM, Flight in NAV and On foot by themselves; the pin. On foot keys: Helmet (on and off), Flashlight and Wave, and the owner said "the buttons worked" after also pressing Salute, Point, Agree, Disagree and Visor wipe (`actions.log`: all ok). Combat keys: Weapon, Shield and Engine power, Balance, Target in view, Unlock target. Subtarget does nothing, and neither does R on the keyboard: not the Deck. More and Reset missiles were sent (G, Left Alt + G, the game's defaults); no missiles aboard, so no effect seen.
@@ -25,7 +25,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 
 1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
 2. Done: `v0.7.19` is DELIVERED (2027-01-01, on the second build: a timing test failed the first). **In it:** the Flight and Land tags come from the contracts' spawn lists (`docs/DCB_SPIKE.md`). The owner applied them from a test build and said they look right in the game (2027-01-01); unsure: Eckhart's Chase Down and Track Down (Land, though the list has ships). Offered, not chosen yet: "enemy ships" or "enemies on foot" on Missions, and enemy counts (they differ from the Wiki's, unexplained).
-3. **Find why the app once hung after Quit** ("Open work", first line), without touching the owner's app.
+3. Done: the hang after Quit (`docs/DECISIONS.md` 2027-01-01). Not in the running test build, which is from before it.
 4. Ask the owner whether they have a ship for the Mining, Salvage and Scan screens; guide that test one short instruction at a time and note it here and in `docs/TELEMETRY.md`.
 
 The agent does not press buttons in the game; the owner once allowed five for a test (`docs/DECISIONS.md` 2026-12-31).
@@ -53,7 +53,7 @@ Acceptance for any task: `tools/dev.py test` passes if code changed; what is vis
 
 ## Open work (nothing started; the owner picks)
 
-- **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Not every time: the next build quit cleanly the same evening. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
+- **Hang after Quit (2027-01-01): fixed without a reproduction** (`host.end_process`, `docs/DECISIONS.md`). If a copy ever stays after Quit again, first note whether port 8750 is free: if it is not, the hang is earlier, in `close_all` or `save_all`.
 - **Deck tab (`docs/DECK_PLAN.md`):** the seven screens are released in v0.7.18; Mining, Salvage and Scan are untried in the game.
 - **UI revamp (`docs/UI_REVAMP_PLAN.md`): built and released in v0.7.11.** Its "Offered, not decided" list is still open.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).

@@ -809,6 +809,7 @@ def main():
     save_all()
     lan.srv.shutdown()
     tray.thread.join(3)                      # let it take its icon away
+    host.end_process()                       # last: everything is saved, and nothing after this line runs
 
 
 if __name__ == "__main__":            # the packaged app calls main() from mobicockpit_window.py

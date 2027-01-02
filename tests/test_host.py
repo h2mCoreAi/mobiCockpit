@@ -1,5 +1,6 @@
 r"""The window host's own logic (cockpit/host.py) with stand-ins for the windows, HUD and server. Run: .venv\Scripts\python tests\test_host.py"""
 import pathlib
+import subprocess
 import sys
 import threading
 
@@ -209,6 +210,17 @@ def test_starting_shortens_the_thread_switch_time_so_a_3d_build_does_not_hold_up
     finally:
         runner.applog.setup = real
         sys.setswitchinterval(before)
+
+
+def test_the_end_of_the_app_does_not_wait_for_a_stuck_clean_up():
+    code = ("import atexit, sys, threading; sys.path.insert(0, sys.argv[1]); from cockpit import host; atexit.register(threading.Event().wait); "
+            "threading.Thread(target=threading.Event().wait).start(); print('saved'); host.end_process(7)")
+    r = subprocess.run([sys.executable, "-c", code, str(pathlib.Path(__file__).resolve().parents[1])], capture_output=True, text=True, timeout=30)
+    assert (r.returncode, r.stdout.strip()) == (7, "saved"), r
+    # os._exit alone would pass the lines above too; it waits for every DLL's clean-up, which a test cannot make stuck
+    src = (pathlib.Path(host.__file__).parent / "app.py").read_text(encoding="utf-8")
+    end = src[src.index("\n    save_all()\n"):src.index("\nif __name__")].rstrip().splitlines()
+    assert end[-1].strip().startswith("host.end_process()"), "the last line of app.main()"
 
 
 if __name__ == "__main__":
