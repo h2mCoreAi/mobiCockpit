@@ -494,6 +494,8 @@ functions. The page has one view:
 - Opacity and click-through are Win32 layered-window styles (`winfx`). `fx()` must run again after the window is shown
   and loaded (WebView2 start-up can reset styles), and turning click-through off must clear `WS_EX_TRANSPARENT`
   explicitly: `set_opacity` alone leaves it (the self-test caught this).
+- **The window app ends its own process at Quit** (`host.end_process`, the last line of `main` in `cockpit/app.py`, 2027-01-01): `atexit` handlers never run there, so save before that line. If a copy still stays after Quit, leave it open and look whether port 8750 is free: free means the last clean-up, held means earlier (`close_all`, `save_all`).
+- **Long pure-Python work on a thread slows the HUD:** each drawing call waits for its turn. `runner.SWITCH_SECONDS` (0.5 ms) keeps that wait short; do not raise it, and time HUD frames beside any new heavy job (`docs/DECISIONS.md` 2027-01-01).
 - **Never stop the owner's mobiCockpit with its process tree** (an agent's task stop, `taskkill /T`): a game started with Launch Game runs below it and closes too (H3; most likely what closed the owner's game on 2026-12-31). Let the owner quit it from the tray, or end only its own process id after looking at what runs below it. Start it for them on its own (`Start-Process .venv\Scripts\pythonw.exe -m cockpit.app`), not as a task of the session.
 - **Never set `argtypes`/`restype` on `ctypes.windll.user32` (or other shared `windll` DLL objects).** They are shared by every
   caller in the process; my HUD set `SetWindowPos` argtypes and pywebview's own `move()` then crashed with
