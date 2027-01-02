@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **New:** on the Deck more buttons come up at the top by themselves and flash when you need them: Quantum while you line up a jump and when it is ready, Shield power when the shields are low (with a key set for it in the game), and Flight ready while the ship has no power. Decoy, Noise, Shields and Gear already did.
+- **Changed:** the Deck's urgent buttons also blink, slowly, when Windows' animation effects are off. Before, they only got a still outline.
 - **Fixed:** the HUD no longer stutters while a 3D ship or armor is being built (the first time you use it after a game update).
 - **Fixed:** after Quit the app could, rarely, stay behind as a window that did not respond. It now ends as soon as everything is saved.
 

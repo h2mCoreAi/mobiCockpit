@@ -32,11 +32,14 @@ Keep the deck's code and saved layouts in their own files where possible, so it 
 - **Off by default.** A setting shows the tab. Without the action switches it is a live display only.
 - **Fixed places.** A page's grid does not change with the situation; buttons never move or swap under a finger. Simple pages have fewer, larger buttons.
 - **One size (owner, 2026-12-31):** every key, Decoy, Noise and the alert strip's included, has the same size; the grid and the text scale to fill any screen.
-- **Alert strip:** reserved space on every page for the buttons that fit the current emergency.
+- **Alert strip:** reserved space on every page for the buttons that fit the moment (widened 2027-01-01). Four places, first match wins in each; the key also stays and flashes in its own place:
+  1. Gear (low and slow, gear up), Quantum (nose on a jump target; brighter when ready), Flight ready (no power).
+  2. Shields (wrongly off), Shield power (on, under 50 %, key set).
+  3. Decoy, 4. Noise (missile lamp).
 - **Three levels:** lit = on, amber = attention, flashing red = danger.
 - **Press and hold** (about half a second) is a guard on the page for risky buttons such as all power off and doors. It still sends one plain tap, never `hold_ms`.
   Proposed in the mockup: power, shields and thrusters need the hold only to switch **off**; on is a single tap. A short tap says "Keep holding"; sliding off cancels.
-- **Low shields that are on** show red but do not flash and get no strip button: a tap would switch them off (proposed in the mockup).
+- **Low shields that are on:** the Shields key shows red but does not flash, a tap would switch them off. Since 2027-01-01 Shield power comes up instead, if the player has a key for it.
 - **Feedback:** pressed, then sent or refused with the reason; the PC plays a sound for sent and for refused. Countermeasures count as launched only when the count falls.
 - **Connection lost:** buttons grey out and taps are discarded, never queued.
 - **Nothing fires by itself:** telemetry changes only how a button looks (rule 1; the SDK licence forbids more).

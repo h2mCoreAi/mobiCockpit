@@ -1,7 +1,7 @@
 // ---- Deck tab: touch buttons for flying (docs/DECK_PLAN.md; the look and behaviour of docs/mockups/deck-pilot.html). The server puts this file into the page.
 // State comes only from telemetry. A press is only ever sent from a button's own click or completed hold, never because a reading changed.
 const Deck = (() => {
-  const VIEW = $("v-deck"), HOLD_MS = 500, GAP_MS = 350, POLL_MS = 5000, LAUNCH_MS = 1500, SEND_MS = 2000, REACT_MS = 4000;
+  const VIEW = $("v-deck"), HOLD_MS = 500, GAP_MS = 350, POLL_MS = 5000, LAUNCH_MS = 1500, SEND_MS = 2000, REACT_MS = 4000, SWAP_MS = 600;
   const notes = {}, owner = {}, last = {}, pending = {}, slotEls = [], byId = {};
   let pageEls = [];
   let keyView = null, keyDenied = false, polledAt = 0;
@@ -17,7 +17,8 @@ const Deck = (() => {
   // off because the ship itself does that (NAV mode, a mode change, quantum: the same rule as in alerts.py), or not known: no reason to flash or to press anything
   const shieldsAway = () => fields["3.2.12.1"] === 1 || (has(fields["3.2.12.1"]) && !fields["3.2.12.2"]) || [3, 4].includes(fields["3.2.13.1"])
     || !Object.keys(fields).some(k => k.startsWith("3.2.9."));
-  const shieldsWrong = () => shieldsOff() && !shieldsAway();
+  const powerOff = () => alive() && flying() && Object.keys(fields).some(k => k.startsWith("3.2.9.")) && !shipPower();
+  const shieldsWrong = () => shieldsOff() && !shieldsAway() && !powerOff();      // without power they cannot come on: Flight ready is the key then
   const armistice = () => !!fields["6.2.6.3"];      // seen live: no countermeasures leave the ship there
   const hasWeapons = () => Object.keys(fields).some(k => k.startsWith("4."));
   function shieldPct() {                       // null: the game sends no level
@@ -25,6 +26,10 @@ const Deck = (() => {
     if (v === null || (v === undefined && !shieldFaces().length)) return null;
     return Math.round((v || 0) * 100);
   }
+  const shieldsLow = () => { const p = alive() && flying() && !shieldsOff() ? shieldPct() : null; return p !== null && p < 50; };
+  const shieldHelp = () => shieldsLow() && !!((keyView || {}).keys || {}).power_shields;      // only with a key set: else there is nothing to tap
+  // the nose is on a jump target: the game sends a calibration only then (live, 2027-01-01, five jumps); it is gone as soon as the nose drifts off
+  const linedUp = () => alive() && flying() && [2, 3].includes(fields["3.2.13.1"]) && has(fields["3.2.13.3"]);
   function count(type) {                       // 1 decoy, 2 noise; null: not sent
     let n = null;
     for (const k of listAt("4.5")) if ((fields[k + ".1"] ?? 0) === type && fields[k + ".2"] !== null) n = (n || 0) + (fields[k + ".2"] ?? 0);
@@ -46,10 +51,11 @@ const Deck = (() => {
     if (s === "off") return { t: "Off", g: 0 };
     if (s === "idle" || s === "aligning") {      // the game goes on saying idle while the drive spools and calibrates (seen live, 2026-12-31): the two ratios tell
       const spool = Math.round((fields["3.2.13.2"] || 0) * 100), cal = Math.round((fields["3.2.13.3"] || 0) * 100);
-      if (spool <= 0) return s === "idle" ? { t: "Idle", g: 0 } : { t: "Aligning", l: "warn" };
-      if (spool < 100) return { t: "Spooling " + spool + "%", l: "warn", g: spool };
-      if (cal >= 100) return { t: "READY: engage", l: "on", g: 100, glow: 1 };
-      if (cal > 0 || has(fields["3.2.13.3"]) || s === "aligning") return { t: "Calibrating " + cal + "%", l: "warn", g: cal };
+      if (s === "aligning" && spool >= 100 && cal >= 100) return { t: "Engaging", l: "on", g: 100 };      // comes after the tap (live, 2027-01-01): a second one could call it off
+      if (spool <= 0 && !linedUp()) return s === "idle" ? { t: "Idle", g: 0 } : { t: "Aligning", l: "warn" };
+      if (spool < 100) return { t: "Spooling " + spool + "%", l: "warn", g: spool, f: linedUp() };
+      if (cal >= 100) return { t: "READY: engage", l: "on", g: 100, glow: 1, f: 1 };
+      if (cal > 0 || has(fields["3.2.13.3"]) || s === "aligning") return { t: "Calibrating " + cal + "%", l: "warn", g: cal, f: linedUp() };
       return { t: "Spooled", l: "on", g: 100 };      // no target lined up
     }
     if (s === "traveling") { const eta = fields["3.2.13.5"]; return { t: has(eta) ? "Traveling " + Math.round(eta) + " s" : "Traveling", l: "on", g: 100 }; }
@@ -84,7 +90,7 @@ const Deck = (() => {
     { id: "v_master_mode_set_nav", n: "NAV", read: mode("v_master_mode_set_nav") },
     { id: "v_master_mode_set_scm", n: "SCM", read: mode("v_master_mode_set_scm") },
     { id: "v_toggle_qdrive_engagement", n: "Quantum", read: quantum, gauge: true },
-    { id: "v_flightready", n: "Flight ready", say: "Done" },
+    { id: "v_flightready", n: "Flight ready", say: "Done", read: () => powerOff() ? { t: "Power is off", l: "warn", f: 1 } : {} },
     { id: "v_toggle_landing_system", n: "Gear", read: gear },
     { id: "v_vtol_toggle", n: "VTOL", read: vtol },
     { id: "v_lights", n: "Lights", read: sw("v_lights") },
@@ -144,7 +150,7 @@ const Deck = (() => {
     { id: "missiles_more", n: "More missiles", say: "Sent", kp: true },
     { id: "missiles_reset", n: "Reset missiles", say: "Sent", kp: true },
     { id: "power_weapons", n: "Weapon power", say: "Sent", kp: true },
-    { id: "power_shields", n: "Shield power", say: "Sent", kp: true },
+    { id: "power_shields", n: "Shield power", say: "Sent", kp: true, read: () => { const p = shieldPct(); return shieldHelp() ? { t: "Shields " + p + "%", l: p < 25 ? "bad" : "warn", f: 1 } : {}; } },
     { id: "power_engines", n: "Engine power", say: "Sent", kp: true },
     { id: "power_balance", n: "Balance power", say: "Sent", kp: true },
   ];
@@ -165,8 +171,25 @@ const Deck = (() => {
       ["Flight computer", "v_ifcs_toggle_gforce_safety v_ifcs_toggle_esp v_ifcs_stability_toggle v_ifcs_proximity_assist_toggle v_ifcs_vector_decoupling_toggle"],
       ["Limiter and aiming", "v_ifcs_speed_limiter_toggle v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up v_weapon_staggered_fire_toggle v_weapon_pip_toggle_lead_lag"]]],
   };
-  // slot order never changes: gear, shields, decoy, noise
-  const SLOTS = { v_toggle_landing_system: gearWarn, v_power_toggle_shields: shieldsWrong, decoy: missile, noise: missile };
+  // What moves to the top, and when. Four places; in each the first key whose moment it is. A key always comes up in the same place, and its own place on the screen stays and flashes too.
+  const SLOTS = [
+    [["v_toggle_landing_system", gearWarn], ["v_toggle_qdrive_engagement", linedUp], ["v_flightready", powerOff]],
+    [["v_power_toggle_shields", shieldsWrong], ["power_shields", shieldHelp]],
+    [["decoy", missile]], [["noise", missile]],
+  ].map(keys => ({ keys, id: "", freeAt: 0, cell: null }));
+  const onTop = id => SLOTS.some(s => s.id === id);
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function arrange() {                         // another key never takes a place under a finger, nor right after the one before it: a tap on its way must not hit the new one
+    const now = Date.now();
+    for (const s of SLOTS) {
+      const due = s.keys.filter(k => k[1]()).map(k => k[0]), want = due[0] || "";
+      if (want === s.id || (due.includes(s.id) && fingers.size)) continue;
+      if (s.id) { s.was = s.id; s.id = ""; s.freeAt = now; }
+      if (!want || (want !== s.was && now - s.freeAt < SWAP_MS)) continue;
+      s.id = want;
+      if (!calm.matches && s.cell.animate) s.cell.animate([{ transform: "translateY(60%) scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 250, easing: "ease-out" });
+    }
+  }
 
   // ---- may a tap go out, and as what
   const OFF = () => appInfo.local ? "Buttons are off" : "Turn on at the PC";
@@ -258,7 +281,7 @@ const Deck = (() => {
       if (held) b.classList.add("holding");
       timer = setTimeout(() => {
         stop();
-        if (!b.isConnected || curTab !== "deck" || document.hidden || (strip && !SLOTS[k.id]())) return;
+        if (!b.isConnected || curTab !== "deck" || document.hidden || (strip && !onTop(k.id))) return;
         fired = true;
         if (locked) return turnAway(k.id, "Locked");
         const why = blocked(k); if (why) return away(why);
@@ -314,13 +337,16 @@ const Deck = (() => {
     const off = offHint(), with_ = s => [s, off].filter(Boolean).join(" \u00B7 "), p = shieldsOff() ? null : shieldPct();
     if (missile()) return ["bad", "MISSILE", with_(shieldsOff() ? "Shields are off" : p === null ? "" : "Shields " + p + "%")];
     if (shieldsWrong()) return ["bad", "Shields are off", off || "Tap to switch them on"];
-    if (p !== null && p < 25) return ["bad", "Shields " + p + "%", off || "Nothing to press: they are on"];
+    if (p !== null && p < 25) return ["bad", "Shields " + p + "%", off || lowSay()];
     if (gearWarn()) return ["warn", /ing$/.test(gearState()) ? "Gear moving" : "Gear is up", with_("Low and slow")];
-    if (p !== null && p < 50) return ["warn", "Shields " + p + "%", off || "Nothing to press: they are on"];
+    if (p !== null && p < 50) return ["warn", "Shields " + p + "%", off || lowSay()];
     const top = computeAlerts().sort((a, b) => b.level - a.level)[0];
     if (top && top.level === 2) return ["bad", top.text, off];
+    if (linedUp()) { const q = quantum(); return q.glow ? ["go", "Jump ready", off || "Tap Quantum to engage"] : q.l === "on" ? ["", "Engaging", off] : ["warn", q.t, off || "Keep the nose on the target"]; }
+    if (powerOff()) return ["warn", "Power is off", off || "Flight ready starts the ship"];
     return ["", title, off || reason()];
   }
+  const lowSay = () => shieldHelp() ? "Tap Shield power" : "Nothing to press: they are on";
 
   // ---- drawing: only while shown, and only what changed
   const shown = () => curTab === "deck" && !document.hidden;
@@ -338,7 +364,7 @@ const Deck = (() => {
   let saySig = "";
   function draw() {
     if (!shown()) return;
-    follow(); layout(); paintBar();
+    follow(); arrange(); layout(); paintBar();
     if (Date.now() - polledAt >= POLL_MS) poll();
     for (const id in pending) launched(id);
     look();
@@ -346,7 +372,7 @@ const Deck = (() => {
     for (const e of slotEls.concat(pageEls)) {
       const k = e.k, dead = !live || (!ship && !k.any), r = ship && k.read ? k.read() : {}, n = notes[k.id], hold = needsHold(k);
       let cls = (e.strip ? "deck-key deck-slot " : "deck-key ") + (dead ? "deck-dead " : "") + (r.l || "") + (r.f && !dead ? " flash" : "") + (r.glow && !dead ? " glow" : "") + (n ? " " + n.kind : "") + (e.b.classList.contains("holding") ? " holding" : "");
-      if (e.strip && !dead && SLOTS[k.id]()) cls += " show";
+      if (e.strip && !dead && onTop(k.id)) cls += " show";
       const text = n && n.text ? n.text : r.t || "", tag = hold && !e.strip ? "hold" : "", g = (r.g || 0) + "%";
       const sig = [cls, text, tag, g].join("|");
       if (sig === e.sig) continue;
@@ -424,7 +450,7 @@ const Deck = (() => {
 
   sayBox.setAttribute("role", "status"); sayBox.append(sayHead, saySub); strip.append(sayBox);
   for (const k of KEYS) byId[k.id] = k;
-  for (const id in SLOTS) make(byId[id], strip, true);
+  for (const s of SLOTS) { s.cell = el("div", "deck-cell"); strip.append(s.cell); for (const [id] of s.keys) make(byId[id], s.cell, true); }
   VIEW.append(bar, strip, box); build();
   new ResizeObserver(layout).observe(VIEW);
   VIEW.addEventListener("contextmenu", e => e.preventDefault());

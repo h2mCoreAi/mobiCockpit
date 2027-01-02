@@ -258,6 +258,38 @@ def test_the_deck_s_files_are_part_of_the_page_and_of_its_security_policy():
     assert scripts == len(web._SCRIPT.findall(raw)) + 1 and web.page_csp(page).count("'sha256-") == scripts      # the deck's script runs, and by its own hash
 
 
+def test_what_moves_to_the_top_of_the_deck():
+    """Runs deck.js's own SLOTS and arrange in node: the order in a place, the gap between two keys, and nothing new under a finger."""
+    import re
+    import shutil
+    import subprocess
+    from cockpit import web
+    js = (web.STATIC / "deck.js").read_text(encoding="utf-8")
+    part = js[js.index("  const SLOTS = ["):js.index("  // ---- may a tap go out")]
+    ids = re.findall(r'\["(\w+)", \w+\]', part)
+    assert len(ids) == len(set(ids)) == 7 and all('{ id: "%s"' % i in js for i in ids), ids      # an id without a key would stop the whole Deck
+    assert "press(" not in part
+    node = shutil.which("node")
+    if not node:
+        print("skipped: no Node on this PC, the Deck's top places not checked")
+        return
+    script = """
+let now = 10000; Date.now = () => now; const window = { matchMedia: () => ({ matches: true }) }, fingers = new Set(), on = {};
+const SWAP_MS = 600, gearWarn = () => on.gear, linedUp = () => on.qt, powerOff = () => on.power, shieldsWrong = () => on.off, shieldHelp = () => on.low, missile = () => on.missile;
+%s
+const see = (want, why) => { arrange(); const got = SLOTS.map(s => s.id).join(); if (got !== want) { console.error(why + ": " + got); process.exit(1); } };
+see(",,,", "calm");
+on.missile = 1; see(",,decoy,noise", "a missile, at once"); on.missile = 0; see(",,,", "over");
+now += 50; on.missile = 1; see(",,decoy,noise", "the next missile, at once"); on.missile = 0;
+on.qt = 1; see("v_toggle_qdrive_engagement,,,", "lined up");
+fingers.add(1); on.gear = 1; see("v_toggle_qdrive_engagement,,,", "a finger is down"); fingers.clear();
+see(",,,", "the gap"); now += 599; see(",,,", "still the gap"); now += 1; see("v_toggle_landing_system,,,", "gear first");
+on.gear = on.qt = 0; on.off = 1; see(",v_power_toggle_shields,,", "shields off");
+on.off = 0; on.low = 1; see(",,,", "the gap"); now += 600; see(",power_shields,,", "shields low");
+""" % part
+    r = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0, r.stderr
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

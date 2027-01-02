@@ -925,3 +925,12 @@ The owner asked what a rewrite in Rust or C++ would bring. Not done: the running
 ## 2027-01-01: the app ends its own process as the last step of Quit
 
 Once a test build stayed after Quit with a dead window and port 8750 free. Measured: the port is held until after every `atexit` handler, so that copy was past all of our code, in the last clean-up of Python, .NET or a library. Which part got stuck is not known: 49 hidden starts and Quits (15 of them with pop-outs, a busy thread and fake telemetry wanted but not connected, 18 with it connected) all ended cleanly. `host.end_process` (`TerminateProcess` on our own process only) now runs at the end of `main`, after the saves. With a clean-up made to get stuck on purpose, the old code hung and the new one ended. Rejected: `os._exit`, which still runs every DLL's clean-up; a watchdog for a hang earlier in Quit, which nothing points to. Consequence: nothing registered with `atexit` runs in the window app; save before that line.
+
+## 2027-01-01: more keys come up at the top of the Deck, and they flash (owner)
+
+Owner: the Deck does not use reactive buttons fully; Quantum should move to the top while lining up a jump, Decoy when a missile targets us, and such keys should flash.
+
+- The strip at the top, which knew Gear, Shields, Decoy and Noise, now also brings up Quantum, Shield power and Flight ready. A key comes up at the top and keeps its own place on the screen: the keys below never move, so a tap never lands on the wrong one (the rule of 2026-12-31 stays).
+- The trigger for Quantum is the calibration, not the state `aligning`, which comes only after the tap (`docs/TELEMETRY.md`).
+- Left out: Helmet when there is no air. Its state comes late from `Game.log`, the action is a toggle, and a second tap would take the helmet off in vacuum.
+- The Deck's urgent keys blink slowly also with reduced motion, by color alone. The owner's Windows has animation effects off, so on that PC the Deck had never flashed. This goes past the page's rule that reduced motion stops all flashing, for these keys only.

@@ -13,7 +13,7 @@
 #v-deck .deck-bar button:focus-visible { outline:2px solid var(--text); outline-offset:-2px; }
 #v-deck .deck-bar .deck-auto { flex:0 0 auto; padding:0 14px; color:var(--green); } #v-deck .deck-bar .deck-auto.pin { color:var(--amber); }
 
-/* alert strip: the space is always there, and each of its four keys has its own fixed place */
+/* alert strip: the space is always there, and a key always comes up in the same one of its four places */
 #v-deck .deck-strip, #v-deck .deck-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; flex:1 1 0; min-height:48px; }
 #v-deck .deck-page { flex:3 1 0; min-height:0; display:flex; flex-direction:column; gap:5px; }
 #v-deck .deck-name { flex:none; padding-left:4px; font-size:12.5px; font-weight:600; line-height:1.1; color:var(--dim); }
@@ -22,6 +22,8 @@
 #v-deck .deck-say small { display:block; font-size:max(12px,.52em); font-weight:400; line-height:1.2; color:var(--dim); margin-top:.2em; }
 #v-deck .deck-say.warn { color:var(--amber); }
 #v-deck .deck-say.bad { color:var(--red); }
+#v-deck .deck-say.go { color:var(--deck-lit2); }
+#v-deck .deck-cell { display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); } #v-deck .deck-cell > * { grid-area:1 / 1; }      /* keys that share a place lie on each other; one shows */
 #v-deck .deck-slot { visibility:hidden; }
 #v-deck .deck-slot.show { visibility:visible; }
 #v-deck .deck-slot u { display:none; }
@@ -45,6 +47,8 @@
 #v-deck .deck-key.glow { --c:var(--text); background:color-mix(in srgb, var(--deck-lit) 62%, var(--panel)); box-shadow:0 0 18px var(--deck-lit); }
 #v-deck .deck-key.flash.warn { animation:deck-warn 1s steps(1) infinite; }
 #v-deck .deck-key.flash.bad { animation:deck-bad .7s steps(1) infinite; }
+#v-deck .deck-key.flash.on { animation:deck-go 1s steps(1) infinite; }
+@keyframes deck-go { 50% { background:color-mix(in srgb, var(--deck-lit) 22%, var(--panel)); box-shadow:none; } }
 @keyframes deck-warn { 50% { background:color-mix(in srgb, var(--amber) 52%, var(--panel)); } }
 @keyframes deck-bad { 50% { --c:var(--text); background:color-mix(in srgb, var(--red) 74%, var(--panel)); box-shadow:0 0 22px color-mix(in srgb, var(--red) 55%, transparent); } }
 #v-deck .deck-key.sent { box-shadow:inset 0 0 0 3px var(--deck-lit); }
@@ -60,10 +64,14 @@ body.locked #v-deck .deck-key { cursor:default; }
 /* a sideways swipe that starts on a key must not turn the browser a page back */
 html:has(body[data-tab="deck"]) { overscroll-behavior-x:none; }
 
+/* Windows' "animation effects" off: nothing moves, but a key that matters still blinks, slowly and by color alone (owner, 2027-01-01; the page's own rule stops every other animation) */
 @media (prefers-reduced-motion:reduce) {
-  #v-deck .deck-key.flash { animation:none !important; outline:3px solid var(--red); --c:var(--text); }
-  #v-deck .deck-key.flash.bad { background:color-mix(in srgb, var(--red) 66%, var(--panel)); }
-  #v-deck .deck-key.flash.warn { background:color-mix(in srgb, var(--amber) 46%, var(--panel)); outline-color:var(--amber); }
+  #v-deck .deck-key.flash { outline:3px solid var(--red); --c:var(--text); }
+  #v-deck .deck-key.flash.warn { outline-color:var(--amber); }
+  #v-deck .deck-key.flash.on { outline-color:var(--deck-lit2); }
+  #v-deck .deck-key.flash.bad:not(.deck-dead) { animation:deck-bad 1.2s steps(1) infinite !important; }
+  #v-deck .deck-key.flash.warn:not(.deck-dead) { animation:deck-warn 1.6s steps(1) infinite !important; }
+  #v-deck .deck-key.flash.on:not(.deck-dead) { animation:deck-go 1.6s steps(1) infinite !important; }
 }
 /* a phone: the bar in two lines, so that every name is a finger wide */
 @media (max-width:620px) { #v-deck .deck-bar { flex-wrap:wrap; } #v-deck .deck-bar button, #v-deck .deck-bar .deck-auto { flex:1 1 22%; min-height:44px; } }
