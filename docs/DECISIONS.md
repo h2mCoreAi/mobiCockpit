@@ -909,3 +909,7 @@ The plan said "an alert" holds the screen. Only a missile warning and being down
 ## 2027-01-01: contract details from the player's own files, not from the Star Citizen Wiki API
 
 Looked at: fetching missions from api.star-citizen.wiki while the app runs, shipping a snapshot of them, or joining either to the live missions. Rejected all three: the Wiki reads the same `Game2.dcb`, one to four days after a patch; it would be a new network use with its own privacy text; no licence for the data was found, so a snapshot cannot be shipped; and it has the same trouble that one title covers many contracts. `Game.log` names the exact contract, so the id leads to its own facts. Left out: the time limit (unit unknown) and the standing ladder (the player's own standing is not known, so a ladder says little). The Wiki stays useful for checking our reading by hand.
+
+## 2027-01-01: Flight or Land stays a guess from the game's own names
+
+The owner flew a Foxwell "Protect Fuel Tanks" contract that was tagged Land and asked whether a public API could confirm it. None is used: the game has no such field, and UEX and SCMDB have none either (looked at 2026-12-19). The rule was wrong for a whole template, so it was corrected there, and the texts of the similar Northrock contracts were read along with it. Where the texts allow both ("by any means necessary"), there is no tag. Reports from play stay the only real check.

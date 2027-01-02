@@ -119,9 +119,16 @@ def test_contracts_are_tagged_flight_or_land_from_their_generator_and_template_n
     assert m("Shubin_ResourceGathering_ShipMining", "ItemResourceGathering_Generic") == "flight"       # the generator decides when the template is generic
     assert m("HeadHunters_DestroyItems", "DestroyItems") == "land" and m("HeadHunters_DestroyItems", "DestroyItems_BombingRun_ShipCombatEncounter") == "flight"
     assert m("X", "MissingPersons_Space") == "flight" and m("X", "MissingPersons_ParentLocation_MarkerToGuide") == "land"
-    for t in ("DefendDestructibleEntities", "Phase3-MainMission", "Chain_Locate-Eliminate_Single", "Courier_StealRetrieve_1H", "AttackDestructibleEntities_ServerRacks_Locked_01", "ItemResourceGathering_Generic_NyxPlanet"):
+    for t in ("Phase3-MainMission", "Chain_Locate-Eliminate_Single", "Courier_StealRetrieve_1H", "AttackDestructibleEntities_ServerRacks_Locked_01", "ItemResourceGathering_Generic_NyxPlanet"):
         assert m("X", t) == "land", t
     assert m("X", "DestroySatellite_Lawful") == "flight" and m("X", "DestroyItems_KillShip") == "flight"
+    for t in ("DefendDestructibleEntities", "AttackDestructibleEntities_Supplies", "AttackDestructibleEntities_EliminateAll_Supplies", "DestroyItems_Starchitect_Gastanks_Killship"):
+        assert m("FoxwellEnforcement_DefendDestructibleEntities", t) == "flight", t       # flown, seen in the game 2027-01-01
+    assert m("NorthRock_CareerBoard", "DestroyItems_Starchitect_GasTanks") is None and m("X", "DestroyItems_Starchitect_Generators") == "land"
+    assert m("Shubin_CareerBoard", "ItemResourceGathering_Generic_NyxPlanet", "CB_URW_R_Shubin_RG_SMine_Nyx_MediumQuantity_Tin_Hub") == "flight"
+    assert m("Adagio_CareerBoard", "ItemResourceGathering_Generic_NyxPlanet", "CB_URW_R_Adagio_SSalvage_10SCU_RMC") == "flight"
+    assert m("Adagio_CareerBoard", "ItemResourceGathering_Generic_NyxPlanet", "CB_URW_L_Adagio_FPSSalvage_2_S01_Cooler") == "land"
+    assert m("Shubin_CareerBoard", "ItemResourceGathering_Generic_NyxPlanet", "CB_URW_R_Shubin_RG_GVMine_Nyx_Hub") == "land"
     assert m("X", "SecurityPatrol") is None and m("X", "Courier_3boxes") is None
     assert m("CFP_Courier", "Courier_1box") is None and m("Tutorial_Generator_Stanton1", "Tutorial_Part1") is None and m(None, None) is None
     base = contract("t", "d", [rep("One", "ReputationScope_Hauling", 100)])

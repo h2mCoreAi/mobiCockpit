@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commit:** "Release 0.7.18." (tag `v0.7.18`, pushed).
+- **Working tree:** clean on `main`. **Last commit:** "Tag flown contracts as Flight." (after the tag `v0.7.18`; not pushed). It is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
 - **Just completed:** `v0.7.18` released after the owner's test. In it: the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), confirmed by the owner in the game the same evening. The id is logged in the same instant as the acceptance.

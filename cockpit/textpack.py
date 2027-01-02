@@ -309,13 +309,18 @@ def _blueprint_names(refs, items, pool_ref):
 _LAND_GEN = re.compile(r"FPS|GroundMining|Investigation|KillAnimals|Mercenary_FPS", re.I)
 _FLIGHT_GEN = re.compile(r"Ship|Space|Pilot|Hauling|RecoverCargo", re.I)
 _LAND_TPL = re.compile(r"^(?:Eliminate|ChainEliminate|MissingPerson(?!s?_Space)|KillAnimals|Handyman|Locate-Eliminate|PowerOn|RepairO2|FindAndDeliverIntel|UploadData"
-                       r"|Salvage_FPS|InteractionOrStateMachineCheck|DestroyItems(?!_BombingRun|_KillShip)|DefendDestructibleEntities|AttackDestructibleEntities|Phase\d-|Chain_Locate|Locate(?:Multi)?-Eliminate|MultiLocate-Eliminate|MultiEliminateAllAndBoss|Courier_(?:Steal|Retrieve|ItemPort|Recover_)|RCD_|RecoverEncryptedData|ItemResourceGathering_Generic_NyxPlanet)", re.I)
+                       r"|Salvage_FPS|InteractionOrStateMachineCheck|DestroyItems(?!_BombingRun|_KillShip|_Starchitect_Gas)|AttackDestructibleEntities(?!\w*_Supplies)|Phase\d-|Chain_Locate|Locate(?:Multi)?-Eliminate|MultiLocate-Eliminate|MultiEliminateAllAndBoss|Courier_(?:Steal|Retrieve|ItemPort|Recover_)|RCD_|RecoverEncryptedData|ItemResourceGathering_Generic_NyxPlanet)", re.I)
 _FLIGHT_TPL = re.compile(r"Bounty|ShipWave|ShipAmbush|SupportAttackedShip|DefendShip|ShipRefuel|DefendLocationSpace|EscortShip|MultiKillShip|ShipHeist|TimeTrial|BombingRun"
-                         r"|AssistShipInCombat|_Space|HaulCargo|DeliveryPilot|RecoverCargo|Salvage_(?:Lawful|Unlawful|ResourceGathering)|ShipCombatEncounter|SurveyLocations|DestroySatellite|DestroyItems_KillShip", re.I)
+                         r"|AssistShipInCombat|_Space|HaulCargo|DeliveryPilot|RecoverCargo|Salvage_(?:Lawful|Unlawful|ResourceGathering)|ShipCombatEncounter|SurveyLocations|DestroySatellite|DestroyItems_KillShip"
+                         # the game's own texts call for pilots and combat-rated ships (the owner flew one, 2027-01-01)
+                         r"|DefendDestructibleEntities|AttackDestructibleEntities\w*_Supplies|Starchitect_Gastanks_Killship", re.I)
 
 
-def contract_mode(generator, template):
-    """'land', 'flight' or None from the generator and template names. The template says most; the generator breaks a tie."""
+def contract_mode(generator, template, debug=None):
+    """'land', 'flight' or None from the generator and template names. The template says most; the generator breaks a tie.
+    A career board uses one template for every kind of mining and salvage: there the contract's own debug name says which are done with a ship."""
+    if re.search(r"_RG_SMine_|_SSalvage_", debug or ""):
+        return "flight"
     gen, tpl = generator or "", template or ""
     land, flight = bool(_LAND_TPL.search(tpl)), bool(_FLIGHT_TPL.search(tpl))
     if land != flight:
@@ -441,7 +446,7 @@ def read_contracts(core, items):
                     values.update(_overrides(core, hp.get("propertyOverrides")))
                     values.update(_overrides(core, po.get("propertyOverrides")))
                     ace, resources = _ace_and_resources(refs, values)
-                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None)
+                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None, c.get("debugName"))
                     out.append({"mode": mode, "title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
                                 "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc, "ace": ace, "resources": resources})
     return out
@@ -537,7 +542,7 @@ def read_by_id(core, items):
                         templates[tkey] = _template_facts(refs, template)
                     tvalues, illegal, share = templates[tkey]
                     trec, _ = refs.get(template)
-                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None)
+                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None, c.get("debugName"))
                     grants = [t for kind, r in _follow_all(core, (c.get("contractResults") or {}).get("contractResults")) if kind == "ContractResult_CompletionTags"
                               for _, tag in _follow_all(core, r.get("completionTags")) for t in _tags([tag.get("tag")])]
                     po = c.get("paramOverrides") or {}

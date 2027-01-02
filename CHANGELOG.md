@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Fixed:** contracts to defend fuel tanks and the like, to destroy outlaw supplies, and some orders for ship mining and ship salvage were tagged Land in the text pack and on the Missions tab; they are Flight. To get the right tags in the game, press Apply again in Settings, Text pack.
+
 ## [0.7.18] - 2027-01-01
 
 - **New:** the Missions tab shows the facts of the exact contract you accepted instead of a range over all with that title: the blueprints it can give and their chance, the cargo it can ask for, which contracts come before and after it, and whether it is illegal or cannot be shared. Read from your own game files.
