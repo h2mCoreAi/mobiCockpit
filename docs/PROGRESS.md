@@ -2,15 +2,15 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commit:** "Note the results of the Combat keys in the game." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
+- **Working tree:** clean on `main`. **Last commit:** "Note the new test build." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
 - **Just completed (owner: "Build them"):** the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **The screens were reviewed and operated on the mock (2027-01-01):** pin over a reload, holds, missile warning. Fixed: a chosen screen was taken away a moment later, two fingers, downed or dead, and a Deck of no height in windows under 900 px that have no touch layout.
-- **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), checked on the mock only: needs a new test build and the owner's look.
+- **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), checked on the mock; in the test build now open, waiting for the owner's look.
 - **Confirmed in the game (owner, 2027-01-01):** Flight in the seat, Combat in SCM, Flight in NAV and On foot by themselves; the pin. On foot keys: Flashlight and Wave, and the owner said "the buttons worked" after also pressing Salute, Point, Agree, Disagree and Visor wipe (`actions.log`: all ok). Combat keys: Weapon, Shield and Engine power, Balance, Target in view, Unlock target. Subtarget does nothing, and neither does R on the keyboard: not the Deck. More and Reset missiles were sent (G, Left Alt + G, the game's defaults); no missiles aboard, so no effect seen.
 - **Not verified yet:** the hold while downed or dead (no mock scene); Helmet, Mining, Salvage and Scan in the game; the missile count with missiles aboard.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
-- **What runs at the owner's (2027-01-01, 15:28):** `dist\mobiCockpit\mobiCockpit.exe`, a test build of the last code commit, with the seven screens and the exact contracts. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
+- **What runs at the owner's (2027-01-01, 20:23):** `dist\mobiCockpit\mobiCockpit.exe`, a test build of the last code commit, with the seven screens, the exact contracts and the tracked contract fix. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
 - **Next up:** the five steps under "Next action" below.
 - **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
@@ -27,7 +27,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 2. Done 2027-01-01: the Deck check and the exact contract match. Go on with step 3.
 3. Done 2027-01-01: the test build is made and open.
 4. **The owner's test, one short instruction at a time**, each read back from `logs` beside the app (`actions.log`, `telemetry.log`; the packaged app keeps them in `%APPDATA%\mobiCockpit\logs`) and `GET /api/state`:
-   a. to c. (switching, pin, Combat keys) done 2027-01-01, results above; first a new test build, then the tracked contract's details on Missions;
+   a. to c. (switching, pin, Combat keys) done 2027-01-01, results above; new test build open: now the tracked contract's details on Missions;
    d. On foot: Helmet (Flashlight and Wave passed); accept a contract: does its card on Missions show details, and how soon; e. Mining, Salvage and Scan only if they have such a ship. Note each result here and in `docs/TELEMETRY.md`.
 5. **Release 0.7.18** when they say so: handbook section 3b. It takes the StarStrings text pack along, which the owner has not tried in the game: say so once.
 
@@ -54,7 +54,7 @@ Acceptance for any task: `tools/dev.py test` passes if code changed; what is vis
 
 ## Open work (nothing started; the owner picks)
 
-- **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
+- **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Not every time: the next build quit cleanly the same evening. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
 - **Deck tab (`docs/DECK_PLAN.md`):** release 1 built 2026-12-31, waits for the owner's test; then the Combat page.
 - **UI revamp (`docs/UI_REVAMP_PLAN.md`): built and released in v0.7.11.** Its "Offered, not decided" list is still open.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
