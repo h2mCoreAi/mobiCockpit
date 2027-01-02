@@ -24,6 +24,20 @@ def test_files_that_share_a_port_or_the_screen_never_overlap():
     assert need["test_settings.py"] >= {"8778", "8779"}, "the ports a file names are what makes tests take turns"
     assert need["test_hud.py"] & need["test_winfx.py"] == {"screen"}
     assert not need["test_dcb.py"]
+    assert not need["test_setup_guide.py"], "the owner's port is only text in tests: naming it must not make them wait"
+    assert all((ROOT / "tests" / n).exists() for n in dev.SLOW)
+
+
+def test_start_says_what_to_do_about_incoming_commits_and_prints_the_handoff():
+    assert dev.incoming([], False) == "incoming: nothing"
+    assert "pull --ff-only" in dev.incoming(["docs/ISSUES.md"], False) and "first read" not in dev.incoming(["docs/ISSUES.md"], False)
+    assert "first read" in dev.incoming(["tools/dev.py"], False), "changed rules or tools are read before they are pulled"
+    assert "do not pull" in dev.incoming(["tools/dev.py"], True)
+    assert "unknown" in dev.incoming(None, False), "no upstream must not read as nothing new"
+    many = ["tools/t%d.py" % i for i in range(12)]
+    assert all(f in dev.incoming(many, False).split("first read", 1)[1] for f in many), "every changed rule or tool file is named"
+    assert dev.heading("# P\n## A\nx\n## Next action (now)\ny\n## B\n", "Next action") == "## Next action (now)\ny"
+    assert "missing" in dev.heading("# P\n", "Current Handoff")
 
 
 def test_a_skipped_test_is_shown_and_fails_a_ci_run():
@@ -107,7 +121,9 @@ def test_the_check_log_review_flags_what_looks_wrong():
               for i, lv in enumerate((1, 2, 0, 1, 2, 0))]
     assert dev.review(swaps, now)[1:] == ["  nothing looks wrong"]
     bounce = [line("2026-12-22 11:50:%02d" % i, "kit", "medpens %d, oxypens 0, grenades 3, in hand None" % (2 + i % 2)) for i in range(6)]
-    bounce += [line("2026-12-22 11:55:%02d" % i, "alert", "damage level %d" % (i % 2 == 0)) for i in range(6)]
+    bounce += [line("2026-12-22 11:55:%02d" % i, "alert", "damage level %d Hull %d %%" % (i % 2 == 0, 90 - i)) for i in range(6)]
+    refill = [line("2026-12-22 11:35:%02d" % i, "weapons", "CQ7 Rifle: %d spare" % n) for i, n in enumerate((4, 3, 2, 1, 0, 1, 2, 3, 4))]
+    assert dev.review(refill, now)[1:] == ["  nothing looks wrong"], "emptying and refilling magazines at a kiosk is play"
     found = "\n".join(dev.review(bounce, now))
     assert "kit changed 6 times" in found and "alert damage changed 6 times" in found, found
 

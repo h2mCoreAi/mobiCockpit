@@ -119,11 +119,11 @@ def test_the_api_sets_it_on_the_pc_and_never_returns_it():
     d = tempfile.mkdtemp()
     p = passphrase.Passphrase(os.path.join(d, "t.json"), lambda: None)
     st = State()
-    srv = make_server("127.0.0.1", 8788, st, hooks={"passphrase": p.act})
+    srv = make_server("127.0.0.1", 8797, st, hooks={"passphrase": p.act})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         def post(body, origin=None):
-            req = urllib.request.Request("http://127.0.0.1:8788/api/passphrase", data=body, headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+            req = urllib.request.Request("http://127.0.0.1:8797/api/passphrase", data=body, headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
             try:
                 with urllib.request.urlopen(req, timeout=5) as r:
                     return r.status, r.read().decode()
@@ -135,7 +135,7 @@ def test_the_api_sets_it_on_the_pc_and_never_returns_it():
         assert post(json.dumps({"passphrase": "x" * 129}).encode())[0] == 400 and post(b'{"passphrase": "bad\\u00e9"}')[0] == 400
         assert post(b'{"passphrase": "a", "x": 1}')[0] == 400
         assert post(b'{"passphrase": "evil"}', "http://evil.example")[0] == 403 and p.get() == "topsecret"
-        with urllib.request.urlopen("http://127.0.0.1:8788/api/state", timeout=5) as r:
+        with urllib.request.urlopen("http://127.0.0.1:8797/api/state", timeout=5) as r:
             assert "topsecret" not in r.read().decode()
         assert post(b'{"passphrase": ""}')[0] == 200 and p.get() == ""
     finally:
@@ -147,9 +147,9 @@ def test_a_port_that_answers_with_an_error_does_not_hide_the_next_one():
     wrong = grpc.server(futures.ThreadPoolExecutor(2))                                      # another program: it has no such service
     a = wrong.add_insecure_port("127.0.0.1:0")
     wrong.start()
-    server, _ = mock.serve("127.0.0.1:2966")
+    server, _ = mock.serve("127.0.0.1:2969")
     st, stop = State(), threading.Event()
-    threading.Thread(target=client.run, args=("127.0.0.1:%d,127.0.0.1:2966" % a, st, stop), daemon=True).start()
+    threading.Thread(target=client.run, args=("127.0.0.1:%d,127.0.0.1:2969" % a, st, stop), daemon=True).start()
     try:
         assert _wait(st, lambda s: s["connected"] and s["fields"]), st.snapshot()["status"]
     finally:

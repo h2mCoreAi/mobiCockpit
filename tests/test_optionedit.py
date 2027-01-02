@@ -293,9 +293,9 @@ def test_the_switch_and_the_endpoint_are_loopback_only_and_strict():
     r = Rig(on=False)
     class S:
         game_dir, data = r.root, tempfile.mkdtemp()
-    srv = make_server("127.0.0.1", 8788, State(), setup=S(), hooks={"optionedit": r.ed.act})
+    srv = make_server("127.0.0.1", 8796, State(), setup=S(), hooks={"optionedit": r.ed.act})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = "http://127.0.0.1:8788/api/optionedit"
+    base = "http://127.0.0.1:8796/api/optionedit"
 
     def post(body):
         req = urllib.request.Request(base, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST")
@@ -315,7 +315,7 @@ def test_the_switch_and_the_endpoint_are_loopback_only_and_strict():
         assert post({"change": {"file": "attributes", "name": "A", "value": "1"}, "set": {"options_edit": True}})[0] == 400
         assert post({"set": {"options_edit": "yes"}})[0] == 400
         assert post({"restore": {"file": "attributes", "extra": "x"}})[0] == 400
-        assert json.loads(urllib.request.urlopen("http://127.0.0.1:8788/api/app", timeout=5).read())["optionedit"] is True
+        assert json.loads(urllib.request.urlopen("http://127.0.0.1:8796/api/app", timeout=5).read())["optionedit"] is True
     finally:
         srv.shutdown()
         srv.server_close()

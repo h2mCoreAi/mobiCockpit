@@ -122,7 +122,7 @@ def test_handover_has_a_start_section_and_a_next_action():
     assert "## 0. Start here" in GUIDE and "Next action" in GUIDE and "Next action" in AGENTS
     assert "## Session start" in AGENTS and "## Session end / handoff" in AGENTS
     start = AGENTS[AGENTS.index("## Session start"):AGENTS.index("## Session end / handoff")]
-    assert "Current Handoff" in start and "git status --short" in start and "git log -n 3 --oneline" in start
+    assert "Current Handoff" in start and "tools/dev.py start" in start
     end = AGENTS[AGENTS.index("## Session end / handoff"):]
     assert "search tracked docs for claims the change made false" in end
     progress = (ROOT / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
@@ -131,14 +131,15 @@ def test_handover_has_a_start_section_and_a_next_action():
     handoff = re.search(r"## Current Handoff\n(.*?)(?:\n## |\Z)", progress, re.S)
     assert handoff, "docs/PROGRESS.md needs a '## Current Handoff' section at the top"
     assert progress.index("## Current Handoff") < progress.index("## Next action")
-    assert len(handoff.group(0).splitlines()) <= 15, "Current Handoff is at most 15 lines"
+    assert len(handoff.group(0).splitlines()) <= 15 and len(handoff.group(1)) <= 2500, "Current Handoff is at most 15 lines and 2500 characters (%d)" % len(handoff.group(1))
     for word in ("Last commit", "Working tree", "Just completed", "Verified / Not verified", "Next up"):
         assert word in handoff.group(1), "Current Handoff needs '%s'" % word
     m = re.search(r"## Next action[^" + chr(10) + r"]*" + chr(10) + r"(.*?)" + chr(10) + r"## ", progress, re.S)
     assert m, "docs/PROGRESS.md needs a '## Next action' section"
     body = m.group(1)
     assert len(body) > 600, "the Next action is too thin to start from"
-    assert len(progress) <= 16000, "docs/PROGRESS.md is read whole by every session: move older entries to docs/PROGRESS_ARCHIVE.md (%d characters, limit 16000)" % len(progress)
+    assert len(body) <= 3000, "every session reads the Next action: history goes to docs/PROGRESS_ARCHIVE.md (%d characters, limit 3000)" % len(body)
+    assert len(progress) <= 12000, "docs/PROGRESS.md: move older entries to docs/PROGRESS_ARCHIVE.md (%d characters, limit 12000)" % len(progress)
     for word in ("Steps", "Acceptance"):
         assert word in body, "the Next action needs a '%s' part" % word
 

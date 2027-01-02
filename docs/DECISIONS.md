@@ -934,3 +934,13 @@ Owner: the Deck does not use reactive buttons fully; Quantum should move to the 
 - The trigger for Quantum is the calibration, not the state `aligning`, which comes only after the tap (`docs/TELEMETRY.md`).
 - Left out: Helmet when there is no air. Its state comes late from `Game.log`, the action is a toggle, and a second tap would take the helmet off in vacuum.
 - The Deck's urgent keys blink slowly also with reduced motion, by color alone. The owner's Windows has animation effects off, so on that PC the Deck had never flashed. This goes past the page's rule that reduced motion stops all flashing, for these keys only.
+
+## 2027-01-01: less to read at session start, tests once per change (owner)
+
+Owner: optimize the handoff documents, the test intervals and the whole workflow for tokens. Measured: the start of a session asked for about 50,000 characters of handbook and `docs/PROGRESS.md` (now about 11,000), plus 14,500 in `CLAUDE.md` and `AGENTS.md`, and about eight calls to look at the state; all of it is read again on every later turn.
+
+- `tools/dev.py start` replaces those calls and prints only `Current Handoff` and the Next action, both with a size cap in `tests/test_docs.py`. Handbook sections 1, 2, 3 and 10 are read when they apply. The hard rules are still in every session through `AGENTS.md`; `CLAUDE.md` no longer repeats them and names the areas whose numbered rule must be read first. Known risk: a session that skips that step misses a specification; the reviewer checks the same rules.
+- Tests: the handbook still asked for a full run at session start, against the rule of 2026-12-27. Now: named tests while working, all tests once after the last code edit, nothing when no code changed since (section 7).
+- The suite: test files no longer wait for each other because of ports they only mention or happened to share, the slowest start first, eight at a time instead of six. No test was removed or shortened.
+- The check log review called emptying and refilling magazines flapping, which every full run then had to explain. A value now has to go back and forth between few states.
+- Kept: models, effort, tiers, the reviewer, the limits for a new session. Rejected: choosing tests automatically from the diff (a page or settings change touches tests by text, so a guess would miss some); splitting the handbook; running fewer tests before a commit.

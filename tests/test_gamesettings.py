@@ -142,14 +142,14 @@ def _get(url):
 
 def test_endpoint_is_get_only():
     root = game_with()
-    srv = make_server("127.0.0.1", 8786, State(), setup=FakeSetup(root, tempfile.mkdtemp()))
+    srv = make_server("127.0.0.1", 8798, State(), setup=FakeSetup(root, tempfile.mkdtemp()))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        st, body = _get("http://127.0.0.1:8786/api/gamesettings")
+        st, body = _get("http://127.0.0.1:8798/api/gamesettings")
         d = json.loads(body)
         assert st == 200 and d["found"] and "SECRET" not in body.decode()
-        assert json.loads(_get("http://127.0.0.1:8786/api/app")[1])["gamesettings"] is True
-        req = urllib.request.Request("http://127.0.0.1:8786/api/gamesettings", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        assert json.loads(_get("http://127.0.0.1:8798/api/app")[1])["gamesettings"] is True
+        req = urllib.request.Request("http://127.0.0.1:8798/api/gamesettings", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
         try:
             urllib.request.urlopen(req, timeout=5)
             raise AssertionError("POST was accepted")
@@ -158,11 +158,11 @@ def test_endpoint_is_get_only():
     finally:
         srv.shutdown()
         srv.server_close()
-    srv2 = make_server("127.0.0.1", 8787, State())
+    srv2 = make_server("127.0.0.1", 8799, State())
     threading.Thread(target=srv2.serve_forever, daemon=True).start()
     try:
         try:
-            _get("http://127.0.0.1:8787/api/gamesettings")
+            _get("http://127.0.0.1:8799/api/gamesettings")
             raise AssertionError("offered without a setup")
         except urllib.error.HTTPError as e:
             assert e.code == 404
