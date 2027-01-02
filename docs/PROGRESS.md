@@ -2,13 +2,13 @@
 
 ## Current Handoff
 
-- **Last commit:** "Show the facts of the exact contract on the Missions cards." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
-- **Working tree:** clean on `main`.
+- **Last commit:** "Note the first results of the Deck test in the game." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
 - **Just completed (owner: "Build them"):** the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **The screens were reviewed and operated on the mock (2027-01-01):** pin over a reload, holds, missile warning. Fixed: a chosen screen was taken away a moment later, two fingers, downed or dead, and a Deck of no height in windows under 900 px that have no touch layout.
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). Not seen in the game: how soon the details replace the range after accepting.
-- **Not verified yet:** the hold while downed or dead (no mock scene); anything of the seven screens in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage, scan and emote actions.
+- **Confirmed in the game (owner, 2027-01-01):** Flight in the seat, Combat in SCM, Flight in NAV and On foot by themselves; the pin. On foot keys: Flashlight and Wave, and the owner said "the buttons worked" after also pressing Salute, Point, Agree, Disagree and Visor wipe (`actions.log`: all ok).
+- **Not verified yet:** the hold while downed or dead (no mock scene); Helmet, Mining, Salvage and Scan in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage and scan actions.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
 - **What runs at the owner's (2027-01-01, 15:28):** `dist\mobiCockpit\mobiCockpit.exe`, a test build of the last code commit, with the seven screens and the exact contracts. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
 - **Next up:** the five steps under "Next action" below.
@@ -27,8 +27,8 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 2. Done 2027-01-01: the Deck check and the exact contract match. Go on with step 3.
 3. Done 2027-01-01: the test build is made and open.
 4. **The owner's test, one short instruction at a time**, each read back from `logs` beside the app (`actions.log`, `telemetry.log`; the packaged app keeps them in `%APPDATA%\mobiCockpit\logs`) and `GET /api/state`:
-   a. does the Deck change to On foot, Flight and Combat by itself; b. Auto, pinned; c. Combat, outside armistice: Target in view (T), Subtarget (R), Weapon, Shield and Engine power (F5, F7, F6), Balance (F8), More and Reset missiles (G, Left Alt + G);
-   d. On foot: Helmet, Flashlight, Wave; accept a contract: does its card on Missions show details, and how soon; e. Mining, Salvage and Scan only if they have such a ship. Note each result here and in `docs/TELEMETRY.md`.
+   a. and b. (switching, pin) passed 2027-01-01; c. Combat, outside armistice: Target in view (T), Subtarget (R), Weapon, Shield and Engine power (F5, F7, F6), Balance (F8), More and Reset missiles (G, Left Alt + G);
+   d. On foot: Helmet (Flashlight and Wave passed); accept a contract: does its card on Missions show details, and how soon; e. Mining, Salvage and Scan only if they have such a ship. Note each result here and in `docs/TELEMETRY.md`.
 5. **Release 0.7.18** when they say so: handbook section 3b. It takes the StarStrings text pack along, which the owner has not tried in the game: say so once.
 
 The agent does not press buttons in the game; the owner once allowed five for a test (`docs/DECISIONS.md` 2026-12-31).
