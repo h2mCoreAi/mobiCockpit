@@ -913,3 +913,7 @@ Looked at: fetching missions from api.star-citizen.wiki while the app runs, ship
 ## 2027-01-01: Flight or Land stays a guess from the game's own names
 
 The owner flew a Foxwell "Protect Fuel Tanks" contract that was tagged Land and asked whether a public API could confirm it. None is used: the game has no such field, and UEX and SCMDB have none either (looked at 2026-12-19). The Star Citizen Wiki's mission API has no such label, but lists the enemy spawns with their kind (4 ships for the Stanton VeryEasy contract of this type): better evidence than the names. How to use it is open. The rule was wrong for a whole template, so it was corrected there, and the texts of the similar Northrock contracts were read along with it. Where the texts allow both ("by any means necessary"), there is no tag. Reports from play stay the only real check.
+
+## 2027-01-01: the Flight and Land tags come from the spawn lists in the game files
+
+The owner asked to use mission data better and chose better tags first, no enemy counts or ship models. The lists in `Game2.dcb` are used, not the Wiki at run time: same data as far as we can tell, offline, and current on patch day. The Wiki was used by hand to check the reading (118 of 118). Counts wait until the difference from the Wiki is explained.

@@ -139,6 +139,29 @@ def test_contracts_are_tagged_flight_or_land_from_their_generator_and_template_n
     assert textpack.contract_title_edit("T", [dict(contract("t", "d"), mode="land")], mode=True) == "T <EM4>[Land]</EM4>"
 
 
+def test_the_spawn_lists_decide_flight_or_land_before_the_names():
+    class Core:
+        objs = {"s": ("MissionPropertyValue_ShipSpawnDescriptions", {"spawnDescriptions": [1]}), "n": ("MissionPropertyValue_NPCSpawnDescriptions", {"spawnDescriptions": [1]}),
+                "e": ("MissionPropertyValue_NPCSpawnDescriptions", {"spawnDescriptions": []}), "b": ("MissionPropertyValue_Boolean", {"value": 1})}
+
+        def pointed(self, p):
+            return self.objs[p[1]][0] if p[1] in self.objs else None
+
+        def follow(self, p):
+            return self.objs.get(p[1])
+
+    kinds = lambda keys: textpack.spawn_kinds(Core(), {k: ("ptr", k) for k in keys})
+    assert kinds("sb") == {"ship"} and kinds("sne") == {"ship", "foot"} and kinds("eb") == set() and kinds("z") == set()
+    assert textpack.spawn_kinds(Core(), {"a": None, "b": 3, "c": ()}) == set()
+    m = textpack.mode_from_spawns
+    assert m("land", "SomethingNew", {"ship"}) == "flight" and m(None, "SecurityPatrol", {"ship"}) == "flight" and m("flight", "X", {"foot"}) == "land"
+    assert m("flight", "ShipHeist", {"ship", "foot"}) == "both" and m("land", "HijackedShip_890J", {"ship"}) == "both"
+    assert m("land", "Locate-Eliminate_Single", {"ship"}) == "land" and m("land", "LocateMulti-Eliminate_Single", {"ship"}) == "land"      # the game's text: boots on the ground
+    assert m("land", "EliminateAll", set()) == "land" and m(None, None, set()) is None                                                      # no list: the names
+    base = contract("t", "d", [rep("One", "ReputationScope_Hauling", 100)])
+    assert textpack.mode_label([dict(base, mode="both")]) == textpack.mode_label([dict(base, mode="both"), dict(base, mode="flight")]) == "Flight/Land"
+
+
 def test_contract_descriptions_get_reputation_cooldown_and_blueprint_blocks():
     ini = textpack.IniText(INI)
     pool = [("@item_Name_BP_ONE", "SalvageModifier"), ("@item_Name_BP_TWO", "WeaponPersonal")]
@@ -253,14 +276,18 @@ def test_a_subcontract_is_its_parent_with_its_own_overrides_and_prerequisites():
     pointers = {
         "h": ("ContractGeneratorHandler_Career", {"contracts": [("ptr", "c")], "defaultAvailability": {"hasPersonalCooldown": True, "personalCooldownTime": 30}}),
         "c": ("CareerContract", {"id": "AA-parent", "template": ref("T.one"), "minStanding": ref("S.low"), "subContracts": [("ptr", "s")],
-                                 "paramOverrides": {"stringParamOverrides": [("ptr", "title")], "propertyOverrides": [("ptr", "prop")]},
+                                 "paramOverrides": {"stringParamOverrides": [("ptr", "title")], "propertyOverrides": [("ptr", "prop"), ("ptr", "people")]},
                                  "additionalPrerequisites": [("ptr", "need1")], "contractResults": {"contractResults": [("ptr", "bp"), ("ptr", "tag")]}}),
-        "s": ("SubContract", {"id": "bb-sub", "stringParamOverrides": [("ptr", "title2")], "boolParamOverrides": [("ptr", "legal")],
+        "s": ("SubContract", {"id": "bb-sub", "stringParamOverrides": [("ptr", "title2")], "boolParamOverrides": [("ptr", "legal")], "propertyOverrides": [("ptr", "ships")],
                               "additionalPrerequisites": [("ptr", "rank"), ("ptr", "need2")]}),
         "title": ("ContractStringParam", {"param": "enum:Title", "value": "@parent"}),
         "title2": ("ContractStringParam", {"param": "enum:Title", "value": "@sub"}),
         "legal": ("ContractBoolParam", {"param": "enum:Illegal", "value": 0}),
         "prop": ("MissionProperty", {"missionVariableName": "Order", "value": ("ptr", "orders")}),
+        "people": ("MissionProperty", {"missionVariableName": "Enemies", "value": ("ptr", "npcs")}),
+        "ships": ("MissionProperty", {"missionVariableName": "Enemies", "value": ("ptr", "wave")}),
+        "npcs": ("MissionPropertyValue_NPCSpawnDescriptions", {"spawnDescriptions": [1]}),
+        "wave": ("MissionPropertyValue_ShipSpawnDescriptions", {"spawnDescriptions": [1]}),
         "orders": ("MissionPropertyValue_HaulingOrders", {"haulingOrderContent": [("ptr", "res"), ("ptr", "box"), ("ptr", "other")]}),
         "res": ("HaulingOrderContent_Resource", {"resource": ref("R.food"), "minSCU": 4.0, "maxSCU": 0.0}),
         "box": ("HaulingOrderContent_EntityClass", {"entityClass": ref("E.Box"), "minAmount": 1, "maxAmount": 3}),
@@ -284,13 +311,15 @@ def test_a_subcontract_is_its_parent_with_its_own_overrides_and_prerequisites():
             return self.pointers["info"][1][name]
 
         def pointed(self, p):
-            return "ContractDisplayInfo" if p else None
+            return FakeCore.pointed(self, p[:2]) if p else None
 
         def inst_off(self, si, inst):
             return inst
 
     parent, sub = textpack.read_by_id(Core(pointers, records), {"Box": {"name": "@box"}})
     assert (parent["id"], sub["id"]) == ("aa-parent", "bb-sub") and (parent["title"], sub["title"]) == ("@parent", "@sub")
+    assert (parent["mode"], sub["mode"]) == ("land", "flight")          # the spawn lists, not the generator's name (Hauling), and the subcontract's own list replaces its parent's
+    assert [c["mode"] for c in textpack.read_contracts(Core(pointers, records), {})] == ["land"]
     assert parent["illegal"] is True and sub["illegal"] is False and sub["share"] is True
     assert (parent["rank"], parent["rank_rep"], sub["rank"], sub["rank_rep"]) == ("@low", 100, "@high", 900)
     assert parent["needs"] == [(["g1"], False)] and sub["needs"] == [(["g1"], False), (["g2"], False)] and parent["grants"] == sub["grants"] == ["g3"]

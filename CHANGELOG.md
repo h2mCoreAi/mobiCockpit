@@ -5,6 +5,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+- **Changed:** the Flight and Land tags now go by what the game can send at you, ships or people on foot, where its files list that. Patrols and defend-and-escort contracts get a tag, and ship heists are Flight/Land. The other contracts still go by their internal names.
 - **Fixed:** contracts to defend fuel tanks and the like, to destroy outlaw supplies, and some orders for ship mining and ship salvage were tagged Land in the text pack and on the Missions tab; they are Flight. To get the right tags in the game, press Apply again in Settings, Text pack.
 
 ## [0.7.18] - 2027-01-01

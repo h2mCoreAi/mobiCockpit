@@ -304,7 +304,8 @@ def _blueprint_names(refs, items, pool_ref):
     return rec["name"] if rec else None, names
 
 
-# Land or Flight: the game has no such field, so it is read from the names of the contract's generator and template (checked by hand against the
+# Land or Flight: the game has no such field. What it can spawn for the contract decides (`mode_from_spawns`); for the many without such a list it is
+# read from the names of the contract's generator and template (checked by hand against the
 # game's own list of them). A contract whose names say neither (courier boxes, career boards, resource gathering without a hint) gets no label.
 _LAND_GEN = re.compile(r"FPS|GroundMining|Investigation|KillAnimals|Mercenary_FPS", re.I)
 _FLIGHT_GEN = re.compile(r"Ship|Space|Pilot|Hauling|RecoverCargo", re.I)
@@ -330,6 +331,32 @@ def contract_mode(generator, template, debug=None):
     if _FLIGHT_GEN.search(gen) and not _LAND_GEN.search(gen):
         return "flight"
     return None
+
+
+_SPAWNS = {"MissionPropertyValue_ShipSpawnDescriptions": "ship", "MissionPropertyValue_NPCSpawnDescriptions": "foot"}
+_SEARCH_TPL = re.compile(r"Locate(?:Multi)?-Eliminate", re.I)          # go to a monitor, then to the hideout: on foot by the game's own text, though the target's list is one of ships
+_BOARD_TPL = re.compile(r"HijackedShip", re.I)                         # fly there and board: the people aboard are in no list
+
+
+def spawn_kinds(core, values):
+    """{'ship', 'foot'}: what the game can spawn for a contract with these properties (docs/DCB_SPIKE.md). An empty list says nothing."""
+    out = set()
+    for ptr in values.values():
+        kind = _SPAWNS.get(core.pointed(ptr)) if isinstance(ptr, tuple) and ptr and ptr[0] == "ptr" else None       # the type first: reading every property is slow
+        if kind and kind not in out and (core.follow(ptr) or (None, {}))[1].get("spawnDescriptions"):
+            out.add(kind)
+    return out
+
+
+def mode_from_spawns(named, template, kinds):
+    """'land', 'flight', 'both' or None: the spawn lists decide, and the guess from the names (`named`) counts where there is no list."""
+    if not kinds:
+        return named
+    if len(kinds) == 2 or _BOARD_TPL.search(template or ""):
+        return "both"
+    if kinds == {"foot"}:
+        return "land"
+    return "land" if named == "land" and _SEARCH_TPL.search(template or "") else "flight"
 
 
 ACE = "AllEncounters_AcePilotChance_BP"
@@ -446,7 +473,8 @@ def read_contracts(core, items):
                     values.update(_overrides(core, hp.get("propertyOverrides")))
                     values.update(_overrides(core, po.get("propertyOverrides")))
                     ace, resources = _ace_and_resources(refs, values)
-                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None, c.get("debugName"))
+                    tpl = trec["name"].split(".", 1)[-1] if trec else None
+                    mode = mode_from_spawns(contract_mode(rec["name"].split(".", 1)[-1], tpl, c.get("debugName")), tpl, spawn_kinds(core, values))
                     out.append({"mode": mode, "title": strs.get("Title"), "desc": strs.get("Description"), "debug": c.get("debugName"), "nfr": bool(c.get("notForRelease")),
                                 "rep": rep, "pools": pools, "cooldown": cd, "rank": rank, "rewards": rewards, "calc": calc, "ace": ace, "resources": resources})
     return out
@@ -542,7 +570,7 @@ def read_by_id(core, items):
                         templates[tkey] = _template_facts(refs, template)
                     tvalues, illegal, share = templates[tkey]
                     trec, _ = refs.get(template)
-                    mode = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None, c.get("debugName"))
+                    named = contract_mode(rec["name"].split(".", 1)[-1], trec["name"].split(".", 1)[-1] if trec else None, c.get("debugName"))
                     grants = [t for kind, r in _follow_all(core, (c.get("contractResults") or {}).get("contractResults")) if kind == "ContractResult_CompletionTags"
                               for _, tag in _follow_all(core, r.get("completionTags")) for t in _tags([tag.get("tag")])]
                     po = c.get("paramOverrides") or {}
@@ -568,7 +596,7 @@ def read_by_id(core, items):
                                 if tags:                           # one group per prerequisite: every group is asked for; a count above 1 (5 to 1200) means more than one run
                                     needs.append((tags, (pre.get("requiredCountValue") or 1) > 1))
                         need = max(filter(None, standings), key=lambda x: x[0], default=None)
-                        out.append({"id": str(ident).lower(), "title": strs.get("Title"), "mode": mode, "rep": rep, "pools": drops, "cooldown": cd,
+                        out.append({"id": str(ident).lower(), "title": strs.get("Title"), "mode": mode_from_spawns(named, trec["name"].split(".", 1)[-1] if trec else None, spawn_kinds(core, values)), "rep": rep, "pools": drops, "cooldown": cd,
                                     "rank": need[1] if need else None, "rank_rep": need[0] if need else None, "rewards": rewards, "calc": calc,
                                     "orders": _orders(refs, items, values), "illegal": bool(bools.get("Illegal", illegal)),
                                     "share": bool(bools["CanBeShared"]) if "CanBeShared" in bools else share,
@@ -628,7 +656,8 @@ MODE_LABEL = {frozenset(["flight"]): "Flight", frozenset(["land"]): "Land", froz
 
 def mode_label(group):
     """'Flight', 'Land' or 'Flight/Land' over the contracts of a title that have a mode; None when none has."""
-    return MODE_LABEL.get(frozenset(c.get("mode") for c in group if c.get("mode")))
+    modes = {c.get("mode") for c in group if c.get("mode")}
+    return MODE_LABEL.get(frozenset(("flight", "land") if "both" in modes else modes))
 
 
 def contract_title_edit(vanilla, group, mode=False):

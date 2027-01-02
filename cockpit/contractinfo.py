@@ -24,7 +24,7 @@ from .gamecache import CachedBuild
 log = logging.getLogger(__name__)
 
 CACHE_NAME = "contractinfo.json"
-VERSION = 5
+VERSION = 6
 DCB_ENTRY = "Data/Game2.dcb"
 MAX_ASK = 20
 MAX_TITLE = 120                                # longer than any real contract title; keeps pattern matching cheap

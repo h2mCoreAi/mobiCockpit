@@ -2330,7 +2330,7 @@ setInterval(async () => {                               // while either dialog i
 // ---- text pack (rule 13a): the game text with StarStrings (downloaded when ticked) as the base and our own rules on top, built on this PC
 let tpState = null;
 const TP_RULES = [["items", "Component names: class / size / grade (Civ/2/D RPEL)"], ["missiles", "Missiles: signature and size ([IR3]), no roman numeral"], ["multitool", "Multitool attachments: one-word names"], ["illegal", "Illegal goods: [!] before the name"], ["raw", "Raw commodities: Silicon (Raw) instead of Raw Silicon"],
-  ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_mode", "Contract titles: [Flight] or [Land] tag (a guess from the contract's type)"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints, ace pilot chance, scan signatures"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
+  ["contract_titles", "Contract titles: reputation paid and a [BP] blueprint flag"], ["contract_mode", "Contract titles: [Flight] or [Land] tag (from the enemies in the game files, else a guess from the contract's type)"], ["contract_desc", "Contract descriptions: reputation by faction, cooldown, blueprints, ace pilot chance, scan signatures"], ["contract_debug", "Contract descriptions: add the debug names (for testers)"]];
 async function tpCall(body) {
   try { const r = await api("/api/textpack", body);
     if (r.ok) tpState = await r.json(); } catch (e) {}
