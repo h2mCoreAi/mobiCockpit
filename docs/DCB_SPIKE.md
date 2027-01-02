@@ -91,6 +91,15 @@ Everything below was measured on a modified `global.ini` on the owner's PC again
 
 The database has no field for whether a contract is flown or done on foot. `textpack.contract_mode(generator, template)` guesses it from the names of the contract's generator record (`HeadHunters_Mercenary_FPS`, `Shubin_ResourceGathering_ShipMining`) and its template (`EliminateAll`, `ShipRefueling`, `HaulCargo_*`, `Bounty`): the template decides, the generator breaks a tie, and anything else stays untagged (courier boxes, career boards, tutorials, generic gathering). Over the 3,380 generator contracts: 1,853 flight, 643 land, 884 untagged; per title key 450 Flight, 313 Land, 3 mixed, 345 none. Checked in play only where a player reported one: on 2027-01-01 the owner flew a `DefendDestructibleEntities` contract that was tagged Land. That template, `AttackDestructibleEntities_*Supplies`, `DestroyItems_Starchitect_Gastanks_Killship` and career board orders with `_RG_SMine_` or `_SSalvage_` in the debug name are Flight since then (the game's own texts ask for pilots and combat-rated ships). UEX's API has no such field (its `/contracts` lists mission givers); SCMDB shows mission types and a ship count but no land/flight filter.
 
+### The spawn lists are better evidence (2027-01-01; checked, not built)
+
+A contract's properties (template, then handler, then contract; `_overrides`) hold `MissionPropertyValue_ShipSpawnDescriptions` and `MissionPropertyValue_NPCSpawnDescriptions`. Each has `spawnDescriptions`: groups with a `Name` ("Wave 1"), `ships[].options[].concurrentAmount` or NPC `options[]`. An empty list means nothing.
+
+- **Ships or people on foot:** compared with the Star Citizen Wiki's `combat.spawns[].spawn_kind` by contract id: the same in 118 of 118 sampled contracts, and its `has_combat` fits in all 1,481 contracts both have. The Wiki probably reads the same file, so this checks our reading, not the game.
+- **Against `contract_mode` (3,380 contracts):** 1,214 have a list. 869 Flight and 202 Land agree. 102 without a tag have ships only (patrols, defend and escort: Flight) and 4 people only (Land). 24 `ShipHeist` tagged Flight also have people aboard. 10 tagged Land have ships (Eckhart `Locate-Eliminate` 7, `RecoverEncryptedData` 2, `HijackedShip_890J` 1): look at each. The other 2,166 have no list, so the names stay the only hint there.
+- **Counts:** only 26 of 70 equal the Wiki's. Lists also hold ships that are not enemies (`AttackedShip`, `Allied`, `CargoShip`, `RecipientShip`, `EscortShip`), and the rest of the difference is not explained. Do not show a count before it is.
+- **Ship models** come from tags; the Wiki gives a median of 10 names for a group (up to 121).
+
 ## More rule sources (2026-12-22; counts from the owner's game files, none checked in play)
 
 - **Illegal goods:** `Jurisdiction.prohibitedResources` and `controlledSubstanceClasses[].resources` -> `ResourceType.displayName` (the text key); 8 controlled, 9 prohibited.

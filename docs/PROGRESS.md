@@ -24,7 +24,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 **Steps. If the owner says only "continue" (or "start"), do exactly this, in order, without asking which task:**
 
 1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
-2. Done: `v0.7.18` is DELIVERED (2027-01-01). **Open with the owner:** how to use mission data better. Recommended: read each contract's enemy ships from `Game2.dcb` (better evidence for Flight or Land, and "ships to expect" on Missions), checked by hand against the Wiki's `combat.spawns` (`spawn_kind`, `ships`).
+2. Done: `v0.7.18` is DELIVERED (2027-01-01). **Open with the owner:** how to use mission data better. Checked 2027-01-01 (`docs/DCB_SPIKE.md`, "The spawn lists are better evidence"): the spawn lists in `Game2.dcb` tell ships from people reliably, the counts are not understood yet. Recommended: use them for the tag, names only where there is no list.
 3. **Find why the app once hung after Quit** ("Open work", first line), without touching the owner's app.
 4. Ask the owner whether they have a ship for the Mining, Salvage and Scan screens; guide that test one short instruction at a time and note it here and in `docs/TELEMETRY.md`.
 
