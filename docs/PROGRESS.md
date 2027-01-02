@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commit:** "Let a timing test wait for a slow build machine." (tests only, after the tag `v0.7.19`; not pushed: GitHub's first build of the tag failed on that test and was started again). The tag fix is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
+- **Working tree:** clean on `main`. **Last commits:** "Let a timing test wait for a slow build machine." and "Note the delivery of 0.7.19." (after the tag `v0.7.19`; not pushed). The tag fix is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
 - **Just completed:** `v0.7.18` released after the owner's test. In it: the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), confirmed by the owner in the game the same evening. The id is logged in the same instant as the acceptance.
@@ -24,7 +24,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 **Steps. If the owner says only "continue" (or "start"), do exactly this, in order, without asking which task:**
 
 1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
-2. **Check that `v0.7.19` was delivered:** `tools/verify_release.py v0.7.19` prints DELIVERED (`v0.7.18` was). **In it:** the Flight and Land tags come from the contracts' spawn lists (`docs/DCB_SPIKE.md`). The owner applied them from a test build and said they look right in the game (2027-01-01); unsure: Eckhart's Chase Down and Track Down (Land, though the list has ships). Offered, not chosen yet: "enemy ships" or "enemies on foot" on Missions, and enemy counts (they differ from the Wiki's, unexplained).
+2. Done: `v0.7.19` is DELIVERED (2027-01-01, on the second build: a timing test failed the first). **In it:** the Flight and Land tags come from the contracts' spawn lists (`docs/DCB_SPIKE.md`). The owner applied them from a test build and said they look right in the game (2027-01-01); unsure: Eckhart's Chase Down and Track Down (Land, though the list has ships). Offered, not chosen yet: "enemy ships" or "enemies on foot" on Missions, and enemy counts (they differ from the Wiki's, unexplained).
 3. **Find why the app once hung after Quit** ("Open work", first line), without touching the owner's app.
 4. Ask the owner whether they have a ship for the Mining, Salvage and Scan screens; guide that test one short instruction at a time and note it here and in `docs/TELEMETRY.md`.
 
