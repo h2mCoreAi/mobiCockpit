@@ -319,7 +319,9 @@ def test_reader_thread_survives_an_unexpected_error():
     try:
         th = threading.Thread(target=client.run, args=("127.0.0.1:2998", state, stop), daemon=True)
         th.start()
-        time.sleep(0.3)
+        until = time.monotonic() + 10                          # a slow build machine needs more than a fixed 0.3 s (stopped the first build of v0.7.19)
+        while "telemetry error" not in state.snapshot()["status"] and time.monotonic() < until:
+            time.sleep(0.02)
         assert th.is_alive() and calls and "telemetry error" in state.snapshot()["status"]
     finally:
         stop.set()
