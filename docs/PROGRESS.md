@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Last commit:** "Note the first results of the Deck test in the game." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
+- **Working tree:** clean on `main`. **Last commit:** "Put the working tree line back in the handoff." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
 - **Just completed (owner: "Build them"):** the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **The screens were reviewed and operated on the mock (2027-01-01):** pin over a reload, holds, missile warning. Fixed: a chosen screen was taken away a moment later, two fingers, downed or dead, and a Deck of no height in windows under 900 px that have no touch layout.
