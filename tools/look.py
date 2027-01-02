@@ -29,6 +29,7 @@ PROBE = r"""(async (tab, touch) => {
     if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || e.closest(".fv-th,.fv-tape")) continue;
     const s = getComputedStyle(e), r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
     const dx = e.scrollWidth - e.clientWidth, dy = e.scrollHeight - e.clientHeight, box = s.display !== "inline";
+    if (s.clipPath === "inset(50%)" && e.clientWidth <= 1 && e.clientHeight <= 1) continue;          // text for screen readers only, hidden on purpose
     if (box && /hidden|clip/.test(s.overflowX) && dx > 2 && s.textOverflow !== "ellipsis") out.push(["cut", name(e), dx + "px wide"]);
     if (box && /hidden|clip/.test(s.overflowY) && dy > 3) out.push(["cut", name(e), dy + "px high"]);
     if (box && s.scrollbarWidth === "none" && /auto|scroll/.test(s.overflowY) && dy > 3) out.push(["hidden-scroll", name(e), dy + "px below the edge, no scrollbar"]);

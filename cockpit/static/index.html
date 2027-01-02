@@ -4208,13 +4208,16 @@ function msRow() {
   wrap.append(btn, body);
   return { wrap, name, count, body };
 }
+// The tracked contract in the list from Game.log. Seen live (2027-01-01): the game sends the contract definition's id, not the mission's, and the title with the
+// text pack's tags ("Settle a Score [Flight] [100 Rep] [BP]"). Two that fit equally well: neither is taken for the tracked one.
+function ctMine(c, act) {
+  const bare = t => (t || "").replace(/<[^>]*>|\[[^\]]*\]\*?/g, "").replace(/\s+/g, " ").trim(), id = (c.id || "").toLowerCase(), name = bare(c.title);
+  const byId = id ? act.filter(m => m.id === id || m.def === id) : [], same = byId.length ? byId : name ? act.filter(m => !(id && m.def) && bare(m.title) === name) : [];      // a mission with another known id is another contract
+  return same.length === 1 ? same[0] : null;
+}
 function msPage(g, trk, act, fin, none) {
   const c = trk && (trk.revision || trk.title) ? trk : null;
-  let mine = null;
-  if (c) {
-    const same = act.filter(m => m.title && m.title === c.title);
-    mine = act.find(m => c.id && m.id === c.id) || (same.length === 1 ? same[0] : null);        // two contracts with one title: neither is taken for the tracked one
-  }
+  const mine = c ? ctMine(c, act) : null;
   msTracked(c, mine);
   const rest = act.filter(m => m !== mine), ids = rest.map((m, i) => m.id || (m.title || "") + "|" + (m.accepted_at || i));
   setT(msHead, c ? "Other active contracts" : "Active contracts"); msHead.hidden = !!c && !rest.length;

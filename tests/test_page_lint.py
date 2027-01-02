@@ -68,6 +68,18 @@ def test_text_colors_and_names_stay_readable():
         assert "<h3" in d, d[:80]                       # the script names a dialog by its heading
 
 
+def test_the_tracked_contract_finds_its_mission():
+    """The game sends the contract definition's id and a title with the text pack's tags (seen live 2027-01-01)."""
+    if not shutil.which("node"):
+        return
+    code = re.search(r"function ctMine.*?\n}\n", PAGE.read_text(encoding="utf-8"), re.S).group(0) + """
+const A = { id: "m1", title: "Settle a Score", def: "abc" }, B = { id: "m2", title: "Settle a Score", def: "xyz" }, N = { id: "m3", title: "Settle a Score", def: null };
+const t = "Settle a Score [Flight] [100 Rep] [BP]", got = (id, title, list) => (ctMine({ id, title }, list) || {}).id || "-";
+console.log(got("ABC", t, [A]), got("abc", t, [A, B]), got("q", t + "*", [N]), got("q", t, [B]), got(null, t, [B]), got("abc", t, [A, { ...A, id: "m9" }]), got("q", t, [N, { ...N, id: "m9" }]), got(null, null, [A]), got(null, "[BP]", [{ id: "m4", title: null }]));"""
+    r = subprocess.run([shutil.which("node"), "-e", code], capture_output=True, text=True, timeout=60)
+    assert r.stdout.split() == ["m1", "m1", "m3", "-", "m2", "-", "-", "-", "-"], r.stdout + r.stderr[-800:]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

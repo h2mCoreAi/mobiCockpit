@@ -235,7 +235,7 @@ def _contract(t):
     rev = int(t // 90) + 1
     c = {1: rev}
     if t % 90 < 1:
-        c[2] = {1: "contract-demo-%d" % rev, 2: "Cargo run to Area18", 3: "Covalex Shipping", 4: {1: "Deliver %d/5 boxes to Area18" % (rev % 5)},
+        c[2] = {1: MOCK_HAUL[1], 2: MOCK_HAUL[0] + " [Flight] [500 Rep]", 3: "Demo Freight", 4: {1: MOCK_HAUL[2]},
                 5: rev % 5, 6: 5, 7: int((time.time() + 1800) * 1000)}
     return c
 

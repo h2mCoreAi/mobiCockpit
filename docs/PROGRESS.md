@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commit:** "Put the working tree line back in the handoff." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
+- **Working tree:** clean on `main`. **Last commit:** "Show the details of the tracked contract too." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
 - **Just completed (owner: "Build them"):** the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **The screens were reviewed and operated on the mock (2027-01-01):** pin over a reload, holds, missile warning. Fixed: a chosen screen was taken away a moment later, two fingers, downed or dead, and a Deck of no height in windows under 900 px that have no touch layout.
-- **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). Not seen in the game: how soon the details replace the range after accepting.
+- **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), checked on the mock only: needs a new test build and the owner's look.
 - **Confirmed in the game (owner, 2027-01-01):** Flight in the seat, Combat in SCM, Flight in NAV and On foot by themselves; the pin. On foot keys: Flashlight and Wave, and the owner said "the buttons worked" after also pressing Salute, Point, Agree, Disagree and Visor wipe (`actions.log`: all ok).
 - **Not verified yet:** the hold while downed or dead (no mock scene); Helmet, Mining, Salvage and Scan in the game. Eight of the key presses (targeting, missile count, power balance) were never sent to the game, nor the mining, salvage and scan actions.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
