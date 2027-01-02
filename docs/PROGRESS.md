@@ -2,11 +2,11 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`, several commits ahead of `origin/main` (`git log origin/main..HEAD`): not pushed, not released. Latest release `v0.7.19`; `[Unreleased]` holds the Deck's reactive keys, the HUD timing fix and the Quit fix (next version 0.7.20).
-- **Last commit:** shorter handoff docs, test intervals and session start (tooling and docs only, nothing in the app).
-- **Just completed:** `tools/dev.py start`; only Current Handoff and Next action are read at session start; when to run which tests (handbook section 7); tests no longer wait for ports they only mention; the check log no longer reports refilling magazines. Before that: the Deck's reactive keys, flashing (`docs/DECISIONS.md` 2027-01-01).
-- **Verified / Not verified:** all tests pass. The saving in tokens is calculated from file sizes, not measured in a session. What is unproven in the game is in "Open items and not verified in game" below.
-- **What runs at the owner's (2027-01-01, 23:48):** `dist\mobiCockpit\mobiCockpit.exe`, a test build that calls itself 0.7.19 and has all of `[Unreleased]`; the owner is trying it in the game. To rebuild, ask them to quit it from the tray; never stop it yourself (handbook section 11).
+- **Working tree:** clean on `main`, pushed. Latest release `v0.7.20` (2027-01-02, tagged on the owner's word "Release 0.7.20"); `[Unreleased]` is empty.
+- **Last commit:** the release of 0.7.20. Check that it was delivered: `tools/verify_release.py v0.7.20` must print DELIVERED.
+- **Just completed:** `v0.7.20`: the Deck's reactive keys, the HUD timing fix, the Quit fix. Also, not for players: less to read at session start, tests once per change (`docs/DECISIONS.md` 2027-01-01).
+- **Verified / Not verified:** all tests, and a scratch build of this version that passed its own check. The owner had a test build with these changes but did not say what they saw for each: see "Open items and not verified in game".
+- **What runs at the owner's (2027-01-02):** a mobiCockpit on 8750, last known to be the `dist\` test build that calls itself 0.7.19. Never stop it yourself (handbook section 11).
 - **Next up:** "Next action" below.
 
 ## Status
@@ -19,7 +19,7 @@ Update this file in the same commit as any change (handbook section 3).
 **Steps. If the owner says only "continue" (or "start"), do exactly this, in order, without asking which task:**
 
 1. Look at what runs (`tools/dev.py start` says it) and change nothing. The mock on 8751 is yours; 8750 and the game are the owner's.
-2. Ask how the test build did in the game: the Deck's reactive keys (line up a jump with the Deck open; a missile lock if they can get one), the HUD while a new ship is built in 3D, and one Quit. If `dist\` must be rebuilt: only once they have quit their copy from the tray, `tools/build.ps1`, then start it for them (handbook section 12). Push and release only on their word.
+2. Ask how 0.7.20 does in the game: the Deck's reactive keys (line up a jump with the Deck open; a missile lock if they can get one), the HUD while a new ship is built in 3D, and one Quit. Push and release only on their word.
 3. Ask whether they have a ship for the Mining, Salvage and Scan screens; guide that test one short instruction at a time and note it here and in `docs/TELEMETRY.md`.
 4. Offered, not chosen yet: "enemy ships" or "enemies on foot" on Missions, and enemy counts (they differ from the Wiki's, unexplained). Later ideas: a crew and turret screen, icons on the keys, moving keys around.
 
@@ -49,7 +49,7 @@ Acceptance for any task: `tools/dev.py test` passes if code changed; what is vis
 
 ## Open items and not verified in game
 
-- **Waiting in `[Unreleased]` (2027-01-01):** the Deck's reactive keys in the game (the missile lamp was never seen lit in any log, so Decoy and Noise at the top are unproven); the HUD staying smooth while a new ship is built in 3D (the owner chose to move on without that test); Quit in a packaged build.
+- **Released in v0.7.20, no result reported yet:** the Deck's reactive keys in the game (the missile lamp was never seen lit in any log, so Decoy and Noise at the top are unproven); the HUD staying smooth while a new ship is built in 3D (the owner chose to move on without that test); Quit in a packaged build.
 - **Deck screens:** the hold while downed or dead (no mock scene); Mining, Salvage and Scan; the missile count with missiles aboard (More and Reset were sent, no effect seen). Subtarget does nothing, and neither does R on the keyboard: not the Deck. ESP, Stability, Proximity and Door locks answer OK and do nothing on the Centaurus. What the owner confirmed: archive, "handoff trimmed".
 - Contract tags: Eckhart's Chase Down and Track Down say Land, though the list has ships (unsure). StarStrings component tags: in the file, not looked at in the game.
 - Setup guide (v0.7.4): its QR code, a real tablet and the first-run steps with a real game are not tried; the RRR reminder 1 s after landing was not seen in the game.

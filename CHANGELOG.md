@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.20] - 2027-01-02
+
 - **New:** on the Deck more buttons come up at the top by themselves and flash when you need them: Quantum while you line up a jump and when it is ready, Shield power when the shields are low (with a key set for it in the game), and Flight ready while the ship has no power. Decoy, Noise, Shields and Gear already did.
 - **Changed:** the Deck's urgent buttons also blink, slowly, when Windows' animation effects are off. Before, they only got a still outline.
 - **Fixed:** the HUD no longer stutters while a 3D ship or armor is being built (the first time you use it after a game update).
@@ -560,6 +562,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.20]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.20
 [0.7.19]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.19
 [0.7.18]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.18
 [0.7.17]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.17
