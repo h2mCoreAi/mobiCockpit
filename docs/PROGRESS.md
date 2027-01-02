@@ -2,16 +2,16 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commit:** "Note that the Helmet key works in the game." (nothing since `v0.7.17` is pushed: `git log origin/main..` lists it all).
-- **Just completed (owner: "Build them"):** the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
+- **Working tree:** clean on `main`. **Last commit:** "Release 0.7.18." (tag `v0.7.18`, pushed).
+- **Just completed:** `v0.7.18` released after the owner's test. In it: the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
-- **The screens were reviewed and operated on the mock (2027-01-01):** pin over a reload, holds, missile warning. Fixed: a chosen screen was taken away a moment later, two fingers, downed or dead, and a Deck of no height in windows under 900 px that have no touch layout.
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), confirmed by the owner in the game the same evening. The id is logged in the same instant as the acceptance.
 - **Confirmed in the game (owner, 2027-01-01):** Flight in the seat, Combat in SCM, Flight in NAV and On foot by themselves; the pin. On foot keys: Helmet (on and off), Flashlight and Wave, and the owner said "the buttons worked" after also pressing Salute, Point, Agree, Disagree and Visor wipe (`actions.log`: all ok). Combat keys: Weapon, Shield and Engine power, Balance, Target in view, Unlock target. Subtarget does nothing, and neither does R on the keyboard: not the Deck. More and Reset missiles were sent (G, Left Alt + G, the game's defaults); no missiles aboard, so no effect seen.
+- **StarStrings as the base of the text pack (owner, in the game, 2027-01-01):** the menu text and the contract title tags are right; the component tags were not looked at in the game (they are in the file).
 - **Not verified yet:** the hold while downed or dead (no mock scene); Mining, Salvage and Scan in the game; the missile count with missiles aboard.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
-- **What runs at the owner's (2027-01-01, 20:23):** `dist\mobiCockpit\mobiCockpit.exe`, a test build of the last code commit, with the seven screens, the exact contracts and the tracked contract fix. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
-- **Next up:** the five steps under "Next action" below.
+- **What runs at the owner's (2027-01-01, 20:23):** `dist\mobiCockpit\mobiCockpit.exe`, a test build with the code of 0.7.18 that still calls itself 0.7.17, so it may offer the update. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
+- **Next up:** "Next action" below.
 - **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
 ## Status
@@ -24,12 +24,9 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 **Steps. If the owner says only "continue" (or "start"), do exactly this, in order, without asking which task:**
 
 1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
-2. Done 2027-01-01: the Deck check and the exact contract match. Go on with step 3.
-3. Done 2027-01-01: the test build is made and open.
-4. **The owner's test, one short instruction at a time**, each read back from `logs` beside the app (`actions.log`, `telemetry.log`; the packaged app keeps them in `%APPDATA%\mobiCockpit\logs`) and `GET /api/state`:
-   a. to c. (switching, pin, Combat keys) done 2027-01-01, results above; the tracked contract's details on Missions: passed;
-   d. On foot: passed; e. Mining, Salvage and Scan only if they have such a ship. Note each result here and in `docs/TELEMETRY.md`.
-5. **Release 0.7.18** when they say so: handbook section 3b. It takes the StarStrings text pack along, which the owner has not tried in the game: say so once.
+2. **Check that `v0.7.18` was delivered:** `tools/verify_release.py v0.7.18` prints DELIVERED. If not, tell the owner and fix it (handbook section 3b).
+3. **Find why the app once hung after Quit** ("Open work", first line), without touching the owner's app.
+4. Ask the owner whether they have a ship for the Mining, Salvage and Scan screens; guide that test one short instruction at a time and note it here and in `docs/TELEMETRY.md`.
 
 The agent does not press buttons in the game; the owner once allowed five for a test (`docs/DECISIONS.md` 2026-12-31).
 
@@ -41,7 +38,9 @@ whether page lanes stopped writing their own screenshot scripts, and how the ver
 **Agent setup (2026-12-24, not for players):** Grok Build has the same Director workflow (`.cursor/rules/director.mdc`, five subagents in `.cursor/agents/`); the full guide moved from the root `AGENTS.md` to `docs/HANDBOOK.md`, and the root file is one page (`docs/DECISIONS.md`).
 Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a trial run; `implementer`, `researcher` and `reviewer` run from their `.cursor/agents/` files. `readonly: true` starts a subagent in Ask mode without a shell, so `reviewer`, `researcher` and (since 2026-12-25) `scout` are `readonly: false` with a written no-edit rule (owner); the first two ran `git status` in a smoke test on 2026-12-25, and that new chat loaded only the one-page `AGENTS.md`. `Explore` started Grok Build's built-in agent, not our file, so ours is now `.cursor/agents/scout.md` (`.claude/agents/Explore.md` unchanged). `scout` quoted its written shell limits and ran `tools/dev.py map banner` (2026-12-25, same chat as the file edits; a later chat is the one that loads the committed files). H1 to H3 are worded neutrally in `.cursor/` (same meaning; `docs/DECISIONS.md`), so that Grok Build's usage filter does not react to them. The one-page `AGENTS.md` and `CLAUDE.md` still use the original wording: a test pins the `AGENTS.md` lines.
 
-**State (2026-12-28):** `v0.7.17` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**Released in v0.7.18 (2027-01-01; the owner tested it in the game and chose to release after trying StarStrings):** `CHANGELOG.md`, `docs/DECISIONS.md`.
+
+**State (2027-01-01):** `v0.7.18` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for
@@ -55,7 +54,7 @@ Acceptance for any task: `tools/dev.py test` passes if code changed; what is vis
 ## Open work (nothing started; the owner picks)
 
 - **Open fault:** on 2027-01-01 the old test build hung after Quit in the tray: port 8750 was free, the window did not respond and the process was still there 18 minutes later. Nothing in `errors.log`. Not every time: the next build quit cleanly the same evening. Cause unknown; start at `close_all` and the end of `main` in `cockpit/app.py`.
-- **Deck tab (`docs/DECK_PLAN.md`):** release 1 built 2026-12-31, waits for the owner's test; then the Combat page.
+- **Deck tab (`docs/DECK_PLAN.md`):** the seven screens are released in v0.7.18; Mining, Salvage and Scan are untried in the game.
 - **UI revamp (`docs/UI_REVAMP_PLAN.md`): built and released in v0.7.11.** Its "Offered, not decided" list is still open.
 0. The best-practices audit, `docs/BEST_PRACTICES_AUDIT.md`: worked through on 2026-12-26; the open rows were left on purpose or are the large rewrites (2-10, 5b-10).
 1. Options: Graphics, Audio and Controls lists; `actionmaps.xml` editing (approved 2026-12-21, not built). Simulated keys: the eleven ids in `cockpit/keypress.py`.

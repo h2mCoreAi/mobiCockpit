@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.18] - 2027-01-01
+
 - **New:** the Missions tab shows the facts of the exact contract you accepted instead of a range over all with that title: the blueprints it can give and their chance, the cargo it can ask for, which contracts come before and after it, and whether it is illegal or cannot be shared. Read from your own game files.
 - **Fixed:** on the Missions tab the contract you track showed only its name and objective when the text pack adds tags to titles. It now shows its details too, and is no longer listed a second time under the other contracts.
 - **New:** choose which tabs show, with Tabs at the end of the tab bar; each device keeps its own choice.
@@ -548,6 +550,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.18]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.18
 [0.7.17]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.17
 [0.7.16]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.16
 [0.7.15]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.15
