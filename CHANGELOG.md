@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 
 ## [Unreleased]
 
+## [0.7.19] - 2027-01-01
+
 - **Changed:** the Flight and Land tags now go by what the game can send at you, ships or people on foot, where its files list that. Patrols and defend-and-escort contracts get a tag, and ship heists are Flight/Land. The other contracts still go by their internal names.
 - **Fixed:** contracts to defend fuel tanks and the like, to destroy outlaw supplies, and some orders for ship mining and ship salvage were tagged Land in the text pack and on the Missions tab; they are Flight. To get the right tags in the game, press Apply again in Settings, Text pack.
 
@@ -553,6 +555,7 @@ First public release.
 - The executable is unsigned: Windows SmartScreen shows "unknown publisher" (More info, Run anyway).
 - Unofficial; not affiliated with Cloud Imperium Games. The telemetry API is unannounced and may change.
 
+[0.7.19]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.19
 [0.7.18]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.18
 [0.7.17]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.17
 [0.7.16]: https://github.com/h2mCoreAi/mobiCockpit/releases/tag/v0.7.16

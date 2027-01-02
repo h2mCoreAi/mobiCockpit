@@ -2,7 +2,7 @@
 
 ## Current Handoff
 
-- **Working tree:** clean on `main`. **Last commit:** "Note that the new Flight and Land tags look right in the game." (after the tag `v0.7.18`; not pushed). The tag fix is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
+- **Working tree:** clean on `main`. **Last commit:** "Release 0.7.19." (tag `v0.7.19`, pushed). The tag fix is not in 0.7.18: the owner saw a flown contract tagged Land, and the rule was wrong for the whole template.
 - **Just completed:** `v0.7.18` released after the owner's test. In it: the Deck's seven screens with automatic switching and a pin (`docs/DECK_PLAN.md` section 9, `docs/DECISIONS.md` 2027-01-01, mockup `docs/mockups/deck-screens.html`).
 - **Verified / Not verified:** verified: all tests; on fake telemetry every switch (not the pin), no switch during a missile warning, the layout at six sizes, and that only taps send.
 - **Exact contracts on the Missions cards (2027-01-01, `docs/DECISIONS.md`):** checked with all tests, the mock in the browser, and a build from the real files (the ids in the 40 newest logs all resolve; the text pack output is unchanged). In the game (2027-01-01) the tracked contract showed only its name: the game sends the definition's id and a title with tags. Fixed (`ctMine`), confirmed by the owner in the game the same evening. The id is logged in the same instant as the acceptance.
@@ -10,7 +10,7 @@
 - **StarStrings as the base of the text pack (owner, in the game, 2027-01-01):** the menu text and the contract title tags are right; the component tags were not looked at in the game (they are in the file).
 - **Not verified yet:** the hold while downed or dead (no mock scene); Mining, Salvage and Scan in the game; the missile count with missiles aboard.
 - **Confirmed by the owner in the game (the old single screen, 2026-12-31):** All power, Thrusters, Lights, Gear, Doors, SCM, NAV, Quantum up to the jump, Decoy and Noise (not inside armistice), Decoupled, G-safe, Limiter, Gimbals, Stagger, Lead / lag, VTOL. The game answers OK to ESP, Stability, Proximity and Door locks and does nothing on the Centaurus: the key says "No change".
-- **What runs at the owner's (2027-01-01, 21:32):** `dist\mobiCockpit\mobiCockpit.exe`, a test build that calls itself 0.7.18 and also has the new tags. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
+- **What runs at the owner's (2027-01-01, 21:32):** `dist\mobiCockpit\mobiCockpit.exe`, a test build with the code of 0.7.19 that still calls itself 0.7.18, so it may offer the update. To rebuild, ask them to quit it from the tray. Never stop it yourself with its process tree (handbook section 11), and look at what runs before starting anything.
 - **Next up:** "Next action" below.
 - **The owner wants** ultra short replies, one instruction at a time, and several changes batched into one go.
 
@@ -24,7 +24,7 @@ Update this file in the same commit as any change (Handover protocol, `docs/HAND
 **Steps. If the owner says only "continue" (or "start"), do exactly this, in order, without asking which task:**
 
 1. **Look at what runs** (processes `StarCitizen`, `mobiCockpit`, `python*` with `cockpit`; port 8750) and change nothing. The mock on 8751 is yours to use; 8750 and the game are the owner's.
-2. Done: `v0.7.18` is DELIVERED (2027-01-01). **After it, for 0.7.19:** the Flight and Land tags come from the contracts' spawn lists (`docs/DCB_SPIKE.md`). The owner applied them from a test build and said they look right in the game (2027-01-01); unsure: Eckhart's Chase Down and Track Down (Land, though the list has ships). Waits for the word to release. Offered, not chosen yet: "enemy ships" or "enemies on foot" on Missions, and enemy counts (they differ from the Wiki's, unexplained).
+2. **Check that `v0.7.19` was delivered:** `tools/verify_release.py v0.7.19` prints DELIVERED (`v0.7.18` was). **In it:** the Flight and Land tags come from the contracts' spawn lists (`docs/DCB_SPIKE.md`). The owner applied them from a test build and said they look right in the game (2027-01-01); unsure: Eckhart's Chase Down and Track Down (Land, though the list has ships). Offered, not chosen yet: "enemy ships" or "enemies on foot" on Missions, and enemy counts (they differ from the Wiki's, unexplained).
 3. **Find why the app once hung after Quit** ("Open work", first line), without touching the owner's app.
 4. Ask the owner whether they have a ship for the Mining, Salvage and Scan screens; guide that test one short instruction at a time and note it here and in `docs/TELEMETRY.md`.
 
@@ -40,7 +40,7 @@ Verified: all tests, `tools/dev.py doc`, the browser steps of the verifier in a 
 
 **Released in v0.7.18 (2027-01-01; the owner tested it in the game and chose to release after trying StarStrings):** `CHANGELOG.md`, `docs/DECISIONS.md`.
 
-**State (2027-01-01):** `v0.7.18` is the latest release. Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
+**State (2027-01-01):** `v0.7.19` is the latest release (the owner tested its tags in the game and said "Release 0.7.19"). Cross-tool handoff rules (`Current Handoff`, session start/end in `AGENTS.md`) are on `main`. `v0.7.4` earlier: setup guide (its QR code, a real tablet and the first-run steps with a real game are not tried), RRR reminder 1 s after landing (not seen in game).
 Since `v0.7.0`: the Flight tab is built
 around a 3D ship, the On foot figure is the worn armor in 3D (`docs/ARMOR3D_CONTRACT.md`), the kit is a list, and two faults on other PCs
 are fixed (`tests/test_portability.py`). The owner is starting to share the app with their org, so expect reports from other PCs: ask for
